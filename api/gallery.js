@@ -2,6 +2,7 @@ import { putImage, delImages, signBookUpload, delBookFile } from './_store.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
+import { allow } from './_budget.js';
 
 const FEED_PATH = 'feed-prices.json';
 
@@ -74,16 +75,39 @@ const matchesMagic = (buf, type) => {
 // The PDF address is either our own storage or any https link (e.g. Google Drive). One small doc, written only on change.
 const BOOKS_PATH = 'books.json';
 const MAX_BOOKS = 20;
+const DL_PATH = 'book-downloads.json'; // { counts: { <bookId>: n } }, written once per counted download (a device counts once)
 const HTTPS_RE = /^https:\/\/[^\s"'<>]{4,480}$/;
 
 async function booksHandler(req, res) {
   const read = async () => { const d = await readFresh(BOOKS_PATH); return { books: Array.isArray(d?.books) ? d.books : [], v: Number(d?.v) || 0 }; };
   if (req.method === 'GET') {
     const { books, v } = await read();
+    let counts = {};
+    try { const d = await readFresh(DL_PATH); counts = d?.counts && typeof d.counts === 'object' ? d.counts : {}; } catch { /* a failed read only hides the numbers */ }
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
-    return res.status(200).json({ success: true, books, v });
+    return res.status(200).json({ success: true, books: books.map((b) => ({ ...b, downloads: Number(counts[b.id]) || 0 })), v });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
+
+  // public: a visitor downloaded a book (the browser sends this once per device and book)
+  if (req.query?.dl) {
+    const id = str(String(req.query.dl), 40);
+    try {
+      const { books } = await read();
+      if (!books.some((b) => b.id === id)) return res.status(404).json({ success: false });
+      const gate = await allow('bookdl');
+      if (!gate.ok) return res.status(200).json({ success: true, counted: false });
+      const d = await readFresh(DL_PATH);
+      const counts = d?.counts && typeof d.counts === 'object' ? { ...d.counts } : {};
+      counts[id] = (Number(counts[id]) || 0) + 1;
+      await writeFresh(DL_PATH, { counts }, Number(d?.v) || 0, 'bookdl');
+      return res.status(200).json({ success: true, counted: true, downloads: counts[id] });
+    } catch (err) {
+      console.error('book download count error', err);
+      return res.status(200).json({ success: true, counted: false });
+    }
+  }
+
   if (!(await requireAdmin(req, res))) return;
   const body = parseBody(req);
   if (!body || typeof body !== 'object') return res.status(400).json({ success: false, error: 'Invalid JSON body' });

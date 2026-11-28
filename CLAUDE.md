@@ -38,3 +38,6 @@ Supabase free projects pause after 7 days without requests; the daily backup cro
 
 ## Contributor panel (visitors who give rates)
 `ContributorPanel.jsx` opens from `ReportBanner`. "আমার অবস্থান" is per browser (`src/utils/contributor.js`, localStorage `fn_contrib`: total, streak, badges). "সেরা রেটদাতা" reads `GET /api/rate-submissions?top=1` (edge cached 300 s, built from the existing 3-day `recent.json`, no new writes; only the first name the visitor typed, never phone/IP). POST returns `who` (ip hash) so the visitor's own row is highlighted.
+
+## Book download counter
+`POST /api/gallery?books=1&dl=<bookId>` (public, no admin) adds 1 to `book-downloads.json` (`{counts:{id:n}}`), budget kind `bookdl` (`DAILY_CAPS` 40; over the cap the download still works, it just is not counted). The browser sends it once per device and book (`fn_bookdl_<id>` in localStorage). The public GET (edge cached) returns `downloads` for each book; `BooksSection` shows "N জন ডাউনলোড করেছেন".
