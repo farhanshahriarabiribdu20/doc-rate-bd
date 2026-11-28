@@ -77,6 +77,10 @@ function TabBadge({ n }) {
   );
 }
 
+// The owner asked to hide the two rate-entry tabs (DOC / ready). Set SHOW_RATE_TABS to true to bring them back.
+const SHOW_RATE_TABS = false;
+const HOME_TAB = SHOW_RATE_TABS ? 'doc' : 'submissions';
+
 export default function AdminModal(props) {
   if (!props.isOpen) return null;
   return <AdminModalContent {...props} />;
@@ -107,7 +111,7 @@ function AdminModalContent({
   const [code, setCode] = useState('');
   const [needCode, setNeedCode] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('doc'); // 'doc' | 'ready' | 'submissions' | 'feedback' | 'settings'
+  const [activeTab, setActiveTab] = useState(HOME_TAB); // 'doc' | 'ready' | 'submissions' | 'feedback' | 'settings'
   const [toast, setToast] = useState({ msg: '', type: 'ok' });
   const [publishing, setPublishing] = useState(false);
 
@@ -520,7 +524,7 @@ function AdminModalContent({
       bookingPhone: settings.whatsapp || settings.hotline || ''
     }));
     setSettings((prev) => ({ ...prev, reportDateISO: sheet.dateISO }));
-    setActiveTab('doc');
+    setActiveTab(HOME_TAB);
     showToast(`✅ ${plan.rows.length}টি রেট এক্সেল থেকে বসানো হয়েছে। কিছুক্ষণের মধ্যে অটো-প্রকাশ হবে।`);
     if (archive?.length) {
       saveRateDays(adminKey, archive).then((r) => {
@@ -567,7 +571,7 @@ function AdminModalContent({
     setReadyRates(data.readyRates);
     setNotice(typeof data.notice === 'string' ? data.notice : '');
     if (data.settings) setSettings((prev) => ({ ...prev, ...data.settings }));
-    setActiveTab('doc');
+    setActiveTab(HOME_TAB);
     showToast('↩️ আগের অবস্থা ফিরে এসেছে। কিছুক্ষণের মধ্যে সবার জন্য প্রকাশ হবে।');
   };
 
@@ -763,12 +767,16 @@ function AdminModalContent({
 
             {/* Tabs */}
             <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-2.5 sm:gap-y-3 border-b border-slate-200 pb-3 pt-2">
+              {SHOW_RATE_TABS && (
+                <>
               <button onClick={() => setActiveTab('doc')} className={tabClass('doc')}>
                 <Bird className="w-4 h-4" /> বাচ্চার দর (DOC)
               </button>
               <button onClick={() => setActiveTab('ready')} className={tabClass('ready')}>
                 <Egg className="w-4 h-4" /> রেডি মুরগি ও ডিম
               </button>
+                </>
+              )}
               <button onClick={() => setActiveTab('submissions')} className={tabClass('submissions')}>
                 <Inbox className="w-4 h-4" /> ইউজার রেট
                 <TabBadge n={subs.length} />
