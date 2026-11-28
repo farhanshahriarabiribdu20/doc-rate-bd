@@ -313,6 +313,11 @@ export async function fetchBooks(fresh = false) {
   } catch { return null; }
 }
 
+/** Public: tell the server a book was downloaded (fire and forget). */
+export function countBookDownload(id) {
+  try { fetch(`/api/gallery?books=1&dl=${encodeURIComponent(id)}`, { method: 'POST', keepalive: true }).catch(() => {}); } catch { /* ignore */ }
+}
+
 /** Admin: sign / add / update / delete a book. Returns { ok, books, uploadUrl, publicUrl, error }. */
 export async function booksAdmin(key, payload) {
   try {

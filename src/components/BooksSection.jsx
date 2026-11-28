@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, BookOpen } from 'lucide-react';
 import FollowGateModal, { FOLLOW_KEY, downloadPicture } from './FollowGateModal';
-import { fetchBooks } from '../services/api';
+import { fetchBooks, countBookDownload } from '../services/api';
 import { YOUTUBE_URL, FB_PAGE_URL } from '../data/links';
 
 const bnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
@@ -15,11 +15,19 @@ export default function BooksSection({ settings }) {
   useEffect(() => { let on = true; fetchBooks().then((r) => { if (on && r) setBooks(r.books); }); return () => { on = false; }; }, []);
   if (!books.length) return null;
 
+  // each device counts once per book
+  const counted = (b) => {
+    const key = `fn_bookdl_${b.id}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch { /* private mode: count anyway */ }
+    countBookDownload(b.id);
+    setBooks((list) => list.map((x) => (x.id === b.id ? { ...x, downloads: (Number(x.downloads) || 0) + 1 } : x)));
+  };
+
   const request = (b) => {
-    const file = { url: b.pdfUrl, name: fileName(b.title), what: 'বইটি' };
+    const file = { url: b.pdfUrl, name: fileName(b.title), what: 'বইটি', book: b };
     let ok = false;
     try { ok = localStorage.getItem(FOLLOW_KEY) === '1'; } catch { /* ignore */ }
-    if (ok) downloadPicture(file.url, file.name); else setGateFor(file);
+    if (ok) { downloadPicture(file.url, file.name); counted(b); } else setGateFor(file);
   };
 
   return (
@@ -43,13 +51,16 @@ export default function BooksSection({ settings }) {
               {b.desc && <p className="text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-4">{b.desc}</p>}
               <div className="mt-auto pt-3"><button onClick={() => request(b)} className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-sm cursor-pointer active:scale-95 transition">
                 <Download className="w-4 h-4" /> PDF ডাউনলোড {b.pdfKb ? <span className="font-bold opacity-80">({sizeText(b.pdfKb)})</span> : null}
-              </button></div>
+              </button>
+              <p className="mt-2 text-xs font-black text-emerald-800">
+                {Number(b.downloads) > 0 ? `📥 ${bnNum(b.downloads)} জন ডাউনলোড করেছেন` : '📥 প্রথম ডাউনলোডকারী আপনিই হোন'}
+              </p></div>
             </div>
           </article>
         ))}
       </div>
       {gateFor && (
-        <FollowGateModal file={gateFor} youtubeUrl={settings?.youtubeUrl || YOUTUBE_URL} facebookUrl={settings?.followFbUrl || FB_PAGE_URL} onClose={() => setGateFor(null)} />
+        <FollowGateModal file={gateFor} youtubeUrl={settings?.youtubeUrl || YOUTUBE_URL} facebookUrl={settings?.followFbUrl || FB_PAGE_URL} onClose={(done) => { if (done && gateFor?.book) counted(gateFor.book); setGateFor(null); }} />
       )}
     </section>
   );
