@@ -42,9 +42,10 @@ export const saveProfile = (data) => { try { localStorage.setItem(PROFILE_KEY, J
 
 // ---------- public ----------
 /** Live listings, or null on failure. */
-export async function fetchListings() {
+export async function fetchListings(fresh = false) {
   try {
-    const res = await fetch('/api/market', { cache: 'no-cache' }); // revalidate; the CDN answers cheaply
+    // `fresh` (right after an ad was posted / on a manual reload) skips the CDN copy
+    const res = await fetch(fresh ? `/api/market?t=${Date.now()}` : '/api/market', { cache: fresh ? 'no-store' : 'no-cache' });
     const body = await json(res);
     return res.ok && body?.success && Array.isArray(body.items) ? body.items : null;
   } catch { return null; }

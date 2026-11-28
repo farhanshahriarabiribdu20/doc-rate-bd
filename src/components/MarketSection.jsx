@@ -67,14 +67,14 @@ export default function MarketSection({ lang, onOpenSeller, refreshKey }) {
   const [rateBusy, setRateBusy] = useState(false);
   const [rateMsg, setRateMsg] = useState('');
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (fresh = false) => {
     setFailed(false);
-    const list = await fetchListings();
+    const list = await fetchListings(fresh);
     if (list === null) setFailed(true);
     setItems(list || []);
   }, []);
 
-  useEffect(() => { load(); }, [load, refreshKey]);
+  useEffect(() => { load(refreshKey > 0); }, [load, refreshKey]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();

@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { putImage, delImages } from './_store.js';
+import { putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
@@ -381,7 +381,8 @@ export default async function handler(req, res) {
       }
       const store = await readStore();
       const items = store.items.filter((it) => isLive(it, now) && !store.banned.includes(it.userId)).map((it) => ({ ...publicItem(it), ...trustOf(store, it.userId) }));
-      res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+      // a new ad must show quickly: short CDN life, no long stale period (reads are free on Supabase, a Blob read is a counted "simple" op)
+      res.setHeader('Cache-Control', isSupabase() ? 'public, s-maxage=20, stale-while-revalidate=20' : 'public, s-maxage=90, stale-while-revalidate=60');
       return res.status(200).json({ success: true, items });
     }
 
