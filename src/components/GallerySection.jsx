@@ -13,6 +13,7 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
   // every picture always carries a title, so people know what it is even when no caption was typed
   const titleOf = (img) => img.caption || (bn ? 'রেট চার্ট' : 'Rate chart');
   const [open, setOpen] = useState(-1);
+  const [zoom, setZoom] = useState(false); // lightbox: tap the picture to see it at full size and scroll around
   const [gateFor, setGateFor] = useState(null); // picture waiting for the follow confirmation
   const requestDownload = (img) => {
     let ok = false;
@@ -26,8 +27,8 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
     if (open < 0) return undefined;
     const onKey = (e) => {
       if (e.key === 'Escape') setOpen(-1);
-      if (e.key === 'ArrowRight') setOpen((i) => (i + 1) % shown.length);
-      if (e.key === 'ArrowLeft') setOpen((i) => (i - 1 + shown.length) % shown.length);
+      if (e.key === 'ArrowRight') setZoom(false); setOpen((i) => (i + 1) % shown.length);
+      if (e.key === 'ArrowLeft') setZoom(false); setOpen((i) => (i - 1 + shown.length) % shown.length);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -46,21 +47,22 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
         <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black">{shown.length}</span>
       </div>
 
-      <div className="grid gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] sm:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
+      {/* rate charts are read, not glanced at: one big picture per row on phones, two on wide screens, never cropped */}
+      <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
         {shown.map((img, idx) => (
           <div key={img.id} className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:border-emerald-300 transition flex flex-col">
-          <button onClick={() => setOpen(idx)} className="text-left cursor-pointer flex-1">
-            <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-              <img src={img.url} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 w-full h-full object-cover blur-xl scale-125 opacity-60" />
-              <img src={img.url} alt={titleOf(img)} loading="lazy" className="relative w-full h-full object-contain p-1.5 drop-shadow-md group-hover:scale-[1.03] transition duration-300" />
+          <button onClick={() => { setZoom(false); setOpen(idx); }} className="text-left cursor-zoom-in flex-1">
+            <div className="relative bg-slate-50">
+              <img src={img.url} alt={titleOf(img)} loading={idx === 0 ? 'eager' : 'lazy'} fetchpriority={idx === 0 ? 'high' : 'auto'} decoding="async" className="block w-full h-auto" />
+              <span className="absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-black/60 text-white text-[11px] font-black">🔍 {bn ? 'বড় করে দেখুন' : 'Tap to enlarge'}</span>
             </div>
             <div className="px-3 py-2.5 border-t border-slate-100">
-              <p className="text-xs sm:text-sm font-black text-slate-800 leading-snug line-clamp-2">{titleOf(img)}</p>
+              <p className="text-sm sm:text-base font-black text-slate-800 leading-snug line-clamp-2">{titleOf(img)}</p>
               <p className="text-[11px] text-slate-500 mt-0.5">📅 {fmt(img.createdAt)}</p>
             </div>
           </button>
           <div className="px-3 pb-3">
-            <button onClick={() => requestDownload(img)} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer">
+            <button onClick={() => requestDownload(img)} className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer">
               <Download className="w-4 h-4" /> {bn ? 'ডাউনলোড' : 'Download'}
             </button>
           </div>
@@ -73,12 +75,20 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
           <button onClick={() => setOpen(-1)} aria-label="Close" className="absolute top-3 right-3 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"><X className="w-6 h-6" /></button>
           {shown.length > 1 && (
             <>
-              <button onClick={(e) => { e.stopPropagation(); setOpen((i) => (i - 1 + shown.length) % shown.length); }} aria-label="Previous" className="absolute left-2 sm:left-5 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"><ChevronLeft className="w-6 h-6" /></button>
-              <button onClick={(e) => { e.stopPropagation(); setOpen((i) => (i + 1) % shown.length); }} aria-label="Next" className="absolute right-2 sm:right-5 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"><ChevronRight className="w-6 h-6" /></button>
+              <button onClick={(e) => { e.stopPropagation(); setZoom(false); setOpen((i) => (i - 1 + shown.length) % shown.length); }} aria-label="Previous" className="absolute left-2 sm:left-5 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"><ChevronLeft className="w-6 h-6" /></button>
+              <button onClick={(e) => { e.stopPropagation(); setZoom(false); setOpen((i) => (i + 1) % shown.length); }} aria-label="Next" className="absolute right-2 sm:right-5 p-2 rounded-full bg-white/15 hover:bg-white/25 text-white cursor-pointer"><ChevronRight className="w-6 h-6" /></button>
             </>
           )}
-          <figure className="max-w-4xl max-h-full flex flex-col items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <img src={cur.url} alt={titleOf(cur)} className="max-h-[82vh] max-w-full rounded-xl shadow-2xl object-contain" />
+          <figure className="w-full max-w-6xl max-h-full flex flex-col items-center gap-2" onClick={(e) => e.stopPropagation()}>
+            <div className={`w-full rounded-xl ${zoom ? 'max-h-[80vh] overflow-auto' : 'flex justify-center'}`}>
+              <img
+                src={cur.url}
+                alt={titleOf(cur)}
+                onClick={() => setZoom((z) => !z)}
+                className={zoom ? 'max-w-none w-[220%] sm:w-auto cursor-zoom-out' : 'max-h-[80vh] max-w-full rounded-xl shadow-2xl object-contain cursor-zoom-in'}
+              />
+            </div>
+            <span className="text-[11px] text-white/70 font-bold">{zoom ? (bn ? 'আবার চাপলে আগের মাপে' : 'Tap again to fit') : (bn ? 'ছবিতে চাপলে আরও বড় হবে' : 'Tap the picture to zoom')}</span>
             <figcaption className="text-white text-center">
               <span className="block text-sm sm:text-base font-black">{titleOf(cur)}</span>
               <span className="block text-xs text-white/70">📅 {fmt(cur.createdAt)}</span>

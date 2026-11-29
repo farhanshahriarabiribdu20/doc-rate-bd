@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2, Loader2, Save } from 'lucide-react';
 import { galleryAdmin } from '../services/api';
-import { compressImage } from '../utils/compressImage';
+import { compressImageHD } from '../utils/compressImage';
 
 const TARGETS = [['all', 'দুই ট্যাবেই'], ['doc', 'বাচ্চার (DOC) ট্যাবে'], ['ready', 'রেডি মুরগি ট্যাবে']];
 const input = 'w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500';
@@ -34,7 +34,7 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
     let done = 0;
     for (const file of files) {
       try {
-        const dataUrl = await compressImage(file);
+        const dataUrl = await compressImageHD(file); // rate charts stay large and sharp
         const r = await send({ action: 'add', image: dataUrl, caption, target });
         if (!r.ok) { showToast(r.error || 'ছবি আপলোড হয়নি', 'error'); break; }
         done += 1;
