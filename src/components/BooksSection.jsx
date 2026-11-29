@@ -9,11 +9,14 @@ const sizeText = (kb) => (!kb ? '' : kb >= 1024 ? `${bnNum((kb / 1024).toFixed(1
 const fileName = (title) => `${String(title || 'book').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'book'}.pdf`;
 
 /** Books the admin published. The PDF can be downloaded after the visitor confirms following our Facebook page + YouTube channel. */
-export default function BooksSection({ settings }) {
+export default function BooksSection({ settings, emptyNote = '' }) {
   const [books, setBooks] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const [gateFor, setGateFor] = useState(null);
-  useEffect(() => { let on = true; fetchBooks().then((r) => { if (on && r) setBooks(r.books); }); return () => { on = false; }; }, []);
-  if (!books.length) return null;
+  useEffect(() => { let on = true; fetchBooks().then((r) => { if (on) { if (r) setBooks(r.books); setLoaded(true); } }); return () => { on = false; }; }, []);
+  if (!books.length) {
+    return emptyNote && loaded ? <section id="books" className="bg-white border border-dashed border-slate-300 rounded-3xl p-6 text-center text-sm font-bold text-slate-600">📚 {emptyNote}</section> : null;
+  }
 
   // each device counts once per book
   const counted = (b) => {

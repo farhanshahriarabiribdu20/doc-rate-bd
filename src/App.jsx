@@ -140,7 +140,7 @@ export default function App() {
     document.documentElement.style.setProperty('--fs', ['1', '1.125', '1.25'][fontLevel]);
     try { localStorage.setItem('fn_fontscale', String(fontLevel)); } catch { /* ignore */ }
   }, [fontLevel]);
-  const [activeTab, setActiveTab] = useState('doc'); // 'doc' | 'ready' | 'market'
+  const [activeTab, setActiveTab] = useState('doc'); // 'doc' | 'ready' | 'market' | 'books'
   // favourite companies (this browser only), keyed by company|breed
   const [favKeys, setFavKeys] = useState(() => {
     try { const v = JSON.parse(localStorage.getItem('fn_favs') || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 100) : []; } catch { return []; }
@@ -465,7 +465,7 @@ export default function App() {
       {showMiniTabs && (
         <div className="sm:hidden fixed top-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-md px-3 py-1.5">
           <div className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/90">
-            {[['doc', '🐣', 'বাচ্চার দর'], ['ready', '🍗', 'রেডি মুরগি'], ['market', '🛒', 'বিক্রির বাজার']].map(([id, icon, label]) => (
+            {[['doc', '🐣', 'বাচ্চার দর'], ['ready', '🍗', 'রেডি মুরগি'], ['market', '🛒', 'বাজার'], ['books', '📚', 'বই']].map(([id, icon, label]) => (
               <button
                 key={id}
                 onClick={() => { setActiveTab(id); window.scrollTo({ top: 0 }); }}
@@ -507,7 +507,7 @@ export default function App() {
         </div>
 
         {/* Outdated-rate warning */}
-        {shownStale && (
+        {activeTab === 'doc' && shownStale && (
           <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs sm:text-sm font-semibold leading-relaxed">
@@ -521,9 +521,8 @@ export default function App() {
         {/* Tab 1: DOC Rates */}
         {activeTab === 'doc' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-            <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
-            <UserRatesPanel />
-            <BooksSection settings={settings} />
+            <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
+            <UserRatesPanel kind="doc" />
             <PageHead
               title={lang === 'bn' ? 'আজকের বাচ্চার বাজার দর' : 'Day-Old Chick (DOC) Rates'}
               sub={lang === 'bn' ? 'সকল কোম্পানির ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার নির্ভরযোগ্য পাইকারি বাজারদর' : 'Reliable wholesale rates of Broiler, Color, Sonali and Layer chicks'}
@@ -662,10 +661,9 @@ export default function App() {
         {activeTab === 'ready' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             {!READY_IMAGE_ONLY && <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />}
-            <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
+            <ReportBanner kind="ready" people={userRates?.people} recent={userRates?.recent} />
             {READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
-            <UserRatesPanel />
-            <BooksSection settings={settings} />
+            <UserRatesPanel kind="ready" />
             <div className="grid gap-4">
             {!READY_IMAGE_ONLY && settings.readyDateISO && (
               <DateRatePicker
@@ -722,6 +720,8 @@ export default function App() {
           </div>
         )}
 
+        {(activeTab === 'doc' || activeTab === 'ready') && (
+          <>
         {/* Community Facebook Group Banner */}
         <div className="mt-6 sm:mt-8 bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-blue-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 text-center sm:text-left">
@@ -805,8 +805,13 @@ export default function App() {
             </a>
           </div>
         )}
+          </>
+        )}
         {activeTab === 'market' && (
-          <div className="flex flex-col gap-5 sm:gap-6"><BooksSection settings={settings} /><MarketSection lang={lang} onOpenSeller={() => setSellerOpen(true)} refreshKey={marketKey} /></div>
+          <div className="flex flex-col gap-5 sm:gap-6"><MarketSection lang={lang} onOpenSeller={() => setSellerOpen(true)} refreshKey={marketKey} /></div>
+        )}
+        {activeTab === 'books' && (
+          <div className="flex flex-col gap-5 sm:gap-6"><BooksSection settings={settings} emptyNote="বই শীঘ্রই এখানে দেওয়া হবে।" /></div>
         )}
       </main>
 

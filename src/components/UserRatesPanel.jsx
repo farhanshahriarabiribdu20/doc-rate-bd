@@ -20,7 +20,7 @@ const ago = (t) => {
 const SHOW_FIRST = 6;
 
 /** Right under the banner: the rates visitors have just sent (DOC / ready-bird mokam rates and district reports), newest first. */
-export default function UserRatesPanel() {
+export default function UserRatesPanel({ kind = 'ready' }) {
   const [feed, setFeed] = useState(null);
   const [reports, setReports] = useState(null);
   const [all, setAll] = useState(false);
@@ -39,21 +39,21 @@ export default function UserRatesPanel() {
 
   const rows = useMemo(() => {
     const out = [];
-    (feed || []).forEach((e) => {
+    (feed || []).filter((e) => (kind === 'doc' ? e.kind === 'doc' : e.kind !== 'doc')).forEach((e) => {
       const fields = e.kind === 'doc'
         ? [{ k: 'rate', bn: 'রেট', v: e.values?.rate, unit: '' }]
         : Object.entries(e.values || {}).map(([k, v]) => ({ k, bn: FIELD_BN[k] || k, v, unit: isEgg(k) ? '/পিস' : '/কেজি' }));
       const zone = e.zoneId && ZONE_BY_ID[e.zoneId] ? ` · ${ZONE_BY_ID[e.zoneId].bn}` : '';
       out.push({ id: `s${e.t}${e.label}`, t: e.t, icon: e.kind === 'doc' ? '🐣' : '🍗', title: `${e.label || (e.kind === 'doc' ? 'বাচ্চার রেট' : 'রেডি রেট')}${zone}`, name: e.name, fields });
     });
-    Object.entries(reports || {}).forEach(([district, list]) => (list || []).forEach((r) => {
+    Object.entries(kind === 'doc' ? {} : reports || {}).forEach(([district, list]) => (list || []).forEach((r) => {
       out.push({
         id: `r${district}${r.t}`, t: r.t, icon: '📍', title: `${district} জেলা`, name: r.n ? String(r.n).split(' ')[0] : '',
         fields: Object.entries(r.f || {}).map(([k, v]) => ({ k, bn: FIELD_BN[k] || k, v, unit: isEgg(k) ? '/পিস' : '/কেজি' }))
       });
     }));
     return out.filter((r) => r.fields.length).sort((a, b) => b.t - a.t).slice(0, 40);
-  }, [feed, reports]);
+  }, [feed, reports, kind]);
 
   const shown = all ? rows : rows.slice(0, SHOW_FIRST);
   const loading = feed === null && reports === null;
@@ -64,7 +64,7 @@ export default function UserRatesPanel() {
         <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0"><Users className="w-5 h-5" /></div>
         <div className="min-w-0">
           <h2 id="ur-title" className="font-black text-slate-900 text-base sm:text-lg leading-tight">ইউজারদের দেওয়া রেট</h2>
-          <p className="text-[11px] sm:text-xs text-slate-500">আজ যাঁরা রেট পাঠিয়েছেন, সবচেয়ে নতুনটি আগে</p>
+          <p className="text-[11px] sm:text-xs text-slate-500">{kind === 'doc' ? 'আজ যাঁরা বাচ্চার রেট পাঠিয়েছেন, সবচেয়ে নতুনটি আগে' : 'আজ যাঁরা রেডি মুরগি ও ডিমের রেট পাঠিয়েছেন, সবচেয়ে নতুনটি আগে'}</p>
         </div>
         {rows.length > 0 && <span className="ml-auto text-[11px] font-black px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 shrink-0">{bnNum(rows.length)}টি</span>}
       </div>
