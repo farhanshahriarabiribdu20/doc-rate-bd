@@ -234,6 +234,15 @@ export async function submitRate(data) {
   }
 }
 
+/** Public: today's rates people sent (newest first), or []. */
+export async function fetchRateFeed(fresh = false) {
+  try {
+    const res = await fetch(fresh ? `/api/rate-submissions?feed=1&t=${Date.now()}` : '/api/rate-submissions?feed=1', fresh ? { cache: 'no-store' } : undefined);
+    const body = await json(res);
+    return res.ok && body?.success && Array.isArray(body.items) ? body.items : [];
+  } catch { return []; }
+}
+
 /** Public: top rate givers of the last days, or null. */
 export async function fetchTopContributors() {
   try {

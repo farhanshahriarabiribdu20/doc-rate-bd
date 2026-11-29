@@ -24,6 +24,7 @@ import BooksSection from './components/BooksSection';
 import FeedbackWidget from './components/FeedbackWidget';
 import ReadyMarketSection from './components/ReadyMarketSection';
 import DistrictReports, { ReportBanner } from './components/DistrictReports';
+import UserRatesPanel from './components/UserRatesPanel';
 import Footer from './components/Footer';
 import { fetchSiteData, fetchRateDates, fetchRateDay, fetchGallery, fetchLiveUserRates } from './services/api';
 import { applyUserDocRates, applyUserReadyRates } from './utils/userRates';
@@ -517,6 +518,7 @@ export default function App() {
         {activeTab === 'doc' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
+            <UserRatesPanel />
             <BooksSection settings={settings} />
             <PageHead
               title={lang === 'bn' ? 'আজকের বাচ্চার বাজার দর' : 'Day-Old Chick (DOC) Rates'}
@@ -657,6 +659,7 @@ export default function App() {
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />
             <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
+            <UserRatesPanel />
             <BooksSection settings={settings} />
             <div className="grid gap-4">
             {settings.readyDateISO && (
@@ -812,7 +815,7 @@ export default function App() {
           initialKind={submitKind}
           readyRates={readyRates}
           docRates={liveRates}
-          onSent={() => fetchLiveUserRates().then((r) => { if (r) setUserRates(r); })}
+          onSent={() => { fetchLiveUserRates().then((r) => { if (r) setUserRates(r); }); window.dispatchEvent(new Event('fn-reports-changed')); }}
           onClose={() => setSubmitKind(null)}
         />
       )}
