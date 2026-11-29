@@ -16,6 +16,14 @@ const STATUS = {
   expired: ['মেয়াদ শেষ', 'bg-slate-200 text-slate-700']
 };
 
+const WHY = {
+  banned: 'বিক্রেতা ব্লক করা আছে',
+  hidden: 'বিজ্ঞাপনটি লুকানো',
+  sold: 'বিক্রি হয়ে গেছে বলে চিহ্নিত',
+  expired: 'মেয়াদ শেষ (১০ দিন পার হয়েছে)',
+  status: 'অবস্থা সঠিক নয়'
+};
+
 const fld = 'w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500';
 const lbl = 'block text-[11px] font-bold text-slate-600 mb-0.5';
 
@@ -95,7 +103,8 @@ export default function MarketAdminPanel({ data, loading, error, onReload, onAct
 
       <div className="space-y-3">
         {items.map((it) => {
-          const [stText, stCls] = STATUS[it.status] || STATUS.live;
+          const [stText, stCls] = STATUS[it.status] || ['অজানা', 'bg-red-100 text-red-700'];
+          const why = it.hiddenReason;
           const prod = prodOf(it);
           const isBanned = banned.includes(it.userId);
           return (
@@ -123,6 +132,16 @@ export default function MarketAdminPanel({ data, loading, error, onReload, onAct
                 </div>
                 <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black ${stCls}`}>{stText}</span>
               </div>
+              {why === undefined ? null : why ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5">
+                  ⚠️ সাইটে দেখাচ্ছে না: {WHY[why] || why}
+                  {why !== 'banned' && (
+                    <button onClick={() => onAction({ op: 'relive', id: it.id })} className="px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-black cursor-pointer">আবার সাইটে চালু করুন</button>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs font-bold text-emerald-700">🌐 সাইটে দেখাচ্ছে (বিক্রির বাজার ট্যাবে)</p>
+              )}
               {editId === it.id && (
                 <EditForm it={it} onCancel={() => setEditId(null)} onSave={async (fields) => { const ok = await onAction({ op: 'edit', id: it.id, fields }); if (ok) setEditId(null); }} />
               )}
