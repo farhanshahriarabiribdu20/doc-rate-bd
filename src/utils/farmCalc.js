@@ -205,3 +205,52 @@ export function mortalityLoss({ chicks, chickPrice, feedPricePerKg, medPerBird, 
   const survivors = Math.max(0, n(chicks) - dead);
   return { dead, loss, mortalityPct, lossPerSurvivor: survivors > 0 ? loss / survivors : 0 };
 }
+
+// ---- Weight check: ideal body weight and cumulative feed per bird (kg) by age, approximate ----
+// Broiler: catalogue-style (Ross/Cobb) targets, same as BROILER_REF. Sonali: typical Bangladesh field figures.
+export const GROWTH_REF = {
+  broiler: [
+    { day: 0, w: 0.042, f: 0 }, { day: 7, w: 0.19, f: 0.17 }, { day: 14, w: 0.49, f: 0.54 }, { day: 21, w: 0.95, f: 1.19 },
+    { day: 28, w: 1.55, f: 2.17 }, { day: 35, w: 2.2, f: 3.41 }, { day: 42, w: 2.85, f: 4.85 }
+  ],
+  sonali: [
+    { day: 0, w: 0.035, f: 0 }, { day: 7, w: 0.075, f: 0.07 }, { day: 14, w: 0.16, f: 0.2 }, { day: 21, w: 0.26, f: 0.42 },
+    { day: 28, w: 0.38, f: 0.7 }, { day: 35, w: 0.5, f: 1.05 }, { day: 42, w: 0.62, f: 1.45 }, { day: 49, w: 0.74, f: 1.9 },
+    { day: 56, w: 0.85, f: 2.35 }, { day: 63, w: 0.95, f: 2.8 }, { day: 70, w: 1.05, f: 3.25 }
+  ]
+};
+
+/** Ideal weight (kg) and cumulative feed per bird (kg) at `day`, straight-line between the table points. */
+export function idealAt(type, day) {
+  const t = GROWTH_REF[type] || GROWTH_REF.broiler;
+  const d = Math.min(Math.max(0, n(day)), t[t.length - 1].day);
+  for (let i = 1; i < t.length; i++) {
+    const a = t[i - 1];
+    const b = t[i];
+    if (d <= b.day) {
+      const k = (d - a.day) / (b.day - a.day);
+      return { w: a.w + (b.w - a.w) * k, f: a.f + (b.f - a.f) * k };
+    }
+  }
+  const last = t[t.length - 1];
+  return { w: last.w, f: last.f };
+}
+
+/** Compare the flock with the ideal. weightG = average weight of a few birds (g); feedKg = all feed eaten so far; birds = alive now. */
+export function weightCheck({ type, day, weightG, feedKg, birds }) {
+  const ideal = idealAt(type, day);
+  const w = n(weightG) / 1000;
+  const perBird = n(birds) > 0 ? n(feedKg) / n(birds) : 0;
+  const wDiffPct = ideal.w > 0 && w > 0 ? ((w - ideal.w) / ideal.w) * 100 : 0;
+  const fDiffPct = ideal.f > 0 && perBird > 0 ? ((perBird - ideal.f) / ideal.f) * 100 : 0;
+  const fcr = w > 0 && perBird > 0 ? perBird / w : 0;
+  const idealFcr = ideal.w > 0 ? ideal.f / ideal.w : 0;
+  let status = 'ok';
+  if (w > 0) {
+    if (wDiffPct <= -10) status = perBird > 0 && fDiffPct >= -5 ? 'low-waste' : 'low-underfed';
+    else if (wDiffPct <= -5) status = 'slightly-low';
+    else if (perBird > 0 && fDiffPct >= 10 && wDiffPct < 5) status = 'feed-waste';
+    else if (wDiffPct >= 5) status = 'good';
+  }
+  return { ideal, w, perBird, wDiffPct, fDiffPct, fcr, idealFcr, status };
+}

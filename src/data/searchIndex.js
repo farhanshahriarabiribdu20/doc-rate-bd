@@ -10,7 +10,8 @@ export const PAGES = [
 ];
 
 export const TOOLS_META = [
-  { id: 'fcr', label: 'FCR ও ফিড হিসাব', desc: 'FCR বের করুন, ব্যাচে কত বস্তা ফিড লাগবে', kw: 'fcr feed conversion ফিড বস্তা', icon: '🌾' },
+  { id: 'weight', label: 'ওজন যাচাই', desc: 'মুরগির ওজন আদর্শ ওজনের সাথে মিলান, কত খাবারে কত ওজন', kw: 'weight ওজন গ্রাম আদর্শ ওজন standard body weight বাড়ছে না', icon: '⚖️' },
+  { id: 'fcr', label: 'এফসিআর ও ফিড হিসাব', desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে', kw: 'fcr feed conversion ফিড বস্তা', icon: '🌾' },
   { id: 'diary', label: 'ব্যাচ ডায়েরি', desc: 'প্রতিদিনের ফিড, মৃত্যু, খরচ ও লাভ-ক্ষতি', kw: 'diary ডায়েরি খাতা হিসাব ব্যাচ', icon: '📒' },
   { id: 'vaccine', label: 'টিকা সূচি', desc: 'বাচ্চা তোলার তারিখ দিলে টিকার তারিখ', kw: 'vaccine টিকা ভ্যাকসিন রোগ', icon: '💉' },
   { id: 'brooding', label: 'ব্রুডিং গাইড', desc: 'বয়স অনুযায়ী তাপমাত্রা, আর্দ্রতা ও আলো', kw: 'brooding তাপমাত্রা আর্দ্রতা আলো তাপ', icon: '🌡️' },
