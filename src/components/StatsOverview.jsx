@@ -1,4 +1,5 @@
 import React from 'react';
+import { toBnDigits } from '../utils/date';
 import { Flame, Sparkles, Egg, ShieldCheck, CheckCircle, AlertTriangle } from 'lucide-react';
 
 export default function StatsOverview({ rates, lang, isStale = false }) {
@@ -59,7 +60,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
           <span className="text-xs text-slate-500 font-semibold">/{lang === 'bn' ? 'পিস' : 'pc'}</span>
         </div>
         <div className="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between font-medium">
-          <span>{lang === 'bn' ? `${broilerRates.length}টি কোম্পানি` : `${broilerRates.length} brands`}</span>
+          <span>{lang === 'bn' ? `${toBnDigits(broilerRates.length)}টি কোম্পানি` : `${broilerRates.length} brands`}</span>
           <span className="font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200/70">
             ৳{broilerRange.min} - ৳{broilerRange.max}
           </span>
@@ -85,7 +86,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
           <span className="text-xs text-slate-500 font-semibold">/{lang === 'bn' ? 'পিস' : 'pc'}</span>
         </div>
         <div className="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between font-medium">
-          <span>{lang === 'bn' ? `${sonaliRates.length}টি কোম্পানি` : `${sonaliRates.length} brands`}</span>
+          <span>{lang === 'bn' ? `${toBnDigits(sonaliRates.length)}টি কোম্পানি` : `${sonaliRates.length} brands`}</span>
           <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/70">
             ৳{sonaliRange.min} - ৳{sonaliRange.max}
           </span>
@@ -111,7 +112,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
           <span className="text-xs text-slate-500 font-semibold">/{lang === 'bn' ? 'পিস' : 'pc'}</span>
         </div>
         <div className="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between font-medium">
-          <span>{lang === 'bn' ? `${layerRates.length}টি কোম্পানি` : `${layerRates.length} brands`}</span>
+          <span>{lang === 'bn' ? `${toBnDigits(layerRates.length)}টি কোম্পানি` : `${layerRates.length} brands`}</span>
           <span className="font-bold text-yellow-800 bg-yellow-50 px-2 py-0.5 rounded-md border border-yellow-200/70">
             ৳{layerRange.min} - ৳{layerRange.max}
           </span>
@@ -135,8 +136,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
           </span>
         </div>
         <div className="flex items-baseline gap-1 mt-1">
-          <span className="text-2xl sm:text-3xl font-black text-emerald-700 tracking-tight">{rates.length}টি</span>
-          <span className="text-xs text-slate-500 font-semibold">/প্রতিষ্ঠান</span>
+          <span className="text-2xl sm:text-3xl font-black text-emerald-700 tracking-tight">{toBnDigits(rates.length)}টি</span>
         </div>
         <div className="text-[11px] text-slate-500 mt-2 pt-2 border-t border-slate-100 flex items-center justify-between font-medium">
           <span>{lang === 'bn' ? 'সরাসরি রেট শিট' : 'Direct Sheets'}</span>

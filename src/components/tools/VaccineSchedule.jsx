@@ -1,4 +1,5 @@
 import React from 'react';
+import { toBnDigits } from '../../utils/date';
 import { Field, Note, inputCls, useSaved } from './ui';
 import { vaccineRows, isoToday } from '../../utils/farmCalc';
 
@@ -20,20 +21,20 @@ export default function VaccineSchedule() {
       </div>
       {next && (
         <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm font-bold text-amber-900">
-          পরের টিকা: {next.name} — {next.inDays === 0 ? 'আজই' : `${next.inDays} দিন পর`} ({fmtDate(next.date)})
+          পরের টিকা: {next.name} — {next.inDays === 0 ? 'আজই' : `${toBnDigits(next.inDays)} দিন পর`} ({fmtDate(next.date)})
         </div>
       )}
       <div className="space-y-2">
         {rows.map((r) => (
           <div key={r.day} className={`flex items-center gap-3 p-3 rounded-xl border ${r.inDays === 0 ? 'bg-amber-50 border-amber-300' : r.inDays < 0 ? 'bg-slate-50 border-slate-200 opacity-60' : 'bg-white border-slate-200'}`}>
-            <span className="w-14 shrink-0 text-center text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg py-1.5">{r.day} দিন</span>
+            <span className="w-14 shrink-0 text-center text-xs font-black text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg py-1.5">{toBnDigits(r.day)} দিন</span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-slate-900">{r.name}</p>
               <p className="text-[11px] text-slate-500">{r.note}</p>
             </div>
             <div className="text-right shrink-0">
               <p className="text-xs font-bold text-slate-700">{fmtDate(r.date)}</p>
-              <p className={`text-[11px] font-black ${r.inDays < 0 ? 'text-slate-400' : r.inDays === 0 ? 'text-amber-700' : 'text-emerald-700'}`}>{r.inDays < 0 ? '✓ হয়ে গেছে' : r.inDays === 0 ? 'আজ' : `${r.inDays} দিন বাকি`}</p>
+              <p className={`text-[11px] font-black ${r.inDays < 0 ? 'text-slate-400' : r.inDays === 0 ? 'text-amber-700' : 'text-emerald-700'}`}>{r.inDays < 0 ? '✓ হয়ে গেছে' : r.inDays === 0 ? 'আজ' : `${toBnDigits(r.inDays)} দিন বাকি`}</p>
             </div>
           </div>
         ))}
