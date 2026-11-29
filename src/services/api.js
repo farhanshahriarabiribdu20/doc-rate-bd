@@ -24,7 +24,7 @@ export async function fetchBlobUsage(key) {
   try {
     const res = await fetch('/api/site-history?usage=1', { headers: adminHeaders(key), cache: 'no-store' });
     const b = await json(res);
-    return res.ok && b?.success ? b : null;
+    return res.ok && b?.success && b.by && typeof b.by === 'object' && Number.isFinite(Number(b.total)) && Number(b.limit) > 0 ? b : null;
   } catch { return null; }
 }
 
@@ -201,7 +201,7 @@ export async function fetchRateDay(date, kind = 'doc') {
   try {
     const res = await fetch(`/api/rate-days?date=${encodeURIComponent(date)}${kind === 'ready' ? '&kind=ready' : ''}`);
     const body = await json(res);
-    return res.ok && body?.success ? body : null;
+    return res.ok && body?.success && typeof body.today === 'string' && body.days && typeof body.days === 'object' ? body : null;
   } catch { return null; }
 }
 
