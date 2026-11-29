@@ -2,7 +2,7 @@ import { normalizeGrade } from '../data/grades';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X, Lock, ShieldCheck, Plus, Trash2, Download, Upload, RotateCcw, Check, Settings,
-  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat
+  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat
 } from 'lucide-react';
 import WhatsAppPastePanel from './WhatsAppPastePanel';
 import VersionHistoryPanel from './VersionHistoryPanel';
@@ -105,6 +105,7 @@ function AdminModalContent({
   const [adminKey, setAdminKey] = useState('');
   const [checking, setChecking] = useState(() => Boolean(getSavedKey()));
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [notConfigured, setNotConfigured] = useState(false);
@@ -711,15 +712,25 @@ function AdminModalContent({
               <p className="text-xs text-slate-500">যাচাই করা হচ্ছে...</p>
             ) : (
               <form onSubmit={handleLogin} className="space-y-3">
-                <input
-                  type="password"
-                  autoFocus
-                  autoComplete="current-password"
-                  placeholder="পাসওয়ার্ড"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full text-center text-lg font-bold py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
-                />
+                <div className="relative">
+                  <input
+                    type={showPw ? 'text' : 'password'}
+                    autoFocus
+                    autoComplete="current-password"
+                    placeholder="পাসওয়ার্ড"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full text-center text-lg font-bold py-2.5 pl-11 pr-11 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    aria-label={showPw ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer"
+                  >
+                    {showPw ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
+                </div>
                 {needCode && (
                   <input
                     type="text"
