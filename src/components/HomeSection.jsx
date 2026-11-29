@@ -55,7 +55,7 @@ function Card({ icon, title, sub, tone, stats, points = [], note, cta, onClick }
   );
 }
 
-export default function HomeSection({ docRates = [], readyRates = [], docDate = '', readyDate = '', onGo, onTool }) {
+export default function HomeSection({ docRates = [], readyRates = [], docDate = '', readyDate = '', docImageOnly = false, readyImageOnly = false, onGo, onTool }) {
   const range = (cat) => {
     const v = docRates.filter((r) => r.category === cat && num(r.todayRate) > 0).map((r) => num(r.todayRate));
     return v.length ? `৳${fmt(Math.min(...v))}–${fmt(Math.max(...v))}` : '';
@@ -77,12 +77,12 @@ export default function HomeSection({ docRates = [], readyRates = [], docDate = 
 
   return (
     <section aria-label="হোম" className="grid gap-4 sm:grid-cols-2">
-      <Card icon="🐣" title="বাচ্চার দর" sub="ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার আজকের রেট" tone="bg-emerald-50 border-emerald-200" stats={docStats}
-        points={['প্রতিটি কোম্পানির আজকের ও গতকালের রেট পাশাপাশি', 'জোন অনুযায়ী রেট, বাচ্চা বুকিং ও হট লাইন', 'কোম্পানি তুলনা চার্ট, ফিডের দাম ও সাপ্তাহিক সারসংক্ষেপ', 'আপনিও আজকের রেট জানিয়ে অন্যদের সাহায্য করুন']}
-        note={docDate ? `সর্বশেষ আপডেট: ${docDate}` : ''} cta="বাচ্চার রেট দেখুন" onClick={() => onGo('doc')} />
-      <Card icon="🍗" title="রেডি মুরগি ও ডিম" sub="জেলা অনুযায়ী রেডি মুরগি ও ডিমের রেট, ছবিসহ" tone="bg-amber-50 border-amber-200" stats={readyStats}
+      <Card icon="🐣" title="বাচ্চার দর" sub="ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার আজকের রেট" tone="bg-emerald-50 border-emerald-200" stats={docImageOnly ? [] : docStats}
+        points={docImageOnly ? ['আজকের বাচ্চার রেটের ছবি, ডাউনলোড করে শেয়ার করা যায়', 'খামারিদের পাঠানো আজকের বাচ্চার রেট, সবার আগে নতুনটা', 'ফিডের দাম', 'আপনিও আজকের রেট জানিয়ে অন্যদের সাহায্য করুন'] : ['প্রতিটি কোম্পানির আজকের ও গতকালের রেট পাশাপাশি', 'জোন অনুযায়ী রেট, বাচ্চা বুকিং ও হট লাইন', 'কোম্পানি তুলনা চার্ট, ফিডের দাম ও সাপ্তাহিক সারসংক্ষেপ', 'আপনিও আজকের রেট জানিয়ে অন্যদের সাহায্য করুন']}
+        note={!docImageOnly && docDate ? `সর্বশেষ আপডেট: ${docDate}` : ''} cta="বাচ্চার রেট দেখুন" onClick={() => onGo('doc')} />
+      <Card icon="🍗" title="রেডি মুরগি ও ডিম" sub="জেলা অনুযায়ী রেডি মুরগি ও ডিমের রেট, ছবিসহ" tone="bg-amber-50 border-amber-200" stats={readyImageOnly ? [] : readyStats}
         points={['আজকের রেডি মুরগির রেটের ছবি, ডাউনলোড করে শেয়ার করা যায়', 'খামারিদের পাঠানো আজকের রেট, সবার আগে নতুনটা', 'জেলা অনুযায়ী মুরগি ও ডিমের রেট, দুই বা বেশি জন দিলে মধ্যমান']}
-        note={readyDate ? `সর্বশেষ আপডেট: ${readyDate}` : ''} cta="রেডি রেট দেখুন" onClick={() => onGo('ready')} />
+        note={!readyImageOnly && readyDate ? `সর্বশেষ আপডেট: ${readyDate}` : ''} cta="রেডি রেট দেখুন" onClick={() => onGo('ready')} />
       <Card icon="🛒" title="বিক্রির বাজার" sub="খামারিদের বিজ্ঞাপন — বিনা লগইনে কিনুন বা বিক্রি করুন" tone="bg-sky-50 border-sky-200" stats={[]}
         points={['মুরগি, ডিম, বাচ্চা ও খামারের জিনিস কিনুন বা বিক্রি করুন', 'বিজ্ঞাপন দিতে লগইন লাগে না, ছবিসহ সাথে সাথে প্রকাশ হয়', 'ফোন বা হোয়াটসঅ্যাপে সরাসরি বিক্রেতার সাথে কথা বলুন', 'যাচাইকৃত বিক্রেতার পাশে সবুজ টিক চিহ্ন থাকে']}
         cta="বাজারে যান" onClick={() => onGo('market')} />

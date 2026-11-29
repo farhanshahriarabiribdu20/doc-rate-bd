@@ -17,6 +17,9 @@ import BookingModal from './components/BookingModal';
 const BannerGeneratorModal = lazy(() => import('./components/BannerGeneratorModal'));
 // Ready-bird tab shows only the pictures the admin uploads (rate charts), no rate tables. Set to false to bring the tables back.
 const READY_IMAGE_ONLY = true;
+// DOC tab works like the ready tab: only the rate pictures the admin uploads (with the follow gate), plus visitor rates.
+// Set to false to bring back the DOC rate cards, table, charts and date picker.
+const DOC_IMAGE_ONLY = true;
 
 const AdminModal = lazy(() => import('./components/AdminModal'));
 import FavAlert from './components/FavAlert';
@@ -510,7 +513,7 @@ export default function App() {
         </div>
 
         {/* Outdated-rate warning */}
-        {activeTab === 'doc' && shownStale && (
+        {activeTab === 'doc' && !DOC_IMAGE_ONLY && shownStale && (
           <div role="alert" className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs sm:text-sm font-semibold leading-relaxed">
@@ -525,7 +528,12 @@ export default function App() {
         {activeTab === 'doc' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
+            {DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="doc" />
+            <FeedPrices feeds={feedPrices} />
+            {!DOC_IMAGE_ONLY && (
+            <>
+            <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} />
             <PageHead
               title={lang === 'bn' ? 'আজকের বাচ্চার বাজার দর' : 'Day-Old Chick (DOC) Rates'}
               sub={lang === 'bn' ? 'সকল কোম্পানির ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার নির্ভরযোগ্য পাইকারি বাজারদর' : 'Reliable wholesale rates of Broiler, Color, Sonali and Layer chicks'}
@@ -553,13 +561,11 @@ export default function App() {
 
             <StatsOverview rates={shownRates} lang={lang} isStale={shownStale} />
 
-            <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} />
 
             {/* Real Top Hatcheries Live Price Comparison Chart */}
             <PriceChart rates={shownRates} lang={lang} />
             <WeeklySummary lang={lang} />
 
-            <FeedPrices feeds={feedPrices} />
 
             {/* Filters */}
             <div data-search-anchor="rates" className="-mb-3 scroll-mt-40" />
@@ -657,6 +663,8 @@ export default function App() {
                 <span>➔</span>
               </button>
             </div>
+            </>
+            )}
           </div>
         )}
 
@@ -722,7 +730,7 @@ export default function App() {
             </a>
           </div>
 
-            <HomeSection docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+            <HomeSection docImageOnly={DOC_IMAGE_ONLY} readyImageOnly={READY_IMAGE_ONLY} docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
           </div>
         )}
 
