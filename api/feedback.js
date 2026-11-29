@@ -95,7 +95,9 @@ async function reportsHandler(req, res, districts) {
     // Hash and exact times stay private; the browser only needs the numbers, the time and the name.
     const out = {};
     for (const [k, list] of Object.entries(d)) out[k] = list.map((r) => ({ f: r.f, t: r.t, n: r.n || '' }));
-    return res.status(200).json({ success: true, date: today, d: out });
+    // how many different people reported today (the banner's "N জন রেট দিয়েছেন")
+    const people = new Set(Object.values(d).flat().map((r) => r.h)).size;
+    return res.status(200).json({ success: true, date: today, d: out, people });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   const body = parseBody(req);

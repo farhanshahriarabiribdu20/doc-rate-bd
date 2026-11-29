@@ -171,7 +171,8 @@ export default async function handler(req, res) {
       // public, cached for a short while at the edge
       res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
       const today = dhakaToday();
-      const entries = (await readItems()).items
+      const allItems = (await readItems()).items;
+      const entries = allItems
         .filter((x) => x.rateDate === today)
         .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
 
@@ -206,7 +207,7 @@ export default async function handler(req, res) {
         }
         return { targetId: g.targetId, values, counts, at };
       }).filter((x) => Object.keys(x.values).length);
-      return res.status(200).json({ success: true, date: today, doc, ready, people: new Set(entries.map((e) => e.id.split('-')[1])).size });
+      return res.status(200).json({ success: true, date: today, doc, ready, people: new Set(entries.map((e) => e.id.split('-')[1])).size, recent: new Set(allItems.map((e) => e.id.split('-')[1])).size });
     }
 
     if (req.method === 'GET') {
