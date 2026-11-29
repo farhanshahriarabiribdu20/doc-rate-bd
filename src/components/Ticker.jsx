@@ -10,6 +10,8 @@ export default function Ticker({ notice, lang }) {
   // the old default text (saved earlier) is swapped for the new evergreen notice
   const base = (notice === OLD_TICKER_NOTICE ? INITIAL_TICKER_NOTICE : (notice || '')).split(/(?<=[।.!])\s*/).filter((x) => x && !x.includes('বাচ্চার বুকিং')).join(' ');
   const text = base.includes(extra) ? base : `${base}   •   ${extra}`;
+  // one notice per item, with a gold diamond between them, so the line reads as a tidy list
+  const items = text.split(/\s*•\s*/).map((x) => x.trim()).filter(Boolean);
   return (
     <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-emerald-950 text-white shadow-xs border-y border-emerald-800/50 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3">
@@ -19,8 +21,13 @@ export default function Ticker({ notice, lang }) {
         </div>
 
         <div className="relative w-full overflow-hidden whitespace-nowrap text-xs sm:text-sm font-medium text-emerald-100 tracking-wide">
-          <div className="animate-marquee inline-block" style={{ animationDuration: `${Math.max(26, Math.round(text.length * 0.14))}s` }}>
-            {text}
+          <div className="animate-marquee inline-block" style={{ animationDuration: `${Math.max(26, Math.round(text.length * 0.16))}s` }}>
+            {items.map((it, i) => (
+              <span key={i}>
+                {i > 0 && <span aria-hidden="true" className="mx-5 sm:mx-8 text-amber-300">◆</span>}
+                {it}
+              </span>
+            ))}
           </div>
         </div>
       </div>
