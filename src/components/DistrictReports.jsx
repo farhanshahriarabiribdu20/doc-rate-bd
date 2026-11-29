@@ -199,7 +199,8 @@ export function ReportBanner({ onDocRate, people: rateGivers = 0, recent = 0 }) 
     return () => { off = true; window.removeEventListener('fn-reports-changed', load); };
   }, []);
   // people who sent a DOC/ready rate + people who sent a district report (the two lists use different hashes, so they are added)
-  const people = (Number(rateGivers) || 0) + reportPeople;
+  // one total, no day label: everyone who sent a rate lately (rate submissions are kept 3 days, district reports for the day)
+  const people = Math.max(Number(rateGivers) || 0, Number(recent) || 0) + reportPeople;
   const [panel, setPanel] = useState(false);
   const [mine, setMine] = useState(getStats());
   useEffect(() => {
@@ -218,10 +219,8 @@ export function ReportBanner({ onDocRate, people: rateGivers = 0, recent = 0 }) 
             <p className="text-[11px] sm:text-xs font-black tracking-wider uppercase bg-white/20 inline-block px-2.5 py-1 rounded-full">📢 সবার প্রতি অনুরোধ</p>
             <h2 className="mt-2 text-2xl sm:text-4xl font-black leading-tight drop-shadow-sm">
               {people > 0
-                ? <>✅ আজ <span className="text-amber-200">{bnNum(people)} জন</span> রেট দিয়েছেন</>
-                : recent > 0
-                  ? <>✅ গত ৩ দিনে <span className="text-amber-200">{bnNum(recent)} জন</span> রেট দিয়েছেন</>
-                  : <>আজ এখনও কেউ রেট দেননি — <span className="text-amber-200">প্রথম রেটদাতা আপনি হোন!</span></>}
+                ? <>✅ মোট <span className="text-amber-200">{bnNum(people)} জন</span> রেট দিয়েছেন</>
+                : <>আজ এখনও কেউ রেট দেননি — <span className="text-amber-200">প্রথম রেটদাতা আপনি হোন!</span></>}
             </h2>
             <p className="mt-1.5 text-sm sm:text-base font-bold text-white/95 leading-relaxed">আপনার জানা বাচ্চার, রেডি মুরগি বা ডিমের রেট জানান — সবাই উপকৃত হবে।</p>
           </div>
