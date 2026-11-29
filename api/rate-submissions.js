@@ -163,7 +163,7 @@ export default async function handler(req, res) {
       // public leaderboard of the last few days: who sent the most rates (name only if they typed one; no phone, no IP)
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=900');
       const { items } = await readItems();
-      const today = dhaka();
+      const today = dhakaToday();
       const byWho = new Map();
       for (const e of items) {
         const who = e.id.split('-')[1];

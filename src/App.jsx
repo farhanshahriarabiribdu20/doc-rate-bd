@@ -25,6 +25,7 @@ import FeedbackWidget from './components/FeedbackWidget';
 import ReadyMarketSection from './components/ReadyMarketSection';
 import DistrictReports, { ReportBanner } from './components/DistrictReports';
 import UserRatesPanel from './components/UserRatesPanel';
+import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
 import { fetchSiteData, fetchRateDates, fetchRateDay, fetchGallery, fetchLiveUserRates } from './services/api';
 import { applyUserDocRates, applyUserReadyRates } from './utils/userRates';
@@ -875,7 +876,7 @@ export default function App() {
       />
 
       {mountAdmin && (
-        <Suspense fallback={null}>
+        <ErrorBoundary onClose={() => setIsAdminOpen(false)}><Suspense fallback={null}>
           <AdminModal
             isOpen={isAdminOpen}
             onClose={() => setIsAdminOpen(false)}
@@ -894,7 +895,7 @@ export default function App() {
             onOpenPostKit={() => { setIsAdminOpen(false); setIsBannerOpen(true); }}
             lang={lang}
           />
-        </Suspense>
+        </Suspense></ErrorBoundary>
       )}
 
       {/* Floating Website Feedback Widget (Bottom-Right) */}
