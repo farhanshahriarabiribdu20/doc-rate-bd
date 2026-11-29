@@ -44,3 +44,6 @@ Supabase free projects pause after 7 days without requests; the daily backup cro
 
 ## User rates panel (top of the DOC and ready tabs)
 `UserRatesPanel.jsx` sits right under `ReportBanner`: today's rates visitors sent, newest first. It merges `GET /api/rate-submissions?feed=1` (today's DOC/ready submissions, edge cached 45 s, newest 40, first name only, never phone/note/IP) and the district reports (`/api/feedback?reports=1`). No new writes. It reloads every 90 s and right after this browser sends a rate (`fn-reports-changed`).
+
+## "নতুন" tab blink
+`src/utils/newTabs.js` (`useNewTabs`): a tab blinks (`.tab-new`, red "নতুন" badge) when it has something newer than this browser last opened it (localStorage `fn_seen_tabs`; first-time visitors: items from the last 24 h). doc/ready = newest gallery picture, books = newest book (existing GET), market = `GET /api/market?latest=1` (edge cached 120 s). Reads only, no writes. The YouTube banner on Home always glows (`.yt-blink`).

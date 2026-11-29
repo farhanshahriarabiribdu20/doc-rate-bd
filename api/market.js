@@ -414,6 +414,13 @@ export default async function handler(req, res) {
         const store = await readStore();
         return res.status(200).json({ success: true, items: store.items.map((it) => adminItem(it, now, store)), banned: store.banned, requireApproval: store.settings.requireApproval });
       }
+      if (req.query?.latest) {
+        // tiny answer for the "new" blink on the market tab: just the newest visible ad's time
+        const store = await readStore();
+        const latest = Math.max(0, ...store.items.filter((it) => !hiddenReason(it, now, store)).map((it) => Number(it.createdAt) || 0));
+        res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
+        return res.status(200).json({ success: true, latest });
+      }
       const store = await readStore();
       const items = store.items.filter((it) => !hiddenReason(it, now, store)).map((it) => ({ ...publicItem(it), ...trustOf(store, it.userId) }));
       // a new ad must show quickly: short CDN life, no long stale period (reads are free on Supabase, a Blob read is a counted "simple" op)

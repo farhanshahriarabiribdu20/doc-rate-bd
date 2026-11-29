@@ -28,6 +28,7 @@ import { fetchVotes, sendVote } from './services/votes';
 import WeeklySummary from './components/WeeklySummary';
 import { bnRate } from './utils/bnText';
 import { YOUTUBE_URL } from './data/links';
+import { useNewTabs } from './utils/newTabs';
 import HomeSection from './components/HomeSection';
 import BooksSection from './components/BooksSection';
 import FeedbackWidget from './components/FeedbackWidget';
@@ -228,6 +229,7 @@ export default function App() {
   // rate pictures uploaded by the admin
   const [gallery, setGallery] = useState([]);
   useEffect(() => { fetchGallery().then((g) => { if (g) setGallery(g); }); }, []);
+  const newTabs = useNewTabs(activeTab, gallery);
   const backToLatestReady = () => { setReadyArchive(null); setReadyNotice(''); };
   const handlePickReadyDate = async (date) => {
     const live = settings.readyDateISO;
@@ -475,9 +477,10 @@ export default function App() {
               <button
                 key={id}
                 onClick={() => { setActiveTab(id); window.scrollTo({ top: 0 }); }}
-                className={`flex-1 flex items-center justify-center gap-1 whitespace-nowrap px-1.5 py-2 rounded-xl font-black text-xs cursor-pointer transition ${activeTab === id ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-600'}`}
+                className={`relative flex-1 flex items-center justify-center gap-1 whitespace-nowrap px-1.5 py-2 rounded-xl font-black text-xs cursor-pointer transition ${activeTab === id ? 'bg-emerald-700 text-white shadow-xs' : newTabs.has(id) ? 'tab-new text-slate-900' : 'text-slate-600'}`}
               >
                 <span>{icon}</span><span>{label}</span>
+                {activeTab !== id && newTabs.has(id) && <span className="absolute -top-1.5 -right-0.5 px-1.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-4 shadow">নতুন</span>}
               </button>
             ))}
           </div>
@@ -491,6 +494,7 @@ export default function App() {
           setLang={setLang}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
+          newTabs={newTabs}
           onOpenAdmin={() => setIsAdminOpen(true)}
           onOpenShare={() => setIsShareOpen(true)}
           onOpenCalculator={() => setIsToolsOpen(true)}
@@ -707,7 +711,7 @@ export default function App() {
         {activeTab === 'home' && (
           <div className="flex flex-col gap-5 sm:gap-6">
           {/* YouTube subscribe banner: right under the search bar so it is the first thing visitors see */}
-          <div className="bg-gradient-to-r from-red-700 via-red-900 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-red-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="yt-blink bg-gradient-to-r from-red-700 via-red-900 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-red-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 text-center sm:text-left">
               <div className="w-12 h-12 rounded-2xl bg-red-600/30 border border-red-400/30 flex items-center justify-center shrink-0">
                 <svg className="w-7 h-7 fill-[#FF0000]" viewBox="0 0 24 24" aria-hidden="true">
