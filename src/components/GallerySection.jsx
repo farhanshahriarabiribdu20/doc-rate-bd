@@ -7,7 +7,7 @@ import { YOUTUBE_URL, FB_PAGE_URL } from '../data/links';
  * Rate pictures the admin uploaded (rate charts, price lists, photos). `kind` = 'doc' | 'ready' picks
  * the pictures meant for that tab (pictures marked "both" show everywhere).
  */
-export default function GallerySection({ images, kind, lang, settings }) {
+export default function GallerySection({ images, kind, lang, settings, emptyNote = '' }) {
   const bn = lang === 'bn';
   const fmt = (ms) => { try { return new Intl.DateTimeFormat('bn-BD', { dateStyle: 'long', timeZone: 'Asia/Dhaka' }).format(new Date(ms)); } catch { return ''; } };
   // every picture always carries a title, so people know what it is even when no caption was typed
@@ -33,7 +33,9 @@ export default function GallerySection({ images, kind, lang, settings }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, shown.length]);
 
-  if (!shown.length) return null;
+  if (!shown.length) {
+    return emptyNote ? <section className="bg-white border border-dashed border-slate-300 rounded-3xl p-5 text-center text-sm font-bold text-slate-600">📸 {emptyNote}</section> : null;
+  }
   const cur = open >= 0 ? shown[open] : null;
 
   return (
