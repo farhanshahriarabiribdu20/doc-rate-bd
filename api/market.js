@@ -51,6 +51,20 @@ const hashKey = (key) => hmac(`edit:${key}`).toString('hex').slice(0, 32);
 
 const emptyStore = () => ({ settings: { requireApproval: false }, banned: [], verified: [], ratings: {}, items: [] });
 
+// Older / copied listings may miss a field. Without this an ad looked "চালু" in admin but the public list skipped it
+// (the public list needs status === 'live' and a numeric expiresAt in the future).
+const KNOWN = ['live', 'sold', 'hidden'];
+function normalizeItem(it) {
+  const createdAt = Number(it.createdAt) || Date.now();
+  const expiresAt = Number(it.expiresAt);
+  return {
+    ...it,
+    createdAt,
+    status: KNOWN.includes(it.status) ? it.status : 'live', // 'pending' (old approval mode) and unknown values go live
+    expiresAt: Number.isFinite(expiresAt) && expiresAt > 0 ? expiresAt : createdAt + LISTING_TTL_MS
+  };
+}
+
 async function readStore() {
   const data = await readFresh(LISTINGS_PATH);
   const base = emptyStore();
@@ -61,7 +75,7 @@ async function readStore() {
     banned: Array.isArray(data.banned) ? data.banned.filter((x) => typeof x === 'string').slice(0, 500) : [],
     verified: Array.isArray(data.verified) ? data.verified.filter((x) => typeof x === 'string').slice(0, 500) : [],
     ratings: data.ratings && typeof data.ratings === 'object' && !Array.isArray(data.ratings) ? data.ratings : {},
-    items: (Array.isArray(data.items) ? data.items : []).map((it) => (it && it.status === 'pending' ? { ...it, status: 'live' } : it))
+    items: (Array.isArray(data.items) ? data.items : []).filter((it) => it && it.id).map(normalizeItem)
   };
 }
 
@@ -86,6 +100,15 @@ async function mutateStore(change, verify, kind = 'ad') {
 // ---------- listings ----------
 const isActive = (it) => it.status === 'pending' || it.status === 'live';
 const isLive = (it, now) => it.status === 'live' && it.expiresAt > now;
+/** Why a listing is NOT on the public site ('' = it is shown). Same rule as the public GET. */
+const hiddenReason = (it, now, store) => {
+  if (store && store.banned.includes(it.userId)) return 'banned';
+  if (it.status === 'hidden') return 'hidden';
+  if (it.status === 'sold') return 'sold';
+  if (it.status !== 'live') return 'status';
+  if (!(it.expiresAt > now)) return 'expired';
+  return '';
+};
 
 function prune(store, now) {
   const before = store.items;
@@ -136,7 +159,7 @@ const mineItem = (it, now) => ({
   ...publicItem(it), status: it.status === 'live' && it.expiresAt <= now ? 'expired' : it.status
 });
 
-const adminItem = (it, now, store) => ({ ...mineItem(it, now), userId: it.userId, ...(store ? trustOf(store, it.userId) : {}) });
+const adminItem = (it, now, store) => ({ ...mineItem(it, now), userId: it.userId, hiddenReason: hiddenReason(it, now, store), ...(store ? trustOf(store, it.userId) : {}) });
 
 function validateListing(body) {
   const product = PRODUCTS.includes(body.product) ? body.product : null;
@@ -305,8 +328,19 @@ async function adminAction(body, res) {
       if (op === 'ban') {
         set.add(userId);
         store.items.forEach((it) => { if (it.userId === userId && isActive(it)) it.status = 'hidden'; });
-      } else set.delete(userId);
+      } else {
+        set.delete(userId);
+        store.items.forEach((it) => { if (it.userId === userId && it.status === 'hidden') it.status = 'live'; }); // ban hid them, unban brings them back
+      }
       store.banned = [...set].slice(0, 500);
+      return {};
+    }
+    if (op === 'relive') { // admin puts an ad back on the site: live again for another LISTING_TTL_MS
+      const it = store.items.find((x) => x.id === id);
+      if (!it) return { error: 'বিজ্ঞাপনটি পাওয়া যায়নি', status: 404 };
+      if (store.banned.includes(it.userId)) return { error: 'বিক্রেতা ব্লক করা আছে, আগে ব্লক খুলুন', status: 400 };
+      it.status = 'live';
+      it.expiresAt = now + LISTING_TTL_MS;
       return {};
     }
     if (op === 'verify' || op === 'unverify') {
@@ -325,6 +359,7 @@ async function adminAction(body, res) {
   }, (check) => {
     if (op === 'delete') return !check.items.some((it) => it.id === id);
     if (op === 'edit') return true;
+    if (op === 'relive') return check.items.some((it) => it.id === id && it.status === 'live' && it.expiresAt > now);
     if (op === 'ban') return check.banned.includes(userId);
     if (op === 'unban') return !check.banned.includes(userId);
     if (op === 'verify') return check.verified.includes(userId);
@@ -380,7 +415,7 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, items: store.items.map((it) => adminItem(it, now, store)), banned: store.banned, requireApproval: store.settings.requireApproval });
       }
       const store = await readStore();
-      const items = store.items.filter((it) => isLive(it, now) && !store.banned.includes(it.userId)).map((it) => ({ ...publicItem(it), ...trustOf(store, it.userId) }));
+      const items = store.items.filter((it) => !hiddenReason(it, now, store)).map((it) => ({ ...publicItem(it), ...trustOf(store, it.userId) }));
       // a new ad must show quickly: short CDN life, no long stale period (reads are free on Supabase, a Blob read is a counted "simple" op)
       res.setHeader('Cache-Control', isSupabase() ? 'public, s-maxage=20, stale-while-revalidate=20' : 'public, s-maxage=90, stale-while-revalidate=60');
       return res.status(200).json({ success: true, items });
