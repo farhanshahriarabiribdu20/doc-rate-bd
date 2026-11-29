@@ -67,42 +67,49 @@ export default function FollowGateModal({ image, file, youtubeUrl, facebookUrl, 
         <div className="flex items-start justify-between gap-3 px-5 py-4 bg-emerald-900 text-white">
           <div>
             <h3 className="font-black text-base">📥 {what} ডাউনলোড করুন</h3>
-            <p className="text-[11px] text-emerald-100">{hasYt ? 'আমাদের YouTube ও Facebook ফলো করলে ডাউনলোড করতে পারবেন।' : 'আমাদের Facebook পেজ ফলো করলে ডাউনলোড করতে পারবেন।'}</p>
+            <p className="text-[11px] text-emerald-100">{hasYt ? 'আগে YouTube সাবস্ক্রাইব, তারপর Facebook ফলো করলে ডাউনলোড লিংক পাবেন।' : 'আমাদের Facebook পেজ ফলো করলে ডাউনলোড করতে পারবেন।'}</p>
           </div>
           <button onClick={() => onClose(false)} aria-label="Close" className="p-1.5 rounded-full hover:bg-white/15 cursor-pointer"><X className="w-5 h-5" /></button>
         </div>
 
         <div className="p-5 space-y-4">
           <p className="text-sm text-slate-700 leading-relaxed">
-            {hasYt ? 'ডাউনলোড করতে হলে আগে আমাদের ' : 'ডাউনলোড করতে হলে আগে আমাদের '}
-            <b>{hasYt ? 'YouTube চ্যানেল ও Facebook পেজ' : 'Facebook পেজ'}</b> ফলো করুন। নিচের বাটনে চাপলেই খুলে যাবে।
+            {hasYt
+              ? <>ডাউনলোড করতে হলে <b>প্রথমে আমাদের YouTube চ্যানেল সাবস্ক্রাইব</b> করুন, <b>তারপর Facebook পেজ ফলো</b> করুন। নিচের বাটনে চাপলেই খুলে যাবে।</>
+              : <>ডাউনলোড করতে হলে আগে আমাদের <b>Facebook পেজ</b> ফলো করুন। নিচের বাটনে চাপলেই খুলে যাবে।</>}
           </p>
 
-          <div className={`grid gap-2 ${hasYt ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <div className="grid gap-2 grid-cols-1">
             {hasYt && (
               <a href={youtubeUrl} onClick={() => setYtOpened(true)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-sm">
-                {ytOpened ? '✔' : '1.'} ▶ YouTube ফলো করুন
+                {ytOpened ? '✔' : '১.'} ▶ YouTube চ্যানেল সাবস্ক্রাইব করুন
               </a>
             )}
-            <a href={facebookUrl} onClick={() => setFbOpened(true)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm">
-              {fbOpened ? '✔' : (hasYt ? '2.' : '1.')} f Facebook ফলো করুন
-            </a>
+            {hasYt && !ytOpened ? (
+              <span aria-disabled="true" className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-slate-300 text-slate-600 font-black text-sm cursor-not-allowed select-none">
+                🔒 ২. f Facebook পেজ ফলো করুন (আগে YouTube সাবস্ক্রাইব করুন)
+              </span>
+            ) : (
+              <a href={facebookUrl} onClick={() => setFbOpened(true)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm">
+                {fbOpened ? '✔' : (hasYt ? '২.' : '১.')} f Facebook পেজ ফলো করুন
+              </a>
+            )}
           </div>
 
           <label className={`flex items-start gap-2.5 p-3 rounded-xl border-2 border-emerald-200 bg-emerald-50/60 ${linksDone ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}>
             <input type="checkbox" checked={agreed} disabled={!linksDone} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 w-4 h-4 accent-emerald-600 cursor-pointer disabled:cursor-not-allowed" />
             <span className="text-sm font-bold text-slate-800">
-              {hasYt ? 'আমি আপনাদের YouTube ও Facebook ফলো করেছি।' : 'আমি আপনাদের Facebook পেজ ফলো করেছি।'}
+              {hasYt ? 'আমি YouTube সাবস্ক্রাইব ও Facebook পেজ ফলো করেছি।' : 'আমি আপনাদের Facebook পেজ ফলো করেছি।'}
             </span>
           </label>
 
           {!linksDone && (
             <p className="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-              {hasYt ? 'আগে উপরের দুটো বাটনে চেপে ফলো করুন, তারপর নিচের টিক বক্সটি চালু হবে।' : 'আগে উপরের বাটনে চেপে ফলো করুন, তারপর নিচের টিক বক্সটি চালু হবে।'}
+              {hasYt ? (ytOpened ? 'এবার Facebook বাটনে চেপে পেজ ফলো করুন, তারপর টিক বক্সটি চালু হবে।' : 'আগে YouTube বাটনে চেপে সাবস্ক্রাইব করুন, তারপর Facebook বাটন খুলবে।') : 'আগে উপরের বাটনে চেপে ফলো করুন, তারপর নিচের টিক বক্সটি চালু হবে।'}
             </p>
           )}
           {linksDone && !agreed && (
-            <p className="text-xs font-bold text-emerald-700">✔ ফলো করা হয়েছে — এবার নিচের বক্সে টিক দিন, তাহলেই ডাউনলোড বাটন আসবে।</p>
+            <p className="text-xs font-bold text-emerald-700">✔ সাবস্ক্রাইব ও ফলো করা হয়েছে — এবার নিচের বক্সে টিক দিন, তাহলেই ডাউনলোড বাটন আসবে।</p>
           )}
           {complete && (
             <button

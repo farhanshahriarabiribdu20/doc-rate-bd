@@ -15,6 +15,9 @@ const FarmTools = lazy(() => import('./components/FarmTools'));
 import ShareModal from './components/ShareModal';
 import BookingModal from './components/BookingModal';
 const BannerGeneratorModal = lazy(() => import('./components/BannerGeneratorModal'));
+// Ready-bird tab shows only the pictures the admin uploads (rate charts), no rate tables. Set to false to bring the tables back.
+const READY_IMAGE_ONLY = true;
+
 const AdminModal = lazy(() => import('./components/AdminModal'));
 import FavAlert from './components/FavAlert';
 import MasterSearch from './components/MasterSearch';
@@ -658,12 +661,13 @@ export default function App() {
         {/* Tab 2: Ready Broiler, Color, Sonali & Egg Market Section */}
         {activeTab === 'ready' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-            <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />
+            {!READY_IMAGE_ONLY && <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />}
             <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
+            {READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel />
             <BooksSection settings={settings} />
             <div className="grid gap-4">
-            {settings.readyDateISO && (
+            {!READY_IMAGE_ONLY && settings.readyDateISO && (
               <DateRatePicker
                   lang={lang}
                   liveDate={settings.readyDateISO}
@@ -677,15 +681,15 @@ export default function App() {
             )}
 
             </div>
-            <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} />
+            {!READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} />}
 
             <div data-search-anchor="ready" className="scroll-mt-40" />
-            <ReadyMarketSection
+            {!READY_IMAGE_ONLY && <ReadyMarketSection
               presetSearch={readyPreset}
               readyRates={readyArchive ? readyArchive.rates : liveReadyRates}
               lang={lang}
               settings={readyArchive ? { ...settings, readyDateISO: readyArchive.date } : settings}
-            />
+            />}
 
             {!readyArchive && <DistrictReports />}
 
