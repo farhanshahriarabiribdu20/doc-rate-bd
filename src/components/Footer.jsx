@@ -34,7 +34,7 @@ export default function Footer({ lang, isStale = false, settings }) {
                 FosholNexa <span className="text-emerald-500">BD</span>
               </span>
               <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider block mt-1">
-                Official Agritech Portal
+                অফিসিয়াল কৃষি-প্রযুক্তি পোর্টাল
               </span>
             </div>
           </div>
@@ -56,7 +56,7 @@ export default function Footer({ lang, isStale = false, settings }) {
           <ul className="space-y-2.5 text-xs">
             <li className="hover:text-emerald-400 transition cursor-pointer flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              <span>ব্রয়লার বাচ্চা (Cobb 500 / Ross 308)</span>
+              <span>ব্রয়লার বাচ্চা (কব ৫০০ / রস ৩০৮)</span>
             </li>
             <li className="hover:text-emerald-400 transition cursor-pointer flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
@@ -64,11 +64,11 @@ export default function Footer({ lang, isStale = false, settings }) {
             </li>
             <li className="hover:text-emerald-400 transition cursor-pointer flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>
-              <span>লেয়ার বাদামী (Hy-Line / Novogen)</span>
+              <span>লেয়ার বাদামী (হাই-লাইন / নোভোজেন)</span>
             </li>
             <li className="hover:text-emerald-400 transition cursor-pointer flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-              <span>লেয়ার সাদা (BV 300)</span>
+              <span>লেয়ার সাদা (বিভি ৩০০)</span>
             </li>
             <li className="hover:text-emerald-400 transition cursor-pointer flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
@@ -83,10 +83,10 @@ export default function Footer({ lang, isStale = false, settings }) {
             {lang === 'bn' ? 'শীর্ষস্থানীয় কোম্পানিসমূহ' : 'Partner Companies'}
           </h4>
           <ul className="space-y-2.5 text-xs">
-            <li className="hover:text-emerald-400 transition cursor-pointer">কাজী ফার্মস লিমিটেড (Kazi Farms)</li>
-            <li className="hover:text-emerald-400 transition cursor-pointer">প্যারাগন গ্রুপ (Paragon Group)</li>
-            <li className="hover:text-emerald-400 transition cursor-pointer">নারিশ পোল্ট্রি (Nourish Poultry)</li>
-            <li className="hover:text-emerald-400 transition cursor-pointer">সিপি বাংলাদেশ (CP Bangladesh)</li>
+            <li className="hover:text-emerald-400 transition cursor-pointer">কাজী ফার্মস লিমিটেড</li>
+            <li className="hover:text-emerald-400 transition cursor-pointer">প্যারাগন গ্রুপ</li>
+            <li className="hover:text-emerald-400 transition cursor-pointer">নারিশ পোল্ট্রি</li>
+            <li className="hover:text-emerald-400 transition cursor-pointer">সিপি বাংলাদেশ</li>
             <li className="hover:text-emerald-400 transition cursor-pointer">আফতাব, কোয়ালিটি ও প্রভিটা গ্রুপ</li>
           </ul>
         </div>
@@ -153,7 +153,7 @@ export default function Footer({ lang, isStale = false, settings }) {
       {/* Copyright Bar */}
       <div className="border-t border-slate-900 pt-5 pb-24 sm:pb-20 px-4 text-center text-xs text-slate-500 flex flex-wrap items-center justify-between max-w-7xl mx-auto gap-3">
         <p className="font-medium">
-          © {new Date().getFullYear()} FosholNexa BD. সর্বস্বত্ব সংরক্ষিত (All rights reserved).
+          © {new Date().getFullYear()} FosholNexa BD. সর্বস্বত্ব সংরক্ষিত।
         </p>
 
         <div className="flex items-center gap-4">

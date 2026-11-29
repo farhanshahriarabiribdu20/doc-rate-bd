@@ -143,17 +143,17 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     // Right side Header Date & Title
     ctx.font = 'bold 24px "Hind Siliguri", "Segoe UI", sans-serif';
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText('আজকের বাচ্চার বাজার দর (DOC Rate)', 620, 95);
+    ctx.fillText('আজকের বাচ্চার বাজার দর', 620, 95);
 
     ctx.font = '500 20px "Hind Siliguri", "Segoe UI", sans-serif';
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText(`📅 ${todayStr}`, 620, 134);
 
     // Section 1: Broiler Chicks (Left Column)
-    drawCategoryBox(ctx, 40, 190, 480, 420, '🔥 ব্রয়লার বাচ্চার রেট (Broiler DOC)', broilerList, '#ea580c');
+    drawCategoryBox(ctx, 40, 190, 480, 420, '🔥 ব্রয়লার বাচ্চার রেট', broilerList, '#ea580c');
 
     // Section 2: Sonali Chicks (Right Column)
-    drawCategoryBox(ctx, 560, 190, 480, 420, '✨ সোনালী বাচ্চার রেট (Sonali DOC)', sonaliList, '#d97706');
+    drawCategoryBox(ctx, 560, 190, 480, 420, '✨ সোনালী বাচ্চার রেট', sonaliList, '#d97706');
 
     // Section 3: Layer & Cockerel (Bottom Left)
     drawCategoryBox(ctx, 40, 630, 480, 270, '🥚 লেয়ার ও ককরেল বাচ্চার রেট', layerList, '#059669');
@@ -182,7 +182,7 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
 
     ctx.font = '600 20px "Hind Siliguri", "Segoe UI", sans-serif';
     ctx.fillStyle = '#193b28';
-    ctx.fillText(fit(ctx, '(WhatsApp ও কল সুবিধা চালু আছে)', width - 70 - (600 + hotW + 16)), 600 + hotW + 16, 985);
+    ctx.fillText(fit(ctx, '(হোয়াটসঅ্যাপ ও কল সুবিধা চালু আছে)', width - 70 - (600 + hotW + 16)), 600 + hotW + 16, 985);
 
   }, [bannerTheme, rates, readyRates, feeds, settings, notice, fontsReady]);
 

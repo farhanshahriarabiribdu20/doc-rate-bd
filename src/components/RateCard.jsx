@@ -92,7 +92,7 @@ export default function RateCard({ item, selectedDivision, isStale = false, rate
           {normalizeGrade(item.grade) !== 'none' && !hasGradeRates(item) && (
             <span className={`inline-flex items-center gap-1 mt-2 text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-xs ${GRADE_STYLE[normalizeGrade(item.grade)]}`}>
               <span>★</span>
-              <span>{lang === 'bn' ? `গ্রেড-${{ A: 'এ', B: 'বি', C: 'সি' }[normalizeGrade(item.grade)]} (Grade-${normalizeGrade(item.grade)})` : `Grade-${normalizeGrade(item.grade)}`}</span>
+              <span>{lang === 'bn' ? `গ্রেড-${{ A: 'এ', B: 'বি', C: 'সি' }[normalizeGrade(item.grade)]}` : `Grade-${normalizeGrade(item.grade)}`}</span>
             </span>
           )}
         </div>

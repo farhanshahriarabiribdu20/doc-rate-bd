@@ -23,6 +23,7 @@ import FavAlert from './components/FavAlert';
 import MasterSearch from './components/MasterSearch';
 import { fetchVotes, sendVote } from './services/votes';
 import WeeklySummary from './components/WeeklySummary';
+import { bnRate } from './utils/bnText';
 import HomeSection from './components/HomeSection';
 import BooksSection from './components/BooksSection';
 import FeedbackWidget from './components/FeedbackWidget';
@@ -288,7 +289,7 @@ export default function App() {
   const isStale = reportAge !== null && reportAge >= STALE_AFTER_DAYS;
   // What the public sections show: an archived day while one is picked, otherwise the latest rates.
   const officialRates = rates.filter((r) => !r.rateDate || r.rateDate === settings.reportDateISO); // the admin's own sheet (banners and share text use this)
-  const liveRates = applyUserDocRates(officialRates, userRates?.doc, updatedAt);
+  const liveRates = applyUserDocRates(officialRates, userRates?.doc, updatedAt).map(bnRate);
   const liveReadyRates = applyUserReadyRates(readyRates, userRates?.ready, updatedAt);
   const shownRates = archive ? archive.rates : liveRates;
   const shownStale = archive ? false : isStale;

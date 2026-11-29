@@ -19,7 +19,7 @@ const ROWS = [
   { id: 's', bn: 'সোনালী মুরগি', en: 'Sonali', unitBn: 'কেজি', unitEn: 'kg', get: (d) => d.sonali },
   { id: 'eb', bn: 'ডিম — বাদামী', en: 'Egg — brown', unitBn: 'পিস', unitEn: 'pc', get: (d) => d.eggBrown, egg: true },
   { id: 'ew', bn: 'ডিম — সাদা', en: 'Egg — white', unitBn: 'পিস', unitEn: 'pc', get: (d) => d.eggWhite, egg: true },
-  { id: 'p', bn: 'পুরনো মুরগি (PS-Cull)', en: 'Old hen (PS-Cull)', unitBn: 'কেজি', unitEn: 'kg', get: (d) => d.psCull },
+  { id: 'p', bn: 'পুরনো মুরগি', en: 'Old hen (PS-Cull)', unitBn: 'কেজি', unitEn: 'kg', get: (d) => d.psCull },
 ];
 
 const short = (iso, bn) => (bn ? formatBn(iso) : formatEn(iso)).split('(')[0].replace(/,?\s*(\d{4}|[০-৯]{4})\s*$/, '').replace(/^[A-Za-z]+,\s*/, '').trim();

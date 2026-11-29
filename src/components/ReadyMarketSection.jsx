@@ -132,7 +132,7 @@ export default function ReadyMarketSection({ readyRates = [], lang = 'bn', setti
           </div>
 
           <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-emerald-300 transition">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">🐔 পিএস কাল (Cull)</span>
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">🐔 পুরনো মুরগি (পিএস)</span>
             <span className="text-lg font-black text-slate-900 mt-1 block">৳{stats.avgPsCull}<span className="text-xs font-semibold text-slate-500">/কেজি</span></span>
             <span className="text-[10px] text-slate-500 font-semibold mt-0.5 block">প্যারেন্ট স্টক কাল</span>
           </div>
@@ -238,7 +238,7 @@ export default function ReadyMarketSection({ readyRates = [], lang = 'bn', setti
 
                   {(selectedProduct === 'all' || selectedProduct === 'egg') && (
                     <th className="py-3.5 px-3 text-center bg-yellow-50/40">
-                      <div>{lang === 'bn' ? 'ডিম (Egg)' : 'Eggs'}</div>
+                      <div>{lang === 'bn' ? 'ডিম' : 'Eggs'}</div>
                       <div className="text-[10px] font-normal text-slate-500 normal-case">লাল / সাদা (প্রতি পিস)</div>
                     </th>
                   )}
