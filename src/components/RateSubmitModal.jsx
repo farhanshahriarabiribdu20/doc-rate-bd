@@ -149,7 +149,7 @@ export default function RateSubmitModal({ lang = 'bn', readyRates = [], docRates
         ) : (
           <form onSubmit={handleSubmit} className="p-5 space-y-4">
             <div className="flex gap-2">
-              <button type="button" onClick={() => switchKind('doc')} className={tab(kind === 'doc')}>🐣 {bn ? 'বাচ্চার (DOC) রেট' : 'DOC rate'}</button>
+              <button type="button" onClick={() => switchKind('doc')} className={tab(kind === 'doc')}>🐣 {bn ? 'বাচ্চার রেট' : 'DOC rate'}</button>
               <button type="button" onClick={() => switchKind('ready')} className={tab(kind === 'ready')}>🐔 {bn ? 'রেডি মুরগী ও ডিম' : 'Ready bird & egg'}</button>
             </div>
 

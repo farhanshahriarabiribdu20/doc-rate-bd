@@ -22,7 +22,7 @@ export default function FeedFcr() {
   return (
     <div className="space-y-5">
       <div className="flex bg-slate-100 p-1 rounded-xl">
-        {[['fcr', 'FCR বের করুন'], ['plan', 'ফিড কত লাগবে']].map(([k, l]) => (
+        {[['fcr', 'এফসিআর বের করুন'], ['plan', 'ফিড কত লাগবে']].map(([k, l]) => (
           <button key={k} onClick={() => setMode(k)} className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${mode === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{l}</button>
         ))}
       </div>
@@ -40,11 +40,11 @@ export default function FeedFcr() {
             <NumField label="বয়স (দিন)" value={age} onChange={setAge} />
           </Grid>
           <Grid cols={3}>
-            <Stat label="আপনার FCR" value={fix(fcr)} tone={fcr === 0 ? 'plain' : diff <= 0.05 ? 'good' : diff <= 0.2 ? 'warn' : 'bad'} />
-            <Stat label={`${n(age)} দিনে আদর্শ FCR (আনুমানিক)`} value={fix(ref)} />
+            <Stat label="আপনার এফসিআর (FCR)" value={fix(fcr)} tone={fcr === 0 ? 'plain' : diff <= 0.05 ? 'good' : diff <= 0.2 ? 'warn' : 'bad'} />
+            <Stat label={`${n(age)} দিনে আদর্শ এফসিআর (আনুমানিক)`} value={fix(ref)} />
             <Stat label="বাড়তি ফিড খরচ" value={wastedKg > 0 ? `${Math.round(wastedKg)} কেজি` : 'নেই'} tone={wastedKg > 0 ? 'bad' : 'good'} sub={wastedKg > 0 ? `≈ ${fix(wastedKg / 50, 1)} বস্তা` : undefined} />
           </Grid>
-          <Note>FCR = মোট ফিড ÷ মোট জীবিত ওজন। যত কম, তত ভালো। FCR ০.১ বাড়লে ১০০০ মুরগিতে প্রায় ১৮০ কেজি বেশি ফিড লাগে।</Note>
+          <Note>এফসিআর (খাবার রূপান্তর হার) = মোট ফিড ÷ মোট জীবিত ওজন। যত কম, তত ভালো। এফসিআর ০.১ বাড়লে ১০০০ মুরগিতে প্রায় ১৮০ কেজি বেশি ফিড লাগে।</Note>
         </>
       ) : (
         <>

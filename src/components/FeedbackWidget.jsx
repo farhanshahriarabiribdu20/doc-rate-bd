@@ -103,7 +103,7 @@ ${feedback.trim()}
               
               <p className="text-xs text-emerald-100/80 mt-1 font-medium leading-relaxed">
                 {lang === 'bn'
-                  ? 'ফসলনেক্সা পোর্টালটি আরো সুন্দর ও খামারিদের উপযোগী করতে যেকোনো মতামত লিখুন। এটি সরাসরি আমাদের WhatsApp-এ পৌঁছাবে।'
+                  ? 'ফসলনেক্সা পোর্টালটি আরো সুন্দর ও খামারিদের উপযোগী করতে যেকোনো মতামত লিখুন। এটি সরাসরি আমাদের হোয়াটসঅ্যাপ-এ পৌঁছাবে।'
                   : 'Help us improve FosholNexa. Your valuable suggestions will be sent directly to our WhatsApp.'}
               </p>
             </div>

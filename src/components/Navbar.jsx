@@ -113,7 +113,7 @@ export default function Navbar({
                 FosholNexa <span className="text-emerald-600 font-black">BD</span>
               </h1>
               <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100/90 text-emerald-800 tracking-wider border border-emerald-300/80 shadow-2xs">
-                OFFICIAL
+                অফিসিয়াল
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium mt-1 leading-tight">
@@ -125,6 +125,17 @@ export default function Navbar({
         {/* Middle Section Navigation Tabs */}
         <nav className="order-last w-full flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/90 shadow-2xs">
           <button
+            onClick={() => setActiveTab('home')}
+            className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
+              activeTab === 'home'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <span>🏠</span>
+            <span>{lang === 'bn' ? 'হোম' : 'Home'}</span>
+          </button>
+          <button
             onClick={() => setActiveTab('doc')}
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'doc'
@@ -133,7 +144,7 @@ export default function Navbar({
             }`}
           >
             <span>🐣</span>
-            <span>{lang === 'bn' ? <>বাচ্চার দর<span className="hidden sm:inline"> (DOC)</span></> : 'DOC Rates'}</span>
+            <span>{lang === 'bn' ? <>বাচ্চার দর</> : 'DOC Rates'}</span>
           </button>
           <button
             onClick={() => setActiveTab('ready')}

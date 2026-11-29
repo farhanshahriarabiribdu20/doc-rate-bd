@@ -82,16 +82,17 @@ export default function FollowGateModal({ image, file, youtubeUrl, facebookUrl, 
           <div className="grid gap-2 grid-cols-1">
             {hasYt && (
               <a href={youtubeUrl} onClick={() => setYtOpened(true)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-sm">
-                {ytOpened ? '✔' : '১.'} ▶ YouTube চ্যানেল সাবস্ক্রাইব করুন
+                <span>{ytOpened ? '✔' : '১.'}</span><span>YouTube চ্যানেল সাবস্ক্রাইব করুন</span>
               </a>
             )}
             {hasYt && !ytOpened ? (
-              <span aria-disabled="true" className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-slate-300 text-slate-600 font-black text-sm cursor-not-allowed select-none">
-                🔒 ২. f Facebook পেজ ফলো করুন (আগে YouTube সাবস্ক্রাইব করুন)
+              <span aria-disabled="true" className="flex flex-col items-center justify-center gap-0.5 px-3 py-2.5 rounded-xl bg-slate-300 text-slate-600 font-black text-sm cursor-not-allowed select-none text-center">
+                <span>🔒 ২. Facebook পেজ ফলো করুন</span>
+                <span className="text-[11px] font-bold">আগে YouTube সাবস্ক্রাইব করুন</span>
               </span>
             ) : (
               <a href={facebookUrl} onClick={() => setFbOpened(true)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm">
-                {fbOpened ? '✔' : (hasYt ? '২.' : '১.')} f Facebook পেজ ফলো করুন
+                <span>{fbOpened ? '✔' : (hasYt ? '২.' : '১.')}</span><span>Facebook পেজ ফলো করুন</span>
               </a>
             )}
           </div>

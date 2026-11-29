@@ -142,16 +142,16 @@ function BookingModalContent({ onClose, selectedItem, settings, lang }) {
                 onChange={(e) => setDistrict(e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none bg-white"
               >
-                <option value="ঢাকা">ঢাকা (Dhaka)</option>
-                <option value="গাজীপুর">গাজীপুর (Gazipur)</option>
-                <option value="ময়মনসিংহ">ময়মনসিংহ (Mymensingh)</option>
-                <option value="চট্টগ্রাম">চট্টগ্রাম (Chittagong)</option>
-                <option value="বগুড়া">বগুড়া (Bogra)</option>
-                <option value="রাজশাহী">রাজশাহী (Rajshahi)</option>
-                <option value="রংপুর">রংপুর (Rangpur)</option>
-                <option value="যশোর">যশোর (Jashore)</option>
-                <option value="সিলেট">সিলেট (Sylhet)</option>
-                <option value="অন্যান্য">অন্যান্য জেলা (Other)</option>
+                <option value="ঢাকা">ঢাকা</option>
+                <option value="গাজীপুর">গাজীপুর</option>
+                <option value="ময়মনসিংহ">ময়মনসিংহ</option>
+                <option value="চট্টগ্রাম">চট্টগ্রাম</option>
+                <option value="বগুড়া">বগুড়া</option>
+                <option value="রাজশাহী">রাজশাহী</option>
+                <option value="রংপুর">রংপুর</option>
+                <option value="যশোর">যশোর</option>
+                <option value="সিলেট">সিলেট</option>
+                <option value="অন্যান্য">অন্যান্য জেলা</option>
               </select>
             </div>
 
@@ -161,7 +161,7 @@ function BookingModalContent({ onClose, selectedItem, settings, lang }) {
                 className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition shadow-md shadow-emerald-200 flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MessageCircle className="w-4 h-4" />
-                <span>{lang === 'bn' ? 'WhatsApp এর মাধ্যমে অর্ডার পাঠান' : 'Submit via WhatsApp'}</span>
+                <span>{lang === 'bn' ? 'হোয়াটসঅ্যাপে অর্ডার পাঠান' : 'Submit via WhatsApp'}</span>
               </button>
             </div>
           </form>

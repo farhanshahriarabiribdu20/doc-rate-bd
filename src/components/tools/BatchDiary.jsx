@@ -45,7 +45,7 @@ export default function BatchDiary() {
   const fcr = fcrOf(feedKg, soldKg);
 
   const report = () => {
-    const t = `🐔 ব্যাচ রিপোর্ট: ${batch.name}\nবাচ্চা ${batch.chicks} টি, ${batch.start} থেকে ${age} দিন\nমৃত্যু ${dead} টি (${fix(mort, 1)}%)\nমোট ফিড ${Math.round(feedKg)} কেজি\nমোট খরচ ${money(total)}${soldKg ? `\nবিক্রি ${soldKg} কেজি, FCR ${fix(fcr)}\n${profit >= 0 ? 'লাভ' : 'ক্ষতি'} ${signed(profit)}` : ''}\n— fosholnexa.com`;
+    const t = `🐔 ব্যাচ রিপোর্ট: ${batch.name}\nবাচ্চা ${batch.chicks} টি, ${batch.start} থেকে ${age} দিন\nমৃত্যু ${dead} টি (${fix(mort, 1)}%)\nমোট ফিড ${Math.round(feedKg)} কেজি\nমোট খরচ ${money(total)}${soldKg ? `\nবিক্রি ${soldKg} কেজি, এফসিআর ${fix(fcr)}\n${profit >= 0 ? 'লাভ' : 'ক্ষতি'} ${signed(profit)}` : ''}\n— fosholnexa.com`;
     navigator.clipboard?.writeText(t).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
   };
 
@@ -125,7 +125,7 @@ export default function BatchDiary() {
             </Grid>
             {soldKg > 0 && (
               <Grid cols={3}>
-                <Stat label="FCR" value={fix(fcr)} tone={fcr <= 1.7 ? 'good' : fcr <= 1.9 ? 'warn' : 'bad'} />
+                <Stat label="এফসিআর" value={fix(fcr)} tone={fcr <= 1.7 ? 'good' : fcr <= 1.9 ? 'warn' : 'bad'} />
                 <Stat label="আয়" value={money(revenue)} />
                 <Stat label={profit >= 0 ? 'লাভ' : 'ক্ষতি'} value={signed(profit)} tone={profit >= 0 ? 'good' : 'bad'} sub={`প্রতি কেজিতে ${signed(profit / soldKg)}`} />
               </Grid>
