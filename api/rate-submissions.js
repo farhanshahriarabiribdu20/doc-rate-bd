@@ -147,6 +147,18 @@ export default async function handler(req, res) {
       return res.status(201).json({ success: true, who: hash });
     }
 
+    if (req.method === 'GET' && req.query?.feed) {
+      // public list of today's rates people sent, newest first (no phone, no note, no IP; first name only)
+      res.setHeader('Cache-Control', 'public, s-maxage=45, stale-while-revalidate=120');
+      const today = dhakaToday();
+      const { items } = await readItems();
+      const list = items.filter((e) => e.rateDate === today)
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+        .slice(0, 40)
+        .map((e) => ({ kind: e.kind, label: e.targetLabel || '', zoneId: e.zoneId || '', values: e.values || {}, name: e.name && e.name !== 'ভিজিটর' ? String(e.name).split(' ')[0] : '', t: Date.parse(e.createdAt) || 0 }));
+      return res.status(200).json({ success: true, date: today, items: list });
+    }
+
     if (req.method === 'GET' && req.query?.top) {
       // public leaderboard of the last few days: who sent the most rates (name only if they typed one; no phone, no IP)
       res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=900');

@@ -41,3 +41,6 @@ Supabase free projects pause after 7 days without requests; the daily backup cro
 
 ## Book download counter
 `POST /api/gallery?books=1&dl=<bookId>` (public, no admin) adds 1 to `book-downloads.json` (`{counts:{id:n}}`), budget kind `bookdl` (`DAILY_CAPS` 40; over the cap the download still works, it just is not counted). The browser sends it once per device and book (`fn_bookdl_<id>` in localStorage). The public GET (edge cached) returns `downloads` for each book; `BooksSection` shows "N জন ডাউনলোড করেছেন".
+
+## User rates panel (top of the DOC and ready tabs)
+`UserRatesPanel.jsx` sits right under `ReportBanner`: today's rates visitors sent, newest first. It merges `GET /api/rate-submissions?feed=1` (today's DOC/ready submissions, edge cached 45 s, newest 40, first name only, never phone/note/IP) and the district reports (`/api/feedback?reports=1`). No new writes. It reloads every 90 s and right after this browser sends a rate (`fn-reports-changed`).
