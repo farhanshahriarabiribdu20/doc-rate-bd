@@ -697,7 +697,7 @@ export default function App() {
 
         {activeTab === 'home' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-            <HomeSection docRates={liveRates} readyRates={liveReadyRates} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+            <HomeSection docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
           </div>
         )}
 
