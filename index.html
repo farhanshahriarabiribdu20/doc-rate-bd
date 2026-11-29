@@ -21,5 +21,22 @@
   <body class="bg-slate-50 text-slate-900 font-['Hind_Siliguri','Inter',sans-serif]">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      // If the page opened without its styles (an old copy right after a new version went live), clear the old copies and reload once.
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          try {
+            if (getComputedStyle(document.documentElement).getPropertyValue('--fn-css-ok').trim() === '1') { sessionStorage.removeItem('fn_css_fix'); return; }
+            if (sessionStorage.getItem('fn_css_fix')) return;
+            sessionStorage.setItem('fn_css_fix', '1');
+            var done = function () { location.reload(); };
+            var p = [];
+            if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }));
+            if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
+            Promise.all(p).then(done, done);
+          } catch (e) {}
+        }, 1500);
+      });
+    </script>
   </body>
 </html>
