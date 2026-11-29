@@ -1,4 +1,6 @@
 import { toBnDigits } from '../utils/date';
+import NewBadge from './NewBadge';
+import { updateTime } from '../data/siteUpdates';
 
 // Home page: one short card per section (a teaser + a button to the real tab).
 // Nothing shown here is repeated inside the tabs; the full content lives only there.
@@ -101,7 +103,7 @@ export default function HomeSection({ docRates = [], readyRates = [], docDate = 
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {FARM_TOOLS.map((t) => (
             <button key={t.id} type="button" onClick={() => onTool(t.id)} className="text-left rounded-2xl bg-white/85 border border-white hover:border-teal-300 hover:shadow-xs px-3 py-2.5 cursor-pointer transition active:scale-[0.99]">
-              <div className="font-black text-sm text-slate-900">{t.icon} {t.label}</div>
+              <div className="font-black text-sm text-slate-900">{t.icon} {t.label} <NewBadge t={updateTime(`tool:${t.id}`)} /></div>
               <div className="text-[11px] font-semibold text-slate-500 mt-0.5 leading-snug">{t.desc}</div>
             </button>
           ))}

@@ -5,7 +5,9 @@ export async function fetchFeeds() {
     const res = await fetch('/api/gallery?feed=1');
     if (!res.ok) return [];
     const json = await res.json();
-    return Array.isArray(json.feeds) ? json.feeds : [];
+    const list = Array.isArray(json.feeds) ? json.feeds : [];
+    list.updatedAt = Number(json.updatedAt) || 0; // when the admin last saved the list
+    return list;
   } catch { return []; }
 }
 

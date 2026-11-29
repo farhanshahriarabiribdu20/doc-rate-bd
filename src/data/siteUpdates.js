@@ -1,0 +1,7 @@
+// New features of the site: add a line here when something new goes live, so the Home tab and the item show "নতুন".
+// t = when it went live (Dhaka time).
+export const SITE_UPDATES = [
+  { id: 'tool:weight', t: Date.parse('2026-11-29T19:30:00+06:00'), text: 'নতুন টুল: ওজন যাচাই' },
+];
+export const updateTime = (id) => SITE_UPDATES.find((u) => u.id === id)?.t || 0;
+export const latestSiteUpdate = () => Math.max(0, ...SITE_UPDATES.map((u) => u.t));

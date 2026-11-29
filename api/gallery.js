@@ -11,7 +11,7 @@ async function feedHandler(req, res) {
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
     const data = await readFresh(FEED_PATH);
-    return res.status(200).json({ success: true, feeds: Array.isArray(data?.feeds) ? data.feeds : [] });
+    return res.status(200).json({ success: true, feeds: Array.isArray(data?.feeds) ? data.feeds : [], updatedAt: Number(data?.v) || 0 });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;

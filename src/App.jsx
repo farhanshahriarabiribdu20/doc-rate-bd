@@ -229,7 +229,7 @@ export default function App() {
   // rate pictures uploaded by the admin
   const [gallery, setGallery] = useState([]);
   useEffect(() => { fetchGallery().then((g) => { if (g) setGallery(g); }); }, []);
-  const newTabs = useNewTabs(activeTab, gallery);
+  const newTabs = useNewTabs(activeTab, gallery, feedPrices.updatedAt);
   const backToLatestReady = () => { setReadyArchive(null); setReadyNotice(''); };
   const handlePickReadyDate = async (date) => {
     const live = settings.readyDateISO;
@@ -534,7 +534,7 @@ export default function App() {
             <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
             {DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="doc" />
-            <FeedPrices feeds={feedPrices} />
+            <FeedPrices feeds={feedPrices} updatedAt={feedPrices.updatedAt} />
             {!DOC_IMAGE_ONLY && (
             <>
             <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} />
