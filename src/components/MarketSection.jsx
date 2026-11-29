@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Phone, MessageCircle, MapPin, Loader2, RefreshCw, Store, Search, Share2, Star, BadgeCheck } from 'lucide-react';
 import { fetchListings, rateSeller, PRODUCT_OPTIONS, prodOf, UNIT_BN, ageUnitBn } from '../services/market';
 import { DISTRICT_GROUPS, districtOf } from '../data/districts';
+import NewBadge from './NewBadge';
 
 const bnNum = (n) => new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 2 }).format(n);
 
@@ -197,7 +198,7 @@ export default function MarketSection({ lang, onOpenSeller, refreshKey }) {
                   <div className="flex items-center gap-2.5">
                     <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-xl">{prod.emoji}</div>
                     <div>
-                      <h3 className="font-black text-slate-900 leading-tight">{prod.bn}</h3>
+                      <h3 className="font-black text-slate-900 leading-tight">{prod.bn} <NewBadge t={it.createdAt} /></h3>
                       <p className="text-[11px] text-slate-500">{ago(it.createdAt)}</p>
                     </div>
                   </div>

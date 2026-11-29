@@ -11,6 +11,8 @@ import LayerEggs from './tools/LayerEggs';
 import FeedMix from './tools/FeedMix';
 import Mortality from './tools/Mortality';
 import WeightCheck from './tools/WeightCheck';
+import NewBadge from './NewBadge';
+import { updateTime } from '../data/siteUpdates';
 
 const TOOLS = [
   { id: 'weight', label: 'ওজন যাচাই', icon: Scale, desc: 'মুরগির ওজন আদর্শ ওজনের সাথে মিলান: কত খাবারে কত ওজন হলো, কম না বেশি', C: WeightCheck },
@@ -52,7 +54,7 @@ export default function FarmTools({ isOpen, onClose, onOpenProfit, initialTool }
             const Icon = t.icon;
             return (
               <button key={t.id} onClick={() => setActive(t.id)} className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition ${t.id === tool.id ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`}>
-                <Icon className="w-3.5 h-3.5" />{t.label}
+                <Icon className="w-3.5 h-3.5" />{t.label}<NewBadge t={updateTime(`tool:${t.id}`)} />
               </button>
             );
           })}

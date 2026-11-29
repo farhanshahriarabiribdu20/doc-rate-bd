@@ -3,7 +3,9 @@ import { Wheat, TrendingUp, TrendingDown, Search } from 'lucide-react';
 const toBn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 /** Poultry feed price list (public). Renders nothing until the admin adds prices. */
-export default function FeedPrices({ feeds }) {
+import NewBadge from './NewBadge';
+
+export default function FeedPrices({ feeds, updatedAt }) {
   const [company, setCompany] = useState('');
   const [type, setType] = useState('');
   const [q, setQ] = useState('');
@@ -23,7 +25,7 @@ export default function FeedPrices({ feeds }) {
     <section className="mt-8 scroll-mt-40" aria-labelledby="feed-title">
       <div className="flex items-center gap-2">
         <Wheat className="w-5 h-5 text-amber-600" />
-        <h2 id="feed-title" className="scroll-mt-40 text-lg font-black text-slate-900 dark:text-white">পোল্ট্রি ফিডের দাম</h2>
+        <h2 id="feed-title" className="scroll-mt-40 text-lg font-black text-slate-900 dark:text-white">পোল্ট্রি ফিডের দাম <NewBadge t={updatedAt} /></h2>
       </div>
       <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">বস্তা প্রতি পাইকারি দাম{latest ? ` · সর্বশেষ আপডেট ${toBn(latest)}` : ''}। এলাকাভেদে সামান্য ভিন্ন হতে পারে।</p>
 

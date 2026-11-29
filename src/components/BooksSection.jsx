@@ -3,6 +3,7 @@ import { Download, BookOpen } from 'lucide-react';
 import FollowGateModal, { FOLLOW_KEY, downloadPicture } from './FollowGateModal';
 import { fetchBooks, countBookDownload } from '../services/api';
 import { YOUTUBE_URL, FB_PAGE_URL } from '../data/links';
+import NewBadge from './NewBadge';
 
 const bnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 const sizeText = (kb) => (!kb ? '' : kb >= 1024 ? `${bnNum((kb / 1024).toFixed(1))} MB` : `${bnNum(Math.round(kb))} KB`);
@@ -49,7 +50,7 @@ export default function BooksSection({ settings, emptyNote = '' }) {
               {b.cover ? <img src={b.cover} alt={b.title} loading="lazy" className="w-full h-full object-cover" /> : <BookOpen className="w-8 h-8 text-emerald-700" />}
             </div>
             <div className="min-w-0 flex flex-col flex-1">
-              <h3 className="font-black text-slate-900 text-sm sm:text-base leading-snug line-clamp-3">{b.title}</h3>
+              <h3 className="font-black text-slate-900 text-sm sm:text-base leading-snug line-clamp-3"><NewBadge t={b.createdAt} className="mr-1" />{b.title}</h3>
               {b.author && <p className="text-xs font-bold text-emerald-800 mt-0.5">✍️ {b.author}</p>}
               {b.desc && <p className="text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-4">{b.desc}</p>}
               <div className="mt-auto pt-3"><button onClick={() => request(b)} className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-sm cursor-pointer active:scale-95 transition">

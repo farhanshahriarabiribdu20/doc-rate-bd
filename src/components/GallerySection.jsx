@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import FollowGateModal, { FOLLOW_KEY, downloadPicture } from './FollowGateModal';
 import { YOUTUBE_URL, FB_PAGE_URL } from '../data/links';
 import { toBnDigits } from '../utils/date';
+import NewBadge from './NewBadge';
 
 // "কতজন দেখেছেন": one view per device, tab and day (no personal data), then the shared counts (edge cached)
 function useViews(kind) {
@@ -92,7 +93,7 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
               <span className="absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-black/60 text-white text-[11px] font-black">🔍 {bn ? 'বড় করে দেখুন' : 'Tap to enlarge'}</span>
             </div>
             <div className="px-3 py-2.5 border-t border-slate-100">
-              <p className="text-sm sm:text-base font-black text-slate-800 leading-snug line-clamp-2">{titleOf(img)}</p>
+              <p className="text-sm sm:text-base font-black text-slate-800 leading-snug line-clamp-2"><NewBadge t={img.createdAt} className="mr-1" />{titleOf(img)}</p>
               <p className="text-[11px] text-slate-500 mt-0.5">📅 {fmt(img.createdAt)}</p>
             </div>
           </button>

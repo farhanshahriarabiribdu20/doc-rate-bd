@@ -50,3 +50,6 @@ Supabase free projects pause after 7 days without requests; the daily backup cro
 
 ## "কতজন দেখেছেন" on the DOC / ready rate pictures
 `GallerySection` (kind doc/ready) sends `POST /api/live-visitors {action:'view', kind}` once per device, kind and Dhaka day (localStorage `fn_viewed_<kind>`), then reads `GET /api/live-visitors?views=1` (edge cached 60 s): `{today:{doc,ready}, total:{doc,ready}}` from doc `views.json`. Supabase: written per view (free). Blob: batched in memory, written at most every 30 min within budget kind `views` (`DAILY_CAPS` 30).
+
+## "নতুন" on items
+`src/components/NewBadge.jsx`: red "নতুন" chip on anything added/updated in the last 2 days (gallery pictures, books, market ads, feed price list via `updatedAt` = the doc's `v` in `GET /api/gallery?feed=1`). New site features: add a line to `src/data/siteUpdates.js` (`{id:'tool:<id>', t, text}`) → the Home tab badge and the tool chips show "নতুন". Feed price updates also light the DOC tab badge. No writes.
