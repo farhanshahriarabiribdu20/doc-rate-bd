@@ -2,6 +2,30 @@ import React, { useEffect, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import FollowGateModal, { FOLLOW_KEY, downloadPicture } from './FollowGateModal';
 import { YOUTUBE_URL, FB_PAGE_URL } from '../data/links';
+import { toBnDigits } from '../utils/date';
+
+// "কতজন দেখেছেন": one view per device, tab and day (no personal data), then the shared counts (edge cached)
+function useViews(kind) {
+  const [views, setViews] = useState(null);
+  useEffect(() => {
+    if (kind !== 'doc' && kind !== 'ready') return undefined;
+    let alive = true;
+    const day = new Date(Date.now() + 6 * 3600 * 1000).toISOString().slice(0, 10);
+    const key = `fn_viewed_${kind}`;
+    let send = Promise.resolve();
+    try {
+      if (localStorage.getItem(key) !== day) {
+        localStorage.setItem(key, day);
+        send = fetch('/api/live-visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'view', kind }) }).catch(() => {});
+      }
+    } catch { /* private mode: just show the numbers */ }
+    send.then(() => fetch('/api/live-visitors?views=1')).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (alive && d?.success) setViews({ today: Number(d.today?.[kind]) || 0, total: Number(d.total?.[kind]) || 0 });
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [kind]);
+  return views;
+}
 
 /**
  * Rate pictures the admin uploaded (rate charts, price lists, photos). `kind` = 'doc' | 'ready' picks
@@ -13,6 +37,7 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
   // every picture always carries a title, so people know what it is even when no caption was typed
   const titleOf = (img) => img.caption || (bn ? 'রেট চার্ট' : 'Rate chart');
   const [open, setOpen] = useState(-1);
+  const views = useViews(kind);
   const [zoom, setZoom] = useState(false); // lightbox: tap the picture to see it at full size and scroll around
   const [gateFor, setGateFor] = useState(null); // picture waiting for the follow confirmation
   const requestDownload = (img) => {
@@ -46,6 +71,16 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
         <h3 className="font-black text-slate-900 text-base sm:text-lg">{bn ? 'রেট চার্ট ও ছবি' : 'Rate charts & pictures'}</h3>
         <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-black">{shown.length}</span>
       </div>
+      {views && views.total > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-xs">
+            👁️ আজ {toBnDigits(Math.max(views.today, 1))} জন দেখেছেন
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-xs sm:text-sm font-black">
+            🔥 মোট {toBnDigits(views.total)} বার দেখা হয়েছে
+          </span>
+        </div>
+      )}
 
       {/* rate charts are read, not glanced at: one big picture per row on phones, two on wide screens, never cropped */}
       <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">

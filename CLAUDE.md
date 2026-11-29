@@ -47,3 +47,6 @@ Supabase free projects pause after 7 days without requests; the daily backup cro
 
 ## "নতুন" tab blink
 `src/utils/newTabs.js` (`useNewTabs`): a tab blinks (`.tab-new`, red "নতুন" badge) when it has something newer than this browser last opened it (localStorage `fn_seen_tabs`; first-time visitors: items from the last 24 h). doc/ready = newest gallery picture, books = newest book (existing GET), market = `GET /api/market?latest=1` (edge cached 120 s). Reads only, no writes. The YouTube banner on Home always glows (`.yt-blink`).
+
+## "কতজন দেখেছেন" on the DOC / ready rate pictures
+`GallerySection` (kind doc/ready) sends `POST /api/live-visitors {action:'view', kind}` once per device, kind and Dhaka day (localStorage `fn_viewed_<kind>`), then reads `GET /api/live-visitors?views=1` (edge cached 60 s): `{today:{doc,ready}, total:{doc,ready}}` from doc `views.json`. Supabase: written per view (free). Blob: batched in memory, written at most every 30 min within budget kind `views` (`DAILY_CAPS` 30).
