@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* index.html checks this to know the stylesheet really loaded */
+:root { --fn-css-ok: 1; }
+
 @theme {
   /* Brand: deep forest green (replaces the neon emerald/teal pair; teal now matches so gradients stay one hue) */
   --color-emerald-50: #f1f8f3;
