@@ -50,7 +50,7 @@ function Card({ icon, title, sub, tone, stats, points = [], note, cta, onClick }
         </ul>
       )}
       {note && <p className="text-[11px] font-bold text-slate-500">{note}</p>}
-      <span className="mt-auto inline-flex items-center gap-1.5 text-xs font-black text-emerald-800 group-hover:gap-2.5 transition-all">{cta} <span>➔</span></span>
+      <span className="mt-auto w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-700 group-hover:bg-emerald-800 text-white font-black text-sm px-4 py-3 shadow-sm transition">{cta} <span>➔</span></span>
     </button>
   );
 }
