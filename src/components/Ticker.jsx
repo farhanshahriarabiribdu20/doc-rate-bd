@@ -1,5 +1,5 @@
 import React from 'react';
-import {  } from 'lucide-react';
+import { INITIAL_TICKER_NOTICE, OLD_TICKER_NOTICE } from '../data/initialData';
 
 const EXTRA_BN = 'সব রেট আপডেট সবার আগে এই ওয়েবসাইটে, তারপর ফেসবুকে।';
 const EXTRA_EN = 'Every rate update goes on this website first, then Facebook.';
@@ -7,8 +7,9 @@ const EXTRA_EN = 'Every rate update goes on this website first, then Facebook.';
 export default function Ticker({ notice, lang }) {
   const extra = lang === 'bn' ? EXTRA_BN : EXTRA_EN;
   // The chick-sale (booking) announcement is no longer shown, wherever the notice was saved from.
-  const base = (notice || '').split(/(?<=[।.!])\s*/).filter((x) => x && !x.includes('বাচ্চার বুকিং')).join(' ');
-  const text = base.includes(extra) ? base : `${base}  ${extra}`;
+  // the old default text (saved earlier) is swapped for the new evergreen notice
+  const base = (notice === OLD_TICKER_NOTICE ? INITIAL_TICKER_NOTICE : (notice || '')).split(/(?<=[।.!])\s*/).filter((x) => x && !x.includes('বাচ্চার বুকিং')).join(' ');
+  const text = base.includes(extra) ? base : `${base}   •   ${extra}`;
   return (
     <div className="bg-gradient-to-r from-emerald-900 via-teal-900 to-emerald-950 text-white shadow-xs border-y border-emerald-800/50 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-3">
@@ -18,7 +19,7 @@ export default function Ticker({ notice, lang }) {
         </div>
 
         <div className="relative w-full overflow-hidden whitespace-nowrap text-xs sm:text-sm font-medium text-emerald-100 tracking-wide">
-          <div className="animate-marquee inline-block">
+          <div className="animate-marquee inline-block" style={{ animationDuration: `${Math.max(26, Math.round(text.length * 0.14))}s` }}>
             {text}
           </div>
         </div>
