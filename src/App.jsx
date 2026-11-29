@@ -477,7 +477,7 @@ export default function App() {
               <button
                 key={id}
                 onClick={() => { setActiveTab(id); window.scrollTo({ top: 0 }); }}
-                className={`relative flex-1 flex items-center justify-center gap-1 whitespace-nowrap px-1.5 py-2 rounded-xl font-black text-xs cursor-pointer transition ${activeTab === id ? 'bg-emerald-700 text-white shadow-xs' : newTabs.has(id) ? 'tab-new text-slate-900' : 'text-slate-600'}`}
+                className={`relative flex-1 flex items-center justify-center gap-1 whitespace-nowrap px-1.5 py-2 rounded-xl font-black text-xs cursor-pointer transition ${activeTab === id ? 'bg-emerald-700 text-white shadow-xs' : newTabs.has(id) ? 'text-slate-600 hover:text-slate-900' : 'text-slate-600'}`}
               >
                 <span>{icon}</span><span>{label}</span>
                 {activeTab !== id && newTabs.has(id) && <span className="absolute -top-1.5 -right-0.5 px-1.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-4 shadow">নতুন</span>}
