@@ -516,7 +516,7 @@ export default function App() {
         {/* Tab 1: DOC Rates */}
         {activeTab === 'doc' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-            <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} />
+            <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
             <BooksSection settings={settings} />
             <PageHead
               title={lang === 'bn' ? 'আজকের বাচ্চার বাজার দর' : 'Day-Old Chick (DOC) Rates'}
@@ -656,7 +656,7 @@ export default function App() {
         {activeTab === 'ready' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />
-            <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} />
+            <ReportBanner onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
             <BooksSection settings={settings} />
             <div className="grid gap-4">
             {settings.readyDateISO && (

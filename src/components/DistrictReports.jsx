@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MapPin, Send, X, Loader2, CheckCircle2, AlertTriangle, Search } from 'lucide-react';
 import { DISTRICT_GROUPS } from '../data/districts';
-import { fetchReports, sendReport } from '../services/reports';
+import { fetchReports, sendReport, fetchReportPeople } from '../services/reports';
 import { recordRate, getStats, bnNum } from '../utils/contributor';
 import ContributorPanel from './ContributorPanel';
 
@@ -188,8 +188,18 @@ export default function DistrictReports() {
 const WHATSAPP_RATE_GROUP = 'https://chat.whatsapp.com/B9A22d7rAQ4HfQyaRPwn4o';
 
 /** Big, hard-to-miss call to action: asks everyone to share today's ready-bird and egg rates. */
-export function ReportBanner({ onDocRate, people = 0 }) {
+export function ReportBanner({ onDocRate, people: rateGivers = 0, recent = 0 }) {
   const [open, setOpen] = useState(false);
+  const [reportPeople, setReportPeople] = useState(0);
+  useEffect(() => {
+    let off = false;
+    const load = () => fetchReportPeople().then((n) => { if (!off) setReportPeople(n); });
+    load();
+    window.addEventListener('fn-reports-changed', load);
+    return () => { off = true; window.removeEventListener('fn-reports-changed', load); };
+  }, []);
+  // people who sent a DOC/ready rate + people who sent a district report (the two lists use different hashes, so they are added)
+  const people = (Number(rateGivers) || 0) + reportPeople;
   const [panel, setPanel] = useState(false);
   const [mine, setMine] = useState(getStats());
   useEffect(() => {
@@ -207,7 +217,11 @@ export function ReportBanner({ onDocRate, people = 0 }) {
           <div className="min-w-0">
             <p className="text-[11px] sm:text-xs font-black tracking-wider uppercase bg-white/20 inline-block px-2.5 py-1 rounded-full">📢 সবার প্রতি অনুরোধ</p>
             <h2 className="mt-2 text-2xl sm:text-4xl font-black leading-tight drop-shadow-sm">
-              {people > 0 ? <>✅ আজ <span className="text-amber-200">{String(people).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])} জন</span> রেট দিয়েছেন</> : 'বাচ্চা, মুরগি ও ডিমের রেট দিন!'}
+              {people > 0
+                ? <>✅ আজ <span className="text-amber-200">{bnNum(people)} জন</span> রেট দিয়েছেন</>
+                : recent > 0
+                  ? <>✅ গত ৩ দিনে <span className="text-amber-200">{bnNum(recent)} জন</span> রেট দিয়েছেন</>
+                  : <>আজ এখনও কেউ রেট দেননি — <span className="text-amber-200">প্রথম রেটদাতা আপনি হোন!</span></>}
             </h2>
             <p className="mt-1.5 text-sm sm:text-base font-bold text-white/95 leading-relaxed">আপনার জানা বাচ্চার, রেডি মুরগি বা ডিমের রেট জানান — সবাই উপকৃত হবে।</p>
           </div>
