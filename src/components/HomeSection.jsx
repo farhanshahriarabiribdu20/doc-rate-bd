@@ -6,7 +6,7 @@ const num = (v) => Number(v) || 0;
 const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
 const fmt = (n, d = 0) => toBnDigits(n.toFixed(d));
 
-function Card({ icon, title, sub, tone, stats, cta, onClick }) {
+function Card({ icon, title, sub, tone, stats, points = [], note, cta, onClick }) {
   return (
     <button
       type="button"
@@ -30,28 +30,53 @@ function Card({ icon, title, sub, tone, stats, cta, onClick }) {
           ))}
         </div>
       )}
+      {points.length > 0 && (
+        <ul className="space-y-1.5">
+          {points.map((t) => (
+            <li key={t} className="flex items-start gap-2 text-xs sm:text-[13px] font-semibold text-slate-700 leading-snug"><span className="text-emerald-600 font-black">✔</span><span>{t}</span></li>
+          ))}
+        </ul>
+      )}
+      {note && <p className="text-[11px] font-bold text-slate-500">{note}</p>}
       <span className="mt-auto inline-flex items-center gap-1.5 text-xs font-black text-emerald-800 group-hover:gap-2.5 transition-all">{cta} <span>➔</span></span>
     </button>
   );
 }
 
-export default function HomeSection({ docRates = [], readyRates = [], onGo }) {
-  const broiler = docRates.filter((r) => r.category === 'broiler' && num(r.todayRate) > 0).map((r) => num(r.todayRate));
-  const docStats = [{ label: 'কোম্পানি/জাত', value: `${toBnDigits(docRates.length)}টি` }];
-  if (broiler.length) docStats.unshift({ label: 'ব্রয়লার বাচ্চা', value: `৳${fmt(Math.min(...broiler))}–${fmt(Math.max(...broiler))}` });
+export default function HomeSection({ docRates = [], readyRates = [], docDate = '', readyDate = '', onGo }) {
+  const range = (cat) => {
+    const v = docRates.filter((r) => r.category === cat && num(r.todayRate) > 0).map((r) => num(r.todayRate));
+    return v.length ? `৳${fmt(Math.min(...v))}–${fmt(Math.max(...v))}` : '';
+  };
+  const docStats = [
+    { label: 'ব্রয়লার বাচ্চা', value: range('broiler') },
+    { label: 'সোনালী ও কালার', value: range('sonali') },
+    { label: 'লেয়ার বাচ্চা', value: range('layer_brown') },
+    { label: 'কোম্পানি/জাত', value: `${toBnDigits(docRates.length)}টি` },
+  ].filter((x) => x.value);
 
-  const med = readyRates.map((r) => num(r.broilerMedium)).filter((n) => n > 0);
-  const egg = readyRates.map((r) => num(r.eggBrown)).filter((n) => n > 0);
-  const readyStats = [];
-  if (med.length) readyStats.push({ label: 'ব্রয়লার (গড়/কেজি)', value: `৳${fmt(avg(med))}` });
-  if (egg.length) readyStats.push({ label: 'ডিম (গড়/পিস)', value: `৳${fmt(avg(egg), 2)}` });
+  const col = (k) => readyRates.map((r) => num(r[k])).filter((n) => n > 0);
+  const readyStats = [
+    ['ব্রয়লার (গড়/কেজি)', col('broilerMedium'), 0],
+    ['কালার বার্ড (গড়/কেজি)', col('colorBird'), 0],
+    ['সোনালী (গড়/কেজি)', col('sonali'), 0],
+    ['ডিম (গড়/পিস)', col('eggBrown'), 2],
+  ].filter(([, a]) => a.length).map(([label, a, d]) => ({ label, value: `৳${fmt(avg(a), d)}` }));
 
   return (
     <section aria-label="হোম" className="grid gap-4 sm:grid-cols-2">
-      <Card icon="🐣" title="বাচ্চার দর" sub="ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার আজকের রেট" tone="bg-emerald-50 border-emerald-200" stats={docStats} cta="বাচ্চার রেট দেখুন" onClick={() => onGo('doc')} />
-      <Card icon="🍗" title="রেডি মুরগি ও ডিম" sub="জেলা অনুযায়ী রেডি মুরগি ও ডিমের রেট, ছবিসহ" tone="bg-amber-50 border-amber-200" stats={readyStats} cta="রেডি রেট দেখুন" onClick={() => onGo('ready')} />
-      <Card icon="🛒" title="বিক্রির বাজার" sub="খামারিদের বিজ্ঞাপন — বিনা লগইনে কিনুন বা বিক্রি করুন" tone="bg-sky-50 border-sky-200" stats={[]} cta="বাজারে যান" onClick={() => onGo('market')} />
-      <Card icon="📚" title="বই" sub="খামার পালনের বই, বিনামূল্যে পিডিএফ ডাউনলোড" tone="bg-violet-50 border-violet-200" stats={[]} cta="বই দেখুন" onClick={() => onGo('books')} />
+      <Card icon="🐣" title="বাচ্চার দর" sub="ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার আজকের রেট" tone="bg-emerald-50 border-emerald-200" stats={docStats}
+        points={['প্রতিটি কোম্পানির আজকের ও গতকালের রেট পাশাপাশি', 'জোন অনুযায়ী রেট, বাচ্চা বুকিং ও হট লাইন', 'কোম্পানি তুলনা চার্ট, ফিডের দাম ও সাপ্তাহিক সারসংক্ষেপ', 'আপনিও আজকের রেট জানিয়ে অন্যদের সাহায্য করুন']}
+        note={docDate ? `সর্বশেষ আপডেট: ${docDate}` : ''} cta="বাচ্চার রেট দেখুন" onClick={() => onGo('doc')} />
+      <Card icon="🍗" title="রেডি মুরগি ও ডিম" sub="জেলা অনুযায়ী রেডি মুরগি ও ডিমের রেট, ছবিসহ" tone="bg-amber-50 border-amber-200" stats={readyStats}
+        points={['আজকের রেডি মুরগির রেটের ছবি, ডাউনলোড করে শেয়ার করা যায়', 'খামারিদের পাঠানো আজকের রেট, সবার আগে নতুনটা', 'জেলা অনুযায়ী মুরগি ও ডিমের রেট, দুই বা বেশি জন দিলে মধ্যমান']}
+        note={readyDate ? `সর্বশেষ আপডেট: ${readyDate}` : ''} cta="রেডি রেট দেখুন" onClick={() => onGo('ready')} />
+      <Card icon="🛒" title="বিক্রির বাজার" sub="খামারিদের বিজ্ঞাপন — বিনা লগইনে কিনুন বা বিক্রি করুন" tone="bg-sky-50 border-sky-200" stats={[]}
+        points={['মুরগি, ডিম, বাচ্চা ও খামারের জিনিস কিনুন বা বিক্রি করুন', 'বিজ্ঞাপন দিতে লগইন লাগে না, ছবিসহ সাথে সাথে প্রকাশ হয়', 'ফোন বা হোয়াটসঅ্যাপে সরাসরি বিক্রেতার সাথে কথা বলুন', 'যাচাইকৃত বিক্রেতার পাশে সবুজ টিক চিহ্ন থাকে']}
+        cta="বাজারে যান" onClick={() => onGo('market')} />
+      <Card icon="📚" title="বই" sub="খামার পালনের বই, বিনামূল্যে পিডিএফ ডাউনলোড" tone="bg-violet-50 border-violet-200" stats={[]}
+        points={['ব্রয়লার, সোনালী ও লেয়ার পালনের সহজ বাংলা বই', 'বিনামূল্যে পিডিএফ ডাউনলোড, কত জন নামিয়েছেন তাও দেখা যায়', 'প্রথমে ইউটিউব সাবস্ক্রাইব, তারপর ফেসবুক পেজ ফলো করলেই ডাউনলোড']}
+        cta="বই দেখুন" onClick={() => onGo('books')} />
     </section>
   );
 }
