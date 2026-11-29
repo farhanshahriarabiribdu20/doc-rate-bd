@@ -31,7 +31,9 @@ async function feedHandler(req, res) {
 // 1 write (removing a blob is free). The browser shrinks every picture before sending it.
 const INDEX_PATH = 'gallery/index.json';
 const MAX_IMAGES = 40;
-const MAX_BYTES = 1_500_000; // after the browser's compression a picture is ~150-500 KB
+const MAX_BYTES = 1_500_000; // book covers
+// rate pictures are uploaded in HD (browser keeps them under ~2.8 MB; base64 + JSON stays under Vercel's 4.5 MB body limit)
+const GALLERY_MAX_BYTES = 3_000_000;
 const TARGETS = ['doc', 'ready', 'all'];
 const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
@@ -202,7 +204,7 @@ export default async function handler(req, res) {
       const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof body.image === 'string' ? body.image : '');
       if (!m) return res.status(400).json({ success: false, error: 'শুধু JPG, PNG বা WebP ছবি দিন' });
       const buf = Buffer.from(m[2], 'base64');
-      if (buf.length > MAX_BYTES) return res.status(413).json({ success: false, error: 'ছবিটি খুব বড় (সর্বোচ্চ ১.৫ MB)' });
+      if (buf.length > GALLERY_MAX_BYTES) return res.status(413).json({ success: false, error: 'ছবিটি খুব বড় (সর্বোচ্চ ৩ MB)' });
       if (!matchesMagic(buf, m[1])) return res.status(400).json({ success: false, error: 'ছবির ফাইলটি সঠিক নয়' });
       if (images.length >= MAX_IMAGES) return res.status(400).json({ success: false, error: `সর্বোচ্চ ${MAX_IMAGES}টি ছবি রাখা যায়, পুরনো কিছু মুছুন` });
 
