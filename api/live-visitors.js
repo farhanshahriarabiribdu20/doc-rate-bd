@@ -1,5 +1,7 @@
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
+import { isSupabase } from './_store.js';
+import { allow } from './_budget.js';
 
 // "Live visitors" = how many browsers pinged in the last two minutes.
 // A heartbeat needs a fast shared store, and Vercel Blob is not made for that (the free plan only
@@ -123,12 +125,75 @@ async function readStats(now) {
   return { mode, days, flushedAt: Number(data?.flushedAt) || 0 };
 }
 
+
+// ---------- "কতজন দেখেছেন" on the DOC / ready rate pictures ----------
+// The browser sends one view per device, kind and day (localStorage). Doc "views.json" = { days: { 'YYYY-MM-DD': { doc, ready } }, total: { doc, ready } }.
+//  - STORE=supabase: written right away (free, no Blob quota).
+//  - Vercel Blob: batched in memory, written at most every 30 min and only within the "views" daily cap.
+const VIEWS_PATH = 'views.json';
+const VIEW_KINDS = ['doc', 'ready'];
+const VIEWS_FLUSH_MS = 30 * 60 * 1000;
+let viewPend = { doc: 0, ready: 0 };
+let viewFlushedAt = 0;
+
+async function flushViews(now) {
+  if (!viewPend.doc && !viewPend.ready) return;
+  const data = (await readFresh(VIEWS_PATH)) || {};
+  const days = data.days && typeof data.days === 'object' ? { ...data.days } : {};
+  const total = { doc: Number(data.total?.doc) || 0, ready: Number(data.total?.ready) || 0 };
+  const day = dayKey(now);
+  const d = { doc: Number(days[day]?.doc) || 0, ready: Number(days[day]?.ready) || 0 };
+  for (const k of VIEW_KINDS) { d[k] += viewPend[k]; total[k] += viewPend[k]; }
+  days[day] = d;
+  const cutoff = dayKey(now - 40 * 86400000);
+  for (const k of Object.keys(days)) if (k < cutoff) delete days[k];
+  const sent = viewPend;
+  viewPend = { doc: 0, ready: 0 };
+  try {
+    await writeFresh(VIEWS_PATH, { days, total }, data.v, 'views');
+    viewFlushedAt = now;
+  } catch (err) {
+    for (const k of VIEW_KINDS) viewPend[k] += sent[k]; // keep them for the next try
+    throw err;
+  }
+}
+
+async function recordView(kind, now) {
+  viewPend[kind] += 1;
+  if (isSupabase()) return flushViews(now);
+  if (now - viewFlushedAt < VIEWS_FLUSH_MS) return;
+  const gate = await allow('views');
+  if (gate.ok) await flushViews(now);
+}
+
+async function readViews(now) {
+  const data = (await readFresh(VIEWS_PATH)) || {};
+  const t = data.days?.[dayKey(now)] || {};
+  const out = { today: {}, total: {} };
+  for (const k of VIEW_KINDS) {
+    out.today[k] = (Number(t[k]) || 0) + viewPend[k];
+    out.total[k] = (Number(data.total?.[k]) || 0) + viewPend[k];
+  }
+  return out;
+}
+
 export default async function handler(req, res) {
   noStore(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST' && req.method !== 'GET') return res.status(405).json({ success: false, error: 'Method not allowed' });
 
   const now = Date.now();
+
+  if (req.method === 'GET' && req.query?.views) {
+    try {
+      const v = await readViews(now);
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
+      return res.status(200).json({ success: true, ...v });
+    } catch (err) {
+      console.error('views read failed:', err);
+      return res.status(500).json({ success: false });
+    }
+  }
 
   if (req.method === 'GET' && req.query?.stats) {
     if (!(await requireAdmin(req, res))) return;
@@ -142,6 +207,10 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const b = parseBody(req);
+    if (b && b.action === 'view' && VIEW_KINDS.includes(b.kind)) {
+      try { await recordView(b.kind, now); } catch (err) { console.error('view record failed:', err); }
+      return res.status(200).json({ success: true });
+    }
     if (b && b.action === 'events') {
       try {
         const mode = await recordEvents(Array.isArray(b.events) ? b.events : [], now);

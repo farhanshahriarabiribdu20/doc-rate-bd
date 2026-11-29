@@ -33,7 +33,7 @@ export async function readFresh(path) {
 // Which part of the site a blob belongs to, for the admin's write meter.
 const kindOfPath = (p) => (/^market\//.test(p) ? 'ad' : /^gallery\//.test(p) ? 'gallery' : /^(trend|rate-days|ready-days)\//.test(p) ? 'archive'
   : p === 'feed-prices.json' ? 'feeds' : /^rate-submissions\//.test(p) ? 'submission' : /vote/.test(p) ? 'votes' : /report/.test(p) ? 'report'
-  : /stat|visit/.test(p) ? 'stats' : 'other');
+  : p === 'views.json' ? 'views' : /stat|visit/.test(p) ? 'stats' : 'other');
 
 /** Writes `data` with a new version number (always higher than `prevV`) and returns that version. */
 export async function writeFresh(path, data, prevV = 0, kind = '') {
