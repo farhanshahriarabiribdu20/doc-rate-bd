@@ -77,7 +77,7 @@ export default function InstallPrompt({ lang = 'bn' }) {
           </button>
         ) : (
           <p className="mt-2 text-xs font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 leading-relaxed">
-            {bn ? 'নিচের ' : 'Tap '}<Share className="inline w-3.5 h-3.5 -mt-0.5" />{bn ? ' শেয়ার বাটনে চাপুন, তারপর “Add to Home Screen” বেছে নিন।' : ' Share, then “Add to Home Screen”.'}
+            {bn ? 'নিচের ' : 'Tap '}<Share className="inline w-3.5 h-3.5 -mt-0.5" />{bn ? ' শেয়ার বাটনে চাপুন, তারপর “হোম স্ক্রিনে যোগ করুন” বেছে নিন।' : ' Share, then “Add to Home Screen”.'}
           </p>
         )}
       </div>

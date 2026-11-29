@@ -75,7 +75,7 @@ export function ReportModal({ initialDistrict, onClose, onSent }) {
           <div className="p-8 text-center space-y-3">
             <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
             <p className="font-black text-slate-900 text-lg">ধন্যবাদ! রেট প্রকাশ হয়েছে।</p>
-            <p className="text-sm text-slate-600">একই জেলায় আরও কেউ দিলে মধ্যমান (median) দেখানো হবে।</p>
+            <p className="text-sm text-slate-600">একই জেলায় আরও কেউ দিলে মধ্যমান দেখানো হবে।</p>
             <button onClick={onClose} className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm cursor-pointer">ঠিক আছে</button>
           </div>
         ) : (

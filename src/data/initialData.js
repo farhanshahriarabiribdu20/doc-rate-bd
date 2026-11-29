@@ -807,11 +807,11 @@ export const INITIAL_MEDICINES = [];
 
 export const CATEGORIES = [
   { id: "all", labelBn: "সকল বাচ্চা", labelEn: "All Chicks", icon: "Layers" },
-  { id: "broiler", labelBn: "ব্রয়লার (Broiler)", labelEn: "Broiler DOC", icon: "Flame" },
-  { id: "sonali", labelBn: "সোনালী ও কালার (Sonali/Color)", labelEn: "Sonali / Color", icon: "Sparkles" },
-  { id: "layer_brown", labelBn: "লেয়ার বাদামী (Layer Brown)", labelEn: "Layer Brown", icon: "Egg" },
-  { id: "layer_white", labelBn: "লেয়ার সাদা (Layer White)", labelEn: "Layer White", icon: "EggFried" },
-  { id: "cockerel", labelBn: "ককরেল / ফাউমি (Cockerel)", labelEn: "Cockerel", icon: "Feather" }
+  { id: "broiler", labelBn: "ব্রয়লার ", labelEn: "Broiler DOC", icon: "Flame" },
+  { id: "sonali", labelBn: "সোনালী ও কালার", labelEn: "Sonali / Color", icon: "Sparkles" },
+  { id: "layer_brown", labelBn: "লেয়ার বাদামী", labelEn: "Layer Brown", icon: "Egg" },
+  { id: "layer_white", labelBn: "লেয়ার সাদা", labelEn: "Layer White", icon: "EggFried" },
+  { id: "cockerel", labelBn: "ককরেল / ফাউমি", labelEn: "Cockerel", icon: "Feather" }
 ];
 
 export const DIVISIONS = [
@@ -826,4 +826,4 @@ export const DIVISIONS = [
   { id: "barisal", nameBn: "বরিশাল বিভাগ (সাউথ জোন)", nameEn: "Barisal (South Zone)" }
 ];
 
-export const INITIAL_TICKER_NOTICE = "📢 শীর্ষ কোম্পানিগুলোর অফিসিয়াল বাজারদর হালনাগাদ করা হয়েছে। সরাসরি কল বা WhatsApp করুন: 01790220686";
+export const INITIAL_TICKER_NOTICE = "📢 শীর্ষ কোম্পানিগুলোর অফিসিয়াল বাজারদর হালনাগাদ করা হয়েছে। সরাসরি কল বা হোয়াটসঅ্যাপ করুন: 01790220686";

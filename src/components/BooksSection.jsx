@@ -39,7 +39,7 @@ export default function BooksSection({ settings, emptyNote = '' }) {
         <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center"><BookOpen className="w-5 h-5" /></span>
         <div>
           <h2 className="font-black text-slate-900 text-base sm:text-lg leading-tight">📚 আমাদের বই</h2>
-          <p className="text-[11px] sm:text-xs text-slate-500 font-semibold">বিনামূল্যে PDF ডাউনলোড করুন</p>
+          <p className="text-[11px] sm:text-xs text-slate-500 font-semibold">বিনামূল্যে পিডিএফ ডাউনলোড করুন</p>
         </div>
       </div>
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -53,7 +53,7 @@ export default function BooksSection({ settings, emptyNote = '' }) {
               {b.author && <p className="text-xs font-bold text-emerald-800 mt-0.5">✍️ {b.author}</p>}
               {b.desc && <p className="text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-4">{b.desc}</p>}
               <div className="mt-auto pt-3"><button onClick={() => request(b)} className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm shadow-sm cursor-pointer active:scale-95 transition">
-                <Download className="w-4 h-4" /> PDF ডাউনলোড {b.pdfKb ? <span className="font-bold opacity-80">({sizeText(b.pdfKb)})</span> : null}
+                <Download className="w-4 h-4" /> পিডিএফ ডাউনলোড {b.pdfKb ? <span className="font-bold opacity-80">({sizeText(b.pdfKb)})</span> : null}
               </button>
               <p className="mt-2 text-xs font-black text-emerald-800">
                 {Number(b.downloads) > 0 ? `📥 ${bnNum(b.downloads)} জন ডাউনলোড করেছেন` : '📥 প্রথম ডাউনলোডকারী আপনিই হোন'}

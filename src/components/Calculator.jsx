@@ -293,7 +293,7 @@ function CalculatorContent({ onClose, rates, lang }) {
 
             <div className="grid grid-cols-3 gap-3 mt-4 text-center">
               <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700">
-                <span className="text-[11px] text-slate-400 block">FCR</span>
+                <span className="text-[11px] text-slate-400 block">এফসিআর</span>
                 <span className="text-base font-black text-white">{fcr ? fcr.toFixed(2) : '—'}</span>
               </div>
               <div className="bg-slate-800/60 rounded-xl p-2.5 border border-slate-700">

@@ -101,10 +101,10 @@ export default function FilterBar({
               onChange={(e) => setSortBy(e.target.value)}
               className="w-full bg-transparent text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none cursor-pointer py-3 sm:py-0"
             >
-              <option value="default">{lang === 'bn' ? 'সাধারণ সাজানো (Default)' : 'Default Order'}</option>
+              <option value="default">{lang === 'bn' ? 'সাধারণ সাজানো' : 'Default Order'}</option>
               <option value="price_asc">{lang === 'bn' ? 'দাম: কম থেকে বেশি' : 'Price: Low to High'}</option>
               <option value="price_desc">{lang === 'bn' ? 'দাম: বেশি থেকে কম' : 'Price: High to Low'}</option>
-              <option value="company_asc">{lang === 'bn' ? 'কোম্পানি নাম (A-Z)' : 'Company Name (A-Z)'}</option>
+              <option value="company_asc">{lang === 'bn' ? 'কোম্পানির নাম অনুযায়ী' : 'Company Name (A-Z)'}</option>
             </select>
           </div>
         </div>

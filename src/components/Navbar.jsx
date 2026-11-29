@@ -113,7 +113,7 @@ export default function Navbar({
                 FosholNexa <span className="text-emerald-600 font-black">BD</span>
               </h1>
               <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100/90 text-emerald-800 tracking-wider border border-emerald-300/80 shadow-2xs">
-                OFFICIAL
+                অফিসিয়াল
               </span>
             </div>
             <p className="text-xs text-slate-500 font-medium mt-1 leading-tight">
@@ -144,7 +144,7 @@ export default function Navbar({
             }`}
           >
             <span>🐣</span>
-            <span>{lang === 'bn' ? <>বাচ্চার দর<span className="hidden sm:inline"> (DOC)</span></> : 'DOC Rates'}</span>
+            <span>{lang === 'bn' ? <>বাচ্চার দর</> : 'DOC Rates'}</span>
           </button>
           <button
             onClick={() => setActiveTab('ready')}

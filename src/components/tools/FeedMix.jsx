@@ -40,8 +40,8 @@ export default function FeedMix() {
       </div>
       <Grid cols={4}>
         <Stat label="মোট %" value={fix(r.total, 1)} tone={Math.abs(r.total - 100) < 0.05 ? 'good' : 'bad'} sub={Math.abs(r.total - 100) < 0.05 ? '' : '১০০ হতে হবে'} />
-        <Stat label="প্রোটিন (CP)" value={`${fix(r.cp, 1)}%`} />
-        <Stat label="শক্তি (ME)" value={`${Math.round(r.me)} kcal`} />
+        <Stat label="প্রোটিন" value={`${fix(r.cp, 1)}%`} />
+        <Stat label="শক্তি" value={`${Math.round(r.me)} কিলোক্যালরি`} />
         <Stat label="প্রতি কেজি খরচ" value={`৳${fix(r.costPerKg, 1)}`} sub={`বস্তা (৫০ কেজি): ${money(r.costPerBag)}`} tone="warn" />
       </Grid>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
