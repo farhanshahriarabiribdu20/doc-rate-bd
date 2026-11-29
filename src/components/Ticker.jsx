@@ -4,11 +4,15 @@ import { INITIAL_TICKER_NOTICE, OLD_TICKER_NOTICE } from '../data/initialData';
 const EXTRA_BN = 'সব রেট আপডেট সবার আগে এই ওয়েবসাইটে, তারপর ফেসবুকে।';
 const EXTRA_EN = 'Every rate update goes on this website first, then Facebook.';
 
+// The old default notice was saved in several versions (WhatsApp / হোয়াটসঅ্যাপ, with or without the phone number),
+// so match it by its opening words instead of the exact text.
+const isOldNotice = (n) => !n || n === OLD_TICKER_NOTICE || /শীর্ষ কোম্পানিগুলোর অফিসিয়াল বাজারদর/.test(n);
+
 export default function Ticker({ notice, lang }) {
   const extra = lang === 'bn' ? EXTRA_BN : EXTRA_EN;
   // The chick-sale (booking) announcement is no longer shown, wherever the notice was saved from.
   // the old default text (saved earlier) is swapped for the new evergreen notice
-  const base = (notice === OLD_TICKER_NOTICE ? INITIAL_TICKER_NOTICE : (notice || '')).split(/(?<=[।.!])\s*/).filter((x) => x && !x.includes('বাচ্চার বুকিং')).join(' ');
+  const base = (isOldNotice(notice) ? INITIAL_TICKER_NOTICE : (notice || '')).split(/(?<=[।.!])\s*/).filter((x) => x && !x.includes('বাচ্চার বুকিং')).join(' ');
   const text = base.includes(extra) ? base : `${base}   •   ${extra}`;
   // one notice per item, with a gold diamond between them, so the line reads as a tidy list
   const items = text.split(/\s*•\s*/).map((x) => x.trim()).filter(Boolean);
