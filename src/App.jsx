@@ -698,38 +698,38 @@ export default function App() {
 
         {activeTab === 'home' && (
           <div className="flex flex-col gap-5 sm:gap-6">
+          {/* YouTube subscribe banner: right under the search bar so it is the first thing visitors see */}
+          <div className="bg-gradient-to-r from-red-700 via-red-900 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-red-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 text-center sm:text-left">
+              <div className="w-12 h-12 rounded-2xl bg-red-600/30 border border-red-400/30 flex items-center justify-center shrink-0">
+                <svg className="w-7 h-7 fill-[#FF0000]" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/>
+                </svg>
+              </div>
+              <div>
+                <h3 className="font-extrabold text-base sm:text-lg text-white">আমাদের ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</h3>
+                <p className="text-xs text-red-100 mt-0.5">খামারের ভিডিও, বাজার বিশ্লেষণ ও লাভ-ক্ষতির পরামর্শ সবার আগে পেতে সাবস্ক্রাইব করুন।</p>
+              </div>
+            </div>
+            <a
+              href={settings?.youtubeUrl || YOUTUBE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition shadow-lg shrink-0 flex items-center gap-2 cursor-pointer"
+            >
+              <span>ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</span>
+              <span>➔</span>
+            </a>
+          </div>
+
             <HomeSection docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
           </div>
         )}
 
         {activeTab === 'home' && (
           <>
-        {/* YouTube subscribe banner (first of the community banners) */}
-        <div className="mt-6 sm:mt-8 bg-gradient-to-r from-red-700 via-red-900 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-red-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 text-center sm:text-left">
-            <div className="w-12 h-12 rounded-2xl bg-red-600/30 border border-red-400/30 flex items-center justify-center shrink-0">
-              <svg className="w-7 h-7 fill-[#FF0000]" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/>
-              </svg>
-            </div>
-            <div>
-              <h3 className="font-extrabold text-base sm:text-lg text-white">আমাদের ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</h3>
-              <p className="text-xs text-red-100 mt-0.5">খামারের ভিডিও, বাজার বিশ্লেষণ ও লাভ-ক্ষতির পরামর্শ সবার আগে পেতে সাবস্ক্রাইব করুন।</p>
-            </div>
-          </div>
-          <a
-            href={settings?.youtubeUrl || YOUTUBE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition shadow-lg shrink-0 flex items-center gap-2 cursor-pointer"
-          >
-            <span>ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</span>
-            <span>➔</span>
-          </a>
-        </div>
-
         {/* Community Facebook Group Banner */}
-        <div className="mt-4 bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-blue-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mt-6 sm:mt-8 bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-blue-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 text-center sm:text-left">
             <div className="w-12 h-12 rounded-2xl bg-blue-600/30 border border-blue-400/30 flex items-center justify-center shrink-0">
               <svg className="w-6 h-6 fill-[#1877F2]" viewBox="0 0 24 24">
