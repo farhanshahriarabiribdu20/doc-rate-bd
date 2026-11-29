@@ -513,7 +513,7 @@ export default function App() {
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs sm:text-sm font-semibold leading-relaxed">
               {lang === 'bn'
-                ? `এই রেট ${toBnDigits(reportAge)} দিন আগের (${settings.reportDateBn})। আজকের সঠিক দর জানতে কল করুন: ${settings.hotline}`
+                ? `এই রেট ${toBnDigits(reportAge)} দিন আগের, ${settings.reportDateBn}। আজকের সঠিক দর জানতে কল করুন: ${settings.hotline}`
                 : `These rates are ${reportAge} days old (${settings.reportDateEn}). Call ${settings.hotline} for today's price.`}
             </p>
           </div>
@@ -528,7 +528,7 @@ export default function App() {
               title={lang === 'bn' ? 'আজকের বাচ্চার বাজার দর' : 'Day-Old Chick (DOC) Rates'}
               sub={lang === 'bn' ? 'সকল কোম্পানির ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার নির্ভরযোগ্য পাইকারি বাজারদর' : 'Reliable wholesale rates of Broiler, Color, Sonali and Layer chicks'}
               chips={[
-                { text: `${shownRates.length}${lang === 'bn' ? 'টি জাত/কোম্পানি' : ' companies/breeds'}`, tone: 'plain' },
+                { text: `${lang === 'bn' ? toBnDigits(shownRates.length) : shownRates.length}${lang === 'bn' ? 'টি জাত/কোম্পানি' : ' companies/breeds'}`, tone: 'plain' },
                 { text: `${shownStale ? '⚠️ ' : archive ? '📅 ' : '✅ '}${lang === 'bn' ? (archive ? `রেটের তারিখ: ${formatBn(archive.date)}` : `সর্বশেষ আপডেট: ${settings.reportDateBn}`) : (archive ? `Rates of: ${formatEn(archive.date)}` : `Updated: ${settings.reportDateEn}`)}`, tone: shownStale ? 'warn' : 'ok' }
               ]}
             />
