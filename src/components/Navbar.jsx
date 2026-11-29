@@ -16,7 +16,8 @@ export default function Navbar({
   fontLevel = 0,
   onCycleFont,
   toggleTheme,
-  settings 
+  settings,
+  newTabs 
 }) {
   const today = new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-US', {
     weekday: 'long',
@@ -129,56 +130,60 @@ export default function Navbar({
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'home'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+                : newTabs?.has('home') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+            } relative`}
           >
             <span>🏠</span>
             <span>{lang === 'bn' ? 'হোম' : 'Home'}</span>
+            {activeTab !== 'home' && newTabs?.has('home') && <span className="absolute -top-1.5 -right-0.5 px-1.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-4 shadow">নতুন</span>}
           </button>
           <button
             onClick={() => setActiveTab('doc')}
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'doc'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+                : newTabs?.has('doc') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+            } relative`}
           >
             <span>🐣</span>
             <span>{lang === 'bn' ? <>বাচ্চার দর</> : 'DOC Rates'}</span>
+            {activeTab !== 'doc' && newTabs?.has('doc') && <span className="absolute -top-1.5 -right-0.5 px-1.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-4 shadow">নতুন</span>}
           </button>
           <button
             onClick={() => setActiveTab('ready')}
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'ready'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+                : newTabs?.has('ready') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+            } relative`}
           >
             <span>🍗</span>
             <span>{lang === 'bn' ? <>রেডি মুরগি<span className="hidden sm:inline"> ও ডিম</span></> : 'Ready & Eggs'}</span>
-            <span className="hidden sm:inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            {activeTab !== 'ready' && newTabs?.has('ready') && <span className="absolute -top-1.5 -right-0.5 px-1.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-4 shadow">নতুন</span>}
           </button>
           <button
             onClick={() => setActiveTab('market')}
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'market'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+                : newTabs?.has('market') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+            } relative`}
           >
             <span>🛒</span>
             <span>{lang === 'bn' ? <>বাজার<span className="hidden sm:inline"> (বিক্রি)</span></> : 'Market'}</span>
+            {activeTab !== 'market' && newTabs?.has('market') && <span className="absolute -top-1.5 -right-0.5 px-1.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-4 shadow">নতুন</span>}
           </button>
           <button
             onClick={() => setActiveTab('books')}
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'books'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+                : newTabs?.has('books') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+            } relative`}
           >
             <span>📚</span>
             <span>{lang === 'bn' ? 'বই' : 'Books'}</span>
+            {activeTab !== 'books' && newTabs?.has('books') && <span className="absolute -top-1.5 -right-0.5 px-1.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-4 shadow">নতুন</span>}
           </button>
         </nav>
 
