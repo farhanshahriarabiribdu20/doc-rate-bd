@@ -2,6 +2,18 @@ import { toBnDigits } from '../utils/date';
 
 // Home page: one short card per section (a teaser + a button to the real tab).
 // Nothing shown here is repeated inside the tabs; the full content lives only there.
+const FARM_TOOLS = [
+  { id: 'profit', icon: '💰', label: 'লাভ-ক্ষতির ক্যালকুলেটর', desc: 'ব্যাচে কত বিনিয়োগ, কত লাভ বা ক্ষতি হবে' },
+  { id: 'fcr', icon: '🌾', label: 'এফসিআর ও ফিড', desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন' },
+  { id: 'diary', icon: '📒', label: 'ব্যাচ ডায়েরি', desc: 'প্রতিদিনের ফিড, মৃত্যু, খরচ লিখুন; শেষে লাভ-ক্ষতি' },
+  { id: 'vaccine', icon: '💉', label: 'টিকা সূচি', desc: 'বাচ্চা তোলার তারিখ দিলে টিকার তারিখ' },
+  { id: 'brooding', icon: '🌡️', label: 'ব্রুডিং গাইড', desc: 'বয়স অনুযায়ী তাপমাত্রা, আর্দ্রতা ও আলো' },
+  { id: 'space', icon: '📐', label: 'শেড ও জায়গা', desc: 'শেডে কয়টি মুরগি ধরবে, ফিডার-ড্রিংকার কয়টি' },
+  { id: 'risk', icon: '📈', label: 'দামের ঝুঁকি', desc: 'ফিড ও বিক্রয়দর বদলালে লাভ-ক্ষতির ছক' },
+  { id: 'layer', icon: '🥚', label: 'লেয়ার ডিম', desc: 'হেন-ডে, প্রতি ডিমের খরচ, দৈনিক লাভ' },
+  { id: 'mix', icon: '🧪', label: 'ফিড মিক্স', desc: 'নিজের ফিড ফর্মুলার প্রোটিন, শক্তি ও খরচ' },
+  { id: 'mort', icon: '💔', label: 'মৃত্যুহার ক্ষতি', desc: 'মুরগি মরলে কত টাকা ক্ষতি' },
+];
 const num = (v) => Number(v) || 0;
 const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
 const fmt = (n, d = 0) => toBnDigits(n.toFixed(d));
@@ -43,7 +55,7 @@ function Card({ icon, title, sub, tone, stats, points = [], note, cta, onClick }
   );
 }
 
-export default function HomeSection({ docRates = [], readyRates = [], docDate = '', readyDate = '', onGo }) {
+export default function HomeSection({ docRates = [], readyRates = [], docDate = '', readyDate = '', onGo, onTool }) {
   const range = (cat) => {
     const v = docRates.filter((r) => r.category === cat && num(r.todayRate) > 0).map((r) => num(r.todayRate));
     return v.length ? `৳${fmt(Math.min(...v))}–${fmt(Math.max(...v))}` : '';
@@ -77,6 +89,23 @@ export default function HomeSection({ docRates = [], readyRates = [], docDate = 
       <Card icon="📚" title="বই" sub="খামার পালনের বই, বিনামূল্যে পিডিএফ ডাউনলোড" tone="bg-violet-50 border-violet-200" stats={[]}
         points={['ব্রয়লার, সোনালী ও লেয়ার পালনের সহজ বাংলা বই', 'বিনামূল্যে পিডিএফ ডাউনলোড, কত জন নামিয়েছেন তাও দেখা যায়', 'প্রথমে ইউটিউব সাবস্ক্রাইব, তারপর ফেসবুক পেজ ফলো করলেই ডাউনলোড']}
         cta="বই দেখুন" onClick={() => onGo('books')} />
+      <div className="sm:col-span-2 rounded-3xl border border-teal-200 bg-teal-50 p-4 sm:p-5 shadow-xs">
+        <div className="flex items-center gap-3">
+          <span className="w-11 h-11 rounded-2xl bg-white/80 border border-white flex items-center justify-center text-2xl shrink-0">🧰</span>
+          <div>
+            <h3 className="font-black text-base text-slate-900 leading-tight">খামার টুলস</h3>
+            <p className="text-xs text-slate-600 font-medium mt-0.5 leading-snug">খামারের হিসাব সহজে করুন — যেটা দরকার সেটায় চাপ দিন</p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {FARM_TOOLS.map((t) => (
+            <button key={t.id} type="button" onClick={() => onTool(t.id)} className="text-left rounded-2xl bg-white/85 border border-white hover:border-teal-300 hover:shadow-xs px-3 py-2.5 cursor-pointer transition active:scale-[0.99]">
+              <div className="font-black text-sm text-slate-900">{t.icon} {t.label}</div>
+              <div className="text-[11px] font-semibold text-slate-500 mt-0.5 leading-snug">{t.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

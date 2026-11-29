@@ -12,7 +12,7 @@ import FeedMix from './tools/FeedMix';
 import Mortality from './tools/Mortality';
 
 const TOOLS = [
-  { id: 'fcr', label: 'FCR ও ফিড', icon: Wheat, desc: 'FCR বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন', C: FeedFcr },
+  { id: 'fcr', label: 'এফসিআর ও ফিড', icon: Wheat, desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন', C: FeedFcr },
   { id: 'diary', label: 'ব্যাচ ডায়েরি', icon: BookOpen, desc: 'প্রতিদিনের ফিড, মৃত্যু, খরচ লিখুন; শেষে লাভ-ক্ষতি', C: BatchDiary },
   { id: 'vaccine', label: 'টিকা সূচি', icon: Syringe, desc: 'বাচ্চা তোলার তারিখ দিলে টিকার তারিখ', C: VaccineSchedule },
   { id: 'brooding', label: 'ব্রুডিং গাইড', icon: Thermometer, desc: 'বয়স অনুযায়ী তাপমাত্রা, আর্দ্রতা ও আলো', C: Brooding },
