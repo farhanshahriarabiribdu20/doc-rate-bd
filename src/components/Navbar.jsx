@@ -130,7 +130,7 @@ export default function Navbar({
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'home'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : newTabs?.has('home') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                : newTabs?.has('home') ? 'text-slate-600 hover:text-slate-900' : 'text-slate-600 hover:text-slate-900'
             } relative`}
           >
             <span>🏠</span>
@@ -142,7 +142,7 @@ export default function Navbar({
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'doc'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : newTabs?.has('doc') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                : newTabs?.has('doc') ? 'text-slate-600 hover:text-slate-900' : 'text-slate-600 hover:text-slate-900'
             } relative`}
           >
             <span>🐣</span>
@@ -154,7 +154,7 @@ export default function Navbar({
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'ready'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : newTabs?.has('ready') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                : newTabs?.has('ready') ? 'text-slate-600 hover:text-slate-900' : 'text-slate-600 hover:text-slate-900'
             } relative`}
           >
             <span>🍗</span>
@@ -166,7 +166,7 @@ export default function Navbar({
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'market'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : newTabs?.has('market') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                : newTabs?.has('market') ? 'text-slate-600 hover:text-slate-900' : 'text-slate-600 hover:text-slate-900'
             } relative`}
           >
             <span>🛒</span>
@@ -178,7 +178,7 @@ export default function Navbar({
             className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
               activeTab === 'books'
                 ? 'bg-emerald-700 text-white shadow-xs'
-                : newTabs?.has('books') ? 'tab-new text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                : newTabs?.has('books') ? 'text-slate-600 hover:text-slate-900' : 'text-slate-600 hover:text-slate-900'
             } relative`}
           >
             <span>📚</span>
