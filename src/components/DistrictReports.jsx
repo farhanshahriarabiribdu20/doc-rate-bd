@@ -188,7 +188,8 @@ export default function DistrictReports() {
 const WHATSAPP_RATE_GROUP = 'https://chat.whatsapp.com/B9A22d7rAQ4HfQyaRPwn4o';
 
 /** Big, hard-to-miss call to action: asks everyone to share today's ready-bird and egg rates. */
-export function ReportBanner({ onDocRate, people: rateGivers = 0, recent = 0 }) {
+export function ReportBanner({ onDocRate, kind = 'ready', people: rateGivers = 0, recent = 0 }) {
+  const isDoc = kind === 'doc' && Boolean(onDocRate);
   const [open, setOpen] = useState(false);
   const [reportPeople, setReportPeople] = useState(0);
   useEffect(() => {
@@ -222,15 +223,16 @@ export function ReportBanner({ onDocRate, people: rateGivers = 0, recent = 0 }) 
                 ? <>✅ মোট <span className="text-amber-200">{bnNum(people)} জন</span> রেট দিয়েছেন</>
                 : <>আজ এখনও কেউ রেট দেননি — <span className="text-amber-200">প্রথম রেটদাতা আপনি হোন!</span></>}
             </h2>
-            <p className="mt-1.5 text-sm sm:text-base font-bold text-white/95 leading-relaxed">আপনার জানা বাচ্চার, রেডি মুরগি বা ডিমের রেট জানান — সবাই উপকৃত হবে।</p>
+            <p className="mt-1.5 text-sm sm:text-base font-bold text-white/95 leading-relaxed">{isDoc ? 'আপনার জানা বাচ্চার রেট জানান — সবাই উপকৃত হবে।' : 'আপনার এলাকার রেডি মুরগি বা ডিমের রেট জানান — সবাই উপকৃত হবে।'}</p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 sm:max-w-4xl">
-            <button onClick={() => setOpen(true)} className="col-span-2 sm:col-span-1 w-full px-4 py-3.5 sm:py-4 rounded-2xl bg-white text-orange-700 hover:bg-orange-50 font-black text-base sm:text-lg shadow-lg cursor-pointer">
-              🐔 মুরগি ও ডিমের রেট দিন
-            </button>
-            {onDocRate && (
-              <button onClick={onDocRate} className="w-full px-3 py-3.5 sm:py-4 rounded-2xl bg-white/15 hover:bg-white/25 border-2 border-white text-white font-black text-base sm:text-lg cursor-pointer">
+            {isDoc ? (
+              <button onClick={onDocRate} className="col-span-2 sm:col-span-1 w-full px-4 py-3.5 sm:py-4 rounded-2xl bg-white text-orange-700 hover:bg-orange-50 font-black text-base sm:text-lg shadow-lg cursor-pointer">
                 🐣 বাচ্চার রেট দিন
+              </button>
+            ) : (
+              <button onClick={() => setOpen(true)} className="col-span-2 sm:col-span-1 w-full px-4 py-3.5 sm:py-4 rounded-2xl bg-white text-orange-700 hover:bg-orange-50 font-black text-base sm:text-lg shadow-lg cursor-pointer">
+                🐔 মুরগি ও ডিমের রেট দিন
               </button>
             )}
             <button onClick={() => setPanel(true)} className="w-full px-3 py-3.5 sm:py-4 rounded-2xl bg-amber-300 hover:bg-amber-200 text-slate-900 font-black text-base sm:text-lg shadow-lg cursor-pointer leading-tight">
@@ -251,7 +253,7 @@ export function ReportBanner({ onDocRate, people: rateGivers = 0, recent = 0 }) 
         </div>
       </div>
       {open && <ReportModal initialDistrict={saved} onClose={() => setOpen(false)} onSent={() => window.dispatchEvent(new Event('fn-reports-changed'))} />}
-      {panel && <ContributorPanel onClose={() => setPanel(false)} onGiveRate={() => setOpen(true)} />}
+      {panel && <ContributorPanel onClose={() => setPanel(false)} onGiveRate={() => (isDoc ? onDocRate() : setOpen(true))} />}
     </>
   );
 }

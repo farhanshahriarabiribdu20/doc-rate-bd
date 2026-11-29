@@ -156,7 +156,18 @@ export default function Navbar({
             }`}
           >
             <span>🛒</span>
-            <span>{lang === 'bn' ? 'বিক্রির বাজার' : 'Marketplace'}</span>
+            <span>{lang === 'bn' ? <>বাজার<span className="hidden sm:inline"> (বিক্রি)</span></> : 'Market'}</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('books')}
+            className={`flex-1 justify-center whitespace-nowrap px-1.5 sm:px-4 py-2.5 sm:py-2 rounded-xl font-black text-[11px] sm:text-sm transition-all cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
+              activeTab === 'books'
+                ? 'bg-emerald-700 text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <span>📚</span>
+            <span>{lang === 'bn' ? 'বই' : 'Books'}</span>
           </button>
         </nav>
 

@@ -4,7 +4,7 @@ import { fetchStats } from '../services/api';
 
 const bnNum = (n) => new Intl.NumberFormat('bn-BD').format(Math.round(n));
 
-const TAB_BN = { doc: 'বাচ্চার রেট (DOC)', ready: 'রেডি মুরগি ও ডিম', market: 'বিক্রির বাজার' };
+const TAB_BN = { doc: 'বাচ্চার রেট (DOC)', ready: 'রেডি মুরগি ও ডিম', market: 'বিক্রির বাজার', books: 'বই' };
 const SRC_BN = { direct: 'সরাসরি / লিংক', facebook: 'ফেসবুক', whatsapp: 'হোয়াটসঅ্যাপ', telegram: 'টেলিগ্রাম', search: 'গুগল/সার্চ', youtube: 'ইউটিউব', other: 'অন্যান্য' };
 const DEV_BN = { mobile: 'মোবাইল', desktop: 'কম্পিউটার' };
 const TOOL_BN = { fcr: 'FCR ও ফিড', diary: 'ব্যাচ ডায়েরি', vaccine: 'টিকা সূচি', brooding: 'ব্রুডিং গাইড', space: 'শেড ও জায়গা', risk: 'দামের ঝুঁকি', layer: 'লেয়ার ডিম', mix: 'ফিড মিক্স', mort: 'মৃত্যুহার ক্ষতি' };
