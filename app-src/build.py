@@ -30,7 +30,7 @@ open(OUT+'sw.js','w',encoding='utf-8').write(f'''// FosholNexa farmer app (/app 
 const CACHE = 'fnapp-{ver}';
 const PICS = 'fnapp-pics';
 const PICS_KEEP = 30;
-const SHELL = ['/app', '/app/manifest.webmanifest', '/app/icon-192.png'];
+const SHELL = ['/app', '/app/tools.html', '/app/manifest.webmanifest', '/app/icon-192.png'];
 self.addEventListener('install', (e) => {{ e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); }});
 self.addEventListener('activate', (e) => {{
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('fnapp-') && k !== CACHE && k !== PICS).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

@@ -1,0 +1,4 @@
+@import "../../src/index.css";
+/* this build's root is app-src/tools, so tell Tailwind where the website's components are */
+@source "../../src";
+body { font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif; background: #dfe8db; margin: 0; }

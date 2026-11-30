@@ -1,9 +1,9 @@
 // FosholNexa farmer app (/app only). Network first so updates arrive; cached copy opens it offline.
 // Rate pictures already seen are kept on the phone; the app keeps the picture list itself.
-const CACHE = 'fnapp-68599c2b';
+const CACHE = 'fnapp-91aef3b7';
 const PICS = 'fnapp-pics';
 const PICS_KEEP = 30;
-const SHELL = ['/app', '/app/manifest.webmanifest', '/app/icon-192.png'];
+const SHELL = ['/app', '/app/tools.html', '/app/manifest.webmanifest', '/app/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('fnapp-') && k !== CACHE && k !== PICS).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
