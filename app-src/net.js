@@ -24,7 +24,7 @@ async function postJSON(u,body,ms=25000){
 // one chick company's rate and one mokam's rates, with the website's own field names (its rate rules read them),
 // the same for today's list and an earlier day's
 const obj=v=>v&&typeof v==='object'?v:{};
-const docClean=a=>arr(a).slice(0,500).map(r=>({id:txt(r.id,64),company:txt(r.company,120),companyEn:txt(r.companyEn,120),breed:txt(r.breed,80),category:/^[a-z_]{1,20}$/.test(r.category)?r.category:'broiler',todayRate:pos(r.todayRate),yesterdayRate:pos(r.yesterdayRate),zoneRates:obj(r.zoneRates),divisionRates:obj(r.divisionRates),gradeRates:obj(r.gradeRates),notes:txt(r.notes,200),rateDate:day(r.rateDate)}));
+const docClean=a=>arr(a).slice(0,500).map(r=>({id:txt(r.id,64),company:txt(r.company,120),companyEn:txt(r.companyEn,120),breed:txt(r.breed,80),category:/^[a-z_]{1,20}$/.test(r.category)?r.category:'broiler',grade:txt(r.grade,4),todayRate:pos(r.todayRate),yesterdayRate:pos(r.yesterdayRate),zoneRates:obj(r.zoneRates),divisionRates:obj(r.divisionRates),gradeRates:obj(r.gradeRates),notes:txt(r.notes,200),rateDate:day(r.rateDate)}));
 const READY_KEYS=['broilerGrill','broilerMedium','broilerBig','colorBird','sonali','sonaliSuper','eggBrown','eggWhite','psCull'];
 const readyClean=a=>arr(a).slice(0,100).filter(r=>txt(r.regionBn||r.regionEn)).map(r=>({id:txt(r.id,64),regionEn:txt(r.regionEn,80),regionBn:txt(r.regionBn||r.regionEn,80),...Object.fromEntries(READY_KEYS.map(k=>[k,pos(r[k])]))}));
 // one market ad, with every field made the type the screens expect
@@ -42,7 +42,7 @@ const SRC={
    mokams:arr(d.readyRates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.regionBn||r.regionEn,80)})),
    chicks:arr(d.rates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.company,80)+' — '+txt(r.breed,60)}))}}},
  // today's visitor rates, laid over the admin's sheet
- live:{u:'/api/rate-submissions?live=1',pick:j=>({doc:arr(j.doc),ready:arr(j.ready)})},
+ live:{u:'/api/rate-submissions?live=1',keep:'fn_app_live',pick:j=>({date:day(j.date),doc:arr(j.doc),ready:arr(j.ready)})},
  trend:{u:'/api/rate-trend?kind=ready',pick:j=>Object.fromEntries(Object.entries(obj(j.days)).filter(([d,v])=>isDate(d)&&v&&typeof v==='object'))},
  gallery:{u:'/api/gallery',keep:'fn_app_gallery',pick:j=>list(j,'images').filter(i=>/^[\w-]+$/.test(i.id)&&okUrl(i.url)).map(i=>({id:i.id,url:i.url,caption:txt(i.caption),target:['doc','ready','all'].includes(i.target)?i.target:'all',createdAt:ts(i.createdAt)}))},
  feed:{u:'/api/gallery?feed=1',keep:'fn_app_feed',pick:j=>({at:ts(j.updatedAt),list:list(j,'feeds').map(f=>({company:txt(f.company,80),product:txt(f.product,100),type:txt(f.type,40),weight:txt(f.weight,30),price:pos(f.price),prev:pos(f.prevPrice),changed:day(f.changed)})).filter(f=>f.price)})},
@@ -56,15 +56,24 @@ const SRC={
 const NET={};
 for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{const c=JSON.parse(localStorage.getItem(SRC[k].keep));if(c)NET[k].data=c}catch(e){}}}
 // force: ask again now.  fresh: skip the CDN copy (only right after this phone sent something)
-async function need(k,{force=false,fresh=false}={}){const n=NET[k],s=SRC[k];
+// quiet: a background re-check; the screen is redrawn only if something changed
+async function need(k,{force=false,fresh=false,quiet=false}={}){const n=NET[k],s=SRC[k];
  if(n.state==='loading'&&!fresh)return;
- if(!force&&!fresh&&n.at&&Date.now()-n.at<60000)return;
- n.state='loading';const mine=n.at=Date.now();redraw();
+ if(!force&&!fresh&&n.at&&Date.now()-n.at<60000&&!(quiet&&n.state==='fail'))return;
+ const silent=quiet&&!!n.data,was=n.state,mine=n.at=Date.now();
+ if(!silent){n.state='loading';redraw()}
+ let changed=!silent;
  try{const data=s.pick(await getJSON(fresh?s.u+(s.u.includes('?')?'&':'?')+'t='+mine:s.u,fresh?{cache:'no-store'}:{}));
-  if(n.at!==mine)return;n.data=data;n.state='ok';if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data))}catch(e){}}
- }catch(e){if(n.at!==mine)return;n.state='fail'}
- redraw();
+  if(n.at!==mine)return;changed=changed||was!=='ok'||JSON.stringify(data)!==JSON.stringify(n.data);n.data=data;n.state='ok';if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data))}catch(e){}}
+ }catch(e){if(n.at!==mine)return;changed=changed||was!=='fail';n.state='fail'}
+ if(changed)silent?softRedraw():redraw();
 }
+// a background change must not close a list the farmer has open: wait until they leave it
+let redrawLater=false;
+function softRedraw(){const el=document.activeElement;
+ if(el&&el.closest&&el.closest('#dyn')&&(el.tagName==='SELECT'||el.type==='date')){redrawLater=true;return}
+ redrawLater=false;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x}
+document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0)});
 function redraw(){if(PART[view]&&$('#app'))PART[view]()}
 const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
