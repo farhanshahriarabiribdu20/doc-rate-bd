@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ShoppingBag, MapPin, Search, LayoutGrid, Table as TableIcon, Egg, Bird } from 'lucide-react';
 import { getReadyMarketStats } from '../data/readyMarketData';
+import { ZONE_GROUPS, ZONE_BY_ID, zoneIdFromName } from '../data/zones';
 import { formatBn, formatEn, todayISO } from '../utils/date';
 import UserRateTag from './UserRateTag';
 import { READY_SUBMIT_FIELDS } from './RateSubmitModal';
@@ -14,6 +15,27 @@ const userFieldsLabel = (item, lang) => {
   return lang === 'bn' ? `ইউজারের দেওয়া: ${keys.map((k) => FIELD_BN[k] || k).join(', ')}` : `Provided by user: ${keys.map((k) => FIELD_BN[k] || k).join(', ')}`;
 };
 
+// Which trade zone (central/east/south/north) a hub belongs to. "Gazipur (Hub 2)" -> Gazipur; Natore is not one of the 20 zones, it sits with the North.
+const groupOf = (item) => {
+  const name = String(item.regionEn || '').replace(/\(.*\)/, '').trim();
+  const id = zoneIdFromName(name);
+  if (id) return ZONE_BY_ID[id].group;
+  return /natore/i.test(name) ? 'north' : 'other';
+};
+const avg = (items, key) => {
+  const v = items.map((i) => Number(i[key])).filter((n) => n > 0);
+  if (!v.length) return 0;
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  return key.startsWith('egg') ? Math.round(m * 100) / 100 : Math.round(m);
+};
+const ZONE_STYLE = {
+  central: 'from-emerald-600 to-teal-700',
+  east: 'from-sky-600 to-blue-700',
+  south: 'from-amber-500 to-orange-600',
+  north: 'from-violet-600 to-purple-700',
+  other: 'from-slate-500 to-slate-700'
+};
+
 // A rate that was not in the sheet is 0: show a dash instead of ৳0.
 const money = (v) => (Number(v) > 0 ? `৳${v}` : '—');
 
@@ -22,7 +44,7 @@ export default function ReadyMarketSection({ readyRates = [], lang = 'bn', setti
   // the master search can fill the box (n changes on every request)
   useEffect(() => { if (presetSearch?.n) setSearch(presetSearch.q || ''); }, [presetSearch?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedProduct, setSelectedProduct] = useState('all'); // 'all' | 'broiler' | 'sonali' | 'color' | 'egg' | 'ps'
-  const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 640 ? 'cards' : 'table')); // 'table' | 'cards' (phones start with cards)
+  const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 640 ? 'zones' : 'table')); // 'table' | 'cards' | 'zones' (phones start with zone boxes)
 
   // phones: show a few hubs first, then a "show more" button
   const PHONE_CARDS = 8;
@@ -173,6 +195,15 @@ export default function ReadyMarketSection({ readyRates = [], lang = 'bn', setti
 
           <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0">
             <button
+              onClick={() => setViewMode('zones')}
+              className={`px-2.5 py-2.5 sm:py-1.5 rounded-lg transition cursor-pointer text-xs font-black ${
+                viewMode === 'zones' ? 'bg-white text-emerald-700 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
+              }`}
+              title="Zone View"
+            >
+              {lang === 'bn' ? 'জোন' : 'Zone'}
+            </button>
+            <button
               onClick={() => setViewMode('table')}
               className={`p-2.5 sm:p-1.5 rounded-lg transition cursor-pointer ${
                 viewMode === 'table' ? 'bg-white text-emerald-700 shadow-2xs' : 'text-slate-500 hover:text-slate-900'
@@ -205,6 +236,47 @@ export default function ReadyMarketSection({ readyRates = [], lang = 'bn', setti
           >
             সবগুলো দেখান
           </button>
+        </div>
+      ) : viewMode === 'zones' ? (
+        /* Zone-wise boxes */
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+          {[...ZONE_GROUPS, { id: 'other', bn: 'অন্যান্য', en: 'Other' }].map((g) => {
+            const items = filtered.filter((i) => groupOf(i) === g.id);
+            if (!items.length) return null;
+            return (
+              <div key={g.id} className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
+                <div className={`bg-gradient-to-br ${ZONE_STYLE[g.id]} text-white p-4`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-black text-base">{lang === 'bn' ? g.bn : g.en}</h3>
+                    <span className="text-[11px] font-bold bg-white/20 rounded-full px-2.5 py-0.5">{items.length.toLocaleString('bn-BD')}টি মোকাম</span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5 mt-3 text-center">
+                    {[['🍗 গ্রিল', 'broilerGrill'], ['🐓 সোনালী', 'sonali'], ['🎨 কালার', 'colorBird'], ['🥚 লাল ডিম', 'eggBrown']].map(([label, key]) => (
+                      <div key={key} className="bg-white/15 rounded-xl py-1.5 px-1">
+                        <span className="text-[9px] font-bold block opacity-90">{label}</span>
+                        <span className="text-sm font-black block">{money(avg(items, key))}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-[10px] font-semibold opacity-80 mt-1.5 text-center">{lang === 'bn' ? 'জোনের গড় রেট' : 'Zone average'}</p>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr_1fr] gap-1 px-3 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-500">
+                    <span>মোকাম</span><span className="text-center">গ্রিল</span><span className="text-center">সোনালী</span><span className="text-center">কালার</span><span className="text-center">লাল ডিম</span>
+                  </div>
+                  {items.map((item) => (
+                    <div key={item.id} className="grid grid-cols-[1.3fr_1fr_1fr_1fr_1fr] gap-1 px-3 py-2 items-center text-xs">
+                      <span className="font-black text-slate-900 truncate">{lang === 'bn' ? item.regionBn : item.regionEn}</span>
+                      <span className="text-center font-bold text-slate-800">{money(item.broilerGrill)}</span>
+                      <span className="text-center font-bold text-slate-800">{money(item.sonali)}</span>
+                      <span className="text-center font-bold text-slate-800">{money(item.colorBird)}</span>
+                      <span className="text-center font-bold text-slate-800">{money(item.eggBrown)}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : viewMode === 'table' ? (
         /* Detailed Comprehensive Table */
