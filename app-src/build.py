@@ -24,7 +24,19 @@ def farm_data():
     calc=rd('../src/utils/farmCalc.js');assert not re.search(r'^import ',calc,re.M)
     calc=re.sub(r'^export ','',calc,flags=re.M)
     return f'const FARM=(()=>{{\n{calc}\nreturn {{VACCINES,GROWTH_REF,idealAt}}}})();\n'
-modules=site_data()+farm_data()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js'])
+# the website's own rate rules (zones, grades, visitor rates over the admin sheet, Bengali names)
+def rate_rules():
+    # each file in its own scope (they reuse local names); later files see what the earlier ones export
+    out='const SITE={};\n'
+    have=[]
+    for f in ['data/zones.js','data/grades.js','utils/userRates.js','utils/bnText.js']:
+        c=re.sub(r'^import .*$','',rd('../src/'+f),flags=re.M)
+        names=re.findall(r'^export (?:const|function|let) +([A-Za-z_]\w*)',c,flags=re.M)
+        use=f"const {{{','.join(have)}}}=SITE;\n" if have else ''
+        out+='Object.assign(SITE,(()=>{\n'+use+re.sub(r'^export ','',c,flags=re.M)+f"\nreturn {{{','.join(names)}}}}})());\n"
+        have+=names
+    return out
+modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)

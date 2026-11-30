@@ -147,6 +147,19 @@ html.big #app{zoom:1.16}
 .mark2{color:#13602a;font-size:12.2px}
 .row .done{flex:none}.row>span{min-width:0;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:#14231a;color:#fff;padding:10px 16px;border-radius:14px;width:max-content;max-width:90%;display:none;z-index:20}
+.statgrid{gap:8px}.statgrid .stat{padding:10px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips.scroll .small{flex:none;white-space:nowrap}
+.rboxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rbox{display:flex;flex-direction:column;gap:4px;padding:10px}.rbox small{font-size:10.8px;color:var(--sub);line-height:1.35}.rtop{display:flex;align-items:center;justify-content:space-between;gap:4px}.rname{font-size:13px;line-height:1.3}
+.rbox em,.utag{font-style:normal;font-size:10px;font-weight:700;border-radius:8px;padding:1px 7px;align-self:flex-start}.cat{background:#eef6e9;color:#13602a}.cat.broiler{background:#fff0e3;color:#9a4a07}.cat.sonali{background:#fff7d6;color:#7a5600}
+.star{border:0;background:none;font-size:20px;line-height:1;color:#9aa79e;min-width:36px;min-height:32px;margin:-4px -6px -4px 0;padding:0;cursor:pointer}.star.on{color:#d99100}
+.rprice{font-size:23px;font-weight:700;color:#0f5223;line-height:1.2}.rprice small{margin-left:2px}.rbox small.late{color:#a61b1b}.rbox small.down{color:#0f5223}
+.utag{display:inline-block;background:#e8f3ff;color:#0b4f8a}.otag{background:#fff3cd;color:#7a5600}.lowtag{background:#0f5223;color:#fff}.ustar{font-style:normal;font-size:8px;margin-left:1px}
+.grades,.past{display:flex;flex-wrap:wrap;gap:4px}.grades span{font-size:10.5px;border:1px solid #cfe3d4;border-radius:7px;padding:1px 5px}.past{border-top:1px solid #eaf1ea;padding-top:5px;justify-content:space-between}.past span{font-size:10.5px;color:var(--sub)}.past b{color:var(--ink)}.rnote{background:#eef6e9;border-radius:7px;padding:2px 6px}
+.zbox{padding:0;overflow:hidden}.zhead{color:#fff;padding:11px 12px 7px}.zhead>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}.zhead h2{margin:0;font-size:15px;color:#fff}.zhead em{font-style:normal;font-size:10.5px;background:rgba(255,255,255,.22);border-radius:10px;padding:1px 9px;white-space:nowrap}.zavg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px;text-align:center}.zavg span{background:rgba(255,255,255,.18);border-radius:9px;padding:4px 2px}.zavg small{display:block;font-size:10px}.zavg b{font-size:13.5px}.zhead p{margin:5px 0 0;text-align:center;font-size:10px;opacity:.9}
+.z-central{background:#0e6b50}.z-east{background:#1457a8}.z-south{background:#a64b00}.z-north{background:#5b3a9e}.z-other{background:#475569}
+.ztable{width:100%;border-collapse:collapse;table-layout:fixed}.ztable th,.ztable td{padding:7px 2px;border-bottom:1px solid #eaf1ea;text-align:center;font-size:11.8px;overflow-wrap:anywhere}.ztable thead th{background:#f3f7f1;font-size:10.5px;color:var(--sub)}.ztable tr>th:first-child{text-align:left;padding-left:9px;width:30%;font-weight:700}.ztable td{font-weight:600}.ztable td.late{color:#a61b1b}.ztable td.down{color:#0f5223}
+.hub .grid2>div{background:#f3f7f1;border-radius:10px;padding:7px 9px;min-width:0}.hub .grid2{margin-top:8px;gap:7px}.hub .grid2 b{display:block;font-size:14px;color:#0f5223}.hub .grid2 small{font-size:10.5px;color:var(--sub);font-weight:500}.hub>.utag{margin-left:6px}
+.trend summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}.trend .ztable{margin-top:8px}
 .dtable{padding:8px}.dtable table{width:100%;border-collapse:collapse;table-layout:fixed}.dtable th,.dtable td{padding:7px 2px;border-bottom:1px solid #eaf1ea;text-align:center;vertical-align:top;font-size:12.2px}.dtable thead th{background:#eef6e9;color:var(--g)}.dtable thead th:first-child,.dtable tbody th{width:40%;text-align:left;padding-left:6px;overflow-wrap:anywhere;font-weight:700}.dtable td:nth-child(2) b{color:#13602a;font-size:13.5px}.dtable small{display:block;font-size:10px;font-weight:500;color:var(--sub)}.dtable p{margin:8px 4px 0}
 /* ad list layouts the visitor can choose */
 .laybar{display:flex;align-items:center;gap:6px}.laybar>span{font-weight:700;font-size:12.2px;color:var(--sub);margin-right:auto}.laybar .small{min-height:34px;padding:0 10px;font-size:12.2px}
@@ -729,6 +742,241 @@ function weightCheck({ type, day, weightG, feedKg, birds }) {
 }
 
 return {VACCINES,GROWTH_REF,idealAt}})();
+const SITE={};
+Object.assign(SITE,(()=>{
+// The 20 trade zones used in the "Competitors DOC Rate" Excel, and how they roll up into the
+// 8 divisions shown on the website.
+//
+// Faridpur & Gopalgonj are in the Dhaka division geographically, but the trade (and the Excel)
+// treats them as South zone and their rates follow the South, so they are grouped with Khulna.
+// Change the `division` of a zone below if that ever needs to be different.
+
+const ZONES = [
+  { id: 'narayanganj', en: 'Narayanganj', bn: 'নারায়ণগঞ্জ', group: 'central', division: 'dhaka' },
+  { id: 'gazipur', en: 'Gazipur', bn: 'গাজীপুর', group: 'central', division: 'dhaka' },
+  { id: 'narsingdi', en: 'Narsingdi', bn: 'নরসিংদী', group: 'central', division: 'dhaka' },
+  { id: 'tangail', en: 'Tangail', bn: 'টাঙ্গাইল', group: 'central', division: 'dhaka' },
+  { id: 'kishoreganj', en: 'Kishoreganj', bn: 'কিশোরগঞ্জ', group: 'central', division: 'dhaka' },
+  { id: 'mymensingh', en: 'Mymensingh', bn: 'ময়মনসিংহ', group: 'central', division: 'mymensingh' },
+  { id: 'cumilla', en: 'Cumilla', bn: 'কুমিল্লা', group: 'east', division: 'chittagong' },
+  { id: 'noakhali', en: 'Noakhali', bn: 'নোয়াখালী', group: 'east', division: 'chittagong' },
+  { id: 'chattogram', en: 'Chattogram', bn: 'চট্টগ্রাম', group: 'east', division: 'chittagong' },
+  { id: 'sylhet', en: 'Sylhet', bn: 'সিলেট', group: 'east', division: 'sylhet' },
+  { id: 'faridpur', en: 'Faridpur', bn: 'ফরিদপুর', group: 'south', division: 'khulna' },
+  { id: 'gopalgonj', en: 'Gopalgonj', bn: 'গোপালগঞ্জ', group: 'south', division: 'khulna' },
+  { id: 'jhenaidah', en: 'Jhenaidah', bn: 'ঝিনাইদহ', group: 'south', division: 'khulna' },
+  { id: 'khulna', en: 'Khulna', bn: 'খুলনা', group: 'south', division: 'khulna' },
+  { id: 'barishal', en: 'Barishal', bn: 'বরিশাল', group: 'south', division: 'barisal' },
+  { id: 'bogura', en: 'Bogura', bn: 'বগুড়া', group: 'north', division: 'rajshahi' },
+  { id: 'rajshahi', en: 'Rajshahi', bn: 'রাজশাহী', group: 'north', division: 'rajshahi' },
+  { id: 'sirajgonj', en: 'Sirajgonj', bn: 'সিরাজগঞ্জ', group: 'north', division: 'rajshahi' },
+  { id: 'rangpur', en: 'Rangpur', bn: 'রংপুর', group: 'north', division: 'rangpur' },
+  { id: 'dinajpur', en: 'Dinajpur', bn: 'দিনাজপুর', group: 'north', division: 'rangpur' }
+];
+
+const ZONE_GROUPS = [
+  { id: 'central', bn: 'সেন্ট্রাল জোন', en: 'Central Zone' },
+  { id: 'east', bn: 'ইস্ট জোন', en: 'East Zone' },
+  { id: 'south', bn: 'সাউথ জোন', en: 'South Zone' },
+  { id: 'north', bn: 'নর্থ জোন', en: 'North Zone' }
+];
+
+const ZONE_BY_ID = Object.fromEntries(ZONES.map((z) => [z.id, z]));
+
+// Spelling variants seen in Excel sheets -> zone id
+const ZONE_ALIASES = {
+  chittagong: 'chattogram', ctg: 'chattogram', comilla: 'cumilla', gopalganj: 'gopalgonj',
+  barisal: 'barishal', bogra: 'bogura', sirajganj: 'sirajgonj', jessore: 'jhenaidah', jenaidah: 'jhenaidah'
+};
+
+const zoneIdFromName = (name) => {
+  const key = String(name || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (!key) return null;
+  if (ZONES.some((z) => z.id === key)) return key;
+  return ZONE_ALIASES[key] || null;
+};
+
+// When a division has a zone named after its headquarters, that zone's rate is the division's rate
+// (e.g. "Chattogram division" = the Chattogram zone, not the average with Cumilla/Noakhali).
+const DIVISION_HQ = {
+  chittagong: 'chattogram', sylhet: 'sylhet', khulna: 'khulna', barisal: 'barishal',
+  rajshahi: 'rajshahi', rangpur: 'rangpur', mymensingh: 'mymensingh'
+};
+
+const DIVISION_ORDER = ['dhaka', 'chittagong', 'rajshahi', 'rangpur', 'khulna', 'sylhet', 'mymensingh', 'barisal'];
+
+const valid = (v) => Number.isFinite(Number(v)) && Number(v) > 0;
+
+/**
+ * { zoneId: rate } -> { divisionRates, todayRate }.
+ * Divisions without any zone rate are left out (the site then falls back to the national rate).
+ * todayRate is the national average of the divisions, the same meaning it has everywhere else.
+ */
+function deriveFromZones(zoneRates) {
+  const divisionRates = {};
+  for (const d of DIVISION_ORDER) {
+    const hq = DIVISION_HQ[d];
+    if (hq && valid(zoneRates[hq])) {
+      divisionRates[d] = Number(zoneRates[hq]);
+      continue;
+    }
+    const vals = ZONES.filter((z) => z.division === d && valid(zoneRates[z.id])).map((z) => Number(zoneRates[z.id]));
+    if (vals.length) divisionRates[d] = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+  }
+  const ds = Object.values(divisionRates);
+  const todayRate = ds.length ? Math.round(ds.reduce((a, b) => a + b, 0) / ds.length) : 0;
+  return { divisionRates, todayRate };
+}
+
+/**
+ * The rate an item has for a region. `region` is 'all', a division id or a zone id.
+ * A zone uses its own rate when the item has one, otherwise the rate of the division it belongs to,
+ * otherwise the national rate.
+ */
+function rateForRegion(item, region) {
+  if (!region || region === 'all') return item.todayRate;
+  const zone = ZONE_BY_ID[region];
+  if (zone) {
+    if (valid(item.zoneRates?.[zone.id])) return Number(item.zoneRates[zone.id]);
+    if (valid(item.divisionRates?.[zone.division])) return Number(item.divisionRates[zone.division]);
+    return item.todayRate;
+  }
+  return valid(item.divisionRates?.[region]) ? Number(item.divisionRates[region]) : item.todayRate;
+}
+
+/** Drop the item's own zone rates for the given division (or all of them) so the division rate applies again. */
+function clearZoneRates(item, divisionId) {
+  if (!item.zoneRates) return item;
+  const rest = {};
+  for (const z of ZONES) {
+    if (item.zoneRates[z.id] !== undefined && divisionId && divisionId !== 'all' && z.division !== divisionId) rest[z.id] = item.zoneRates[z.id];
+  }
+  return { ...item, zoneRates: rest };
+}
+
+/** "সেন্ট্রাল জোন (গাজীপুর)" for a zone id; null for anything else. */
+function zoneRegionName(region, lang = 'bn') {
+  const z = ZONE_BY_ID[region];
+  if (!z) return null;
+  const g = ZONE_GROUPS.find((x) => x.id === z.group);
+  return lang === 'bn' ? `${g.bn} (${z.bn})` : `${g.en} (${z.en})`;
+}
+
+return {ZONES,ZONE_GROUPS,ZONE_BY_ID,zoneIdFromName,DIVISION_ORDER,deriveFromZones,rateForRegion,clearZoneRates,zoneRegionName}})());
+Object.assign(SITE,(()=>{
+const {ZONES,ZONE_GROUPS,ZONE_BY_ID,zoneIdFromName,DIVISION_ORDER,deriveFromZones,rateForRegion,clearZoneRates,zoneRegionName}=SITE;
+
+
+// Quality grade shown as a badge on a chick rate. Missing grade = 'A' (the original behaviour).
+const GRADES = ['A', 'B', 'C', 'none'];
+
+const GRADE_STYLE = {
+  A: 'bg-emerald-600 text-white',
+  B: 'bg-amber-500 text-white',
+  C: 'bg-slate-500 text-white'
+};
+
+const normalizeGrade = (g) => (GRADES.includes(g) ? g : 'A');
+
+// ---- grade split from the "Master Grades" Excel: A / M / B+ ----------------------------
+// item.gradeRates = { A: { zoneId: rate }, M: {...}, 'B+': {...} }  (only the filled cells)
+// The site shows three grades. The plain "B" column of the Excel is not imported or shown.
+const MASTER_GRADES = ['A', 'M', 'B+'];
+const IGNORED_GRADES = ['B'];
+
+const hasGradeRates = (item) => Boolean(item?.gradeRates && MASTER_GRADES.some((g) => item.gradeRates[g] && Object.keys(item.gradeRates[g]).length));
+
+/** Rate of one grade for a region ('all', a division id or a zone id); null when the item has no rate for that grade. */
+function gradeRateFor(item, grade, region) {
+  const zones = item?.gradeRates?.[grade];
+  if (!zones || !Object.keys(zones).length) return null;
+  const { divisionRates, todayRate } = deriveFromZones(zones);
+  if (!todayRate) return null;
+  return rateForRegion({ todayRate, divisionRates, zoneRates: zones }, region);
+}
+
+return {GRADES,GRADE_STYLE,normalizeGrade,MASTER_GRADES,IGNORED_GRADES,hasGradeRates,gradeRateFor}})());
+Object.assign(SITE,(()=>{
+const {ZONES,ZONE_GROUPS,ZONE_BY_ID,zoneIdFromName,DIVISION_ORDER,deriveFromZones,rateForRegion,clearZoneRates,zoneRegionName,GRADES,GRADE_STYLE,normalizeGrade,MASTER_GRADES,IGNORED_GRADES,hasGradeRates,gradeRateFor}=SITE;
+// Rates sent by visitors go live at once. They are laid over the admin's published rates for display only
+// (the admin's own data is never changed) and every such value is marked, so the site can tag it.
+//
+// Which one wins when both exist:
+//  - the admin has no rate for that zone/field  -> the visitor's rate is shown
+//  - the admin has one                           -> the visitor's rate is shown only if it is newer than the admin's last publish
+
+const valid = (v) => Number.isFinite(Number(v)) && Number(v) > 0;
+const newer = (at, updatedAt) => !updatedAt || !at || new Date(at).getTime() > new Date(updatedAt).getTime();
+
+/** DOC rate items + visitor reports -> items where visitor rates are in place, flagged with userZones / userAll. */
+function applyUserDocRates(items, reports, updatedAt) {
+  if (!reports?.length) return items;
+  const byItem = new Map();
+  for (const r of reports) (byItem.get(r.targetId) || byItem.set(r.targetId, []).get(r.targetId)).push(r);
+  return items.map((item) => {
+    const list = byItem.get(item.id);
+    if (!list) return item;
+    let next = item;
+    for (const r of list) {
+      if (!valid(r.value)) continue;
+      if (r.zoneId) {
+        if (valid(item.zoneRates?.[r.zoneId]) && !newer(r.at, updatedAt)) continue;
+        next = { ...next, zoneRates: { ...(next.zoneRates || {}), [r.zoneId]: Number(r.value) }, userZones: { ...(next.userZones || {}), [r.zoneId]: true } };
+      } else {
+        if (!newer(r.at, updatedAt)) continue;
+        next = { ...next, todayRate: Number(r.value), userAll: true };
+      }
+    }
+    return next;
+  });
+}
+
+/** Ready-market (mokam) items + visitor reports -> items with the visitor values in place, flagged with userFields. */
+function applyUserReadyRates(items, reports, updatedAt) {
+  if (!reports?.length) return items;
+  const byItem = new Map(reports.map((r) => [r.targetId, r]));
+  return items.map((item) => {
+    const r = byItem.get(item.id);
+    if (!r) return item;
+    const patch = {};
+    const fields = {};
+    for (const [key, value] of Object.entries(r.values || {})) {
+      if (!valid(value)) continue;
+      if (valid(item[key]) && !newer(r.at, updatedAt)) continue;
+      patch[key] = Number(value);
+      fields[key] = true;
+    }
+    return Object.keys(fields).length ? { ...item, ...patch, userFields: fields } : item;
+  });
+}
+
+return {applyUserDocRates,applyUserReadyRates}})());
+Object.assign(SITE,(()=>{
+const {ZONES,ZONE_GROUPS,ZONE_BY_ID,zoneIdFromName,DIVISION_ORDER,deriveFromZones,rateForRegion,clearZoneRates,zoneRegionName,GRADES,GRADE_STYLE,normalizeGrade,MASTER_GRADES,IGNORED_GRADES,hasGradeRates,gradeRateFor,applyUserDocRates,applyUserReadyRates}=SITE;
+// Farmers read Bengali: turn the English names in the rate sheet into Bengali for display only
+// (the stored data and the admin sheet are not changed).
+const WORDS = [
+  ['Marek’s Vaccine', 'মারেক্স ভ্যাকসিন'], ['Indian River', 'ইন্ডিয়ান রিভার'], ['Super Color', 'সুপার কালার'],
+  ['Hubbard', 'হাবার্ড'], ['Premium', 'প্রিমিয়াম'], ['Hyline', 'হাইলাইন'], ['Lohmann', 'লোহম্যান'], ['Novogen', 'নোভোজেন'],
+  ['Shaver', 'শেভার'], ['Sasso', 'সাসো'], ['Cobb', 'কব'], ['Ross', 'রস'], ['Broiler', 'ব্রয়লার'], ['Female', 'ফিমেল'],
+  ['White', 'হোয়াইট'], ['Brown', 'ব্রাউন'], ['Color', 'কালার'], ['ISA', 'আইসা'], ['EP', 'ইপি'], ['MRP', 'এমআরপি'],
+  ['JA57', 'জেএ৫৭'], ['JA75', 'জেএ৭৫'], ['T.', 'টি'],
+];
+const BN = '০১২৩৪৫৬৭৮৯';
+const digits = (s) => s.replace(/\d/g, (d) => BN[d]);
+
+function bnText(v) {
+  if (typeof v !== 'string' || !v) return v;
+  let s = v;
+  // "কাজী ফার্মস (Kazi Farms)" -> "কাজী ফার্মস"
+  s = s.replace(/(\p{Script=Bengali}[^()]*?)\s*\([A-Za-z0-9 .,'’\/&-]+\)/gu, '$1');
+  for (const [en, bn] of WORDS) s = s.split(en).join(bn);
+  return digits(s).replace(/\s{2,}/g, ' ').trim();
+}
+
+const bnRate = (r) => ({ ...r, company: bnText(r.company), breed: bnText(r.breed), regionBn: bnText(r.regionBn), notes: bnText(r.notes) });
+
+return {bnText,bnRate}})());
 // Batch analysis and charts, the dues ledger, vaccine reminders, report picture, backup file, large text.
 // Standard weight and vaccine tables are the website's own (src/utils/farmCalc.js).
 const STD_TYPE={'ব্রয়লার':'broiler','সোনালী':'sonali'};
@@ -919,18 +1167,29 @@ async function postJSON(u,body,ms=25000){
  try{const {r,j}=await request(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},ms);
   return {...(j||{}),ok:r.ok&&j?.success===true,status:r.status,error:typeof j?.error==='string'?j.error:''}
  }catch(e){return {ok:false,status:0,error:''}}}
-// one chick company's rate, the same fields for today's list and an earlier day's
-const docClean=a=>arr(a).slice(0,500).map(r=>({company:txt(r.company,80),breed:txt(r.breed,60),today:pos(r.todayRate),zones:r.zoneRates||{},divs:r.divisionRates||{},day:day(r.rateDate)}));
+// one chick company's rate and one mokam's rates, with the website's own field names (its rate rules read them),
+// the same for today's list and an earlier day's
+const obj=v=>v&&typeof v==='object'?v:{};
+const docClean=a=>arr(a).slice(0,500).map(r=>({id:txt(r.id,64),company:txt(r.company,120),companyEn:txt(r.companyEn,120),breed:txt(r.breed,80),category:/^[a-z_]{1,20}$/.test(r.category)?r.category:'broiler',todayRate:pos(r.todayRate),yesterdayRate:pos(r.yesterdayRate),zoneRates:obj(r.zoneRates),divisionRates:obj(r.divisionRates),gradeRates:obj(r.gradeRates),notes:txt(r.notes,200),rateDate:day(r.rateDate)}));
+const READY_KEYS=['broilerGrill','broilerMedium','broilerBig','colorBird','sonali','sonaliSuper','eggBrown','eggWhite','psCull'];
+const readyClean=a=>arr(a).slice(0,100).filter(r=>txt(r.regionBn||r.regionEn)).map(r=>({id:txt(r.id,64),regionEn:txt(r.regionEn,80),regionBn:txt(r.regionBn||r.regionEn,80),...Object.fromEntries(READY_KEYS.map(k=>[k,pos(r[k])]))}));
 // one market ad, with every field made the type the screens expect
 const adClean=i=>({id:i.id,sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,40),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),verified:i.verified===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
 const list=(j,k)=>{if(!Array.isArray(j[k]))throw 0;return arr(j[k])};
 const SRC={
- site:{u:'/api/site-data',keep:'fn_app_site',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
+ site:{u:'/api/site-data',keep:'fn_app_site2',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
   for(const k of ['youtubeUrl','followFbUrl','telegramChatUrl','telegramUrl'])if(okUrl(s[k]))st[k]=s[k];
-  return {notice:txt(d.notice,1500),settings:st,
-   reportDate:day(s.reportDateISO),docRates:docClean(d.rates),
+  const reportDate=day(s.reportDateISO);
+  return {notice:txt(d.notice,1500),settings:st,updatedAt:txt(d.updatedAt,40),
+   reportDate,readyDate:day(s.readyDateISO),
+   // as on the website: only the rows of the admin's current report date
+   docRates:docClean(d.rates).filter(r=>!r.rateDate||r.rateDate===reportDate),
+   ready:readyClean(d.readyRates),
    mokams:arr(d.readyRates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.regionBn||r.regionEn,80)})),
    chicks:arr(d.rates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.company,80)+' — '+txt(r.breed,60)}))}}},
+ // today's visitor rates, laid over the admin's sheet
+ live:{u:'/api/rate-submissions?live=1',pick:j=>({doc:arr(j.doc),ready:arr(j.ready)})},
+ trend:{u:'/api/rate-trend?kind=ready',pick:j=>Object.fromEntries(Object.entries(obj(j.days)).filter(([d,v])=>isDate(d)&&v&&typeof v==='object'))},
  gallery:{u:'/api/gallery',keep:'fn_app_gallery',pick:j=>list(j,'images').filter(i=>/^[\w-]+$/.test(i.id)&&okUrl(i.url)).map(i=>({id:i.id,url:i.url,caption:txt(i.caption),target:['doc','ready','all'].includes(i.target)?i.target:'all',createdAt:ts(i.createdAt)}))},
  feed:{u:'/api/gallery?feed=1',keep:'fn_app_feed',pick:j=>({at:ts(j.updatedAt),list:list(j,'feeds').map(f=>({company:txt(f.company,80),product:txt(f.product,100),type:txt(f.type,40),weight:txt(f.weight,30),price:pos(f.price),prev:pos(f.prevPrice),changed:day(f.changed)})).filter(f=>f.price)})},
  books:{u:'/api/gallery?books=1',keep:'fn_app_books',pick:j=>list(j,'books').filter(b=>okId(b.id)&&okUrl(b.pdfUrl)).map(b=>({id:b.id,title:txt(b.title),author:txt(b.author,100),desc:txt(b.desc,500),cover:okUrl(b.cover)?b.cover:'',pdfUrl:b.pdfUrl,pdfKb:pos(b.pdfKb),downloads:pos(b.downloads),createdAt:ts(b.createdAt)}))},
@@ -966,6 +1225,7 @@ A.retry=e=>need(e.dataset.key,{force:true});
 
 // বাজার দর: the admin's rate pictures, the rates visitors send (by district, mokam or chick company), feed prices.
 // Viewing and zoom are open to everyone; downloading asks for the YouTube + Facebook follow, like the website.
+const SHOW_RATE_PICTURES=false; // as on the website (owner, 30 Nov 2026). true shows the admin's rate pictures again.
 const FOLLOW_KEY='fn_follow_ok'; // same follow key as the website
 const FIELD={broiler:'ব্রয়লার',broilerGrill:'ব্রয়লার (গ্রিল)',broilerMedium:'ব্রয়লার (মিডিয়াম)',broilerBig:'ব্রয়লার (বড়)',colorBird:'কালার বার্ড',sonali:'সোনালী',sonaliSuper:'সোনালী সুপার',eggBrown:'লাল ডিম',eggWhite:'সাদা ডিম',psCull:'পিএস কাল',rate:'বাচ্চার রেট'};
 const FICON={broiler:'rooster',colorBird:'rooster',sonali:'chick',eggBrown:'egg',eggWhite:'egg'};
@@ -989,82 +1249,197 @@ const repNote='ভিজিটরদের পাঠানো রেট, সর�
 function noticeText(){const n=NET.site.data?.notice||'';if(/শীর্ষ কোম্পানিগুলোর অফিসিয়াল বাজারদর/.test(n))return '';
  return n.split(/(?<=[।.!])\s*|\s*•\s*/).filter(x=>x.trim()&&!x.includes('বাচ্চার বুকিং')).join(' ').trim()}
 function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]),notice=noticeText();
- return `<div class="card"><div class="lrow cardhead"><span><b>আজকের বাজার দর</b><small>${d?esc(d)+' · ইউজারদের দেওয়া':'আপনার জেলা বেছে নিলে এখানে দর দেখাবে'}</small></span><button class="see" data-go="rates">সব দেখুন ›</button></div>
-${['broiler','sonali','eggBrown'].map(k=>`<button class="rrow" data-go="rates" ${isEgg(k)?'data-arg="egg"':''}>${img(FICON[k])}<span>${k==='eggBrown'?'ডিম (লাল)':FIELD[k]}</span><small>${per(k)}</small>${price(sum[k]&&sum[k].v)}</button>`).join('')}
+ const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
+ const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
+ const homeVal=k=>useAvg?mean(hubs,homeKey[k],k==='eggBrown'):sum[k]&&sum[k].v;
+ return `<div class="card"><div class="lrow cardhead"><span><b>আজকের বাজার দর</b><small>${d&&Object.keys(sum).length?esc(d)+' · ইউজারদের দেওয়া':avgDate?'মোকামের গড় · '+dt(avgDate):'আপনার জেলা বেছে নিলে এখানে দর দেখাবে'}</small></span><button class="see" data-go="rates">সব দেখুন ›</button></div>
+${['broiler','sonali','eggBrown'].map(k=>`<button class="rrow" data-go="rates" ${isEgg(k)?'data-arg="egg"':''}>${img(FICON[k])}<span>${k==='eggBrown'?'ডিম (লাল)':FIELD[k]}</span><small>${per(k)}</small>${price(homeVal(k))}</button>`).join('')}
 ${NET.reports.state==='fail'?'<p class="mut">নতুন দর আনা যায়নি।</p>':''}</div>
 ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>`:''}
 <a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
 <a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener"><span><b>▶ ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
-LOAD.home=()=>{need('reports');need('site')};
+LOAD.home=()=>{need('reports');need('site');need('live')};
 PART.home=()=>fill('#homeDyn',homeDyn());
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
-V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:'';return head(old?'বাচ্চার দর':'আজকের বাজার দর','tag','home','তারিখ: '+dt(old||dhakaDay()))+`<main>
+V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home','তারিখ: '+dt(old||dhakaDay()))+`<main>
 <div class="grid3 seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],['egg','ডিম']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
-${t==='doc'?dayCard():`<div class="card"><label for="dist" style="margin:0">আপনার জেলা</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
+${t==='egg'?'':dayCard(t)}
+${t==='doc'?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
 <div id="dyn" class="stack"></div></main>`};
 const dayWarn=ms=>{if(!ms)return '';const age=Math.round((Date.parse(dhakaDay())-Date.parse(dhakaDay(ms)))/864e5);return `<div class="mut">আপলোড: ${dt(dhakaDay(ms))}</div>${age>=2?`<div class="testbar warn"><b>${bn(age)} দিন আগে আপলোড করা।</b> ছবিতে লেখা তারিখ দেখে নিন।</div>`:''}`};
 const title=i=>esc(i.caption||'রেট চার্ট');
 const shotCard=(i,t,old)=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}" loading="lazy"><span>🔍 বড় করে দেখুন</span></button><b>${title(i)}${nb(i.createdAt)}</b>${old?`<div class="mut">আপলোড: ${dt(dhakaDay(i.createdAt))}</div>`:dayWarn(i.createdAt)}<div class="grid2"><button class="btn" data-act="download" data-id="${i.id}">⬇ ডাউনলোড</button><button class="btn line" data-act="shareRates" data-kind="${t}">লিংক পাঠান</button></div></div>`;
-function pictures(t){const all=NET.gallery.data,l=(all||[]).filter(i=>i.target==='all'||i.target===t),v=NET.views.data;
+function pictures(t){if(!SHOW_RATE_PICTURES)return '';const all=NET.gallery.data,l=(all||[]).filter(i=>i.target==='all'||i.target===t),v=NET.views.data;
  return status('gallery','রেটের ছবি')+(l.map(i=>shotCard(i,t)).join('')
  ||(all&&NET.gallery.state!=='loading'?'<div class="card">আজকের রেটের ছবি এখনো দেওয়া হয়নি।</div>':''))
  +(l.length&&pos(v?.today?.[t])?`<p class="mut">আজ ${bn(pos(v.today[t]))} জন দেখেছেন · মোট ${bn(pos(v.total?.[t]))}</p>`:'')}
-// ---------- বাচ্চার দর by date: today's list is the live one, an earlier day comes from the website's day archive ----------
-let docDay='', docZone=''; // docDay '' = today
-try{docZone=localStorage.getItem('fn_app_doc_zone')||''}catch(e){}
-const docArch={};
+
+// ---------- তারিখ: today's list is the live one, an earlier day comes from the website's day archive ----------
+let docDay='', readyDay=''; // '' = today
+const docArch={}, readyArch={};
 const dayBefore=d=>new Date(Date.parse(d)-864e5).toISOString().slice(0,10);
-const dayCard=()=>{const now=dhakaDay(),d=docDay||now;return `<div class="card"><label for="docday" style="margin:0">কোন তারিখের বাচ্চার দর দেখবেন?</label><input id="docday" type="date" value="${d}" max="${now}" data-change="docday"><div class="grid3" style="margin-top:10px">${[[now,'আজ'],[dayBefore(now),'গতকাল'],[dayBefore(dayBefore(now)),'পরশু']].map(x=>`<button class="small ${d===x[0]?'on':''}" data-act="setDocDay" data-id="${x[0]}">${x[1]}</button>`).join('')}</div></div>`};
-async function loadDocDay(d){docArch[d]={state:'loading'};
- try{const j=await getJSON('/api/rate-days?date='+d);if(!Array.isArray(j.rates))throw 0;docArch[d]={state:'ok',date:day(j.date),rates:docClean(j.rates)}}catch(e){docArch[d]={state:'fail'}}
+const dayCard=t=>{const doc=t==='doc',now=dhakaDay(),d=(doc?docDay:readyDay)||now;return `<div class="card"><label for="${doc?'docday':'readyday'}" style="margin:0">কোন তারিখের ${doc?'বাচ্চার':'রেডি মুরগি ও ডিমের'} দর দেখবেন?</label><input id="${doc?'docday':'readyday'}" type="date" value="${d}" max="${now}" data-change="${doc?'docday':'readyday'}"><div class="grid3" style="margin-top:10px">${[[now,'আজ'],[dayBefore(now),'গতকাল'],[dayBefore(dayBefore(now)),'পরশু']].map(x=>`<button class="small ${d===x[0]?'on':''}" data-act="${doc?'setDocDay':'setReadyDay'}" data-id="${x[0]}">${x[1]}</button>`).join('')}</div></div>`};
+async function loadDay(store,d,query,clean){store[d]={state:'loading'};
+ try{const j=await getJSON('/api/rate-days?date='+d+query);if(!Array.isArray(j.rates))throw 0;store[d]={state:'ok',date:day(j.date),rates:clean(j.rates)}}catch(e){store[d]={state:'fail'}}
  redraw()}
-const zoneRate=r=>{const z=ZONES.find(z=>z.id===docZone);return z?pos(r.zones[z.id])||pos(r.divs[z.div])||r.today:r.today};
-// at least three days side by side: the chosen day and the two saved days before it, newest first
-const docData=(q,live)=>{if(live&&q>=live)return {state:'ok',date:live,rates:NET.site.data.docRates};if(!docArch[q])loadDocDay(q);return docArch[q]};
-function docDays(asked,live){const cols=[];let q=asked;
- while(cols.length<3){const a=docData(q,live);if(a.state!=='ok')return {cols,state:a.state};if(!a.date||!a.rates.length)break;cols.push(a);q=dayBefore(a.date)}
- return {cols,state:'ok'}}
+const dropFailed=()=>{for(const s of [docArch,readyArch])for(const k in s)if(s[k].state==='fail')delete s[k]};
+function pickDay(kind,v){const now=dhakaDay(),d=isDate(v)&&v<now?v:'';if(kind==='doc')docDay=d;else readyDay=d;dropFailed();shown=PAGE;const y=scrollY;render();scrollTo(0,y)}
 const shortDay=d=>dt(d).slice(0,5);
-function docTable(cols){const rows=new Map();
- cols.forEach((c,i)=>c.rates.forEach(r=>{const v=zoneRate(r);if(!v)return;const k=r.company+'|'+r.breed;if(!rows.has(k))rows.set(k,{company:r.company,breed:r.breed,c:[]});rows.get(k).c[i]={v,note:r.day&&r.day!==c.date?r.day:''}}));
- const l=[...rows.values()].sort((a,b)=>a.company.localeCompare(b.company,'bn')||a.breed.localeCompare(b.breed,'bn'));
- if(!l.length)return '<div class="card">এই তালিকায় কোনো বাচ্চার দর নেই।</div>';
- const cell=(r,i)=>{const x=r.c[i];if(!x)return '<td>—</td>';const prev=r.c[i+1],d=prev?x.v-prev.v:0;
-  return `<td><b>৳${fmt(x.v)}</b>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲':'▼'}${fmt(Math.abs(d))}</small>`:''}${x.note?`<small>${shortDay(x.note)}-এর</small>`:''}</td>`};
- return `<div class="card"><label for="dzone" style="margin:0">কোন জোনের দর?</label><select id="dzone" data-change="docZone"><option value="">সারা দেশ</option>${ZONES.map(z=>`<option value="${z.id}" ${z.id===docZone?'selected':''}>${z.bn}</option>`).join('')}</select></div>
-<div class="card dtable"><table><thead><tr><th scope="col">কোম্পানি</th>${cols.map(c=>`<th scope="col">${shortDay(c.date)}</th>`).join('')}</tr></thead><tbody>${l.map(r=>`<tr><th scope="row">${esc(r.company)}<small>${esc(r.breed)}</small></th>${cols.map((c,i)=>cell(r,i)).join('')}</tr>`).join('')}</tbody></table><p class="mut">প্রতি পিস বাচ্চার দর। ▲▼ = তার আগের তালিকার চেয়ে কম-বেশি।</p></div>`}
-const docFail='<div class="testbar"><b>সব তারিখের দর আনা যায়নি।</b> ইন্টারনেট দেখে আবার চেষ্টা করুন। <button class="small" data-act="docRetry">আবার আনুন</button></div>';
-function docRatesFor(asked){const site=NET.site.data,live=site?.reportDate||'';
+const isOld=d=>!!d&&Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5)>=2;
+const statBox=(label,value,sub='')=>`<div class="card stat"><small>${label}</small><b>${value}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+const money=v=>pos(v)?'৳'+fmt(Number(v)):'—';
+const mean=(l,k,two)=>{const v=l.map(r=>pos(r[k])).filter(Boolean);if(!v.length)return 0;const m=v.reduce((a,b)=>a+b,0)/v.length;return two?Math.round(m*100)/100:Math.round(m)};
+const userTag='<em class="utag">👤 ইউজারের দেওয়া</em>';
+const viewBar=(list,cur,act)=>`<div class="laybar" role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${list.map(l=>`<button class="small ${cur===l[0]?'on':''}" data-act="${act}" data-id="${l[0]}" aria-pressed="${cur===l[0]}">${l[1]}</button>`).join('')}</div>`;
+const pref=(k,list)=>{try{const v=localStorage.getItem(k);if(list.some(l=>l[0]===v))return v}catch(e){}return list[0][0]};
+const setPref=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const PAGE=20;let shown=PAGE;
+
+// ---------- বাচ্চার দর ----------
+const DOC_VIEWS=[['box','রেট বক্স'],['table','৩ দিনের তালিকা']];
+const CATS=[['all','সব বাচ্চা'],['broiler','ব্রয়লার'],['sonali','সোনালী ও কালার'],['layer_brown','লেয়ার বাদামী'],['layer_white','লেয়ার সাদা'],['cockerel','ককরেল / ফাউমি'],['fav','⭐ পছন্দের']];
+const CATNAME={broiler:'ব্রয়লার',sonali:'সোনালী',layer_brown:'লেয়ার বাদামী',layer_white:'লেয়ার সাদা',cockerel:'ককরেল'};
+let docView=pref('fn_app_doc_view',DOC_VIEWS), docZone='';
+const docF={cat:'all',q:'',sort:''};
+try{const z=localStorage.getItem('fn_app_doc_zone')||'';if(ZONES.some(x=>x.id===z))docZone=z}catch(e){}
+const zoneRate=r=>pos(SITE.rateForRegion(r,docZone||'all'));
+// favourites are kept under the same key as the website
+const favs=()=>{try{const v=JSON.parse(localStorage.getItem('fn_favs'));return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,100):[]}catch(e){return []}};
+const favKey=r=>r.company+'|'+(r.breed||'');
+// today's list: the admin's sheet of the report date, with newer visitor rates laid over it (the website's own rule)
+function liveDoc(){const s=NET.site.data;return s?SITE.applyUserDocRates(s.docRates,NET.live.data?.doc,s.updatedAt).map(SITE.bnRate):[]}
+function liveReady(){const s=NET.site.data;return s?SITE.applyUserReadyRates(s.ready,NET.live.data?.ready,s.updatedAt):[]}
+const docData=(q,live)=>{if(live&&q>=live)return {state:'ok',date:live,rates:liveDoc()};if(!docArch[q])loadDay(docArch,q,'',a=>docClean(a).map(SITE.bnRate));return docArch[q]};
+// the chosen day and the two saved days before it, newest first
+function docDays(asked,live){const cols=[];let q=asked;
+ while(cols.length<3){const a=docData(q,live);if(a.state!=='ok')return {cols,state:a.state};if(!a.date||!a.rates.length||cols.some(c=>c.date===a.date))break;cols.push(a);q=dayBefore(a.date)}
+ return {cols,state:'ok'}}
+// every company in the chosen day's list, with its rate on the two days before
+function docRows(cols){const key=favKey,older=cols.slice(1).map(c=>new Map(c.rates.map(r=>[key(r),r])));
+ return (cols[0]?.rates||[]).map(r=>({r,v:zoneRate(r),past:older.map((m,i)=>{const x=m.get(key(r));return {date:cols[i+1].date,v:x?zoneRate(x):0}})})).filter(x=>x.v)}
+function docFiltered(rows){const q=docF.q.trim().toLowerCase(),f=favs();
+ const l=rows.filter(({r})=>(docF.cat==='all'||(docF.cat==='fav'?f.includes(favKey(r)):r.category===docF.cat))&&(!q||`${r.company} ${r.companyEn} ${r.breed} ${CATNAME[r.category]||''}`.toLowerCase().includes(q)));
+ if(docF.sort==='low')l.sort((a,b)=>a.v-b.v);if(docF.sort==='high')l.sort((a,b)=>b.v-a.v);if(docF.sort==='name')l.sort((a,b)=>a.r.company.localeCompare(b.r.company,'bn'));return l}
+function lowest(rows){const g={},out=new Set();for(const x of rows){const k=String(x.r.category).startsWith('layer')?'layer':x.r.category;(g[k]=g[k]||[]).push(x)}
+ for(const l of Object.values(g)){const v=l.map(x=>x.v),min=Math.min(...v);if(l.length>=3&&min!==Math.max(...v))l.filter(x=>x.v===min).forEach(x=>out.add(x.r))}return out}
+function docBox(x,low,date,isLive,fav){const r=x.r,byUser=docZone?!!r.userZones?.[docZone]:!!r.userAll,z=ZONES.find(z=>z.id===docZone);
+ const diff=!docZone&&pos(r.yesterdayRate)?x.v-r.yesterdayRate:null;
+ const grades=SITE.hasGradeRates(r)?SITE.MASTER_GRADES.map(g=>{const v=SITE.gradeRateFor(r,g,docZone||'all');return `<span>${g} <b>${money(v)}</b></span>`}).join(''):'';
+ const on=fav.includes(favKey(r));
+ return `<article class="card rbox"><div class="rtop"><em class="cat ${esc(r.category)}">${CATNAME[r.category]||'অন্যান্য'}</em><button class="star ${on?'on':''}" data-act="fav" data-key="${esc(favKey(r))}" aria-pressed="${on}" aria-label="পছন্দের তালিকা">${on?'★':'☆'}</button></div>
+<b class="rname">${esc(r.company)}</b><small>${esc(r.breed)}</small>
+<div class="rprice">${money(x.v)}<small>/পিস</small></div>
+${byUser?userTag:isLive&&isOld(date)?'<em class="otag">পুরনো রেট</em>':''}
+${diff===null?'':diff===0?'<small>গতকালের মতোই</small>':`<small class="${diff>0?'late':'down'}">গতকালের চেয়ে ৳${fmt(Math.abs(diff))} ${diff>0?'বেশি':'কম'}</small>`}
+${low.has(r)?'<em class="lowtag">সবচেয়ে কম দাম</em>':''}
+${grades?`<div class="grades">${grades}</div>`:''}
+${x.past.some(p=>p.v)?`<div class="past">${x.past.map(p=>`<span>${shortDay(p.date)} <b>${money(p.v)}</b></span>`).join('')}</div>`:''}
+${r.notes?`<small class="rnote">${esc(r.notes)}</small>`:''}${z?`<small>📍 ${z.bn}</small>`:''}</article>`}
+function docTable(cols,list){const keys=new Set(list.map(x=>favKey(x.r))),order=list.map(x=>x.r),rows=order.map(r=>({r,c:cols.map(c=>{const m=c.rates.find(y=>favKey(y)===favKey(r));return m?zoneRate(m):0})}));
+ if(!keys.size)return '';
+ const cell=(row,i)=>{const v=row.c[i];if(!v)return '<td>—</td>';const prev=row.c[i+1],d=prev?v-prev:0;return `<td><b>৳${fmt(v)}</b>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲':'▼'}${fmt(Math.abs(d))}</small>`:''}</td>`};
+ return `<div class="card dtable"><table><thead><tr><th scope="col">কোম্পানি</th>${cols.map(c=>`<th scope="col">${shortDay(c.date)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.r.company)}<small>${esc(row.r.breed)}</small></th>${cols.map((c,i)=>cell(row,i)).join('')}</tr>`).join('')}</tbody></table><p class="mut">প্রতি পিস বাচ্চার দর। ▲▼ = তার আগের তালিকার চেয়ে কম-বেশি।</p></div>`}
+const dayFail='<div class="testbar"><b>সব তারিখের দর আনা যায়নি।</b> ইন্টারনেট দেখে আবার চেষ্টা করুন। <button class="small" data-act="dayRetry">আবার আনুন</button></div>';
+let docCur=null; // what the list under the filters is drawn from
+function docListHtml(){if(!docCur)return '';const {cols,rows,isLive}=docCur,l=docFiltered(rows);
+ if(!l.length)return `<div class="card">${docF.cat==='fav'&&!favs().length?'বক্সের ☆ চাপলে কোম্পানিটি পছন্দের তালিকায় আসবে।':'কোনো বাচ্চার দর পাওয়া যায়নি।'}</div>`;
+ const part=l.slice(0,shown),more=l.length-part.length,low=lowest(rows),fav=favs();
+ return (docView==='table'?docTable(cols,part):`<div class="rboxes">${part.map(x=>docBox(x,low,cols[0].date,isLive,fav)).join('')}</div>`)+(more>0?`<button class="btn line" data-act="moreRates">আরও দেখুন (${bn(more)}টি বাকি)</button>`:'')}
+function docView_(){const site=NET.site.data;docCur=null;
  // wait for today's list first: it decides which days come from the archive
- if(!site?.docRates&&NET.site.state!=='fail')return status('site','কোম্পানির দর');
- if(!docDay&&!live)return status('site','কোম্পানির দর');
- const {cols,state}=docDays(docDay?asked:live,live);
- const wait=state==='loading'?'<p class="mut">আগের দিনের দর আনা হচ্ছে…</p>':state==='fail'?docFail:'';
- if(!cols.length)return wait||'<div class="card">এই তারিখে বা এর আগে সাইটে কোনো বাচ্চার দর জমা নেই।</div>';
- const first=cols[0].date;
- const gap=docDay&&first!==asked?`<div class="testbar warn"><b>${dt(asked)} তারিখের দর জমা নেই।</b> তার আগের সর্বশেষ, ${dt(first)} তারিখ থেকে দেখানো হচ্ছে।</div>`
-  :!docDay&&first!==asked?`<div class="testbar">সাইটের সর্বশেষ তালিকা <b>${dt(first)}</b> তারিখের।</div>`:'';
- return '<h2>কোম্পানিভিত্তিক বাচ্চার দর</h2>'+status('site','কোম্পানির দর')+gap+docTable(cols)+wait+(state==='ok'&&cols.length<3?`<p class="mut">সাইটে এখন ${bn(cols.length)} দিনের দর জমা পাওয়া গেছে।</p>`:'')}
-function oldDayView(){const from=dayBefore(dayBefore(docDay));
- const l=(NET.gallery.data||[]).filter(i=>{if(!(i.target==='all'||i.target==='doc')||!i.createdAt)return false;const d=dhakaDay(i.createdAt);return d>=from&&d<=docDay}).sort((a,b)=>b.createdAt-a.createdAt);
- return docRatesFor(docDay)+(l.length?'<h2>ওই ৩ দিনে আপলোড করা ছবি</h2>'+l.map(i=>shotCard(i,'doc',true)).join(''):'')+'<button class="btn line" data-act="setDocDay" data-id="">আজকের দরে ফিরুন</button>'}
-function pickDocDay(v){const now=dhakaDay();docDay=/^\d{4}-\d\d-\d\d$/.test(v)&&v<now?v:'';for(const k in docArch)if(docArch[k].state==='fail')delete docArch[k];const y=scrollY;render();scrollTo(0,y)}
-PART.rates=()=>{const t=tabOf(),d=myDistrict();if(t==='doc'&&docDay)return fill('#dyn',oldDayView());const sum=summary(todaysReports()[d]);
- const mine=keys=>`<h2>${d?esc(d)+' জেলায় আজকের দর':'আপনার জেলার দর'}</h2>${status('reports','জেলার দর')}${d?keys.map(k=>rateRow(k,sum[k])).join(''):'<p class="mut">উপরে জেলা বেছে নিন।</p>'}<p class="mut">${repNote}</p>`;
- fill('#dyn',(t==='egg'?mine(['eggBrown','eggWhite'])+listrow('rates','tag','ডিমের রেটের ছবি','রেডি মুরগি ও ডিমের ছবিতে',undefined,'ready')
-  :t==='ready'?pictures('ready')+mine(['broiler','sonali','colorBird'])
-  :docRatesFor(dhakaDay())+pictures('doc'))
+ if(!site&&NET.site.state!=='fail')return status('site','কোম্পানির দর');
+ const live=site?.reportDate||'',asked=docDay||live||dhakaDay(),{cols,state}=docDays(asked,live);
+ const wait=state==='loading'?'<p class="mut">আগের দিনের দর আনা হচ্ছে…</p>':state==='fail'?dayFail:'';
+ if(!cols.length)return status('site','কোম্পানির দর')+(wait||'<div class="card">এই তারিখে বা এর আগে সাইটে কোনো বাচ্চার দর জমা নেই।</div>');
+ const first=cols[0].date,isLive=first===live,rows=docRows(cols);docCur={cols,rows,isLive};
+ const gap=docDay&&first!==docDay?`<div class="testbar warn"><b>${dt(docDay)} তারিখের দর জমা নেই।</b> তার আগের সর্বশেষ, ${dt(first)} তারিখ থেকে দেখানো হচ্ছে।</div>`
+  :!docDay&&isLive&&isOld(first)?`<div class="testbar warn"><b>সাইটের সর্বশেষ তালিকা ${dt(first)} তারিখের।</b></div>`:!docDay&&first!==dhakaDay()?`<div class="testbar">সাইটের সর্বশেষ তালিকা <b>${dt(first)}</b> তারিখের।</div>`:'';
+ const stats=[['ব্রয়লার বাচ্চা',r=>r.category==='broiler'],['সোনালী ও কালার',r=>r.category==='sonali'],['লেয়ার বাচ্চা',r=>String(r.category).startsWith('layer')]].map(([label,is])=>{const v=rows.filter(x=>is(x.r)).map(x=>x.v);return statBox(label,v.length?money(Math.round(v.reduce((a,b)=>a+b,0)/v.length)):'—',v.length?`${money(Math.min(...v))} – ${money(Math.max(...v))}`:'')}).join('')+statBox('কোম্পানি ও জাত',bn(rows.length)+'টি',shortDay(first)+' তারিখ');
+ return status('site','কোম্পানির দর')+gap+`<div class="grid2 statgrid">${stats}</div>${viewBar(DOC_VIEWS,docView,'docViewSet')}
+<div class="chips scroll">${CATS.map(c=>`<button class="small ${docF.cat===c[0]?'on':''}" data-act="docCat" data-id="${c[0]}" aria-pressed="${docF.cat===c[0]}">${c[1]}</button>`).join('')}</div>
+<div class="card"><input id="dq" data-input="dq" value="${esc(docF.q)}" placeholder="কোম্পানি বা জাত খুঁজুন" aria-label="কোম্পানি খুঁজুন" style="margin:0"><div class="grid2"><select id="dzone" data-change="docZone" aria-label="জোন"><option value="">সারা দেশ</option>${ZONES.map(z=>`<option value="${z.id}" ${z.id===docZone?'selected':''}>${z.bn}</option>`).join('')}</select><select data-change="dsort" aria-label="সাজানো">${[['','সাধারণ ক্রম'],['low','দাম: কম থেকে বেশি'],['high','দাম: বেশি থেকে কম'],['name','কোম্পানির নাম']].map(o=>`<option value="${o[0]}" ${o[0]===docF.sort?'selected':''}>${o[1]}</option>`).join('')}</select></div></div>
+<div id="rlist" class="stack">${docListHtml()}</div>`+wait}
+
+// ---------- রেডি মুরগি ও ডিম: zone boxes, hub boxes and one-item list, as on the website ----------
+const READY_VIEWS=[['zones','জোন বক্স'],['hubs','মোকাম বক্স'],['list','তালিকা']];
+let readyView=pref('fn_app_ready_view',READY_VIEWS), readyQ='', readyItem='broilerGrill';
+const RITEMS=[['broilerGrill','ব্রয়লার (গ্রিল)'],['broilerMedium','ব্রয়লার (মিডিয়াম)'],['broilerBig','ব্রয়লার (বড়)'],['sonali','সোনালী'],['sonaliSuper','সোনালী সুপার'],['colorBird','কালার বার্ড'],['eggBrown','লাল ডিম'],['eggWhite','সাদা ডিম'],['psCull','পিএস কাল']];
+const ZCOLS=[['broilerGrill','গ্রিল'],['sonali','সোনালী'],['colorBird','কালার'],['eggBrown','লাল ডিম']];
+const groupOf=r=>{const name=r.regionEn.replace(/\(.*\)/,'').trim(),id=SITE.zoneIdFromName(name);return id?SITE.ZONE_BY_ID[id].group:/natore/i.test(name)?'north':'other'};
+const hubName=r=>esc(SITE.bnText(r.regionBn)||r.regionEn);
+const rv=(r,k)=>`${money(r[k])}${r.userFields?.[k]?'<i class="ustar" title="ইউজারের দেওয়া">👤</i>':''}`;
+// the chosen day's mokam rates: {state, date, rates}
+function readyData(){const site=NET.site.data,live=site?.readyDate||'';
+ if(!site)return NET.site.state==='fail'&&!readyDay?{state:'nosite'}:readyDay?archived(readyDay):{state:'nosite'};
+ if(!readyDay||(live&&readyDay>=live))return {state:'ok',date:live,rates:liveReady(),live:true};
+ return archived(readyDay)}
+const archived=d=>{if(!readyArch[d])loadDay(readyArch,d,'&kind=ready',readyClean);return readyArch[d]};
+const readyFiltered=l=>{const q=readyQ.trim().toLowerCase();return q?l.filter(r=>`${r.regionBn} ${r.regionEn}`.toLowerCase().includes(q)):l};
+function zoneBoxes(l){return [...SITE.ZONE_GROUPS,{id:'other',bn:'অন্যান্য'}].map(g=>{const items=l.filter(r=>groupOf(r)===g.id);if(!items.length)return '';
+ return `<section class="card zbox"><div class="zhead z-${g.id}"><div><h2>${g.bn}</h2><em>${bn(items.length)}টি মোকাম</em></div><div class="zavg">${ZCOLS.map(c=>`<span><small>${c[1]}</small><b>${money(mean(items,c[0],c[0]==='eggBrown'))}</b></span>`).join('')}</div><p>জোনের গড় রেট</p></div>
+<table class="ztable"><thead><tr><th scope="col">মোকাম</th>${ZCOLS.map(c=>`<th scope="col">${c[1]}</th>`).join('')}</tr></thead><tbody>${items.map(r=>`<tr><th scope="row">${hubName(r)}</th>${ZCOLS.map(c=>`<td>${rv(r,c[0])}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`}).join('')}
+function hubBoxes(l){const cell=(t,main,sub)=>`<div><small>${t}</small><b>${main}</b><small>${sub}</small></div>`;
+ return l.map(r=>`<article class="card hub"><b>📍 ${hubName(r)}</b>${r.userFields?userTag:''}<div class="grid2">${cell('ব্রয়লার (কেজি)',rv(r,'broilerGrill')+' <small>গ্রিল</small>',`মিডিয়াম ${rv(r,'broilerMedium')} · বড় ${rv(r,'broilerBig')}`)}${cell('সোনালী (কেজি)',rv(r,'sonali'),'সুপার '+rv(r,'sonaliSuper'))}${cell('ডিম (পিস)','লাল '+rv(r,'eggBrown'),'সাদা '+rv(r,'eggWhite'))}${cell('কালার (কেজি)',rv(r,'colorBird'),'পিএস কাল '+rv(r,'psCull'))}</div></article>`).join('')}
+let readyCur=null;
+function readyListHtml(){if(!readyCur)return '';const l=readyFiltered(readyCur);
+ if(!l.length)return '<div class="card">এই নামে কোনো মোকাম পাওয়া যায়নি।</div>';
+ if(readyView==='zones')return zoneBoxes(l);
+ if(readyView==='hubs'){const part=l.slice(0,shown),more=l.length-part.length;return hubBoxes(part)+(more>0?`<button class="btn line" data-act="moreRates">আরও দেখুন (${bn(more)}টি বাকি)</button>`:'')}
+ return `<div class="card"><label for="ritem" style="margin:0">কোনটির দর?</label><select id="ritem" data-change="ritem">${RITEMS.map(i=>`<option value="${i[0]}" ${i[0]===readyItem?'selected':''}>${i[1]}</option>`).join('')}</select>${l.map(r=>`<div class="row"><span>${hubName(r)}</span><b>${rv(r,readyItem)}</b></div>`).join('')}<p class="mut">${isEgg(readyItem)?'প্রতি পিস':'প্রতি কেজি'}</p></div>`}
+function readySummary(l){return `<div class="grid2 statgrid">${statBox('ব্রয়লার (গ্রিল) /কেজি',money(mean(l,'broilerGrill')),`মিডিয়াম ${money(mean(l,'broilerMedium'))} · বড় ${money(mean(l,'broilerBig'))}`)}${statBox('সোনালী /কেজি',money(mean(l,'sonali')),'সুপার '+money(mean(l,'sonaliSuper')))}${statBox('কালার বার্ড /কেজি',money(mean(l,'colorBird')))}${statBox('লাল ডিম /পিস',money(mean(l,'eggBrown',true)),'১০০টি '+money(Math.round(mean(l,'eggBrown',true)*100)))}${statBox('সাদা ডিম /পিস',money(mean(l,'eggWhite',true)),'১০০টি '+money(Math.round(mean(l,'eggWhite',true)*100)))}${statBox('পিএস কাল /কেজি',money(mean(l,'psCull')))}</div>`}
+function readyView_(){readyCur=null;const d=readyData();
+ if(d.state==='nosite')return status('site','মোকামের দর');
+ if(d.state==='loading')return '<p class="mut">ওই দিনের দর আনা হচ্ছে…</p>';
+ if(d.state==='fail')return dayFail;
+ const first=d.live?'':d.date;
+ if(!d.rates.length||(!d.live&&!first))return (d.live?status('site','মোকামের দর'):'')+'<div class="card">এই তারিখে বা এর আগে সাইটে কোনো রেডি রেট জমা নেই।</div>';
+ readyCur=d.rates;
+ const gap=!d.live&&d.date!==readyDay?`<div class="testbar warn"><b>${dt(readyDay)} তারিখের দর জমা নেই।</b> তার আগের সর্বশেষ, ${dt(d.date)} তারিখ দেখানো হচ্ছে।</div>`:d.live&&isOld(d.date)?`<div class="testbar warn"><b>সাইটের সর্বশেষ তালিকা ${dt(d.date)} তারিখের।</b></div>`:'';
+ return (d.live?status('site','মোকামের দর'):'')+gap+`<h2>মোকামের পাইকারি দর${d.date?' · '+dt(d.date):''}</h2><p class="mut" style="margin:0">${bn(d.rates.length)}টি মোকাম · সারা দেশের গড়</p>${readySummary(d.rates)}${viewBar(READY_VIEWS,readyView,'readyViewSet')}<input id="rq" data-input="rq" value="${esc(readyQ)}" placeholder="মোকাম বা জেলা খুঁজুন" aria-label="মোকাম খুঁজুন" style="margin:0"><div id="rlist" class="stack">${readyListHtml()}</div>${d.rates.some(r=>r.userFields)?'<p class="mut">👤 = খামারি বা ভিজিটরের দেওয়া রেট।</p>':''}`}
+
+// ---------- ৭ দিনের ট্রেন্ড (ready market daily averages) ----------
+let trendItem='broilerMedium', trendOpen=false;
+function trendDays(){const t=NET.trend.data;if(!t)return null;const out={...t},site=NET.site.data;
+ // today is archived only once it is over, so today's point comes from the live rates
+ if(site?.readyDate&&!out[site.readyDate]){const o={},l=liveReady();for(const [k] of RITEMS){const v=l.map(r=>pos(r[k])).filter(Boolean);if(v.length)o[k]=v.reduce((a,b)=>a+b,0)/v.length}if(Object.keys(o).length)out[site.readyDate]=o}
+ return out}
+function lineSvg(points){const W=320,H=130,L=40,R=8,T=10,B=22,v=points.map(p=>p.v),lo=Math.min(...v),hi=Math.max(...v),pad=Math.max((hi-lo)*.2,hi>50?1:.1),y0=lo-pad,y1=hi+pad;
+ const X=i=>L+i*(W-L-R-8)/Math.max(1,points.length-1)+4,Y=n=>T+(H-T-B)*(1-(n-y0)/(y1-y0)),f=n=>fmt(hi>50?Math.round(n):Math.round(n*10)/10);
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="দামের গ্রাফ">${[hi,lo].filter((n,i,a)=>a.indexOf(n)===i).map(n=>`<line class="grid" x1="${L}" x2="${W-R}" y1="${Y(n)}" y2="${Y(n)}"/><text x="${L-4}" y="${Y(n)+4}" text-anchor="end">${f(n)}</text>`).join('')}<path class="line" d="${points.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join('')}"/>${points.map((p,i)=>`<circle class="dot" cx="${X(i)}" cy="${Y(p.v)}" r="3.5"/>`).join('')}<text x="${L}" y="${H-6}">${shortDay(points[0].d)}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${shortDay(points[points.length-1].d)}</text></svg>`}
+function trendView(){if(readyDay)return '';const days=trendDays();
+ if(!days)return status('trend','দামের ট্রেন্ড');
+ const dates=Object.keys(days).sort().slice(-7);if(dates.length<2)return '';
+ const rows=RITEMS.map(([k,label])=>{const a=pos(days[dates[0]][k]),b=pos(days[dates[dates.length-1]][k]);if(!a||!b)return '';const diff=b-a,same=Math.abs(diff)/a<.01,two=isEgg(k),r=n=>two?Math.round(n*100)/100:Math.round(n);
+  return `<tr><th scope="row">${label}</th><td>৳${fmt(r(a))}</td><td><b>৳${fmt(r(b))}</b></td><td class="${same?'':diff>0?'down':'late'}">${same?'প্রায় একই':(diff>0?'▲':'▼')+fmt(r(Math.abs(diff)))}</td></tr>`}).join('');
+ const points=dates.map(d=>({d,v:pos(days[d][trendItem])})).filter(p=>p.v);
+ return `<details class="card trend" ${trendOpen?'open':''}><summary data-act="trendToggle">📈 ${bn(dates.length)} দিনের দামের ট্রেন্ড</summary><table class="ztable"><thead><tr><th scope="col">পণ্য</th><th scope="col">${shortDay(dates[0])}</th><th scope="col">${shortDay(dates[dates.length-1])}</th><th scope="col">বদল</th></tr></thead><tbody>${rows}</tbody></table><label for="titem">গ্রাফে কোনটি দেখবেন?</label><select id="titem" data-change="titem">${RITEMS.map(i=>`<option value="${i[0]}" ${i[0]===trendItem?'selected':''}>${i[1]}</option>`).join('')}</select>${points.length>1?lineSvg(points):'<p class="mut">গ্রাফের মতো যথেষ্ট তথ্য নেই।</p>'}<p class="mut">সব মোকামের গড় দর। এটা ভবিষ্যতের দামের পূর্বাভাস নয়।</p></details>`}
+
+// ---------- ডিম ----------
+function eggView(){const l=liveReady(),date=NET.site.data?.readyDate||'';
+ if(!l.length)return status('site','মোকামের ডিমের দর');
+ return status('site','মোকামের ডিমের দর')+`<h2>মোকামের ডিমের দর${date?' · '+dt(date):''}</h2><div class="grid2 statgrid">${statBox('লাল ডিম (গড়)',money(mean(l,'eggBrown',true)),'প্রতি পিস')}${statBox('সাদা ডিম (গড়)',money(mean(l,'eggWhite',true)),'প্রতি পিস')}</div><div class="card dtable"><table><thead><tr><th scope="col">মোকাম</th><th scope="col">লাল</th><th scope="col">সাদা</th></tr></thead><tbody>${l.map(r=>`<tr><th scope="row">${hubName(r)}</th><td><b>${rv(r,'eggBrown')}</b></td><td><b>${rv(r,'eggWhite')}</b></td></tr>`).join('')}</tbody></table></div>`}
+
+PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
+ // a redraw while the farmer is typing in a search box only redraws the list under it
+ const typing=document.activeElement;if(typing&&(typing.id==='dq'||typing.id==='rq')&&$('#rlist')){const html=t==='doc'?(docView_(),docListHtml()):(readyView_(),readyListHtml());return fill('#rlist',html)}
+ const mine=keys=>`<h2>${d?esc(d)+' জেলায় খামারিদের দেওয়া দর':'আপনার জেলার দর'}</h2>${status('reports','জেলার দর')}${d?keys.map(k=>rateRow(k,sum[k])).join(''):'<p class="mut">উপরে জেলা বেছে নিন।</p>'}<p class="mut">${repNote}</p>`;
+ const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
+ fill('#dyn',(t==='egg'?eggView()+mine(['eggBrown','eggWhite'])
+  :t==='ready'?pictures('ready')+readyView_()+trendView()+(old?'':mine(['broiler','sonali','colorBird']))
+  :docView_()+pictures('doc'))
+ +(old?`<button class="btn line" data-act="${t==='doc'?'setDocDay':'setReadyDay'}" data-id="">আজকের দরে ফিরুন</button>`:'')
  +listrow('urates','clip','ইউজারদের দেওয়া সব দর',t==='doc'?'আজকের বাচ্চার রেট':'আজকের রেডি মুরগি ও ডিম, সব জেলা',undefined,t==='doc'?'doc':'ready')
  +(t==='doc'?listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'):'')
  +`<button class="btn gold" data-go="send" data-arg="${sendKind()}">${t==='doc'?'বাচ্চার রেট দিন':'আমার এলাকার রেট দিন'}</button>`
  +(t==='doc'?'':listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'))
  +listrow('givers','chick','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
+ +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`)
  +'<button class="btn line" data-act="ratesAgain">দর আবার আনুন</button>')};
-function countView(t){if(t==='egg')return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
-LOAD.rates=()=>{need('site');need('gallery');need('reports');need('views');countView(tabOf())};
+function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
+LOAD.rates=()=>{shown=PAGE;need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf())};
 
 // ---------- ইউজারদের দেওয়া দর ----------
 V.urates=()=>{const t=arg==='doc'?'doc':'ready';return head('ইউজারদের দেওয়া দর','clip','rates:'+t,'আজকের, সবচেয়ে নতুন আগে')+`<main><div class="grid2">${[['ready','রেডি ও ডিম'],['doc','বাচ্চা']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="urates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div><div id="dyn" class="stack"></div></main>`};
@@ -1117,7 +1492,7 @@ async function sendRate(){
  sending=false;
  // district reports answer {success:true} with status 201
  if(r.ok){if(k==='district')setDistrict(target);try{const p=JSON.parse(localStorage.getItem('fn_rate_pref'))||{};localStorage.setItem('fn_rate_pref',JSON.stringify({...p,name}))}catch(e){}
-  recordRate(r.who);NET.reports.at=NET.ufeed.at=0;need(k==='district'?'reports':'ufeed',{fresh:true});
+  recordRate(r.who);NET.reports.at=NET.ufeed.at=0;need(k==='district'?'reports':'ufeed',{fresh:true});if(k!=='district')need('live',{fresh:true});
   if(view==='send'){fill('main',`<div class="card thanks"><h2>✓ ধন্যবাদ! আপনার রেট প্রকাশ হয়েছে।</h2><p class="mut">তালিকায় আসতে একটু সময় লাগতে পারে।</p></div><button class="btn gold" data-go="urates" data-arg="${k==='chick'?'doc':'ready'}">ইউজারদের দেওয়া দর দেখুন</button><button class="btn line" data-go="send" data-arg="${k}">আরেকটি রেট দিন</button>`);scrollTo(0,0)}else toast('রেট পাঠানো হয়েছে');return}
  if(view==='send'&&btn.isConnected){btn.disabled=false;btn.textContent='রেট পাঠান';showError(r.error||NETFAIL)}else toast(r.error||NETFAIL);
 }
@@ -1166,11 +1541,18 @@ function savePicture(i){const x=(/\.(png|webp|jpe?g)(?:\?|$)/i.exec(i.url)||[,'j
 const followed=()=>{try{return localStorage.getItem(FOLLOW_KEY)==='1'}catch(e){return false}};
 function gated(what,run){if(followed())run();else{need('site');gate={what,run};paint()}}
 Object.assign(A,{
- setDocDay(e){pickDocDay(e.dataset.id)},
- docRetry(){for(const k in docArch)if(docArch[k].state==='fail')delete docArch[k];redraw()},
+ setDocDay(e){pickDay('doc',e.dataset.id)},
+ setReadyDay(e){pickDay('ready',e.dataset.id)},
+ dayRetry(){dropFailed();redraw()},
+ docViewSet(e){docView=e.dataset.id;setPref('fn_app_doc_view',docView);shown=PAGE;redraw()},
+ readyViewSet(e){readyView=e.dataset.id;setPref('fn_app_ready_view',readyView);shown=PAGE;redraw()},
+ docCat(e){docF.cat=e.dataset.id;shown=PAGE;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x},
+ moreRates(){shown+=PAGE;fill('#rlist',tabOf()==='doc'?docListHtml():readyListHtml())},
+ fav(e){const k=e.dataset.key,l=favs(),next=l.includes(k)?l.filter(x=>x!==k):[...l,k];setPref('fn_favs',JSON.stringify(next.slice(-100)));fill('#rlist',docListHtml())},
+ trendToggle(e){const box=e.closest('details');trendOpen=!box.open;box.open=trendOpen},
  sendRate,
- ratesAgain(){['gallery','reports','views','site'].forEach(k=>need(k,{force:true}))},
- shareRates(e){const doc=e.dataset.kind==='doc';shareText(`ফসলনেক্সায় ${doc?'বাচ্চার':'রেডি মুরগি ও ডিমের'} আজকের রেটের ছবি দেখুন:\nhttps://fosholnexa.com/?tab=${doc?'doc':'ready'}`)},
+ ratesAgain(){dropFailed();['site','live','reports',...(SHOW_RATE_PICTURES?['gallery','views']:[]),...(tabOf()==='ready'?['trend']:[])].forEach(k=>need(k,{force:true}))},
+ shareRates(e){const doc=e.dataset.kind==='doc';shareText(`ফসলনেক্সায় ${doc?'বাচ্চার':'রেডি মুরগি ও ডিমের'} আজকের রেট দেখুন:\nhttps://fosholnexa.com/?tab=${doc?'doc':'ready'}`)},
  openShot(e){shot=findShot(e.dataset.id)||null;big=false;paint()},
  closeShot(){shot=null;paint()},
  zoom(){big=!big;paint()},
@@ -1181,8 +1563,8 @@ Object.assign(A,{
 // follow links open normally; we only note the tap and unlock the next step
 document.addEventListener('click',e=>{const a=e.target.closest('[data-follow]');if(a&&gate){gate[a.dataset.follow]=true;setTimeout(paint,100)}});
 document.addEventListener('change',e=>{if(e.target.id==='agree'&&gate){gate.ok=e.target.checked;paint()}});
-const CHANGE={docday(el){pickDocDay(el.value)},docZone(el){docZone=el.value;try{localStorage.setItem('fn_app_doc_zone',docZone)}catch(e){}redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
-const INPUT={feedq(el){feedFilter.q=el.value;feedList()}};
+const CHANGE={docday(el){pickDay('doc',el.value)},readyday(el){pickDay('ready',el.value)},docZone(el){docZone=el.value;setPref('fn_app_doc_zone',docZone);redraw()},dsort(el){docF.sort=el.value;fill('#rlist',docListHtml())},ritem(el){readyItem=el.value;fill('#rlist',readyListHtml())},titem(el){trendItem=el.value;redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
+const INPUT={feedq(el){feedFilter.q=el.value;feedList()},dq(el){docF.q=el.value;shown=PAGE;fill('#rlist',docListHtml())},rq(el){readyQ=el.value;shown=PAGE;fill('#rlist',readyListHtml())}};
 document.addEventListener('change',e=>{const k=e.target.dataset?.change;if(k&&CHANGE[k])CHANGE[k](e.target)});
 document.addEventListener('input',e=>{const k=e.target.dataset?.input;if(k&&INPUT[k])INPUT[k](e.target)});
 // if a picture host refuses the cross-origin (cacheable) request, show it the plain way
