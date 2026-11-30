@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FosholNexa অ্যাপ — টেস্ট ভার্সন</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
+<style>
+:root{--g:#0f5223;--g2:#1b7a2f;--ink:#14231a;--sub:#4b5d52;--gold:linear-gradient(135deg,#ffd964,#f6ac17);--sh:0 6px 16px rgba(20,50,25,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:#dfe8db;color:var(--ink);font:500 16px/1.4 'Hind Siliguri','Noto Sans Bengali',sans-serif}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:#f2f6ef;padding-bottom:92px}
+h2{font-size:17px;margin:4px 0 0}
+a{color:var(--g)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.hero{position:relative;background:url(@farm) center 62%/cover;border-radius:0 0 26px 26px;overflow:hidden;color:#fff}
+.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(4,36,14,.92) 20%,rgba(4,36,14,.5))}
+.hero>div{position:relative;display:flex;gap:12px;align-items:center;padding:22px 14px}
+.hero img{width:78px;height:78px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 3px #f6ac17}
+.wm{font:800 clamp(22px,7vw,29px)/1.2 Poppins,sans-serif;letter-spacing:-.8px}
+.wm i{font-style:normal;color:#b9ee45}
+.wm b{font-size:.55em;background:var(--gold);color:#2b1c00;border-radius:6px;padding:0 5px;margin-left:4px;vertical-align:4px;letter-spacing:0}
+.swoosh{height:3px;border-radius:3px;background:linear-gradient(90deg,#b9ee45 70%,#ffd257);width:85%;margin:1px 0 3px}
+.head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#0a3d19,#1b7a2f);color:#fff;border-radius:0 0 24px 24px}
+.head h1{margin:0;font-size:21px;flex:1}
+.head img{width:46px;height:46px}
+.back{width:48px;height:48px;border:0;border-radius:15px;background:rgba(255,255,255,.18);color:#fff;font-size:28px}
+main{padding:12px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border-radius:20px;padding:12px 14px;box-shadow:var(--sh)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:100px;border:0;border-radius:22px;background:#fff;box-shadow:var(--sh);font-weight:700;font-size:14px;padding:6px 2px}
+.tile img{width:50px;height:50px}
+.btn{width:100%;min-height:52px;border:0;border-radius:16px;background:linear-gradient(135deg,#0a3d19,#1b7a2f);color:#fff;font-weight:700;font-size:17px;box-shadow:var(--sh)}
+.btn.gold{background:var(--gold);color:#231600}
+.btn.line{background:#fff;color:var(--g);border:1.5px solid var(--g);box-shadow:none}
+.btn.red{background:#a61b1b}
+.small{min-height:44px;padding:0 14px;border-radius:14px;border:1.5px solid #cfe3d4;background:#fff;font-weight:700;font-size:14px}
+.small.on{background:var(--g);border-color:var(--g);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+label{display:block;font-weight:700;font-size:15px;margin-top:8px}
+input,select,textarea{display:block;width:100%;min-height:50px;margin-top:4px;border:1.5px solid #cfe3d4;border-radius:14px;padding:0 12px;background:#fff;font-weight:600}
+textarea{min-height:90px;padding:10px;font:14px monospace}
+.step{display:grid;grid-template-columns:1fr 48px 80px 48px;gap:6px;align-items:center;padding:6px 0;border-top:1px solid #eaf1ea}
+.step label{margin:0}
+.step input{margin:0;text-align:center;padding:0 4px;min-height:46px}
+.step button{height:46px;border:0;border-radius:14px;background:#e5f3e0;color:var(--g);font-size:24px;font-weight:700}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid #eaf1ea}
+.row span{color:var(--sub)}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0}
+.item img{width:40px;height:40px}.item>span{flex:1}
+.mut{color:var(--sub);font-size:13px}
+.task{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#fff1b8,#ffce48);border:0;text-align:left;width:100%}
+.task img{width:44px;height:44px}
+.warn{background:#fdecec;color:#5c0f0f}
+.testbar{background:#fff7d6;border:1px solid #f0c64a;border-radius:14px;padding:8px 12px;font-size:13px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:flex;background:#fff;border-radius:22px 22px 0 0;padding:6px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(20,50,25,.15)}
+nav button{flex:1;min-height:58px;border:0;border-radius:16px;background:#fff;color:var(--sub);font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+nav button img{width:25px;height:25px}
+nav button.on{background:var(--g);color:#fff}
+.shot{display:flex;flex-direction:column;gap:8px}
+.shot>button:first-child{position:relative;padding:0;border:0;background:#eef3ec;border-radius:14px;overflow:hidden;min-height:120px}
+.shot>button:first-child img{display:block;width:100%;height:auto}
+.shot>button:first-child span{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;border-radius:9px;padding:3px 9px;font-size:13px}
+.viewer{position:fixed;inset:0;z-index:10;background:#0b0f0c;display:flex;flex-direction:column}
+.vbar{display:flex;gap:8px;justify-content:space-between;padding:10px}
+.vbody{flex:1;overflow:auto;display:flex}
+.vbody img{margin:auto;max-width:100%;max-height:100%;object-fit:contain}
+.vbody img.big{max-width:none;max-height:none;width:240%;margin:0;align-self:flex-start}
+.sheet{position:fixed;inset:0;z-index:11;background:rgba(4,20,10,.75);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.sheet .card{width:100%;max-width:420px;display:flex;flex-direction:column;gap:10px;margin:auto}
+.btn.link{display:flex;align-items:center;justify-content:center;text-decoration:none;color:#fff}
+.btn:disabled{opacity:.55}
+.tick{display:flex;gap:10px;align-items:center;margin:0}
+.tick input{width:24px;height:24px;min-height:0;margin:0;flex:none}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:#14231a;color:#fff;padding:10px 16px;border-radius:14px;width:max-content;max-width:90%;display:none;z-index:20}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toast" role="status"></div>
+<script>
+const IMG=@IMG;
+@JS
+</script>
+</body>
+</html>

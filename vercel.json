@@ -1,5 +1,7 @@
 {
   "rewrites": [
+    { "source": "/app", "destination": "/app/index.html" },
+    { "source": "/app/", "destination": "/app/index.html" },
     {
       "source": "/rate/:slug",
       "destination": "/api/seo?slug=:slug"
@@ -14,6 +16,13 @@
     }
   ],
   "headers": [
+    {
+      "source": "/app/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Service-Worker-Allowed", "value": "/app" }
+      ]
+    },
     {
       "source": "/sw.js",
       "headers": [
