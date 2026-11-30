@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { track } from '../services/track';
-import { X, Wrench, Wheat, BookOpen, Ruler, Syringe, Thermometer, TrendingUp, Egg, FlaskConical, HeartPulse, Calculator as CalcIcon, Scale } from 'lucide-react';
+import { X, Wrench, Wheat, BookOpen, Ruler, Syringe, Thermometer, TrendingUp, Egg, FlaskConical, HeartPulse, Calculator as CalcIcon, Scale, Stethoscope } from 'lucide-react';
 import FeedFcr from './tools/FeedFcr';
 import BatchDiary from './tools/BatchDiary';
 import ShedSpace from './tools/ShedSpace';
@@ -11,10 +11,12 @@ import LayerEggs from './tools/LayerEggs';
 import FeedMix from './tools/FeedMix';
 import Mortality from './tools/Mortality';
 import WeightCheck from './tools/WeightCheck';
+import DiseaseGuide from './tools/DiseaseGuide';
 import NewBadge from './NewBadge';
 import { updateTime } from '../data/siteUpdates';
 
 const TOOLS = [
+  { id: 'disease', label: 'রোগ চেনার গাইড', icon: Stethoscope, desc: 'মুরগির লক্ষণ বেছে নিন, সম্ভাব্য রোগ আর এখন কী করবেন জানুন', C: DiseaseGuide },
   { id: 'weight', label: 'ওজন যাচাই', icon: Scale, desc: 'মুরগির ওজন আদর্শ ওজনের সাথে মিলান: কত খাবারে কত ওজন হলো, কম না বেশি', C: WeightCheck },
   { id: 'fcr', label: 'এফসিআর ও ফিড', icon: Wheat, desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন', C: FeedFcr },
   { id: 'diary', label: 'ব্যাচ ডায়েরি', icon: BookOpen, desc: 'প্রতিদিনের ফিড, মৃত্যু, খরচ লিখুন; শেষে লাভ-ক্ষতি', C: BatchDiary },
