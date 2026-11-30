@@ -387,3 +387,40 @@ export async function fetchStats(key) {
     return res.ok && body?.success ? body : null;
   } catch { return null; }
 }
+
+// ---------- "new rate" notifications (Web Push) ----------
+/** Public: { enabled, publicKey } - whether the server can send notifications. */
+export async function fetchPushConfig() {
+  try {
+    const res = await fetch('/api/gallery?push=1', { cache: 'no-cache' });
+    const body = await json(res);
+    return res.ok && body?.success ? { enabled: !!body.enabled, publicKey: String(body.publicKey || '') } : { enabled: false, publicKey: '' };
+  } catch { return { enabled: false, publicKey: '' }; }
+}
+
+/** Public: save or remove this browser's subscription. Returns { ok, error }. */
+export async function pushSubscription(payload) {
+  try {
+    const res = await fetch('/api/gallery?push=1', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, error: body?.error || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
+/** Admin: number of people who get notifications ({ total, doc, ready }) or null. */
+export async function fetchPushCount(key) {
+  try {
+    const res = await fetch(`/api/gallery?push=1&count=1&t=${Date.now()}`, { headers: adminHeaders(key), cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? { total: Number(body.total) || 0, doc: Number(body.doc) || 0, ready: Number(body.ready) || 0 } : null;
+  } catch { return null; }
+}
+
+/** Admin: send a notification. Returns { ok, sent, total, failed, error }. */
+export async function pushSend(key, payload) {
+  try {
+    const res = await fetch('/api/gallery?push=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ action: 'send', ...payload }) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, sent: Number(body?.sent) || 0, total: Number(body?.total) || 0, failed: Number(body?.failed) || 0, error: body?.error || '' };
+  } catch { return { ok: false, sent: 0, total: 0, failed: 0, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}

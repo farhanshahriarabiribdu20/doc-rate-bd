@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Trash2, Loader2, Save } from 'lucide-react';
-import { galleryAdmin } from '../services/api';
+import { ImagePlus, Trash2, Loader2, Save, Bell } from 'lucide-react';
+import { galleryAdmin, fetchPushCount, pushSend } from '../services/api';
 import { compressImageHD } from '../utils/compressImage';
 
 const TARGETS = [['all', 'দুই ট্যাবেই'], ['doc', 'বাচ্চার (DOC) ট্যাবে'], ['ready', 'রেডি মুরগি ট্যাবে']];
+const PUSH_TITLE = { doc: '🐥 আজকের বাচ্চার রেট এসেছে', ready: '🐔 আজকের ব্রয়লারের রেট এসেছে', all: '📢 নতুন রেট এসেছে' };
 const input = 'w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
 /** Admin: upload rate pictures (they are shrunk in the browser first), caption them, choose the tab, delete. */
@@ -24,6 +25,18 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
   const [target, setTarget] = useState('all');
   const [busy, setBusy] = useState(false);
   const [edits, setEdits] = useState({}); // id -> { caption, target }
+  const [notify, setNotify] = useState(true); // send a phone notification after publishing
+  const [subs, setSubs] = useState(null);     // { total, doc, ready } people who turned notifications on
+
+  useEffect(() => { fetchPushCount(adminKey).then(setSubs); }, [adminKey]);
+
+  // one notification for the whole upload (never one per picture)
+  const sendPush = async (cap, tgt) => {
+    const r = await pushSend(adminKey, { kind: tgt, title: PUSH_TITLE[tgt] || PUSH_TITLE.all, body: cap || 'রেটের ছবি দেখুন', url: tgt === 'all' ? '/' : `/?tab=${tgt}` });
+    if (r.ok) showToast(`🔔 ${r.sent} জনের ফোনে নোটিফিকেশন গেছে${r.failed ? ` (${r.failed} জনের যায়নি)` : ''}।`);
+    else showToast(r.error || 'নোটিফিকেশন পাঠানো যায়নি', 'error');
+    return r;
+  };
 
   const upload = async (e) => {
     const files = [...(e.target.files || [])];
@@ -42,7 +55,10 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
     }
     setBusy(false);
     // the caption stays in the box (handy when several pictures share it); change it for the next one
-    if (done) showToast(`✅ ${done}টি ছবি প্রকাশ হয়েছে — ${TARGETS.find(([k]) => k === target)?.[1]} দেখাবে।`);
+    if (done) {
+      showToast(`✅ ${done}টি ছবি প্রকাশ হয়েছে — ${TARGETS.find(([k]) => k === target)?.[1]} দেখাবে।`);
+      if (notify && subs?.total) await sendPush(caption.trim(), target);
+    }
   };
 
   const editsRef = useRef(edits);
@@ -113,6 +129,17 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
         <button onClick={() => fileRef.current?.click()} disabled={busy} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black text-sm cursor-pointer">
           {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />} ছবি বাছাই করে আপলোড করুন
         </button>
+        <div className="rounded-xl bg-white border border-emerald-200 p-3 space-y-2">
+          <label className="flex items-start gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-0.5 accent-emerald-600" />
+            <span>🔔 ছবি প্রকাশের পর গ্রাহকদের ফোনে নোটিফিকেশন পাঠান <span className="font-normal text-slate-500">(ক্যাপশনটি নোটিফিকেশনে যাবে)</span></span>
+          </label>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
+            <span>{subs ? `এখন নোটিফিকেশন চালু আছে ${subs.total} জনের (বাচ্চা ${subs.doc}, ব্রয়লার ${subs.ready})` : 'গ্রাহক সংখ্যা লোড হচ্ছে…'}</span>
+            <button type="button" disabled={busy || !subs?.total} onClick={async () => { if (!window.confirm(`${subs.total} জনের মধ্যে যারা বেছেছে তাদের এখনই নোটিফিকেশন পাঠাবেন?`)) return; setBusy(true); await sendPush(caption.trim(), target); setBusy(false); }}
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 font-black cursor-pointer disabled:opacity-50"><Bell className="w-3.5 h-3.5" /> এখনই পাঠান</button>
+          </div>
+        </div>
         <p className="text-[11px] text-slate-500">ছবি আপলোডের আগে আপনা-আপনি ছোট করা হয় (ফ্রি স্টোরেজ বাঁচাতে)। সর্বোচ্চ ৪০টি ছবি রাখা যায়। একসাথে একাধিক ছবিও দেওয়া যায়।</p>
       </div>
 

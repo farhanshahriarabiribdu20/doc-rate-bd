@@ -51,3 +51,35 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst());
   }
 });
+
+// "new rate" notifications (Web Push): the server sends { title, body, url, tag }
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'ফসলনেক্সা', {
+    body: d.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: d.tag || 'fn-rate',
+    renotify: true,
+    lang: 'bn',
+    data: { url: d.url || '/' }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
+        await c.focus();
+        if ('navigate' in c) { try { await c.navigate(target.href); } catch { /* the app stays open on its current page */ } }
+        return;
+      }
+    }
+    await self.clients.openWindow(target.href);
+  })());
+});
