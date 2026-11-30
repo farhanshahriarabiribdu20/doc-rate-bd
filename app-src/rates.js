@@ -25,7 +25,7 @@ V.rates=()=>{const t=arg==='doc'?'doc':'ready', all=rs.images, list=(all||[]).fi
  const status=rs.state==='loading'?'<p class="mut">নতুন ছবি আনা হচ্ছে…</p>':rs.state==='fail'?`<div class="testbar"><b>নতুন দর আনা যায়নি।</b> ${all?.length?'আগে আনা তালিকা নিচে দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'}</div>`:'';
  return head('বাজার দর','tag')+`<main><div class="chips">${[['ready','মুরগি ও ডিম'],['doc','একদিনের বাচ্চা']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>${status}
 ${list.map(i=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}" loading="lazy"><span>🔍 বড় করে দেখুন</span></button><b>${title(i)}</b>${uploaded(i.createdAt)}<button class="btn" data-act="download" data-id="${i.id}">⬇ ডাউনলোড</button></div>`).join('')||(rs.state!=='loading'&&all?'<div class="card">এখনো কোনো রেটের ছবি দেওয়া হয়নি।</div>':'')}
-<button class="btn line" data-act="refresh">দর আবার আনুন</button><p class="mut"><a href="https://fosholnexa.com" target="_blank" rel="noopener">fosholnexa.com</a></p></main>`};
+<button class="btn line" data-act="refresh">দর আবার আনুন</button><a class="btn link" href="${siteUrl(t)}">ইউজারের দেওয়া দর দেখুন বা দর পাঠান</a><p class="mut"><a href="https://fosholnexa.com" target="_blank" rel="noopener">fosholnexa.com</a></p></main>`};
 // full-screen viewer and follow step live outside #app so a re-render does not close them
 const layer=document.createElement('div');document.body.appendChild(layer);
 const find=id=>(rs.images||[]).find(i=>i.id===id);

@@ -22,7 +22,7 @@ headx='''<title>FosholNexa খামারি অ্যাপ</title>
 t=tpl.replace('<title>FosholNexa অ্যাপ — টেস্ট ভার্সন</title>',headx);assert t!=tpl
 html=page(rates+'\n'+open(HERE+'pwa.js',encoding='utf-8').read(),t);open(OUT+'index.html','w',encoding='utf-8').write(html)
 for n in (192,512): logo.resize((n,n),Image.LANCZOS).save(OUT+f'icon-{n}.png')
-json.dump({"id":"/app","name":"FosholNexa খামারি অ্যাপ","short_name":"FosholNexa","lang":"bn","start_url":"/app","scope":"/app","display":"standalone","background_color":"#f2f6ef","theme_color":"#0f5223",
+json.dump({"id":"/app","name":"FosholNexa খামারি অ্যাপ","short_name":"FosholNexa","lang":"bn","start_url":"/app","scope":"/","display":"standalone","background_color":"#f2f6ef","theme_color":"#0f5223",
  "icons":[{"src":f"/app/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png"} for n in (192,512)]},open(OUT+'manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 ver=hashlib.sha1(html.encode()).hexdigest()[:8]
 open(OUT+'sw.js','w',encoding='utf-8').write(f'''// FosholNexa farmer app (/app only). Network first so updates arrive; cached copy opens it offline.
