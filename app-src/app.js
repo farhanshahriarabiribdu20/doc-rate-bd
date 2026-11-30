@@ -102,8 +102,11 @@ function speak(){const g=GUIDE[+arg]||GUIDE[0];try{const v=speechSynthesis.getVo
 V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
 const NAV=[['home','হোম','home'],['batch','হিসাব','calc'],['rates','বাজার দর','tag'],['sell','বিক্রি','shop'],['health','রোগ','heart']];
 const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',post:'sell',myads:'sell',analysis:'batch',ledger:'batch',vaccine:'batch'};
+const ICON_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 13.5c3 .3 4.5 2.3 4.5 5.5h-4.5c0-2.2-.8-4-2.2-5.2z"/></svg>';
+const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2zm3 6.500h10V8H7zm0 4h7V12H7z"/></svg>';
+const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}WhatsApp</a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}মতামত</button></div>`;
 function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
-$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>`;
+$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;
 if(typeof PART==='object'&&PART[view])PART[view]()}
 const A={
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
@@ -142,4 +145,4 @@ applyBig();syncReminders();
 try{speechSynthesis.getVoices()}catch(e){}
 // /app#sell opens that screen (the tools page's bottom bar uses this)
 const first=location.hash.slice(1);
-if(first&&V[first]){history.replaceState(null,'',location.pathname);go(first)}else go('home');
+if(first&&V[first]){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}

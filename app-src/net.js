@@ -1,6 +1,7 @@
 // Data from the website's own public APIs. Each source is fetched when a screen needs it, and only the
 // screen's changing part is redrawn (PART), so nothing the farmer is typing is ever wiped.
 const LOAD={}, PART={};
+const WA_GROUP='https://chat.whatsapp.com/B9A22d7rAQ4HfQyaRPwn4o'; // the website's group
 const YT='https://www.youtube.com/channel/UC5ywVjrq4J0ySx-bkalhqRg', FB='https://www.facebook.com/profile.php?id=61582752186760';
 const okUrl=u=>typeof u==='string'&&/^https?:\/\/[^\s"'<>()\\]+$/.test(u);
 const okId=v=>typeof v==='string'&&/^[\w.-]{1,64}$/.test(v);
@@ -18,11 +19,14 @@ async function postJSON(u,body,ms=25000){
  try{const {r,j}=await request(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},ms);
   return {...(j||{}),ok:r.ok&&j?.success===true,status:r.status,error:typeof j?.error==='string'?j.error:''}
  }catch(e){return {ok:false,status:0,error:''}}}
+// one chick company's rate, the same fields for today's list and an earlier day's
+const docClean=a=>arr(a).slice(0,500).map(r=>({company:txt(r.company,80),breed:txt(r.breed,60),today:pos(r.todayRate),zones:r.zoneRates||{},divs:r.divisionRates||{},day:/^\d{4}-\d\d-\d\d$/.test(r.rateDate)?r.rateDate:''}));
 const list=(j,k)=>{if(!Array.isArray(j[k]))throw 0;return arr(j[k])};
 const SRC={
  site:{u:'/api/site-data',keep:'fn_app_site',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
   for(const k of ['youtubeUrl','followFbUrl','telegramChatUrl','telegramUrl'])if(okUrl(s[k]))st[k]=s[k];
   return {notice:txt(d.notice,1500),settings:st,
+   reportDate:/^\d{4}-\d\d-\d\d$/.test(s.reportDateISO)?s.reportDateISO:'',docRates:docClean(d.rates),
    mokams:arr(d.readyRates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.regionBn||r.regionEn,80)})),
    chicks:arr(d.rates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.company,80)+' — '+txt(r.breed,60)}))}}},
  gallery:{u:'/api/gallery',keep:'fn_app_gallery',pick:j=>list(j,'images').filter(i=>/^[\w-]+$/.test(i.id)&&okUrl(i.url)).map(i=>({id:i.id,url:i.url,caption:txt(i.caption),target:['doc','ready','all'].includes(i.target)?i.target:'all',createdAt:Number(i.createdAt)||0}))},
