@@ -9,21 +9,24 @@
   --color-slate-500: #4b5d52; --color-slate-900: #14231a;
   --radius-lg: 14px; --radius-xl: 16px; --radius-2xl: 20px;
 }
+/* the website tool forms are sized in rem, so this shrinks their text and spacing together */
+html { font-size: 14.5px; }
+@supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px !important; } }
 body { font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif; background: #dfe8db; color: #14231a; margin: 0; }
-.shell { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #f2f6ef; padding-bottom: 96px; }
-.apphead { display: flex; align-items: center; gap: 10px; padding: 12px 14px; color: #fff; background: linear-gradient(135deg, #0a3d19, #1b7a2f); border-radius: 0 0 24px 24px; }
+.shell { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #f2f6ef; padding-bottom: 88px; }
+.apphead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #fff; background: linear-gradient(135deg, #0a3d19, #1b7a2f); border-radius: 0 0 20px 20px; }
 .apphead > div { flex: 1; min-width: 0; }
-.apphead h1 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.25; }
-.apphead small { display: block; font-size: 12.5px; line-height: 1.35; opacity: .9; }
+.apphead h1 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
+.apphead small { display: block; font-size: 11.8px; line-height: 1.35; opacity: .9; }
 .apphead > img { width: 30px; height: 30px; }
-.apphead button { width: 48px; height: 48px; flex: none; border-radius: 15px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; }
-.card { background: #fff; border-radius: 20px; box-shadow: 0 6px 16px rgba(20,50,25,.12); }
+.apphead button { width: 40px; height: 40px; flex: none; border-radius: 12px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; }
+.card { background: #fff; border-radius: 16px; box-shadow: 0 6px 16px rgba(20,50,25,.12); }
 .toolrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: #14231a; }
-.toolrow img { width: 28px; height: 28px; flex: none; }
+.toolrow img { width: 25px; height: 25px; flex: none; }
 .toolrow span { flex: 1; min-width: 0; }
-.toolrow b { display: block; font-size: 16px; }
-.toolrow small { display: block; font-size: 13px; line-height: 1.35; color: #4b5d52; }
-.toolrow i { font-style: normal; font-size: 24px; color: #13602a; }
+.toolrow b { display: block; font-size: 14.5px; }
+.toolrow small { display: block; font-size: 12px; line-height: 1.35; color: #4b5d52; }
+.toolrow i { font-style: normal; font-size: 21px; color: #13602a; }
 .appnav { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 480px; display: flex; background: #fff; border-radius: 22px 22px 0 0; padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 18px rgba(20,50,25,.15); z-index: 30; }
-.appnav a { flex: 1; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4b5d52; font-weight: 700; font-size: 13px; }
-.appnav svg { width: 21px; height: 21px; }
+.appnav a { flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4b5d52; font-weight: 700; font-size: 12px; }
+.appnav svg { width: 19px; height: 19px; }
