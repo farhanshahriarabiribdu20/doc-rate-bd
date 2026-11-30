@@ -46,7 +46,7 @@ Supabase free projects pause after 7 days without requests; the daily backup cro
 `UserRatesPanel.jsx` sits right under `ReportBanner`: today's rates visitors sent, newest first. It merges `GET /api/rate-submissions?feed=1` (today's DOC/ready submissions, edge cached 45 s, newest 40, first name only, never phone/note/IP) and the district reports (`/api/feedback?reports=1`). No new writes. It reloads every 90 s and right after this browser sends a rate (`fn-reports-changed`).
 
 ## "নতুন" tab blink
-`src/utils/newTabs.js` (`useNewTabs`): a tab shows a red "নতুন" badge (no blinking, owner's choice) when it has something newer than this browser last opened it (localStorage `fn_seen_tabs`; first-time visitors: items from the last 24 h). doc/ready = newest gallery picture, books = newest book (existing GET), market = `GET /api/market?latest=1` (edge cached 120 s). Reads only, no writes. The YouTube banner on Home always glows (`.yt-blink`).
+`src/utils/newTabs.js` (`useNewTabs`): a tab shows a red "নতুন" badge (no blinking, owner's choice) when it has something newer than this browser last opened it (localStorage `fn_seen_tabs`; first-time visitors: items from the last 24 h). doc/ready = newest gallery picture, books = newest book (existing GET), market = `GET /api/market?latest=1` (edge cached 120 s). Reads only, no writes. The YouTube banner on Home was removed (owner, 30 Nov 2026); the navbar YouTube button stays.
 
 ## "কতজন দেখেছেন" on the DOC / ready rate pictures
 `GallerySection` (kind doc/ready) sends `POST /api/live-visitors {action:'view', kind}` once per device, kind and Dhaka day (localStorage `fn_viewed_<kind>`), then reads `GET /api/live-visitors?views=1` (edge cached 60 s): `{today:{doc,ready}, total:{doc,ready}}` from doc `views.json`. Supabase: written per view (free). Blob: batched in memory, written at most every 30 min within budget kind `views` (`DAILY_CAPS` 30).
@@ -73,6 +73,9 @@ Android only (APK project is outside the repo): the page calls `FNApp.setReminde
 `build.py` copies districts, zones and `src/data/diseases.js` into the app, so rerun it when those change.
 Tools: `npm run build` also builds `dist/app/tools.html` (`app-src/vite.tools.config.js`, source `app-src/tools/`) from the website's own tool components (every entry of `TOOLS` in `FarmTools.jsx` plus the profit calculator), styled like the app by `tools.css`. A new tool needs nothing extra (icon optional, `ICONS` in `main.jsx`); the Android APK carries a copy, so it needs a new APK.
 Its service worker (scope `/app`) keeps the last 30 pictures in the `fnapp-pics` cache; `public/sw.js` must not delete `fnapp-*` caches. The guide text is a draft, not checked by a vet.
+
+## App download on the website
+`src/components/AppDownload.jsx` is the first thing on the Home tab (owner, 30 Nov 2026). It links to the static file `public/download/FosholNexa-1.0.apk` (headers in `vercel.json`, skipped by `public/sw.js`; no function, no store). After building a new APK, copy it over that file (higher versionCode, same signing key) in the same PR, otherwise the website keeps giving the old one. Never commit the signing key or its password.
 
 ## DOC / ready tab layout flags
 `src/App.jsx`: `DOC_IMAGE_ONLY` and `READY_IMAGE_ONLY` are both `false` (owner asked for the rate boxes/cards back, 30 Nov 2026): the tabs show the rate cards, table, charts and date picker together with the admin pictures. Set a flag to `true` to go back to "pictures only" for that tab.
