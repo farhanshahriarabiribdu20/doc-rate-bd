@@ -54,7 +54,7 @@ const SRC={
  views:{u:'/api/live-visitors?views=1',pick:j=>j}
 };
 const NET={};
-for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{const c=JSON.parse(localStorage.getItem(SRC[k].keep));if(c)NET[k].data=c}catch(e){}}}
+for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{const c=JSON.parse(localStorage.getItem(SRC[k].keep));if(c){NET[k].data=c;NET[k].got=Number(localStorage.getItem(SRC[k].keep+'_t'))||0}}catch(e){}}}
 // force: ask again now.  fresh: skip the CDN copy (only right after this phone sent something)
 // quiet: a background re-check; the screen is redrawn only if something changed
 async function need(k,{force=false,fresh=false,quiet=false}={}){const n=NET[k],s=SRC[k];
@@ -64,7 +64,8 @@ async function need(k,{force=false,fresh=false,quiet=false}={}){const n=NET[k],s
  if(!silent){n.state='loading';redraw()}
  let changed=!silent;
  try{const data=s.pick(await getJSON(fresh?s.u+(s.u.includes('?')?'&':'?')+'t='+mine:s.u,fresh?{cache:'no-store'}:{}));
-  if(n.at!==mine)return;changed=changed||was!=='ok'||JSON.stringify(data)!==JSON.stringify(n.data);n.data=data;n.state='ok';if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data))}catch(e){}}
+  if(n.at!==mine)return;changed=changed||was!=='ok'||JSON.stringify(data)!==JSON.stringify(n.data);n.data=data;n.state='ok';n.got=Date.now();if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data));localStorage.setItem(s.keep+'_t',String(n.got))}catch(e){}}
+  if(k==='site')setTimeout(()=>document.querySelectorAll('.fetched').forEach(e=>e.textContent=fetchedText()),0);
  }catch(e){if(n.at!==mine)return;changed=changed||was!=='fail';n.state='fail'}
  if(changed)silent?softRedraw():redraw();
 }
