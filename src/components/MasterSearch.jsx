@@ -15,6 +15,16 @@ const hitStart = (hay, words) => { const t = tokens(hay); return words.every((w)
  * Master search: one box for the whole site (rates, ready-market hubs, feed prices, tools, pages).
  * `onGo(action)` is handled by the app (switch tab, filter, open a tool, scroll...).
  */
+const Row = ({ it, label, run }) => (
+  <button type="button" onClick={() => run(it.go, label)} className="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-emerald-50 focus:bg-emerald-50 outline-none cursor-pointer">
+    <span className="w-8 h-8 shrink-0 rounded-lg bg-slate-100 flex items-center justify-center text-base" aria-hidden="true">{it.icon}</span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-sm font-bold text-slate-900 truncate">{it.title}</span>
+      {it.sub && <span className="block text-[11px] text-slate-500 truncate">{it.sub}</span>}
+    </span>
+    <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
+  </button>
+);
 export default function MasterSearch({ rates, readyRates, feeds, onGo }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -86,16 +96,7 @@ export default function MasterSearch({ rates, readyRates, feeds, onGo }) {
   const first = groups[0]?.items[0];
   const total = groups.reduce((n, g) => n + g.items.length, 0);
 
-  const Row = ({ it, label }) => (
-    <button type="button" onClick={() => run(it.go, label)} className="w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-emerald-50 focus:bg-emerald-50 outline-none cursor-pointer">
-      <span className="w-8 h-8 shrink-0 rounded-lg bg-slate-100 flex items-center justify-center text-base" aria-hidden="true">{it.icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-slate-900 truncate">{it.title}</span>
-        {it.sub && <span className="block text-[11px] text-slate-500 truncate">{it.sub}</span>}
-      </span>
-      <ArrowRight className="w-4 h-4 text-slate-300 shrink-0" />
-    </button>
-  );
+
   const chip = (text, onClick, icon) => (
     <button key={text} type="button" onClick={onClick} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-100 text-xs font-bold text-slate-700 cursor-pointer">
       {icon}{text}
@@ -139,7 +140,7 @@ export default function MasterSearch({ rates, readyRates, feeds, onGo }) {
                   )}
                   <div>
                     <p className="text-[11px] font-black text-slate-400 mb-1 px-1">জনপ্রিয়</p>
-                    {popular.map((it) => <Row key={it.key} it={it} label={it.title} />)}
+                    {popular.map((it) => <Row key={it.key} it={it} label={it.title} run={run} />)}
                   </div>
                 </>
               ) : total === 0 ? (
@@ -152,7 +153,7 @@ export default function MasterSearch({ rates, readyRates, feeds, onGo }) {
                 groups.map((g) => (
                   <div key={g.name}>
                     <p className="text-[11px] font-black text-slate-400 mb-1 px-1">{g.name}</p>
-                    {g.items.map((it) => <Row key={it.key} it={it} />)}
+                    {g.items.map((it) => <Row key={it.key} it={it} run={run} />)}
                   </div>
                 ))
               )}
