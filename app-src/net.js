@@ -21,6 +21,13 @@ async function postJSON(u,body,ms=25000){
  try{const {r,j}=await request(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},ms);
   return {...(j||{}),ok:r.ok&&j?.success===true,status:r.status,error:typeof j?.error==='string'?j.error:''}
  }catch(e){return {ok:false,status:0,error:''}}}
+// ---------- কতজন অ্যাপ ব্যবহার করছেন (অ্যাডমিন প্যানেলের জন্য) ----------
+// every 2 minutes while the app is in front; only a random number made on this phone is sent. The tools page does the same.
+function appPing(){if(document.hidden||window.fnAway)return;let id;
+ try{id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}
+  const last=Number(localStorage.getItem('fn_app_ping'))||0;if(Date.now()-last<115000&&Date.now()>=last)return;localStorage.setItem('fn_app_ping',String(Date.now()))}catch(e){return}
+ postJSON('/api/live-visitors',{action:'app',id,src:window.FNApp?'apk':'web'},10000)}
+setTimeout(appPing,1500);setInterval(appPing,15000);document.addEventListener('visibilitychange',appPing);
 // one chick company's rate and one mokam's rates, with the website's own field names (its rate rules read them),
 // the same for today's list and an earlier day's
 const obj=v=>v&&typeof v==='object'?v:{};

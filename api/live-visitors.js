@@ -1,6 +1,6 @@
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
-import { isSupabase } from './_store.js';
+import { isSupabase, putDoc, readDocs, delDocs } from './_store.js';
 import { allow } from './_budget.js';
 
 // "Live visitors" = how many browsers pinged in the last two minutes.
@@ -177,6 +177,60 @@ async function readViews(now) {
   return out;
 }
 
+// ---------- farmer app: how many people are using it ----------
+// While the app is open and in front it sends { action:'app', id, src } every 2 minutes. `id` is a random number
+// made on the phone (no name, phone number or IP is stored).
+//  - STORE=supabase: one row per phone, doc "appuse/<id>.json", overwritten by each ping (free, never Blob).
+//    Rows quiet for 60 days are removed when the admin looks. They are left out of the site backup (_store.js).
+//  - otherwise: kept in this instance's memory only (approximate); nothing is written to Blob.
+const APP_PREFIX = 'appuse/';
+const APP_ID_RE = /^[a-z0-9]{16,40}$/;
+const APP_NOW_MS = 5 * 60 * 1000;
+const APP_KEEP_MS = 60 * 86400000;
+const APP_REPEAT_MS = 45 * 1000; // the same phone asking again sooner is not written again
+const APP_IDS_PER_IP = 300; // new ids per hour from one address (mobile networks share addresses, so generous)
+const appSeen = new Map(); // id -> { t, src }
+const appIps = new Map(); // ip -> { since, ids:Set } (memory only, to slow down made-up ids)
+
+async function appPing(id, src, ip, now) {
+  const hit = appSeen.get(id);
+  if (hit && now - hit.t < APP_REPEAT_MS) return;
+  let from = appIps.get(ip);
+  if (!from || now - from.since > 3600000) { from = { since: now, ids: new Set() }; if (appIps.size > 2000) appIps.clear(); appIps.set(ip, from); }
+  if (!from.ids.has(id) && from.ids.size >= APP_IDS_PER_IP) return;
+  from.ids.add(id);
+  if (appSeen.size >= MEMORY_MAX && !appSeen.has(id)) appSeen.clear();
+  appSeen.set(id, { t: now, src });
+  if (isSupabase()) {
+    try { await putDoc(`${APP_PREFIX}${id}.json`, { s: src }); } catch (err) { appSeen.delete(id); throw err; }
+  }
+}
+
+async function appUsage(now) {
+  let rows;
+  if (isSupabase()) {
+    const docs = await readDocs(APP_PREFIX, 20000);
+    rows = docs.map((d) => ({ path: d.path, t: Date.parse(d.updatedAt) || 0, src: d.data?.s }));
+    const old = rows.filter((r) => now - r.t > APP_KEEP_MS);
+    if (old.length) await delDocs(old.slice(0, 500).map((r) => r.path)).catch((err) => console.error('app usage cleanup failed:', err));
+  } else {
+    rows = [...appSeen.values()];
+  }
+  const within = (ms) => rows.filter((r) => now - r.t <= ms);
+  const online = within(APP_NOW_MS);
+  const today = dayKey(now);
+  return {
+    mode: isSupabase() ? 'supabase' : 'memory',
+    at: now,
+    now: online.length,
+    nowApk: online.filter((r) => r.src === 'apk').length,
+    nowWeb: online.filter((r) => r.src !== 'apk').length,
+    today: rows.filter((r) => dayKey(r.t) === today).length,
+    week: within(7 * 86400000).length,
+    month: within(30 * 86400000).length
+  };
+}
+
 export default async function handler(req, res) {
   noStore(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -205,8 +259,24 @@ export default async function handler(req, res) {
     }
   }
 
+  if (req.method === 'GET' && req.query?.app) {
+    if (!(await requireAdmin(req, res))) return;
+    try {
+      return res.status(200).json({ success: true, ...(await appUsage(now)) });
+    } catch (err) {
+      console.error('app usage read failed:', err); // never answer "0 users" for a failed read
+      return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+  }
+
   if (req.method === 'POST') {
     const b = parseBody(req);
+    if (b && b.action === 'app') {
+      if (typeof b.id !== 'string' || !APP_ID_RE.test(b.id)) return res.status(400).json({ success: false });
+      const ip = String(req.headers?.['x-forwarded-for'] || 'x').split(',')[0].trim().slice(0, 64);
+      try { await appPing(b.id, b.src === 'apk' ? 'apk' : 'web', ip, now); } catch (err) { console.error('app ping failed:', err); }
+      return res.status(200).json({ success: true });
+    }
     if (b && b.action === 'view' && VIEW_KINDS.includes(b.kind)) {
       try { await recordView(b.kind, now); } catch (err) { console.error('view record failed:', err); }
       return res.status(200).json({ success: true });
