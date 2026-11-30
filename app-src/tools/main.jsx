@@ -2,7 +2,18 @@
 // FarmTools.jsx (TOOLS) shows up here after the next deploy. The open tool is kept in the URL hash.
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ChevronLeft, ChevronRight, Calculator as CalcIcon } from 'lucide-react';
+import { ChevronLeft, Calculator as CalcIcon } from 'lucide-react';
+import rooster from '../assets/rooster.webp';
+import clip from '../assets/clip.webp';
+import money from '../assets/money.webp';
+import steth from '../assets/steth.webp';
+import book from '../assets/book.webp';
+import alarm from '../assets/alarm.webp';
+import chick from '../assets/chick.webp';
+import graph from '../assets/graph.webp';
+import grain from '../assets/grain.webp';
+import egg from '../assets/egg.webp';
+import toolIcon from '../assets/tool.webp';
 import './tools.css';
 import { TOOLS } from '../../src/components/FarmTools';
 import Calculator from '../../src/components/Calculator';
@@ -19,6 +30,29 @@ window.fnBack = () => { back(); return true; }; // Android back button
 
 const PROFIT = { id: 'profit', label: 'লাভ-ক্ষতি ক্যালকুলেটর', icon: CalcIcon, desc: 'বাচ্চা, ফিড ও বিক্রয়দর দিয়ে পুরো ব্যাচের হিসাব' };
 
+// the app's own 3D icons; a new website tool without one gets the general tool icon
+const ICONS = { profit: money, disease: steth, weight: rooster, fcr: grain, diary: book, vaccine: alarm, brooding: chick, space: clip, risk: graph, layer: egg, mix: grain, mort: rooster };
+const iconOf = (id) => ICONS[id] || toolIcon;
+
+// the same bottom bar as the rest of the app (line icons)
+const NAV = [
+  ['', 'হোম', 'M3 11l9-8 9 8v10H3z'],
+  ['batch', 'হিসাব', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['rates', 'বাজার দর', 'M3 3h9l9 9-9 9-9-9zM8 6.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3z'],
+  ['sell', 'বিক্রি', 'M3 9l2-5h14l2 5M5 9v11h14V9M3 9h18'],
+  ['health', 'রোগ', 'M12 4v16M4 12h16']
+];
+const AppNav = () => (
+  <nav className="appnav" aria-label="প্রধান মেনু">
+    {NAV.map(([v, label, d]) => (
+      <a key={label} href={v ? `/app#${v}` : '/app'}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+        {label}
+      </a>
+    ))}
+  </nav>
+);
+
 function Page() {
   const [id, setId] = useState(current);
   useEffect(() => {
@@ -30,32 +64,28 @@ function Page() {
   const Body = tool?.C;
   const title = tool ? tool.label : 'খামার টুলস';
   return (
-    <div className="mx-auto max-w-[480px] min-h-screen bg-white">
-      <header className="sticky top-0 z-10 flex items-center gap-3 px-3.5 py-3 text-white rounded-b-3xl bg-linear-to-br from-[#0a3d19] to-[#1b7a2f]">
-        <button onClick={back} aria-label="পেছনে যান" className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center"><ChevronLeft className="w-6 h-6" /></button>
-        <h1 className="text-lg font-bold">{title}</h1>
+    <div className="shell">
+      <header className="apphead">
+        <button onClick={back} aria-label="পেছনে যান"><ChevronLeft className="w-6 h-6" /></button>
+        <div><h1>{title}</h1><small>{tool ? tool.desc : 'হিসাব ও গাইড'}</small></div>
+        <img src={iconOf(tool?.id)} alt="" />
       </header>
-      <main className="p-3.5">
+      <main className="p-3">
         {tool ? (
-          <>
-            <p className="text-xs text-slate-500 mb-4">{tool.desc}</p>
-            <Body key={tool.id} />
-          </>
+          <div className="card p-3.5"><Body key={tool.id} /></div>
         ) : (
           <div className="flex flex-col gap-2.5">
-            {[PROFIT, ...TOOLS].map((t) => {
-              const Icon = t.icon;
-              return (
-                <a key={t.id} href={`#${t.id}`} className="flex items-center gap-3 p-3 rounded-2xl border border-slate-200 bg-white shadow-xs">
-                  <span className="w-10 h-10 shrink-0 rounded-xl bg-emerald-50 text-emerald-800 flex items-center justify-center"><Icon className="w-5 h-5" /></span>
-                  <span className="min-w-0 flex-1"><b className="block text-sm text-slate-900">{t.label}</b><span className="block text-xs text-slate-500">{t.desc}</span></span>
-                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                </a>
-              );
-            })}
+            {[PROFIT, ...TOOLS].map((t) => (
+              <a key={t.id} href={`#${t.id}`} className="card toolrow">
+                <img src={iconOf(t.id)} alt="" />
+                <span><b>{t.label}</b><small>{t.desc}</small></span>
+                <i aria-hidden="true">›</i>
+              </a>
+            ))}
           </div>
         )}
       </main>
+      <AppNav />
       <Calculator isOpen={id === 'profit'} onClose={toList} rates={[]} lang="bn" />
     </div>
   );

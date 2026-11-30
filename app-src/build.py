@@ -1,15 +1,26 @@
 # Builds public/app/ (the farmer app at /app) from the files in this folder:  python3 app-src/build.py   (needs Pillow)
-import base64,json,io,os,hashlib
+import base64,json,io,os,hashlib,subprocess,re
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 from PIL import Image
 def uri(p,t): return f'data:image/{t};base64,'+base64.b64encode(open(p,'rb').read()).decode()
 logo=Image.open(HERE+'assets/logo.jpg').convert('RGB')
 b=io.BytesIO();logo.resize((256,256),Image.LANCZOS).save(b,'JPEG',quality=88)
 IC=HERE+'assets/'
-imgs={k:uri(IC+k+'.webp','webp') for k in ['rooster','clip','money','tag','cart','steth','book','alarm','chick','graph','grain']}
+imgs={k:uri(IC+k+'.webp','webp') for k in ['rooster','clip','money','tag','cart','steth','book','alarm','chick','graph','grain','books','phone','tool','egg','duck']}
 imgs['logo']='data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
 imgs['farm']=uri(IC+'farm.jpg','jpeg')
-js=open(HERE+'app.js',encoding='utf-8').read();rates=open(HERE+'rates.js',encoding='utf-8').read()
+rd=lambda f:open(HERE+f,encoding='utf-8').read()
+js=rd('app.js')
+# districts, zones and the disease guide come straight from the website's own data files, so they never drift apart
+def site_data():
+    code="const d=await import(process.argv[1]+'/districts.js'),z=await import(process.argv[1]+'/zones.js');console.log(JSON.stringify([d.DISTRICT_GROUPS,d.DISTRICTS,z.ZONES.map(x=>({id:x.id,bn:x.bn}))]))"
+    out=subprocess.check_output(['node','--input-type=module','-e',code,os.path.abspath(HERE+'../src/data')],text=True)
+    g,dl,z=json.loads(out)
+    dis=rd('../src/data/diseases.js');assert not re.search(r'^import ',dis,re.M)
+    dis=re.sub(r'^export ','',dis,flags=re.M)
+    j=lambda v:json.dumps(v,ensure_ascii=False)
+    return f'const DISTRICT_GROUPS={j(g)},DISTRICTS={j(dl)},ZONES={j(z)};\nconst DIS=(()=>{{\n{dis}\nreturn {{SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,isEmergency}}}})();\n'
+modules=site_data()+''.join(rd(f)+'\n' for f in ['net.js','rates.js','market.js','more.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)
@@ -20,9 +31,9 @@ headx='''<title>FosholNexa খামারি অ্যাপ</title>
 <link rel="apple-touch-icon" href="/app/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="FosholNexa">'''
 t=tpl.replace('<title>FosholNexa অ্যাপ — টেস্ট ভার্সন</title>',headx);assert t!=tpl
-html=page(rates+'\n'+open(HERE+'pwa.js',encoding='utf-8').read(),t);open(OUT+'index.html','w',encoding='utf-8').write(html)
+html=page(modules+rd('pwa.js'),t);open(OUT+'index.html','w',encoding='utf-8').write(html)
 for n in (192,512): logo.resize((n,n),Image.LANCZOS).save(OUT+f'icon-{n}.png')
-json.dump({"id":"/app","name":"FosholNexa খামারি অ্যাপ","short_name":"FosholNexa","lang":"bn","start_url":"/app","scope":"/","display":"standalone","background_color":"#f2f6ef","theme_color":"#0f5223",
+json.dump({"id":"/app","name":"FosholNexa খামারি অ্যাপ","short_name":"FosholNexa","lang":"bn","start_url":"/app","scope":"/app","display":"standalone","background_color":"#f2f6ef","theme_color":"#0f5223",
  "icons":[{"src":f"/app/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png"} for n in (192,512)]},open(OUT+'manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 ver=hashlib.sha1(html.encode()).hexdigest()[:8]
 open(OUT+'sw.js','w',encoding='utf-8').write(f'''// FosholNexa farmer app (/app only). Network first so updates arrive; cached copy opens it offline.

@@ -4,7 +4,7 @@
  "short_name": "FosholNexa",
  "lang": "bn",
  "start_url": "/app",
- "scope": "/",
+ "scope": "/app",
  "display": "standalone",
  "background_color": "#f2f6ef",
  "theme_color": "#0f5223",
