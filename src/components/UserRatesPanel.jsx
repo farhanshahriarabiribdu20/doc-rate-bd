@@ -5,6 +5,7 @@ import { fetchReports } from '../services/reports';
 import { ZONE_BY_ID } from '../data/zones';
 import { READY_SUBMIT_FIELDS } from './RateSubmitModal';
 import { bnNum } from '../utils/contributor';
+import { getMyDistrict } from '../utils/myDistrict';
 
 const FIELD_BN = { broiler: 'ব্রয়লার', colorBird: 'কালার বার্ড', sonali: 'সোনালী', eggBrown: 'লাল ডিম', eggWhite: 'সাদা ডিম' };
 READY_SUBMIT_FIELDS.forEach((f) => { FIELD_BN[f.key] = f.bn; });
@@ -52,7 +53,9 @@ export default function UserRatesPanel({ kind = 'ready' }) {
         fields: Object.entries(r.f || {}).map(([k, v]) => ({ k, bn: FIELD_BN[k] || k, v, unit: isEgg(k) ? '/পিস' : '/কেজি' }))
       });
     }));
-    return out.filter((r) => r.fields.length).sort((a, b) => b.t - a.t).slice(0, 40);
+    const mine = getMyDistrict();
+    const isMine = (r) => !!mine && r.title === `${mine} জেলা`; // the visitor's own district first
+    return out.filter((r) => r.fields.length).sort((a, b) => (isMine(b) - isMine(a)) || (b.t - a.t)).slice(0, 40);
   }, [feed, reports, kind]);
 
   const shown = all ? rows : rows.slice(0, SHOW_FIRST);

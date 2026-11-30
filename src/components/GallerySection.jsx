@@ -4,6 +4,11 @@ import FollowGateModal, { FOLLOW_KEY, downloadPicture } from './FollowGateModal'
 import { YOUTUBE_URL, FB_PAGE_URL } from '../data/links';
 import { toBnDigits } from '../utils/date';
 import NewBadge from './NewBadge';
+import { shareRatePicture } from '../utils/shareRate';
+
+const WaIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 12 0C5.4 0 .1 5.3.1 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.4-1.7a11.9 11.9 0 0 0 5.6 1.4c6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.4-8.3zM12 21.7c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.8 1 1-3.7-.2-.4a9.8 9.8 0 0 1-1.5-5.2C2.1 6.4 6.5 2 12 2c2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 0 1 2.9 6.9c0 5.4-4.4 9.9-9.8 9.9zm5.4-7.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1l-.9 1.1c-.2.2-.3.2-.6.1-1.8-.9-3-1.6-4.2-3.7-.3-.5.3-.5.9-1.7.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1.1 1.1-1.1 2.6s1.1 3 1.3 3.2c.2.2 2.2 3.4 5.4 4.7 2 .8 2.8.9 3.8.7.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.3.2-1.5-.1-.2-.3-.3-.6-.4z" /></svg>
+);
 
 // "কতজন দেখেছেন": one view per device, tab and day (no personal data), then the shared counts (edge cached)
 function useViews(kind) {
@@ -47,6 +52,8 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
     if (ok) downloadPicture(img.url, `fosholnexa-${img.id}.jpg`);
     else setGateFor(img);
   };
+  const [sharing, setSharing] = useState('');
+  const shareWa = async (img) => { setSharing(img.id); await shareRatePicture(img, kind, fmt(img.createdAt)); setSharing(''); };
   const shown = (images || []).filter((i) => i.target === 'all' || i.target === kind);
 
   useEffect(() => {
@@ -97,9 +104,12 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
               <p className="text-[11px] text-slate-500 mt-0.5">📅 {fmt(img.createdAt)}</p>
             </div>
           </button>
-          <div className="px-3 pb-3">
-            <button onClick={() => requestDownload(img)} className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer">
+          <div className="px-3 pb-3 grid grid-cols-2 gap-2">
+            <button onClick={() => requestDownload(img)} className="flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs cursor-pointer">
               <Download className="w-4 h-4" /> {bn ? 'ডাউনলোড' : 'Download'}
+            </button>
+            <button onClick={() => shareWa(img)} disabled={sharing === img.id} className="flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1fb857] disabled:opacity-60 text-white font-black text-xs cursor-pointer">
+              <WaIcon /> {bn ? 'হোয়াটসঅ্যাপে পাঠান' : 'Share on WhatsApp'}
             </button>
           </div>
           </div>
@@ -129,9 +139,14 @@ export default function GallerySection({ images, kind, lang, settings, emptyNote
               <span className="block text-sm sm:text-base font-black">{titleOf(cur)}</span>
               <span className="block text-xs text-white/70">📅 {fmt(cur.createdAt)}</span>
             </figcaption>
-            <button onClick={() => requestDownload(cur)} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm cursor-pointer">
-              <Download className="w-4 h-4" /> {bn ? 'ডাউনলোড' : 'Download'}
-            </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button onClick={() => requestDownload(cur)} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm cursor-pointer">
+                <Download className="w-4 h-4" /> {bn ? 'ডাউনলোড' : 'Download'}
+              </button>
+              <button onClick={() => shareWa(cur)} disabled={sharing === cur.id} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] hover:bg-[#1fb857] disabled:opacity-60 text-white font-black text-sm cursor-pointer">
+                <WaIcon /> {bn ? 'হোয়াটসঅ্যাপে পাঠান' : 'Share on WhatsApp'}
+              </button>
+            </div>
           </figure>
         </div>
       )}
