@@ -57,6 +57,18 @@ const AppNav = () => (
 const hasDiary = () => { try { return JSON.parse(localStorage.getItem('fn_tools_diary') || '[]').length > 0; } catch { return true; } };
 const shown = (t) => t.id !== 'diary' || hasDiary();
 
+// the same two always-there buttons as the rest of the app
+const Fabs = () => (
+  <div id="fabs">
+    <a className="wa" href="https://chat.whatsapp.com/B9A22d7rAQ4HfQyaRPwn4o" target="_blank" rel="noopener noreferrer" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 13.5c3 .3 4.5 2.3 4.5 5.5h-4.5c0-2.2-.8-4-2.2-5.2z"/></svg>WhatsApp
+    </a>
+    <a className="fbk" href="/app#feedback" aria-label="মতামত দিন">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2zm3 6.5h10V8H7zm0 4h7V12H7z" /></svg>মতামত
+    </a>
+  </div>
+);
+
 function Page() {
   const [id, setId] = useState(current);
   useEffect(() => {
@@ -90,6 +102,7 @@ function Page() {
         )}
       </main>
       <AppNav />
+      <Fabs />
       <Calculator isOpen={id === 'profit'} onClose={toList} rates={[]} lang="bn" />
     </div>
   );

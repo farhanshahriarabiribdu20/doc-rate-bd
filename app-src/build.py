@@ -13,7 +13,7 @@ rd=lambda f:open(HERE+f,encoding='utf-8').read()
 js=rd('app.js')
 # districts, zones and the disease guide come straight from the website's own data files, so they never drift apart
 def site_data():
-    code="const d=await import(process.argv[1]+'/districts.js'),z=await import(process.argv[1]+'/zones.js');console.log(JSON.stringify([d.DISTRICT_GROUPS,d.DISTRICTS,z.ZONES.map(x=>({id:x.id,bn:x.bn}))]))"
+    code="const d=await import(process.argv[1]+'/districts.js'),z=await import(process.argv[1]+'/zones.js');console.log(JSON.stringify([d.DISTRICT_GROUPS,d.DISTRICTS,z.ZONES.map(x=>({id:x.id,bn:x.bn,div:x.division}))]))"
     out=subprocess.check_output(['node','--input-type=module','-e',code,os.path.abspath(HERE+'../src/data')],text=True)
     g,dl,z=json.loads(out)
     dis=rd('../src/data/diseases.js');assert not re.search(r'^import ',dis,re.M)

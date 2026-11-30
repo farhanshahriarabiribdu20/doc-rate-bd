@@ -44,7 +44,7 @@ A.getBook=e=>{const b=(NET.books.data||[]).find(x=>x.id===e.dataset.id);if(b)gat
 // ---------- যোগাযোগ ----------
 const HOTLINE='01790220686';
 function channels(){const s=NET.site.data?.settings||{},tg=s.telegramChatUrl||s.telegramUrl;
- return [['ইউটিউব চ্যানেল','খামারের ভিডিও, বাজার বিশ্লেষণ',follows().yt],['ফেসবুক পেজ','অফিসিয়াল পেজ',follows().fb],['ফেসবুক গ্রুপ','খামারিদের আলোচনা','https://www.facebook.com/share/g/18vu9Y5cja/'],...(tg?[['টেলিগ্রাম','রেট ও খামারিদের কথা',tg]]:[['হোয়াটসঅ্যাপ গ্রুপ','রেট ও বাজারের খবর','https://chat.whatsapp.com/B9A22d7rAQ4HfQyaRPwn4o']]),['ওয়েবসাইট','fosholnexa.com','https://fosholnexa.com']]}
+ return [['ইউটিউব চ্যানেল','খামারের ভিডিও, বাজার বিশ্লেষণ',follows().yt],['ফেসবুক পেজ','অফিসিয়াল পেজ',follows().fb],['ফেসবুক গ্রুপ','খামারিদের আলোচনা','https://www.facebook.com/share/g/18vu9Y5cja/'],['হোয়াটসঅ্যাপ গ্রুপ','রেট ও বাজারের খবর',WA_GROUP],...(tg?[['টেলিগ্রাম','রেট ও খামারিদের কথা',tg]]:[]),['ওয়েবসাইট','fosholnexa.com','https://fosholnexa.com']]}
 const linkRow=(ic,t,sub,href)=>`<a class="card item" href="${esc(href)}" ${href.startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${img(ic)}<span><b>${t}</b><small>${sub}</small></span><b class="chev">›</b></a>`;
 const FB_KINDS=['পরামর্শ','তথ্য আপডেট','সমস্যা','সাধারণ'];
 const feedback={kind:'পরামর্শ',text:'',name:'',phone:'',sending:false};
@@ -68,6 +68,31 @@ Object.assign(A,{
   feedback.text='';if(view==='contact'){const y=scrollY;render();scrollTo(0,y)}toast('ধন্যবাদ, আপনার মতামত পৌঁছেছে')}
 });
 
+// ---------- always-there feedback button: farmers tell us what the app still needs ----------
+let ask=null;
+const askLayer=document.createElement('div');document.body.appendChild(askLayer);
+function paintAsk(){askLayer.innerHTML=ask?`<div class="sheet" role="dialog" aria-modal="true" aria-label="মতামত"><div class="card"><h2>অ্যাপে আর কী কী লাগবে?</h2><p class="mut" style="margin:0">কোনটা দরকার, কোথায় সমস্যা, লিখে পাঠান।</p>
+<textarea id="asktext" class="plain" data-input="askt" maxlength="1900" placeholder="যেমন: ওষুধের খরচের আলাদা হিসাব চাই" aria-label="আপনার কথা">${esc(ask.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="নাম (ইচ্ছা হলে)" aria-label="নাম"><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="ফোন (ইচ্ছা হলে)" aria-label="ফোন"><input id="askhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div id="askerr" class="testbar warn" hidden role="alert"></div><button class="btn gold" data-act="askSend" id="askgo">পাঠান</button><button class="btn line" data-act="askClose">বন্ধ করুন</button></div></div>`:'';
+ document.body.style.overflow=ask?'hidden':''}
+let askDraft=''; // kept if the sheet is closed before sending
+function openAsk(){ask={text:askDraft,sending:false};paintAsk()}
+function closeAsk(){ask=null;paintAsk()}
+Object.assign(INPUT,{askt(el){askDraft=el.value;if(ask)ask.text=el.value}});
+Object.assign(A,{
+ askOpen:openAsk, askClose:closeAsk,
+ async askSend(){const me=ask;if(!me||me.sending)return;if(!me.text.trim())throw 'আপনার কথা লিখুন';me.sending=true;const btn=$('#askgo');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';
+  const r=await postJSON('/api/feedback',{category:'পরামর্শ',name:feedback.name.trim(),phone:feedback.phone.trim(),feedback:'[অ্যাপ থেকে] '+me.text.trim(),website:$('#askhp')?.value||''});
+  me.sending=false;
+  if(r.ok){askDraft='';if(ask===me)closeAsk();return toast('ধন্যবাদ, আপনার কথা পৌঁছেছে')}
+  const why=r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।';
+  if(ask===me){btn.disabled=false;btn.textContent='পাঠান';const e=$('#askerr');e.textContent=why;e.hidden=false}else toast(why)}
+});
+// the floating buttons get out of the way while the farmer is typing
+const typingIn=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&!['checkbox','radio','file','button'].includes(el.type)));
+document.addEventListener('focusin',e=>document.body.classList.toggle('typing',typingIn(e.target)));
+document.addEventListener('focusout',()=>document.body.classList.remove('typing'));
+
 // Android back button: close what is open, then go one screen up, then let the app close
-window.fnBack=()=>{if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
+window.fnBack=()=>{if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}return false};
