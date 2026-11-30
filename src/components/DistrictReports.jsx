@@ -5,7 +5,7 @@ import { fetchReports, sendReport, fetchReportPeople } from '../services/reports
 import { recordRate, getStats, bnNum } from '../utils/contributor';
 import ContributorPanel from './ContributorPanel';
 
-const FIELDS = [
+export const REPORT_FIELDS = [
   { key: 'broiler', bn: 'ব্রয়লার', unit: '৳/কেজি' },
   { key: 'colorBird', bn: 'কালার বার্ড', unit: '৳/কেজি' },
   { key: 'sonali', bn: 'সোনালী', unit: '৳/কেজি' },
@@ -24,7 +24,7 @@ const median = (nums) => {
 // Per field: one report = its value, two or more = their median.
 export function summarize(list) {
   const out = {};
-  for (const f of FIELDS) {
+  for (const f of REPORT_FIELDS) {
     const vals = list.map((r) => r.f?.[f.key]).filter((v) => Number.isFinite(v));
     if (vals.length) out[f.key] = { v: median(vals), n: vals.length };
   }
@@ -92,7 +92,7 @@ export function ReportModal({ initialDistrict, onClose, onSent }) {
               </select>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              {FIELDS.map((f) => (
+              {REPORT_FIELDS.map((f) => (
                 <div key={f.key}>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">{f.bn} <span className="font-normal text-slate-500">({f.unit})</span></label>
                   <input type="number" inputMode="decimal" step="any" min="0" value={values[f.key] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} className={input} />
@@ -169,7 +169,7 @@ export default function DistrictReports() {
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">{toBn(r.n)} জন · {ago(r.last)}</span>
               </div>
               <dl className="mt-2 space-y-1">
-                {FIELDS.filter((f) => r.sum[f.key]).map((f) => (
+                {REPORT_FIELDS.filter((f) => r.sum[f.key]).map((f) => (
                   <div key={f.key} className="flex items-baseline justify-between gap-2 text-sm">
                     <dt className="text-slate-600 dark:text-slate-300">{f.bn}</dt>
                     <dd className="font-black text-slate-900 dark:text-white">৳{fmt(r.sum[f.key].v)} <span className="text-[10px] font-normal text-slate-500">{f.unit.replace('৳', '')}</span></dd>
