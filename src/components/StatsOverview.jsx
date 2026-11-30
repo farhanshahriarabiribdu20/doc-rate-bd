@@ -44,7 +44,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
       {/* Broiler Card */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs hover:shadow-md transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-500 to-amber-500"></div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between flex-wrap gap-x-1 gap-y-1.5 mb-2">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-orange-50 text-orange-600 border border-orange-200/80 flex items-center justify-center font-bold">
               <Flame className="w-4 h-4" />
@@ -70,7 +70,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
       {/* Sonali Card */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs hover:shadow-md transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-amber-600"></div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between flex-wrap gap-x-1 gap-y-1.5 mb-2">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-50 text-amber-600 border border-amber-200/80 flex items-center justify-center font-bold">
               <Sparkles className="w-4 h-4" />
@@ -96,7 +96,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
       {/* Layer Card */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs hover:shadow-md transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-yellow-500 to-amber-600"></div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between flex-wrap gap-x-1 gap-y-1.5 mb-2">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-yellow-50 text-yellow-700 border border-yellow-200/80 flex items-center justify-center font-bold">
               <Egg className="w-4 h-4" />
@@ -122,7 +122,7 @@ export default function StatsOverview({ rates, lang, isStale = false }) {
       {/* Total Verified Hatcheries Card */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs hover:shadow-md transition-all duration-300 relative overflow-hidden group">
         <div className="absolute top-0 left-0 right-0 h-1 bg-emerald-500"></div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between flex-wrap gap-x-1 gap-y-1.5 mb-2">
           <div className="flex items-center gap-2">
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center font-bold">
               <ShieldCheck className="w-4 h-4" />
