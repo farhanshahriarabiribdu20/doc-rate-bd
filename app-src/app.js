@@ -2,10 +2,34 @@
 const KEY='fn_app_v1';
 const BIRDS=['ব্রয়লার','সোনালী','কক','লেয়ার','দেশি','হাঁস'];
 const blank=()=>({v:1,name:'',batches:[],cur:null,reminders:[]});
-let storageOk=true, db=load();
+let storageOk=true, locked=false, db=blank(); // the stored accounts are read by boot(), at the end
 function valid(d){return d&&d.v===1&&Array.isArray(d.batches)&&Array.isArray(d.reminders)&&d.batches.every(b=>b&&typeof b.id==='string'&&Array.isArray(b.logs)&&Array.isArray(b.money))}
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return valid(d)?d:blank()}catch(e){storageOk=false;return blank()}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;if(typeof syncReminders==='function')syncReminders()}catch(e){storageOk=false;toast('সতর্কতা: এই ফোনে তথ্য সেভ হচ্ছে না');return false}return true}
+// a real calendar date with a sensible year (a date box also accepts 20261 or 0026)
+const isDate=v=>typeof v==='string'&&/^(20\d\d)-\d\d-\d\d$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(Date.parse(v)).toISOString().slice(0,10)===v;
+// fixes what an earlier version let through, so one mistyped entry does not hide the whole farm
+function repair(d){let n=0;if(!baseValid(d)||!Array.isArray(d.reminders))return 0;
+ for(const x of [...d.reminders,...d.batches.flatMap(b=>[...b.logs,...b.money])])if(x&&typeof x.date==='string'&&!isDate(x.date)){x.date=today();n++}
+ for(const b of d.batches)if(b.startAge>MAX_AGE){b.startAge=MAX_AGE;n++}
+ return n}
+const KEPT='fn_app_v1_kept', MAX_AGE=2000;
+const readKey=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+// stored text that had to be changed or could not be read is copied aside first and never overwritten
+function keepAside(raw,why){try{let k=KEPT,i=1;while(localStorage.getItem(k)!==null&&localStorage.getItem(k)!==raw)k=KEPT+'_'+(++i);localStorage.setItem(k,raw);localStorage.setItem(KEPT+'_why',why);localStorage.setItem(KEPT+'_last',k);return true}catch(e){return false}}
+function boot(){let raw;try{raw=localStorage.getItem(KEY)}catch(e){storageOk=false;return blank()}
+ if(raw===null)return blank();
+ let d;try{d=JSON.parse(raw)}catch(e){}
+ if(valid(d)&&!repairable(d))return d;
+ let fixed=null;try{const c=JSON.parse(raw);if(repair(c)&&valid(c))fixed=c}catch(e){}
+ if(fixed){if(!keepAside(raw,'fixed'))locked=true;return fixed}
+ if(valid(d))return d;
+ // unreadable: if even the copy cannot be made, nothing may be saved over the original
+ if(!keepAside(raw,'bad'))locked=true;return blank()}
+const repairable=d=>[...d.reminders,...d.batches.flatMap(b=>[...b.logs,...b.money])].some(x=>!isDate(x.date))||d.batches.some(b=>b.startAge>MAX_AGE);
+function keptNote(){if(locked)return '<div class="testbar warn"><b>আগের হিসাব পড়তে সমস্যা হয়েছে, আর ফোনে জায়গা নেই।</b> আগের হিসাব যেন মুছে না যায়, তাই নতুন কিছু সেভ হবে না। ফোনের কিছু জায়গা খালি করে অ্যাপটি আবার খুলুন।</div>';
+ return ''}
+// shown in settings only when old accounts could not be read at all, so that copy can still be sent to us
+function keptCard(){const k=readKey(KEPT+'_last'),raw=k&&readKey(KEPT+'_why')==='bad'&&readKey(k);return raw?`<div class="card"><h2>আলাদা করে রাখা আগের হিসাব</h2><p class="mut">আগের লেখা পড়া যায়নি, তাই কপি করে রাখা আছে। আমাদের পাঠালে ফিরিয়ে আনতে সাহায্য করতে পারব।</p><textarea id="kept" readonly aria-label="রাখা কপি">${esc(raw)}</textarea><button class="btn line" data-act="copyKept" style="margin-top:8px">এই কপিটি কপি করুন</button></div>`:''}
+function save(){if(locked){toast('সেভ করা যাচ্ছে না: আগের হিসাব রক্ষা করা হচ্ছে');return false}try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;if(typeof syncReminders==='function')syncReminders()}catch(e){storageOk=false;toast('সতর্কতা: এই ফোনে তথ্য সেভ হচ্ছে না');return false}return true}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=s=>String(s).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -27,8 +51,8 @@ function stats(b){
  const age=Math.max(0,Math.round((Date.parse(today())-Date.parse(b.start))/864e5))+b.startAge;
  return {dead,sold,live:b.count-dead-sold,cost,income,due,get,age,feed:sum(b.logs,l=>l.feed),eggs:sum(b.logs,l=>l.eggs),weight:w?w.weight:0}
 }
-function num(id,{int=false,req=false}={}){const raw=en($('#'+id).value);if(raw===''){if(req)throw 'সব দরকারি ঘর পূরণ করুন';return 0}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw 'সঠিক সংখ্যা লিখুন';if(int&&!Number.isInteger(n))throw 'পূর্ণ সংখ্যা লিখুন';return n}
-function dateVal(id){const v=$('#'+id).value;if(!v)throw 'তারিখ দিন';return v}
+function num(id,{int=false,req=false,max=1e11}={}){const raw=en($('#'+id).value);if(raw===''){if(req)throw 'সব দরকারি ঘর পূরণ করুন';return 0}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw 'সঠিক সংখ্যা লিখুন';if(int&&!Number.isInteger(n))throw 'পূর্ণ সংখ্যা লিখুন';if(n>max)throw 'সংখ্যাটি অনেক বড়, আবার দেখুন';return n}
+function dateVal(id){const v=$('#'+id).value;if(!v)throw 'তারিখ দিন';if(!isDate(v))throw 'তারিখটি ঠিক নেই, সাল দেখে আবার দিন';return v}
 let view='home', arg=null, confirmKey=null;
 function go(v,a=null){stopSpeak();extra='';remForm=false;if(typeof layer==='object'){shot=null;gate=null;paint()}view=v;arg=a;confirmKey=null;render();scrollTo(0,0);if(typeof LOAD==='object'&&LOAD[v])LOAD[v]()}
 let extra='', remForm=false;
@@ -43,12 +67,12 @@ const field=(id,label,type='text',val='',extra='')=>`<label for="${id}">${label}
 const numf=(id,label)=>field(id,label,'text','','inputmode="decimal" placeholder="০"');
 const del=(key,label='মুছুন')=>`<button class="small" data-act="del" data-key="${key}" style="color:#a61b1b">${confirmKey===key?'নিশ্চিত? আবার চাপুন':label}</button>`;
 function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
-function needLog(){return db.batches.filter(b=>!b.closed&&!b.logs.some(l=>l.date===today()))}
+function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
 const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','rooster','মুরগি বিক্রি'],['health','steth','রোগে সাহায্য'],['guide','book','পালন গাইড'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(db.name)||'খামারি ভাই'}</strong></div></div></header><main>
-<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
+${keptNote()}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
 <div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
@@ -99,7 +123,7 @@ V.guide=()=>head('পালন গাইড','book','home','বিষয় খ�
 V.topic=()=>{const g=GUIDE[+arg]||GUIDE[0];return head(g[1],g[0],'guide')+`<main><div class="testbar"><b>খসড়া:</b> ভেট যাচাই বাকি।</div>${g[2].map((t,i)=>`<div class="card"><b>${bn(i+1)}।</b> ${t}</div>`).join('')}<button class="btn" data-act="speak">🔊 লেখা পড়ে শোনান</button><button class="btn line" data-act="stop">থামান</button></main>`};
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const g=GUIDE[+arg]||GUIDE[0];try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();g[2].forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
-V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
+V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main>${keptCard()}<div class="card howto"><h2>ব্যাকআপ রাখার নিয়ম</h2><p>আপনার হিসাব <b>শুধু এই ফোনে</b> থাকে। অ্যাপ মুছলে বা ফোন বদলালে বা হারালে, ব্যাকআপ না থাকলে হিসাব আর ফিরবে না।</p><b>ব্যাকআপ রাখুন</b><ol><li>নিচের "ব্যাকআপ ফাইল রাখুন" চাপুন। ফাইলটি ফোনের Download ফোল্ডারে যাবে।</li><li>ফাইলটি নিজের WhatsApp বা Google Drive-এ পাঠিয়ে রাখুন, যাতে ফোন হারালেও থাকে।</li><li>সপ্তাহে অন্তত একবার, আর অ্যাপ মোছা বা ফোন বদলানোর আগে অবশ্যই রাখুন।</li></ol><b>হিসাব ফিরিয়ে আনুন</b><ol><li>ফাইলটি ফোনে নামান।</li><li>"ফাইল থেকে ফিরিয়ে আনুন" ঘরে ফাইলটি বেছে নিন।</li><li>"ফিরিয়ে আনুন" চাপুন, তারপর নিশ্চিত করতে আবার চাপুন।</li></ol></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
 const NAV=[['home','হোম','home'],['batch','হিসাব','calc'],['rates','বাজার দর','tag'],['sell','বিক্রি','shop'],['health','রোগ','heart']];
 const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',post:'sell',myads:'sell',analysis:'batch',ledger:'batch',vaccine:'batch'};
 const ICON_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 13.5c3 .3 4.5 2.3 4.5 5.5h-4.5c0-2.2-.8-4-2.2-5.2z"/></svg>';
@@ -108,9 +132,10 @@ const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_bla
 function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
 $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;
 if(typeof PART==='object'&&PART[view])PART[view]()}
+function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
- newBatch(){const count=num('count',{int:true,req:true});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();go('batch');toast('ব্যাচ যোগ হয়েছে')},
+ newBatch(){const count=num('count',{int:true,req:true,max:1e6});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true,max:MAX_AGE}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();go('batch');toast('ব্যাচ যোগ হয়েছে')},
  more(e){const r=$('#row-'+e.dataset.id);r.hidden=!r.hidden;e.classList.toggle('on',!r.hidden);e.setAttribute('aria-expanded',String(!r.hidden));if(!r.hidden)$('#'+e.dataset.id).focus();else $('#'+e.dataset.id).value=''},
  remOpen(){remForm=true;render();$('#rt').focus()},
  pick(e){db.cur=e.dataset.id;save();confirmKey=null;render()},
@@ -118,7 +143,7 @@ const A={
  pickVaccine(e){db.cur=e.dataset.id;save();go('vaccine')},
  step(e){const i=$('#'+e.dataset.id),n=Number(en(i.value))||0;i.value=Math.max(0,Math.round((n+Number(e.dataset.d))*100)/100)},
  saveLog(){const b=batch(),l={id:uid(),date:dateVal('ld'),feed:num('feed'),dead:num('dead',{int:true}),eggs:num('eggs',{int:true}),weight:num('weight'),water:num('water'),temp:num('temp')};if(l.date<b.start||l.date>today())throw 'ব্যাচ আনার দিন থেকে আজকের মধ্যে তারিখ দিন';if(!(l.feed||l.dead||l.eggs||l.weight||l.water||l.temp))throw 'অন্তত একটা তথ্য লিখুন';if(l.dead>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি মৃত্যু লেখা যাবে না';b.logs.push(l);if(save())toast('হিসাব সেভ হয়েছে');render()},
- saveMoney(e){const b=batch(),type=e.dataset.type,m={id:uid(),type,date:dateVal('md'),amount:num('amt',{req:true})};if(!m.amount)throw 'টাকার পরিমাণ লিখুন';
+ saveMoney(e){const b=batch(),type=e.dataset.type,m={id:uid(),type,date:dateVal('md'),amount:num('amt',{req:true})};if(m.date>today())throw 'সামনের তারিখ দেওয়া যাবে না';if(!m.amount)throw 'টাকার পরিমাণ লিখুন';
   if(type==='expense'||type==='sale'){m.cat=$('#cat').value;m.due=num('due');if(m.due>m.amount)throw 'বাকি মোট টাকার চেয়ে বেশি হতে পারে না';const who=$('#who').value.trim().replace(/\s+/g,' ');if(who)m.who=who}
   if(type==='sale'){m.birds=num('birds',{int:true});const kg=num('kg');if(m.cat==='মুরগি/পাখি'&&!m.birds)throw 'কয়টা পাখি বিক্রি করলেন লিখুন';if(m.cat!=='মুরগি/পাখি')m.birds=0;else if(kg)m.kg=kg;if(m.birds>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি বিক্রি লেখা যাবে না'}
   if(type==='payment'||type==='receive'){const p=parties(b,type==='payment'?'pay':'get').find(p=>p.key===$('#party').value);if(!p||m.amount>p.due+0.001)throw 'বাকির চেয়ে বেশি লেখা যাবে না';if(p.name)m.who=p.name}
@@ -132,17 +157,21 @@ const A={
  addRem(){const title=$('#rt').value.trim();if(!title)throw 'কী কাজ তা লিখুন';db.reminders.push({id:uid(),title,date:dateVal('rd'),batch:$('#rb').value,done:false});remForm=false;if(save())toast('রিমাইন্ডার যোগ হয়েছে');render()},
  done(e){const r=db.reminders.find(r=>r.id===e.dataset.id);r.done=true;save();render()},
  speak, stop:stopSpeak,
- copy(){const t=$('#out');const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}},
- restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){confirmKey='restore';const b=document.querySelector('[data-act=restore]');b.textContent='নিশ্চিত? আবার চাপুন';b.className='btn red';return}confirmKey=null;db=d;save();go('home');toast('তথ্য ফিরে এসেছে')}
+ copyKept(){copyText($('#kept'))},
+ copy(){copyText($('#out'))},
+ restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw);repair(d)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){confirmKey='restore';const b=document.querySelector('[data-act=restore]');b.textContent='নিশ্চিত? আবার চাপুন';b.className='btn red';return}confirmKey=null;db=d;const ok=save();go('home');if(ok)toast('তথ্য ফিরে এসেছে')}
 };
 // ids and bird names come from restored backups too, so keep them to safe characters
 const baseValid=valid;
-valid=d=>baseValid(d)&&d.batches.every(b=>/^\w+$/.test(b.id)&&BIRDS.includes(b.bird)&&typeof b.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(b.start)&&Number.isFinite(b.count)&&Number.isFinite(b.startAge)&&[...b.logs,...b.money].every(x=>/^\w+$/.test(x.id)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&['feed','dead','eggs','weight','water','temp','amount','due','birds','kg'].every(k=>x[k]===undefined||Number.isFinite(x[k]))))&&d.reminders.every(r=>/^\w+$/.test(r.id)&&typeof r.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&(r.src===undefined||/^vac:\w+:\d+$/.test(r.src)))&&d.batches.every(b=>b.money.every(m=>['expense','sale','payment','receive'].includes(m.type)&&(m.who===undefined||typeof m.who==='string')));
+const strictValid=d=>baseValid(d)&&d.batches.every(b=>/^\w+$/.test(b.id)&&BIRDS.includes(b.bird)&&typeof b.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(b.start)&&Number.isFinite(b.count)&&Number.isFinite(b.startAge)&&[...b.logs,...b.money].every(x=>/^\w+$/.test(x.id)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&['feed','dead','eggs','weight','water','temp','amount','due','birds','kg'].every(k=>x[k]===undefined||Number.isFinite(x[k]))))&&d.reminders.every(r=>/^\w+$/.test(r.id)&&typeof r.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&(r.src===undefined||/^vac:\w+:\d+$/.test(r.src)))&&d.batches.every(b=>b.money.every(m=>['expense','sale','payment','receive'].includes(m.type)&&(m.who===undefined||typeof m.who==='string')));
+valid=d=>{try{return !!strictValid(d)}catch(e){return false}}; // a damaged list must say "no", not crash
 //@MODULES
 document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-act]');if(!el)return;e.preventDefault();const fail=err=>{if(typeof err==='string')toast(err);else{console.error(err);toast('কিছু একটা সমস্যা হয়েছে')}};try{const p=el.dataset.act?A[el.dataset.act](el):go(el.dataset.go,el.dataset.arg??null);if(p&&p.catch)p.catch(fail)}catch(err){fail(err)}});
-if(!valid(db))db=blank();
+db=boot();
 applyBig();syncReminders();
 try{speechSynthesis.getVoices()}catch(e){}
+window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;let d;try{d=JSON.parse(e.newValue)}catch(x){}if(!valid(d))return;
+ if(d.batches.some(b=>b.id===db.cur))d.cur=db.cur;db=d;if(['home','report','ledger','analysis'].includes(view))render()});
 // /app#sell opens that screen (the tools page's bottom bar uses this)
 const first=location.hash.slice(1);
-if(first&&V[first]){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}
+if(first&&Object.hasOwn(V,first)){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}
