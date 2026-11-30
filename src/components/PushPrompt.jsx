@@ -52,29 +52,33 @@ export default function PushPrompt({ kind }) {
 
   if (hidden) return null;
   return (
-    <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-white p-4 shadow-xs">
-      <div className="flex items-start gap-3">
-        <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><Bell className="w-6 h-6" /></div>
-        <div className="flex-1 min-w-0">
-          <p className="font-black text-slate-900 text-sm sm:text-base">আজকের রেট এলেই ফোনে জানুন 🔔</p>
-          <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">রেটের ছবি দেওয়া মাত্র আপনার ফোনে নোটিফিকেশন আসবে। সাইটে বারবার ঢুকে দেখতে হবে না। একদম বিনামূল্যে, যখন খুশি বন্ধ করতে পারবেন।</p>
+    <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
+        <div className="flex items-start gap-3 flex-1 min-w-0">
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><Bell className="w-6 h-6" /></div>
+          <div className="min-w-0">
+            <p className="font-black text-slate-900 text-base sm:text-lg leading-snug">আজকের রেট এলেই ফোনে জানুন 🔔</p>
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">রেটের ছবি দেওয়া মাত্র আপনার ফোনে নোটিফিকেশন আসবে, সাইটে বারবার ঢুকে দেখতে হবে না। একদম বিনামূল্যে, যখন খুশি বন্ধ করতে পারবেন।</p>
+          </div>
+        </div>
+        <div className="md:w-72 md:shrink-0 space-y-2.5">
           {!compact && (
-            <div className="flex flex-wrap gap-2 mt-2.5">
+            <div className="flex flex-wrap gap-2">
               {KINDS.map(([k, t]) => (
                 <button key={k} onClick={() => toggle(k)} aria-pressed={pick.includes(k)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-black border cursor-pointer transition ${pick.includes(k) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}`}>
+                  className={`px-3.5 py-2 rounded-full text-sm font-black border cursor-pointer transition ${pick.includes(k) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}`}>
                   {pick.includes(k) ? '✓ ' : ''}{t}
                 </button>
               ))}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-2 mt-3">
-            <button onClick={() => turnOn()} disabled={busy} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black text-sm cursor-pointer shadow-sm">
+          <div className="flex items-center gap-2">
+            <button onClick={() => turnOn()} disabled={busy} className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black text-sm sm:text-base cursor-pointer shadow-sm">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bell className="w-4 h-4" />} নোটিফিকেশন চালু করুন
             </button>
-            <button onClick={() => { snooze(); setHidden(true); }} className="px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 cursor-pointer">পরে</button>
+            <button onClick={() => { snooze(); setHidden(true); }} className="px-3 py-3 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0">পরে</button>
           </div>
-          {msg && <p className="text-xs font-bold text-red-600 mt-2">{msg}</p>}
+          {msg && <p className="text-xs font-bold text-red-600">{msg}</p>}
         </div>
       </div>
     </div>
