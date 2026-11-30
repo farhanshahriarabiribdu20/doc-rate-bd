@@ -1,5 +1,6 @@
 import React from 'react';
 import { YOUTUBE_URL, FB_PAGE_URL } from '../data/links';
+import NotifyBell from './NotifyBell';
 import { Calendar, PhoneCall, Calculator as CalcIcon, Moon, Sun } from 'lucide-react';
 
 export default function Navbar({ 
@@ -32,7 +33,7 @@ export default function Navbar({
       <div className="bg-gradient-to-r from-emerald-950 via-slate-950 to-emerald-950 text-emerald-100 text-xs py-1.5 px-3 sm:px-4 border-b border-emerald-900/40">
         <div className="max-w-7xl mx-auto flex flex-nowrap sm:flex-wrap justify-between items-center gap-2">
           {/* Left status & date */}
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 overflow-hidden">
             <span className="hidden sm:flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold text-[11px] border border-emerald-500/30">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               <span>{settings.brandName || 'FosholNexa'}</span>
@@ -44,14 +45,18 @@ export default function Navbar({
             </span>
             {liveVisitors?.enabled && (
               <span
-                className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 font-bold text-[11px] border border-amber-300/30"
+                className="flex min-w-0 overflow-hidden whitespace-nowrap items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200 font-bold text-[11px] border border-amber-300/30"
                 title={lang === 'bn' ? 'এই মুহূর্তে সাইটে থাকা মানুষ' : 'People on the site right now'}
               >
-                <span className="relative flex h-1.5 w-1.5">
+                <span className="relative flex h-1.5 w-1.5 shrink-0">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-300"></span>
                 </span>
-                <span className="truncate">
+                {/* phones: the top bar also holds the bell, so only the short form fits */}
+                <span className="sm:hidden truncate">
+                  <span className="hidden min-[390px]:inline">{lang === 'bn' ? 'অনলাইন ' : 'Online '}</span>{liveVisitors.count.toLocaleString(lang === 'bn' ? 'bn-BD' : 'en-US')}
+                </span>
+                <span className="hidden sm:inline truncate">
                   {lang === 'bn'
                     ? `এখন অনলাইনে ${liveVisitors.count.toLocaleString('bn-BD')} জন`
                     : `${liveVisitors.count} online now`}
@@ -70,6 +75,7 @@ export default function Navbar({
               <PhoneCall className="w-4 h-4 sm:w-3 sm:h-3 text-emerald-400" />
               <span className="hidden sm:inline">{lang === 'bn' ? 'হটলাইন:' : 'Hotline:'} {settings.hotline || '01790-220686'}</span>
             </a>
+            <NotifyBell lang={lang} />
             <button
               onClick={onCycleFont}
               aria-label={lang === 'bn' ? 'লেখার সাইজ বদলান' : 'Change text size'}

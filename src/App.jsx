@@ -30,7 +30,6 @@ import WeeklySummary from './components/WeeklySummary';
 import { bnRate } from './utils/bnText';
 import { useNewTabs } from './utils/newTabs';
 import HomeSection from './components/HomeSection';
-import PushPrompt from './components/PushPrompt';
 import AppDownload from './components/AppDownload';
 import BooksSection from './components/BooksSection';
 import FeedbackWidget from './components/FeedbackWidget';
@@ -536,7 +535,6 @@ export default function App() {
         {activeTab === 'doc' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
-            <PushPrompt kind="doc" />
             {SHOW_RATE_PICTURES && DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="doc" />
             <FeedPrices feeds={feedPrices} updatedAt={feedPrices.updatedAt} />
@@ -682,7 +680,6 @@ export default function App() {
           <div className="flex flex-col gap-5 sm:gap-6">
             {!READY_IMAGE_ONLY && <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />}
             <ReportBanner kind="ready" people={userRates?.people} recent={userRates?.recent} />
-            <PushPrompt kind="ready" />
             {SHOW_RATE_PICTURES && READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="ready" />
             <div className="grid gap-4">
@@ -719,7 +716,6 @@ export default function App() {
           {/* Android app download: the first thing on the Home tab (owner) */}
           <AppDownload />
 
-            <PushPrompt />
 
             <HomeSection docImageOnly={DOC_IMAGE_ONLY} readyImageOnly={READY_IMAGE_ONLY} docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
           </div>

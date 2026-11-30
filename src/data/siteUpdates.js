@@ -4,7 +4,6 @@ export const SITE_UPDATES = [
   { id: 'feature:app', t: Date.parse('2026-11-30T15:00:00+06:00'), text: 'নতুন: ফসলনেক্সা অ্যাপ ডাউনলোড করুন' },
   { id: 'tool:disease', t: Date.parse('2026-11-30T07:20:00+06:00'), text: 'নতুন টুল: রোগ চেনার গাইড' },
   { id: 'feature:share', t: Date.parse('2026-11-30T10:00:00+06:00'), text: 'নতুন: হোয়াটসঅ্যাপে রেট পাঠান ও আমার জেলা' },
-  { id: 'feature:push', t: Date.parse('2026-11-30T09:00:00+06:00'), text: 'নতুন: রেট এলেই ফোনে নোটিফিকেশন' },
   { id: 'tool:weight', t: Date.parse('2026-11-29T19:30:00+06:00'), text: 'নতুন টুল: ওজন যাচাই' },
 ];
 export const updateTime = (id) => SITE_UPDATES.find((u) => u.id === id)?.t || 0;
