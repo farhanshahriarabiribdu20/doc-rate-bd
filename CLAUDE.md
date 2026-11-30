@@ -81,3 +81,6 @@ Its service worker (scope `/app`) keeps the last 30 pictures in the `fnapp-pics`
 
 ## Master search matching
 `MasterSearch.jsx`: a query matches whole-word starts first (`hitStart`, e.g. "ka" finds Kazi, not "Sarkar"); only if nothing starts with it does it fall back to substring matching. Ready-market officer names are searched only when every word has 3+ letters, so short queries no longer hit officer names.
+
+## Ready tab: zone boxes
+`ReadyMarketSection.jsx` has a third view "জোন" (phones start with it; desktop still starts with the table): one box per trade zone (`ZONE_GROUPS` in `src/data/zones.js`: Central, East, South, North) with the zone average (grill, sonali, color, brown egg) and each hub's rates inside. A hub is placed by `zoneIdFromName(regionEn)` ("Gazipur (Hub 2)" -> Gazipur; Natore -> North); anything else goes to "অন্যান্য". Display only, no API, no writes.
