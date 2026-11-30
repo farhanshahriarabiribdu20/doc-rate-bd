@@ -201,11 +201,17 @@ function AdminModalContent({
   const loadSubs = useCallback(async () => {
     setSubsLoading(true);
     setSubsError('');
-    const list = await fetchRateSubmissions(adminKey);
-    if (list === null) setSubsError('ইউজারদের রেট লোড করা যায়নি। আবার রিফ্রেশ করুন।');
-    else setSubs(list);
+    let r = await fetchRateSubmissions(adminKey);
+    // a short network or database hiccup: try once more before showing an error
+    if (!Array.isArray(r) && r.status !== 401) {
+      await new Promise((ok) => setTimeout(ok, 1500));
+      r = await fetchRateSubmissions(adminKey);
+    }
+    if (Array.isArray(r)) setSubs(r);
+    else if (r.status === 401) { logout(); showToast('লগইনের সময় শেষ হয়েছে, আবার লগইন করুন।', 'error'); }
+    else setSubsError('সার্ভার থেকে নতুন তালিকা আনা যায়নি (নেট বা সার্ভারের সাময়িক সমস্যা)। একটু পরে "রিফ্রেশ" চাপুন।');
     setSubsLoading(false);
-  }, [adminKey]);
+  }, [adminKey, logout, showToast]);
 
   // loaded right after login (for the badge) and again whenever the tab is opened
   const onSubsTab = activeTab === 'submissions';

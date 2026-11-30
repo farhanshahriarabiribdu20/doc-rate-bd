@@ -263,11 +263,13 @@ export async function fetchLiveUserRates() {
 
 /** Admin: the visitor rates sent so far, or null on failure. */
 export async function fetchRateSubmissions(key) {
+  // returns the list, or { status } when it failed (401 = the admin session ran out)
   try {
-    const res = await fetch('/api/rate-submissions', { headers: adminHeaders(key) });
+    const res = await fetch(`/api/rate-submissions?t=${Date.now()}`, { headers: adminHeaders(key), cache: 'no-store' });
     const body = await json(res);
-    return res.ok && body?.success && Array.isArray(body.submissions) ? body.submissions : null;
-  } catch { return null; }
+    if (res.ok && body?.success && Array.isArray(body.submissions)) return body.submissions;
+    return { status: res.status || 0 };
+  } catch { return { status: 0 }; }
 }
 
 /** Admin: delete visitor rates (wrong or spam). */
