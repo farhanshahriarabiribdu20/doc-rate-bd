@@ -73,3 +73,6 @@ Android only (APK project is outside the repo): the page calls `FNApp.setReminde
 `build.py` copies districts, zones and `src/data/diseases.js` into the app, so rerun it when those change.
 Tools: `npm run build` also builds `dist/app/tools.html` (`app-src/vite.tools.config.js`, source `app-src/tools/`) from the website's own tool components (every entry of `TOOLS` in `FarmTools.jsx` plus the profit calculator), styled like the app by `tools.css`. A new tool needs nothing extra (icon optional, `ICONS` in `main.jsx`); the Android APK carries a copy, so it needs a new APK.
 Its service worker (scope `/app`) keeps the last 30 pictures in the `fnapp-pics` cache; `public/sw.js` must not delete `fnapp-*` caches. The guide text is a draft, not checked by a vet.
+
+## DOC / ready tab layout flags
+`src/App.jsx`: `DOC_IMAGE_ONLY` and `READY_IMAGE_ONLY` are both `false` (owner asked for the rate boxes/cards back, 30 Nov 2026): the tabs show the rate cards, table, charts and date picker together with the admin pictures. Set a flag to `true` to go back to "pictures only" for that tab.
