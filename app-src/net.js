@@ -60,13 +60,13 @@ for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{con
 async function need(k,{force=false,fresh=false,quiet=false}={}){const n=NET[k],s=SRC[k];
  if(n.state==='loading'&&!fresh)return;
  if(!force&&!fresh&&n.at&&Date.now()-n.at<60000&&!(quiet&&n.state==='fail'))return;
- const silent=quiet&&!!n.data,was=n.state,mine=n.at=Date.now();
+ const silent=quiet&&(!!n.data||n.state==='fail'),was=n.state,mine=n.at=Date.now();
  if(!silent){n.state='loading';redraw()}
  let changed=!silent;
  try{const data=s.pick(await getJSON(fresh?s.u+(s.u.includes('?')?'&':'?')+'t='+mine:s.u,fresh?{cache:'no-store'}:{}));
-  if(n.at!==mine)return;changed=changed||was!=='ok'||JSON.stringify(data)!==JSON.stringify(n.data);n.data=data;n.state='ok';n.got=Date.now();if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data));localStorage.setItem(s.keep+'_t',String(n.got))}catch(e){}}
+  if(n.at!==mine)return;changed=changed||was!=='ok'||JSON.stringify(data)!==JSON.stringify(n.data);n.data=data;n.state='ok';n.fails=0;n.got=Date.now();if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data));localStorage.setItem(s.keep+'_t',String(n.got))}catch(e){}}
   if(k==='site')setTimeout(()=>document.querySelectorAll('.fetched').forEach(e=>e.textContent=fetchedText()),0);
- }catch(e){if(n.at!==mine)return;changed=changed||was!=='fail';n.state='fail'}
+ }catch(e){if(n.at!==mine)return;changed=changed||was!=='fail';n.state='fail';n.fails=(n.fails||0)+1}
  if(changed)silent?softRedraw():redraw();
 }
 // a background change must not close a list the farmer has open: wait until they leave it
@@ -78,7 +78,7 @@ document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0
 function redraw(){if(PART[view]&&$('#app'))PART[view]()}
 const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
-const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<p class="mut">${what} আনা হচ্ছে…</p>`:n.state==='fail'?`<div class="testbar"><b>${what} আনা যায়নি।</b> ${n.data?'আগে আনা তথ্য দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'} <button class="small" data-act="retry" data-key="${k}">আবার আনুন</button></div>`:''};
+const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<p class="mut">${what} আনা হচ্ছে…</p>`:n.state==='fail'?`<div class="testbar"><b>${what} আনা যায়নি।</b> ${n.data?'আগে আনা তথ্য দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'} <button class="small" data-act="retry" data-key="${k}">আবার আনুন</button><small class="autonote">নিজে থেকেও আবার চেষ্টা হবে।</small></div>`:''};
 const follows=()=>{const s=NET.site.data?.settings||{};return {yt:s.youtubeUrl||YT,fb:s.followFbUrl||FB}};
 function openExt(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
 async function shareText(text){

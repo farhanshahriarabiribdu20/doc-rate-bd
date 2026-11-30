@@ -157,6 +157,7 @@ html.big #app{zoom:1.16}
 .rbox .gbadge{color:#fff;background:#0f7a43}.rbox .gbadge.gB{background:#9a5b00}.rbox .gbadge.gC{background:#5b6672}
 .listinfo{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1.5px solid #b9dcc2;background:#eef8ee}.listinfo>div{flex:1;min-width:0}.listinfo b{display:block;font-size:13.5px}.listinfo span{display:block;font-size:12px;font-weight:700;color:#8a4b00}.listinfo small{display:block;font-size:10.8px;color:var(--sub)}.listinfo .small{flex:none}.listinfo.old{border-color:#e9b949;background:#fff6d8}
 .rbox .bdate{font-weight:700;color:var(--ink)}.pasthead{border-top:1px solid #eaf1ea;padding-top:4px;margin-top:2px}.rbox .past{border-top:0;padding-top:0}.rbox .past span{flex:1;text-align:center;background:#f3f7f1;border-radius:8px;padding:2px}.rbox .past small{display:block;font-weight:600}.rbox .past b{font-size:13px}
+.testbar .autonote{display:block;font-size:10.8px;opacity:.85}
 .grades,.past{display:flex;flex-wrap:wrap;gap:4px}.grades span{font-size:10.5px;border:1px solid #cfe3d4;border-radius:7px;padding:1px 5px}.past{border-top:1px solid #eaf1ea;padding-top:5px;justify-content:space-between}.past span{font-size:10.5px;color:var(--sub)}.past b{color:var(--ink)}.rnote{background:#eef6e9;border-radius:7px;padding:2px 6px}
 .zbox{padding:0;overflow:hidden}.zhead{color:#fff;padding:11px 12px 7px}.zhead>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}.zhead h2{margin:0;font-size:15px;color:#fff}.zhead em{font-style:normal;font-size:10.5px;background:rgba(255,255,255,.22);border-radius:10px;padding:1px 9px;white-space:nowrap}.zavg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px;text-align:center}.zavg span{background:rgba(255,255,255,.18);border-radius:9px;padding:4px 2px}.zavg small{display:block;font-size:10px}.zavg b{font-size:13.5px}.zhead p{margin:5px 0 0;text-align:center;font-size:10px;opacity:.9}
 .z-central{background:#0e6b50}.z-east{background:#1457a8}.z-south{background:#a64b00}.z-north{background:#5b3a9e}.z-other{background:#475569}
@@ -1209,13 +1210,13 @@ for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{con
 async function need(k,{force=false,fresh=false,quiet=false}={}){const n=NET[k],s=SRC[k];
  if(n.state==='loading'&&!fresh)return;
  if(!force&&!fresh&&n.at&&Date.now()-n.at<60000&&!(quiet&&n.state==='fail'))return;
- const silent=quiet&&!!n.data,was=n.state,mine=n.at=Date.now();
+ const silent=quiet&&(!!n.data||n.state==='fail'),was=n.state,mine=n.at=Date.now();
  if(!silent){n.state='loading';redraw()}
  let changed=!silent;
  try{const data=s.pick(await getJSON(fresh?s.u+(s.u.includes('?')?'&':'?')+'t='+mine:s.u,fresh?{cache:'no-store'}:{}));
-  if(n.at!==mine)return;changed=changed||was!=='ok'||JSON.stringify(data)!==JSON.stringify(n.data);n.data=data;n.state='ok';n.got=Date.now();if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data));localStorage.setItem(s.keep+'_t',String(n.got))}catch(e){}}
+  if(n.at!==mine)return;changed=changed||was!=='ok'||JSON.stringify(data)!==JSON.stringify(n.data);n.data=data;n.state='ok';n.fails=0;n.got=Date.now();if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data));localStorage.setItem(s.keep+'_t',String(n.got))}catch(e){}}
   if(k==='site')setTimeout(()=>document.querySelectorAll('.fetched').forEach(e=>e.textContent=fetchedText()),0);
- }catch(e){if(n.at!==mine)return;changed=changed||was!=='fail';n.state='fail'}
+ }catch(e){if(n.at!==mine)return;changed=changed||was!=='fail';n.state='fail';n.fails=(n.fails||0)+1}
  if(changed)silent?softRedraw():redraw();
 }
 // a background change must not close a list the farmer has open: wait until they leave it
@@ -1227,7 +1228,7 @@ document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0
 function redraw(){if(PART[view]&&$('#app'))PART[view]()}
 const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
-const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<p class="mut">${what} আনা হচ্ছে…</p>`:n.state==='fail'?`<div class="testbar"><b>${what} আনা যায়নি।</b> ${n.data?'আগে আনা তথ্য দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'} <button class="small" data-act="retry" data-key="${k}">আবার আনুন</button></div>`:''};
+const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<p class="mut">${what} আনা হচ্ছে…</p>`:n.state==='fail'?`<div class="testbar"><b>${what} আনা যায়নি।</b> ${n.data?'আগে আনা তথ্য দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'} <button class="small" data-act="retry" data-key="${k}">আবার আনুন</button><small class="autonote">নিজে থেকেও আবার চেষ্টা হবে।</small></div>`:''};
 const follows=()=>{const s=NET.site.data?.settings||{};return {yt:s.youtubeUrl||YT,fb:s.followFbUrl||FB}};
 function openExt(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
 async function shareText(text){
@@ -1307,9 +1308,9 @@ const shortDay=d=>`${bn(Number(d.slice(8,10)))} ${SHORT_MONTHS[Number(d.slice(5,
 const longDay=d=>`${bn(Number(d.slice(8,10)))} ${MONTHS[Number(d.slice(5,7))-1]} ${bn(d.slice(0,4))}`;
 // which day's list the screen shows, when the phone last got it from the server, and a way to ask again
 const fetchedText=()=>{const t=NET.site.got;if(!t)return '';const d=dhakaDay(t),h=new Date(t+6*36e5),m=h.getUTCHours()*60+h.getUTCMinutes();
- return `সার্ভার থেকে আনা: ${d===dhakaDay()?'':shortDay(d)+', '}${bn((Math.floor(m/60)%12)||12)}:${bn(String(m%60).padStart(2,'0'))} ${m<720?'AM':'PM'}`};
+ return `শেষবার সার্ভার থেকে আনা: ${d===dhakaDay()?'':shortDay(d)+', '}${bn((Math.floor(m/60)%12)||12)}:${bn(String(m%60).padStart(2,'0'))} ${m<720?'AM':'PM'}`};
 function listCard(date){if(!date)return '';const now=date===dhakaDay();
- return `<div class="card listinfo ${now?'':'old'}"><div><b>📅 তালিকার তারিখ: ${longDay(date)}${now?' (আজকের)':''}</b>${now?'':`<span>আজকের (${shortDay(dhakaDay())}) তালিকা অ্যাপে এখনো আসেনি।</span>`}<small class="fetched">${fetchedText()}</small></div><button class="small" data-act="ratesAgain">🔄 আবার আনুন</button></div>`}
+ return `<div class="card listinfo ${now?'':'old'}"><div><b>📅 তালিকার তারিখ: ${longDay(date)}${now?' (আজকের)':''}</b>${now?'':`<span>আজকের (${shortDay(dhakaDay())}) তালিকা অ্যাপে এখনো আসেনি।</span>`}<small>🔄 অটো আপডেট চালু: নিজে নিজে নতুন দর আনে</small><small class="fetched">${fetchedText()}</small></div>${now?'':'<button class="small" data-act="ratesAgain">🔄 এখনই আনুন</button>'}</div>`}
 const isOld=d=>!!d&&Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5)>=2;
 const statBox=(label,value,sub='')=>`<div class="card stat"><small>${label}</small><b>${value}</b>${sub?`<small>${sub}</small>`:''}</div>`;
 const money=v=>pos(v)?'৳'+fmt(Number(v)):'—';
@@ -1461,8 +1462,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  +`<button class="btn gold" data-go="send" data-arg="${sendKind()}">${t==='doc'?'বাচ্চার রেট দিন':'আমার এলাকার রেট দিন'}</button>`
  +(t==='doc'?'':listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'))
  +listrow('givers','chick','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
- +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`)
- +'<button class="btn line" data-act="ratesAgain">দর আবার আনুন</button>')};
+ +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
 LOAD.rates=()=>{shown=PAGE;need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
  setTimeout(()=>{if(!document.hidden&&view==='rates'&&NET.site.data&&NET.site.data.reportDate<dhakaDay())need('site',{force:true,quiet:true})},20000)};
@@ -1489,8 +1489,20 @@ function fnResume(){if(document.hidden||!WATCH[view])return;
 window.fnResume=fnResume; // the Android app calls this when it comes back to the front
 document.addEventListener('visibilitychange',fnResume);
 addEventListener('online',fnResume);
-// while a rate screen stays open, the rates are checked every 2 minutes (public, edge-cached reads)
-setInterval(()=>{if(!document.hidden&&(view==='home'||view==='rates')){need('site',{quiet:true});need('live',{quiet:true})}},120000);
+
+// Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
+// (kept about a minute), so the database is read at most about once a minute however many phones are open.
+const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000}; // how old each may get
+const ALSO={send:['site'],sell:['market'],feed:['feed'],books:['books'],givers:['top']}; // these only retry after a failure
+let dayTried=0;
+function autoRefresh(){if(document.hidden)return;
+ if(dhakaDay()!==screenDay&&WATCH[view])return fnResume();
+ const watched=WATCH[view]?WATCH[view]():[];
+ for(const k of [...watched,...(ALSO[view]||[])]){const n=NET[k],age=Date.now()-n.at;
+  // after a failure: try again in 15 s, then 30 s, 1 min, and every 2 min
+  if(n.state==='fail'?age>=Math.min(15000*2**((n.fails||1)-1),120000):watched.includes(k)&&n.at&&age>=EVERY[k])need(k,{force:true,quiet:true})}
+ if(view==='rates'&&Date.now()-dayTried>=60000&&[docArch,readyArch].some(s=>Object.values(s).some(x=>x.state==='fail'))){dayTried=Date.now();dropFailed();softRedraw()}}
+setInterval(autoRefresh,5000);
 
 // ---------- রেট পাঠান ----------
 const kindOf=()=>['mokam','chick'].includes(arg)?arg:'district';
