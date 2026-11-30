@@ -31,7 +31,6 @@ import { YOUTUBE_URL } from './data/links';
 import { useNewTabs } from './utils/newTabs';
 import HomeSection from './components/HomeSection';
 import PushPrompt from './components/PushPrompt';
-import MyDistrictCard from './components/MyDistrictCard';
 import BooksSection from './components/BooksSection';
 import FeedbackWidget from './components/FeedbackWidget';
 import ReadyMarketSection from './components/ReadyMarketSection';
@@ -683,7 +682,6 @@ export default function App() {
             {!READY_IMAGE_ONLY && <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />}
             <ReportBanner kind="ready" people={userRates?.people} recent={userRates?.recent} />
             <PushPrompt kind="ready" />
-            <MyDistrictCard />
             {READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="ready" />
             <div className="grid gap-4">
@@ -742,7 +740,6 @@ export default function App() {
           </div>
 
             <PushPrompt />
-            <MyDistrictCard />
 
             <HomeSection docImageOnly={DOC_IMAGE_ONLY} readyImageOnly={READY_IMAGE_ONLY} docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
           </div>
