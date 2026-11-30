@@ -58,7 +58,7 @@ export default function PushPrompt({ kind }) {
           <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><Bell className="w-6 h-6" /></div>
           <div className="min-w-0">
             <p className="font-black text-slate-900 text-base sm:text-lg leading-snug">আজকের রেট এলেই ফোনে জানুন 🔔</p>
-            <p className="text-sm text-slate-600 mt-1 leading-relaxed">রেটের ছবি দেওয়া মাত্র আপনার ফোনে নোটিফিকেশন আসবে, সাইটে বারবার ঢুকে দেখতে হবে না। একদম বিনামূল্যে, যখন খুশি বন্ধ করতে পারবেন।</p>
+            <p className="text-sm text-slate-600 mt-1 leading-relaxed">নতুন রেট এলেই আপনার ফোনে নোটিফিকেশন আসবে, সাইটে বারবার ঢুকে দেখতে হবে না। একদম বিনামূল্যে, যখন খুশি বন্ধ করতে পারবেন।</p>
           </div>
         </div>
         <div className="md:w-72 md:shrink-0 space-y-2.5">

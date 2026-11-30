@@ -19,6 +19,8 @@ const BannerGeneratorModal = lazy(() => import('./components/BannerGeneratorModa
 const READY_IMAGE_ONLY = false;
 // true = DOC tab shows only the admin pictures plus visitor rates. false (now) = rate boxes/cards, table, charts and date picker plus the pictures.
 const DOC_IMAGE_ONLY = false;
+// Rate pictures (admin gallery) on the DOC and ready tabs: hidden (owner, 30 Nov 2026). The admin upload, the API and the app keep working; set to true to show them again.
+const SHOW_RATE_PICTURES = false;
 
 const AdminModal = lazy(() => import('./components/AdminModal'));
 import FavAlert from './components/FavAlert';
@@ -231,7 +233,7 @@ export default function App() {
   // rate pictures uploaded by the admin
   const [gallery, setGallery] = useState([]);
   useEffect(() => { fetchGallery().then((g) => { if (g) setGallery(g); }); }, []);
-  const newTabs = useNewTabs(activeTab, gallery, feedPrices.updatedAt);
+  const newTabs = useNewTabs(activeTab, SHOW_RATE_PICTURES ? gallery : [], feedPrices.updatedAt);
   const backToLatestReady = () => { setReadyArchive(null); setReadyNotice(''); };
   const handlePickReadyDate = async (date) => {
     const live = settings.readyDateISO;
@@ -535,12 +537,12 @@ export default function App() {
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
             <PushPrompt kind="doc" />
-            {DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
+            {SHOW_RATE_PICTURES && DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="doc" />
             <FeedPrices feeds={feedPrices} updatedAt={feedPrices.updatedAt} />
             {!DOC_IMAGE_ONLY && (
             <>
-            <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} />
+            {SHOW_RATE_PICTURES && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} />}
             <PageHead
               title={lang === 'bn' ? 'আজকের বাচ্চার বাজার দর' : 'Day-Old Chick (DOC) Rates'}
               sub={lang === 'bn' ? 'সকল কোম্পানির ব্রয়লার, কালার, সোনালী ও লেয়ার বাচ্চার নির্ভরযোগ্য পাইকারি বাজারদর' : 'Reliable wholesale rates of Broiler, Color, Sonali and Layer chicks'}
@@ -681,7 +683,7 @@ export default function App() {
             {!READY_IMAGE_ONLY && <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />}
             <ReportBanner kind="ready" people={userRates?.people} recent={userRates?.recent} />
             <PushPrompt kind="ready" />
-            {READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
+            {SHOW_RATE_PICTURES && READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="ready" />
             <div className="grid gap-4">
             {!READY_IMAGE_ONLY && settings.readyDateISO && (
@@ -698,7 +700,7 @@ export default function App() {
             )}
 
             </div>
-            {!READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} />}
+            {SHOW_RATE_PICTURES && !READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} />}
 
             <div data-search-anchor="ready" className="scroll-mt-40" />
             {!READY_IMAGE_ONLY && <ReadyMarketSection
