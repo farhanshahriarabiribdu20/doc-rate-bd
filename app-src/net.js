@@ -21,18 +21,29 @@ async function postJSON(u,body,ms=25000){
  try{const {r,j}=await request(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},ms);
   return {...(j||{}),ok:r.ok&&j?.success===true,status:r.status,error:typeof j?.error==='string'?j.error:''}
  }catch(e){return {ok:false,status:0,error:''}}}
-// one chick company's rate, the same fields for today's list and an earlier day's
-const docClean=a=>arr(a).slice(0,500).map(r=>({company:txt(r.company,80),breed:txt(r.breed,60),today:pos(r.todayRate),zones:r.zoneRates||{},divs:r.divisionRates||{},day:day(r.rateDate)}));
+// one chick company's rate and one mokam's rates, with the website's own field names (its rate rules read them),
+// the same for today's list and an earlier day's
+const obj=v=>v&&typeof v==='object'?v:{};
+const docClean=a=>arr(a).slice(0,500).map(r=>({id:txt(r.id,64),company:txt(r.company,120),companyEn:txt(r.companyEn,120),breed:txt(r.breed,80),category:/^[a-z_]{1,20}$/.test(r.category)?r.category:'broiler',todayRate:pos(r.todayRate),yesterdayRate:pos(r.yesterdayRate),zoneRates:obj(r.zoneRates),divisionRates:obj(r.divisionRates),gradeRates:obj(r.gradeRates),notes:txt(r.notes,200),rateDate:day(r.rateDate)}));
+const READY_KEYS=['broilerGrill','broilerMedium','broilerBig','colorBird','sonali','sonaliSuper','eggBrown','eggWhite','psCull'];
+const readyClean=a=>arr(a).slice(0,100).filter(r=>txt(r.regionBn||r.regionEn)).map(r=>({id:txt(r.id,64),regionEn:txt(r.regionEn,80),regionBn:txt(r.regionBn||r.regionEn,80),...Object.fromEntries(READY_KEYS.map(k=>[k,pos(r[k])]))}));
 // one market ad, with every field made the type the screens expect
 const adClean=i=>({id:i.id,sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,40),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),verified:i.verified===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
 const list=(j,k)=>{if(!Array.isArray(j[k]))throw 0;return arr(j[k])};
 const SRC={
- site:{u:'/api/site-data',keep:'fn_app_site',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
+ site:{u:'/api/site-data',keep:'fn_app_site2',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
   for(const k of ['youtubeUrl','followFbUrl','telegramChatUrl','telegramUrl'])if(okUrl(s[k]))st[k]=s[k];
-  return {notice:txt(d.notice,1500),settings:st,
-   reportDate:day(s.reportDateISO),docRates:docClean(d.rates),
+  const reportDate=day(s.reportDateISO);
+  return {notice:txt(d.notice,1500),settings:st,updatedAt:txt(d.updatedAt,40),
+   reportDate,readyDate:day(s.readyDateISO),
+   // as on the website: only the rows of the admin's current report date
+   docRates:docClean(d.rates).filter(r=>!r.rateDate||r.rateDate===reportDate),
+   ready:readyClean(d.readyRates),
    mokams:arr(d.readyRates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.regionBn||r.regionEn,80)})),
    chicks:arr(d.rates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.company,80)+' — '+txt(r.breed,60)}))}}},
+ // today's visitor rates, laid over the admin's sheet
+ live:{u:'/api/rate-submissions?live=1',pick:j=>({doc:arr(j.doc),ready:arr(j.ready)})},
+ trend:{u:'/api/rate-trend?kind=ready',pick:j=>Object.fromEntries(Object.entries(obj(j.days)).filter(([d,v])=>isDate(d)&&v&&typeof v==='object'))},
  gallery:{u:'/api/gallery',keep:'fn_app_gallery',pick:j=>list(j,'images').filter(i=>/^[\w-]+$/.test(i.id)&&okUrl(i.url)).map(i=>({id:i.id,url:i.url,caption:txt(i.caption),target:['doc','ready','all'].includes(i.target)?i.target:'all',createdAt:ts(i.createdAt)}))},
  feed:{u:'/api/gallery?feed=1',keep:'fn_app_feed',pick:j=>({at:ts(j.updatedAt),list:list(j,'feeds').map(f=>({company:txt(f.company,80),product:txt(f.product,100),type:txt(f.type,40),weight:txt(f.weight,30),price:pos(f.price),prev:pos(f.prevPrice),changed:day(f.changed)})).filter(f=>f.price)})},
  books:{u:'/api/gallery?books=1',keep:'fn_app_books',pick:j=>list(j,'books').filter(b=>okId(b.id)&&okUrl(b.pdfUrl)).map(b=>({id:b.id,title:txt(b.title),author:txt(b.author,100),desc:txt(b.desc,500),cover:okUrl(b.cover)?b.cover:'',pdfUrl:b.pdfUrl,pdfKb:pos(b.pdfKb),downloads:pos(b.downloads),createdAt:ts(b.createdAt)}))},
