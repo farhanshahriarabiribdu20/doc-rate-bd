@@ -15,11 +15,10 @@ const FarmTools = lazy(() => import('./components/FarmTools'));
 import ShareModal from './components/ShareModal';
 import BookingModal from './components/BookingModal';
 const BannerGeneratorModal = lazy(() => import('./components/BannerGeneratorModal'));
-// Ready-bird tab shows only the pictures the admin uploads (rate charts), no rate tables. Set to false to bring the tables back.
-const READY_IMAGE_ONLY = true;
-// DOC tab works like the ready tab: only the rate pictures the admin uploads (with the follow gate), plus visitor rates.
-// Set to false to bring back the DOC rate cards, table, charts and date picker.
-const DOC_IMAGE_ONLY = true;
+// true = ready-bird tab shows only the pictures the admin uploads (rate charts). false (now) = rate boxes/cards and tables plus the pictures.
+const READY_IMAGE_ONLY = false;
+// true = DOC tab shows only the admin pictures plus visitor rates. false (now) = rate boxes/cards, table, charts and date picker plus the pictures.
+const DOC_IMAGE_ONLY = false;
 
 const AdminModal = lazy(() => import('./components/AdminModal'));
 import FavAlert from './components/FavAlert';
