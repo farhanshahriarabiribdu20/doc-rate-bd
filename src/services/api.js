@@ -201,7 +201,7 @@ export async function fetchRateDay(date, kind = 'doc') {
   try {
     const res = await fetch(`/api/rate-days?date=${encodeURIComponent(date)}${kind === 'ready' ? '&kind=ready' : ''}`);
     const body = await json(res);
-    return res.ok && body?.success && typeof body.today === 'string' && body.days && typeof body.days === 'object' ? body : null;
+    return res.ok && body?.success && Array.isArray(body.rates) ? body : null;
   } catch { return null; }
 }
 

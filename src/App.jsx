@@ -467,7 +467,7 @@ export default function App() {
 
     if (sortBy === 'price_asc') return rateA - rateB;
     if (sortBy === 'price_desc') return rateB - rateA;
-    if (sortBy === 'name_asc') return a.company.localeCompare(b.company);
+    if (sortBy === 'company_asc') return a.company.localeCompare(b.company);
     return 0;
   });
 
