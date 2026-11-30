@@ -53,6 +53,10 @@ const AppNav = () => (
   </nav>
 );
 
+// "ব্যাচের হিসাব" in the app does the diary's job. Keep the diary listed only where it already holds entries.
+const hasDiary = () => { try { return JSON.parse(localStorage.getItem('fn_tools_diary') || '[]').length > 0; } catch { return true; } };
+const shown = (t) => t.id !== 'diary' || hasDiary();
+
 function Page() {
   const [id, setId] = useState(current);
   useEffect(() => {
@@ -75,7 +79,7 @@ function Page() {
           <div className="card p-3.5"><Body key={tool.id} /></div>
         ) : (
           <div className="flex flex-col gap-2.5">
-            {[PROFIT, ...TOOLS].map((t) => (
+            {[PROFIT, ...TOOLS].filter(shown).map((t) => (
               <a key={t.id} href={`#${t.id}`} className="card toolrow">
                 <img src={iconOf(t.id)} alt="" />
                 <span><b>{t.label}</b><small>{t.desc}</small></span>

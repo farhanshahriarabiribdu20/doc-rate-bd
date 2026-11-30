@@ -20,7 +20,11 @@ def site_data():
     dis=re.sub(r'^export ','',dis,flags=re.M)
     j=lambda v:json.dumps(v,ensure_ascii=False)
     return f'const DISTRICT_GROUPS={j(g)},DISTRICTS={j(dl)},ZONES={j(z)};\nconst DIS=(()=>{{\n{dis}\nreturn {{SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,isEmergency}}}})();\n'
-modules=site_data()+''.join(rd(f)+'\n' for f in ['net.js','rates.js','market.js','more.js'])
+def farm_data():
+    calc=rd('../src/utils/farmCalc.js');assert not re.search(r'^import ',calc,re.M)
+    calc=re.sub(r'^export ','',calc,flags=re.M)
+    return f'const FARM=(()=>{{\n{calc}\nreturn {{VACCINES,GROWTH_REF,idealAt}}}})();\n'
+modules=site_data()+farm_data()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)
