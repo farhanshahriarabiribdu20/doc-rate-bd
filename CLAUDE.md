@@ -78,3 +78,6 @@ Its service worker (scope `/app`) keeps the last 30 pictures in the `fnapp-pics`
 `src/App.jsx`: `DOC_IMAGE_ONLY` and `READY_IMAGE_ONLY` are both `false` (owner asked for the rate boxes/cards back, 30 Nov 2026): the tabs show the rate cards, table, charts and date picker together with the admin pictures. Set a flag to `true` to go back to "pictures only" for that tab.
 
 `SHOW_RATE_PICTURES` (also in `src/App.jsx`) is `false` (owner, 30 Nov 2026): the admin rate pictures are not shown on the DOC and ready tabs, so the WhatsApp share button, the "কতজন দেখেছেন" counter and the picture-based "নতুন" tab badge are not visible on the site either. The admin upload, `GET /api/gallery`, the notification sender and the Android app are untouched. Set it to `true` to show the pictures again.
+
+## Master search matching
+`MasterSearch.jsx`: a query matches whole-word starts first (`hitStart`, e.g. "ka" finds Kazi, not "Sarkar"); only if nothing starts with it does it fall back to substring matching. Ready-market officer names are searched only when every word has 3+ letters, so short queries no longer hit officer names.

@@ -7,6 +7,9 @@ const norm = (v) => String(v || '').toLowerCase().replace(/[০-৯]/g, (d) => '
 const readRecent = () => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 5) : []; } catch { return []; } };
 const bd = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 const hit = (hay, words) => words.every((w) => hay.includes(w));
+// Word-start match: "ka" finds "Kazi Farms", not "Sarkar" or "Narsingdi"'s officer. Used first; plain substring match is the fallback.
+const tokens = (s) => norm(s).split(/[\s()[\]{}/\\,.:;\-\u2013\u2014\u00b7|]+/).filter(Boolean);
+const hitStart = (hay, words) => { const t = tokens(hay); return words.every((w) => t.some((x) => x.startsWith(w))); };
 
 /**
  * Master search: one box for the whole site (rates, ready-market hubs, feed prices, tools, pages).
@@ -39,22 +42,28 @@ export default function MasterSearch({ rates, readyRates, feeds, onGo }) {
 
   const groups = useMemo(() => {
     if (!words.length) return [];
-    const g = [];
-    const pages = PAGES.filter((p) => hit(norm(`${p.label} ${p.desc} ${p.kw}`), words)).map((p) => ({ key: p.id, icon: p.icon, title: p.label, sub: p.desc, go: p.go }));
-    const tools = [...TOOLS_META, PROFIT].filter((t) => hit(norm(`${t.label} ${t.desc} ${t.kw}`), words))
-      .map((t) => ({ key: `t-${t.id}`, icon: t.icon, title: t.label, sub: t.desc, go: t.id === 'profit' ? { type: 'profit' } : { type: 'tool', id: t.id } }));
-    const doc = (rates || []).filter((r) => hit(norm(`${r.company} ${r.companyEn} ${r.breed} ${r.category}`), words))
-      .map((r) => ({ key: `r-${r.id}`, icon: '🐣', title: `${r.company}${r.breed ? ` (${r.breed})` : ''}`, sub: `বাচ্চার রেট ৳${bd(r.todayRate)}`, go: { type: 'rate', company: r.company } }));
-    const ready = (readyRates || []).filter((r) => hit(norm(`${r.regionBn} ${r.regionEn} ${r.officerName}`), words))
-      .map((r) => ({ key: `y-${r.id}`, icon: '🍗', title: r.regionBn || r.regionEn, sub: `রেডি মুরগি ও ডিমের রেট${Number(r.broilerMedium) > 0 ? ` · ব্রয়লার ৳${bd(r.broilerMedium)}` : ''}`, go: { type: 'ready', name: r.regionBn || r.regionEn } }));
-    const feed = (feeds || []).filter((f) => hit(norm(`${f.company} ${f.product} ${f.type}`), words))
-      .map((f) => ({ key: `f-${f.id}`, icon: '🌾', title: `${f.product} (${f.company})`, sub: `ফিড · ৳${bd(f.price)} / ${f.weight}`, go: { type: 'feed' } }));
-    if (doc.length) g.push({ name: 'বাচ্চার রেট', items: doc.slice(0, 5) });
-    if (ready.length) g.push({ name: 'রেডি মুরগি ও ডিম', items: ready.slice(0, 5) });
-    if (feed.length) g.push({ name: 'ফিডের দাম', items: feed.slice(0, 5) });
-    if (tools.length) g.push({ name: 'খামার টুলস', items: tools.slice(0, 5) });
-    if (pages.length) g.push({ name: 'পেজ ও সেকশন', items: pages.slice(0, 5) });
-    return g;
+    // an officer's name is searched only with 3+ letters, so "ka" does not pull in every market with a Kamal or Sarkar
+    const officer = words.every((w) => w.length >= 3);
+    const build = (m) => {
+      const g = [];
+      const pages = PAGES.filter((p) => m(`${p.label} ${p.desc} ${p.kw}`)).map((p) => ({ key: p.id, icon: p.icon, title: p.label, sub: p.desc, go: p.go }));
+      const tools = [...TOOLS_META, PROFIT].filter((t) => m(`${t.label} ${t.desc} ${t.kw}`))
+        .map((t) => ({ key: `t-${t.id}`, icon: t.icon, title: t.label, sub: t.desc, go: t.id === 'profit' ? { type: 'profit' } : { type: 'tool', id: t.id } }));
+      const doc = (rates || []).filter((r) => m(`${r.company} ${r.companyEn} ${r.breed} ${r.category}`))
+        .map((r) => ({ key: `r-${r.id}`, icon: '🐣', title: `${r.company}${r.breed ? ` (${r.breed})` : ''}`, sub: `বাচ্চার রেট ৳${bd(r.todayRate)}`, go: { type: 'rate', company: r.company } }));
+      const ready = (readyRates || []).filter((r) => m(`${r.regionBn} ${r.regionEn} ${officer ? r.officerName : ''}`))
+        .map((r) => ({ key: `y-${r.id}`, icon: '🍗', title: r.regionBn || r.regionEn, sub: `রেডি মুরগি ও ডিমের রেট${Number(r.broilerMedium) > 0 ? ` · ব্রয়লার ৳${bd(r.broilerMedium)}` : ''}`, go: { type: 'ready', name: r.regionBn || r.regionEn } }));
+      const feed = (feeds || []).filter((f) => m(`${f.company} ${f.product} ${f.type}`))
+        .map((f) => ({ key: `f-${f.id}`, icon: '🌾', title: `${f.product} (${f.company})`, sub: `ফিড · ৳${bd(f.price)} / ${f.weight}`, go: { type: 'feed' } }));
+      if (doc.length) g.push({ name: 'বাচ্চার রেট', items: doc.slice(0, 5) });
+      if (ready.length) g.push({ name: 'রেডি মুরগি ও ডিম', items: ready.slice(0, 5) });
+      if (feed.length) g.push({ name: 'ফিডের দাম', items: feed.slice(0, 5) });
+      if (tools.length) g.push({ name: 'খামার টুলস', items: tools.slice(0, 5) });
+      if (pages.length) g.push({ name: 'পেজ ও সেকশন', items: pages.slice(0, 5) });
+      return g;
+    };
+    const byStart = build((hay) => hitStart(hay, words));
+    return byStart.length ? byStart : build((hay) => hit(norm(hay), words));
   }, [q, rates, readyRates, feeds]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const popular = useMemo(() => [
