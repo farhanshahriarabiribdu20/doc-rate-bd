@@ -108,12 +108,13 @@ export async function delDocs(items) {
 }
 
 /** The documents under `prefix` with their content: [{ path, updatedAt, data }] (newest first, at most `limit`). Paged queries on Supabase. */
-export async function readDocs(prefix, limit = 500) {
+export async function readDocs(prefix, limit = 500, { skip = '' } = {}) { // skip: leave out paths with this prefix (Supabase)
   if (isSupabase()) {
+    const without = skip ? `&key=not.like.${likePrefix(skip)}` : '';
     const out = [];
     for (let from = 0; from < limit; from += 1000) {
       const n = Math.min(1000, limit - from);
-      const rows = await rest('GET', `?key=like.${likePrefix(prefix)}&select=key,data,updated_at&order=updated_at.desc&limit=${n}&offset=${from}`);
+      const rows = await rest('GET', `?key=like.${likePrefix(prefix)}${without}&select=key,data,updated_at&order=updated_at.desc&limit=${n}&offset=${from}`);
       if (!Array.isArray(rows)) break;
       out.push(...rows.map((r) => ({ path: r.key, updatedAt: r.updated_at, data: r.data })));
       if (rows.length < n) break;
@@ -126,11 +127,11 @@ export async function readDocs(prefix, limit = 500) {
 }
 
 // Paths that are not site data: the undo history, daily backups and the write meter are rebuilt on their own.
-const EXCLUDED = /^(history|backups|meta)\//;
+const EXCLUDED = /^(history|backups|meta|appuse)\//;
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {
-  const docs = (await readDocs('', 5000)).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
+  const docs = (await readDocs('', 5000, { skip: 'appuse/' })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
   const out = {};
   docs.forEach((d) => { out[d.path] = d.data; });
   return out;

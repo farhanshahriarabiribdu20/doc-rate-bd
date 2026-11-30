@@ -379,6 +379,15 @@ export async function sendTelegram(key, text) {
   }
 }
 
+/** Admin: how many are using the farmer app { mode, now, nowApk, nowWeb, today, week, month } or null (never zeros on failure). */
+export async function fetchAppUsage(key) {
+  try {
+    const res = await fetch('/api/live-visitors?app=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success && Number.isFinite(body.now) ? body : null;
+  } catch { return null; }
+}
+
 /** Admin: usage statistics { mode: 'redis'|'blob', today, days: { 'YYYY-MM-DD': { event: count } } } or null. */
 export async function fetchStats(key) {
   try {

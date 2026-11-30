@@ -23,6 +23,23 @@ if (window.FNApp) {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.FNApp.copy(String(t)); return Promise.resolve(); } } });
 }
 
+// the same "someone is using the app" signal as the app's own screens (see net.js appPing)
+function appPing() {
+  if (document.hidden || window.fnAway) return; // fnAway: set by the Android app when it leaves the screen
+  let id;
+  try {
+    id = localStorage.getItem('fn_app_uid');
+    if (!/^[a-z0-9]{16,40}$/.test(id || '')) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('fn_app_uid', id); }
+    const last = Number(localStorage.getItem('fn_app_ping')) || 0;
+    if (Date.now() - last < 115000 && Date.now() >= last) return;
+    localStorage.setItem('fn_app_ping', String(Date.now()));
+  } catch { return; }
+  fetch('/api/live-visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'app', id, src: window.FNApp ? 'apk' : 'web' }) }).catch(() => {});
+}
+setTimeout(appPing, 1500);
+setInterval(appPing, 15000);
+document.addEventListener('visibilitychange', appPing);
+
 const current = () => window.location.hash.slice(1);
 const toList = () => { window.location.replace('#'); };
 const back = () => { if (current()) toList(); else window.location.assign('/app'); };
