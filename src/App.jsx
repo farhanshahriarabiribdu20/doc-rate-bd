@@ -536,7 +536,7 @@ export default function App() {
         {activeTab === 'doc' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
-            <PushPrompt kind="doc" />
+            <PushPrompt />
             {SHOW_RATE_PICTURES && DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="doc" />
             <FeedPrices feeds={feedPrices} updatedAt={feedPrices.updatedAt} />
@@ -682,7 +682,7 @@ export default function App() {
           <div className="flex flex-col gap-5 sm:gap-6">
             {!READY_IMAGE_ONLY && <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />}
             <ReportBanner kind="ready" people={userRates?.people} recent={userRates?.recent} />
-            <PushPrompt kind="ready" />
+            <PushPrompt />
             {SHOW_RATE_PICTURES && READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="ready" />
             <div className="grid gap-4">
