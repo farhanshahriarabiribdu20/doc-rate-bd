@@ -3,6 +3,7 @@ import { readFresh, writeFresh } from './_fresh.js';
 import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
 import { allow } from './_budget.js';
+import { getKeys, subscribe, stats as pushStats, sendToAll } from './_push.js';
 
 const FEED_PATH = 'feed-prices.json';
 
@@ -178,11 +179,45 @@ async function booksHandler(req, res) {
   return res.status(400).json({ success: false, error: 'unknown action' });
 }
 
+// ?push=1: "new rate" notifications (Web Push).
+//   GET  (public)            -> { enabled, publicKey } (the browser needs the key to subscribe)
+//   GET  ?count=1 (admin)    -> how many people get notifications
+//   POST (public) {action:'subscribe'|'unsubscribe', sub, kinds:['doc','ready']}
+//   POST (admin)  {action:'send', kind:'doc'|'ready'|'all', title, body, url}
+async function pushHandler(req, res) {
+  const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || 'x').split(',')[0].trim().slice(0, 64);
+  const fail = (r) => res.status(r.status || 400).json({ success: false, error: r.error });
+  if (req.method === 'GET') {
+    if (req.query?.count) {
+      if (!(await requireAdmin(req, res))) return;
+      return res.status(200).json({ success: true, ...(await pushStats()) });
+    }
+    let k = null;
+    try { k = await getKeys(); } catch (err) { console.error('push keys error', err); }
+    if (k) res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
+    return res.status(200).json({ success: true, enabled: !!k, publicKey: k ? k.publicKey : '' });
+  }
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  const body = parseBody(req);
+  if (!body || typeof body !== 'object') return res.status(400).json({ success: false, error: 'Invalid JSON body' });
+  if (body.action === 'subscribe' || body.action === 'unsubscribe') {
+    const r = await subscribe(body, ip);
+    return r.ok ? res.status(200).json({ success: true, total: r.total }) : fail(r);
+  }
+  if (body.action === 'send') {
+    if (!(await requireAdmin(req, res))) return;
+    const r = await sendToAll(body);
+    return r.ok ? res.status(200).json({ success: true, ...r }) : fail(r);
+  }
+  return res.status(400).json({ success: false, error: 'unknown action' });
+}
+
 export default async function handler(req, res) {
   noStore(res);
   try {
     if (req.query?.feed) return await feedHandler(req, res);
     if (req.query?.books) return await booksHandler(req, res);
+    if (req.query?.push) return await pushHandler(req, res);
     if (req.method === 'GET') {
       const { images, v } = await readIndex();
       res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');

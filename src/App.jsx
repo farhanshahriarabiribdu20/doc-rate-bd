@@ -30,6 +30,7 @@ import { bnRate } from './utils/bnText';
 import { YOUTUBE_URL } from './data/links';
 import { useNewTabs } from './utils/newTabs';
 import HomeSection from './components/HomeSection';
+import PushPrompt from './components/PushPrompt';
 import BooksSection from './components/BooksSection';
 import FeedbackWidget from './components/FeedbackWidget';
 import ReadyMarketSection from './components/ReadyMarketSection';
@@ -147,7 +148,9 @@ export default function App() {
     document.documentElement.style.setProperty('--fs', ['1', '1.125', '1.25'][fontLevel]);
     try { localStorage.setItem('fn_fontscale', String(fontLevel)); } catch { /* ignore */ }
   }, [fontLevel]);
-  const [activeTab, setActiveTab] = useState('home'); // 'home' | 'doc' | 'ready' | 'market' | 'books'
+  const [activeTab, setActiveTab] = useState(() => { // 'home' | 'doc' | 'ready' | 'market' | 'books'; a notification opens /?tab=doc or /?tab=ready
+    try { const t = new URLSearchParams(window.location.search).get('tab'); return ['home', 'doc', 'ready', 'market', 'books'].includes(t) ? t : 'home'; } catch { return 'home'; }
+  });
   // favourite companies (this browser only), keyed by company|breed
   const [favKeys, setFavKeys] = useState(() => {
     try { const v = JSON.parse(localStorage.getItem('fn_favs') || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 100) : []; } catch { return []; }
@@ -532,6 +535,7 @@ export default function App() {
         {activeTab === 'doc' && (
           <div className="flex flex-col gap-5 sm:gap-6">
             <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
+            <PushPrompt kind="doc" />
             {DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="doc" />
             <FeedPrices feeds={feedPrices} updatedAt={feedPrices.updatedAt} />
@@ -677,6 +681,7 @@ export default function App() {
           <div className="flex flex-col gap-5 sm:gap-6">
             {!READY_IMAGE_ONLY && <ReadyTrendAnalysis lang={lang} liveRates={liveReadyRates} liveDate={settings.readyDateISO} />}
             <ReportBanner kind="ready" people={userRates?.people} recent={userRates?.recent} />
+            <PushPrompt kind="ready" />
             {READY_IMAGE_ONLY && <GallerySection images={gallery} kind="ready" lang={lang} settings={settings} emptyNote="আজকের রেডি মুরগির রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="ready" />
             <div className="grid gap-4">
@@ -733,6 +738,8 @@ export default function App() {
               <span>➔</span>
             </a>
           </div>
+
+            <PushPrompt />
 
             <HomeSection docImageOnly={DOC_IMAGE_ONLY} readyImageOnly={READY_IMAGE_ONLY} docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
           </div>
