@@ -131,6 +131,16 @@ input[type=file]{padding:11px 12px}
 .dbody{border-top:1px solid #eaf1ea;margin-top:8px;padding-top:4px;font-size:14px}.dbody ul{margin:4px 0 10px;padding-left:20px}
 .book{display:grid;grid-template-columns:84px 1fr;gap:12px}.book .btn{grid-column:1/-1}.book small{display:block;font-size:13px;color:var(--sub)}.book p{margin:4px 0;font-size:13px}.book>div{min-width:0;overflow-wrap:anywhere}
 .cover{width:84px;height:112px;border-radius:12px;background:#eef6e9;display:flex;align-items:center;justify-content:center;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover}.cover>img[src^=data]{width:40px;height:40px}
+html.big #app{zoom:1.16}
+.two{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;min-height:58px}.two b{font-size:18px}
+.stat{display:flex;flex-direction:column;gap:2px}.stat small{font-size:12.5px;color:var(--sub);line-height:1.3}.stat b{font-size:20px;color:#0f5223;overflow-wrap:anywhere}
+.chart{display:block;width:100%;height:auto;margin-top:6px}.chart text{font-size:11px;fill:#4b5d52}.chart .grid{stroke:#e3ebe3;stroke-width:1}
+.chart .line{fill:none;stroke:#1b7a2f;stroke-width:2;stroke-linejoin:round}.chart .dot{fill:#1b7a2f;stroke:#fff;stroke-width:2}.chart rect.mark{fill:#1b7a2f}
+.chart .std{fill:none;stroke:#6b7a70;stroke-width:2;stroke-dasharray:6 5}.chart .hit{fill:transparent;cursor:pointer}
+.legend{display:flex;gap:16px;font-size:13px}.legend i{display:inline-block;width:20px;margin-right:6px;vertical-align:4px;border-top:3px solid #1b7a2f}.legend i.k2{border-top:3px dashed #6b7a70}
+.tip{margin:4px 0}.tip.on{color:var(--ink);font-weight:700}summary{min-height:36px;padding-top:8px;font-weight:700;font-size:14px;color:#13602a;cursor:pointer}
+.mark2{color:#13602a;font-size:14px}
+.row .done{flex:none}.row>span{min-width:0;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:#14231a;color:#fff;padding:10px 16px;border-radius:14px;width:max-content;max-width:90%;display:none;z-index:20}
 </style>
 </head>
@@ -145,7 +155,7 @@ const blank=()=>({v:1,name:'',batches:[],cur:null,reminders:[]});
 let storageOk=true, db=load();
 function valid(d){return d&&d.v===1&&Array.isArray(d.batches)&&Array.isArray(d.reminders)&&d.batches.every(b=>b&&typeof b.id==='string'&&Array.isArray(b.logs)&&Array.isArray(b.money))}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return valid(d)?d:blank()}catch(e){storageOk=false;return blank()}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true}catch(e){storageOk=false;toast('সতর্কতা: এই ফোনে তথ্য সেভ হচ্ছে না');return false}return true}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;if(typeof syncReminders==='function')syncReminders()}catch(e){storageOk=false;toast('সতর্কতা: এই ফোনে তথ্য সেভ হচ্ছে না');return false}return true}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=s=>String(s).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -162,9 +172,10 @@ function stats(b){
  const dead=sum(b.logs,l=>l.dead), sales=b.money.filter(m=>m.type==='sale'), exps=b.money.filter(m=>m.type==='expense');
  const sold=sum(sales,m=>m.birds), cost=sum(exps,m=>m.amount), income=sum(sales,m=>m.amount);
  const due=sum(exps,m=>m.due)-sum(b.money.filter(m=>m.type==='payment'),m=>m.amount);
+ const get=sum(sales,m=>m.due)-sum(b.money.filter(m=>m.type==='receive'),m=>m.amount);
  const w=[...b.logs].filter(l=>l.weight>0).sort((x,y)=>x.date.localeCompare(y.date)).pop();
  const age=Math.max(0,Math.round((Date.parse(today())-Date.parse(b.start))/864e5))+b.startAge;
- return {dead,sold,live:b.count-dead-sold,cost,income,due,age,feed:sum(b.logs,l=>l.feed),eggs:sum(b.logs,l=>l.eggs),weight:w?w.weight:0}
+ return {dead,sold,live:b.count-dead-sold,cost,income,due,get,age,feed:sum(b.logs,l=>l.feed),eggs:sum(b.logs,l=>l.eggs),weight:w?w.weight:0}
 }
 function num(id,{int=false,req=false}={}){const raw=en($('#'+id).value);if(raw===''){if(req)throw 'সব দরকারি ঘর পূরণ করুন';return 0}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw 'সঠিক সংখ্যা লিখুন';if(int&&!Number.isInteger(n))throw 'পূর্ণ সংখ্যা লিখুন';return n}
 function dateVal(id){const v=$('#'+id).value;if(!v)throw 'তারিখ দিন';return v}
@@ -192,7 +203,7 @@ return `<header class="hero"><div><img src="${IMG.logo}" alt="FosholNexa BD ল�
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div>
-<p class="mut foot">${storageOk?'টেস্ট ভার্সন: খামারের হিসাব শুধু এই ফোনে থাকে।':'<b>এখানে সেভ করা যাচ্ছে না।</b>'} <a href="#" data-go="backup">নাম ও ব্যাকআপ</a></p></main>`};
+<p class="mut foot">${storageOk?'টেস্ট ভার্সন: খামারের হিসাব শুধু এই ফোনে থাকে।':'<b>এখানে সেভ করা যাচ্ছে না।</b>'} <a href="#" data-go="backup">সেটিংস ও ব্যাকআপ</a></p></main>`};
 V.new=()=>head('নতুন ব্যাচ','chick')+`<main><div class="card">${field('bname','ব্যাচের নাম','text','ব্যাচ '+bn(db.batches.length+1),'maxlength="30"')}
 <label for="bird">কোন পাখি?</label><select id="bird">${BIRDS.map(x=>`<option>${x}</option>`).join('')}</select>
 ${numf('count','কয়টা বাচ্চা বা পাখি?')}${field('start','খামারে আনার তারিখ','date',today(),`max="${today()}"`)}${numf('sage','আনার দিন বয়স কত দিন ছিল? (একদিনের বাচ্চা হলে ১)')}</div><button class="btn" data-act="newBatch">ব্যাচ সেভ করুন</button></main>`;
@@ -200,20 +211,23 @@ const picker=()=>`<div class="chips">${db.batches.map(b=>`<button class="small $
 V.batch=()=>{const b=batch();if(!b)return V.new();const s=stats(b);
 const st=(id,l,u,ic,hide)=>`<div class="step" id="row-${id}" ${hide?'hidden':''}>${img(ic)}<label for="${id}">${l}<small>${u}</small></label><button data-act="step" data-id="${id}" data-d="-1" aria-label="${l} কমান">−</button><input id="${id}" inputmode="decimal" placeholder="০"><button data-act="step" data-id="${id}" data-d="1" aria-label="${l} বাড়ান">+</button></div>`;
 return head('ব্যাচের হিসাব','clip','home',esc(b.name)+' · '+b.bird)+`<main>${picker()}
-<div class="card">${row('বয়স / জীবিত',bn(s.age)+' দিন / '+bn(s.live))}${row('মোট খরচ',tk(s.cost))}${row('বাকি আছে',tk(s.due),'color:#a61b1b')}</div>
+<div class="card">${row('বয়স / জীবিত',bn(s.age)+' দিন / '+bn(s.live))}${row('মোট খরচ',tk(s.cost))}${row('বাকি আছে',tk(s.due),'color:#a61b1b')}${s.get>0?row('আমি পাব',tk(s.get),'color:#0f5223'):''}</div>
 <div class="card"><h2>আজকের হিসাব লিখুন</h2>${st('feed','খাবার','কেজি','grain')}${st('dead','মৃত্যু','টি','rooster')}${st('eggs','ডিম','টি','egg')}${st('weight','গড় ওজন','গ্রাম','graph',1)}${st('water','পানি','লিটার','clip',1)}${st('temp','তাপমাত্রা','°সে.','alarm',1)}${field('ld','তারিখ','date',today(),`min="${b.start}" max="${today()}"`)}</div>
-<div class="grid3 six">${[['weight','ওজন'],['water','পানি'],['temp','তাপমাত্রা']].map(x=>`<button class="small" data-act="more" data-id="${x[0]}" aria-expanded="false">${x[1]}</button>`).join('')}${[['expense','খরচ'],['payment','বাকি'],['sale','বিক্রি']].map(x=>`<button class="small" data-go="money" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
+<div class="grid3 six">${[['weight','ওজন'],['water','পানি'],['temp','তাপমাত্রা']].map(x=>`<button class="small" data-act="more" data-id="${x[0]}" aria-expanded="false">${x[1]}</button>`).join('')}<button class="small" data-go="money" data-arg="expense">খরচ</button><button class="small" data-go="ledger">বাকি</button><button class="small" data-go="money" data-arg="sale">বিক্রি</button></div>
 <button class="btn" data-act="saveLog">সেভ করুন</button><p class="mut">যা জানেন শুধু সেটুকু লিখুন। একই দিনে একাধিকবার লিখলে খাবার, পানি, ডিম ও মৃত্যু যোগ হবে।</p>
+${listrow('analysis','graph','বিশ্লেষণ ও গ্রাফ','এফসিআর, খরচ, লোকসান এড়ানোর দর')}${VAC_TYPE[b.bird]?listrow('vaccine','alarm','টিকার রিমাইন্ডার',vacTodo(b).length?bn(vacTodo(b).length)+'টি তারিখ যোগ করা বাকি':'টিকার তারিখ দেখুন'):''}
 <button class="btn line" data-go="report">রিপোর্ট দেখুন</button></main>`};
 V.money=()=>{const b=batch();if(!b)return V.new();const t=arg||'expense';
-const form=t==='expense'?`<label for="cat">কীসের খরচ?</label><select id="cat">${['বাচ্চা কেনা','খাবার (ফিড)','ওষুধ ও টিকা','বিদ্যুৎ','লিটার','শ্রমিক','পরিবহন','অন্যান্য'].map(x=>`<option>${x}</option>`).join('')}</select>${numf('amt','মোট কত টাকা?')}${numf('due','এর মধ্যে বাকি কত? (নগদ হলে ফাঁকা রাখুন)')}`
-:t==='sale'?`<label for="cat">কী বিক্রি করলেন?</label><select id="cat"><option>মুরগি/পাখি</option><option>ডিম</option><option>অন্যান্য</option></select>${numf('birds','কয়টা পাখি? (ডিম বা অন্য হলে ফাঁকা)')}${numf('amt','মোট বিক্রির টাকা')}`
-:`<p>এখন মোট বাকি: <b>${tk(stats(b).due)}</b></p>${numf('amt','কত টাকা বাকি শোধ করলেন?')}`;
-return head('টাকার হিসাব','graph','batch')+`<main><p style="margin:0"><b>${esc(b.name)} · ${b.bird}</b></p><div class="chips">${[['expense','খরচ'],['sale','বিক্রি'],['payment','বাকি শোধ']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="money" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div><div class="card">${field('md','তারিখ','date',today(),`max="${today()}"`)}${form}</div><button class="btn" data-act="saveMoney" data-type="${t}">সেভ করুন</button><button class="btn line" data-go="report">রিপোর্ট দেখুন</button></main>`};
+const form=t==='expense'?`<label for="cat">কীসের খরচ?</label><select id="cat">${['বাচ্চা কেনা','খাবার (ফিড)','ওষুধ ও টিকা','বিদ্যুৎ','লিটার','শ্রমিক','পরিবহন','অন্যান্য'].map(x=>`<option>${x}</option>`).join('')}</select>${numf('amt','মোট কত টাকা?')}${numf('due','এর মধ্যে বাকি কত? (নগদ হলে ফাঁকা রাখুন)')}${whoField('কার কাছ থেকে কিনলেন? (বাকি থাকলে নাম লিখুন)')}`
+:t==='sale'?`<label for="cat">কী বিক্রি করলেন?</label><select id="cat"><option>মুরগি/পাখি</option><option>ডিম</option><option>অন্যান্য</option></select>${numf('birds','কয়টা পাখি? (ডিম বা অন্য হলে ফাঁকা)')}${numf('kg','পাখিগুলোর মোট ওজন কত কেজি? (জানলে, সঠিক এফসিআরের জন্য)')}${numf('amt','মোট বিক্রির টাকা')}${numf('due','এর মধ্যে কত টাকা এখনো পাননি? (সব পেলে ফাঁকা)')}${whoField('কার কাছে বিক্রি করলেন? (বাকি থাকলে নাম লিখুন)')}`
+:settleForm(b,t);
+const canSave=!['payment','receive'].includes(t)||parties(b,t==='payment'?'pay':'get').some(p=>p.due>0);
+return head('টাকার হিসাব','graph','batch')+`<main><p style="margin:0"><b>${esc(b.name)} · ${b.bird}</b></p><div class="grid4">${[['expense','খরচ'],['sale','বিক্রি'],['payment','বাকি শোধ'],['receive','টাকা আদায়']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="money" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div><div class="card">${field('md','তারিখ','date',today(),`max="${today()}"`)}${form}</div>${canSave?`<button class="btn" data-act="saveMoney" data-type="${t}">সেভ করুন</button>`:''}<button class="btn line" data-go="ledger" data-arg="${t==='sale'||t==='receive'?'get':'pay'}">বাকির খাতা</button><button class="btn line" data-go="report">রিপোর্ট দেখুন</button></main>`};
 V.report=()=>{const b=batch();if(!b)return V.new();const s=stats(b),p=s.income-s.cost;
-const items=[...b.logs.map(l=>({...l,k:'log',text:[['খাবার',l.feed,'কেজি'],['মৃত্যু',l.dead,'টি'],['ডিম',l.eggs,'টি'],['ওজন',l.weight,'গ্রাম'],['পানি',l.water,'লি.'],['তাপ',l.temp,'°']].filter(x=>x[1]>0).map(x=>`${x[0]} ${fmt(x[1])} ${x[2]}`).join(' · ')})),...b.money.map(m=>({...m,k:'money',text:m.type==='payment'?`বাকি শোধ ${tk(m.amount)}`:`${m.type==='sale'?'বিক্রি':'খরচ'}: ${esc(m.cat)} ${tk(m.amount)}${m.birds?' · '+bn(m.birds)+'টি':''}${m.due?' · বাকি '+tk(m.due):''}`}))].sort((x,y)=>y.date.localeCompare(x.date)||y.id.localeCompare(x.id));
+const items=[...b.logs.map(l=>({...l,k:'log',text:[['খাবার',l.feed,'কেজি'],['মৃত্যু',l.dead,'টি'],['ডিম',l.eggs,'টি'],['ওজন',l.weight,'গ্রাম'],['পানি',l.water,'লি.'],['তাপ',l.temp,'°']].filter(x=>x[1]>0).map(x=>`${x[0]} ${fmt(x[1])} ${x[2]}`).join(' · ')})),...b.money.map(m=>({...m,k:'money',text:(m.type==='payment'||m.type==='receive'?`${m.type==='payment'?'বাকি শোধ':'টাকা আদায়'} ${tk(m.amount)}`:`${m.type==='sale'?'বিক্রি':'খরচ'}: ${esc(m.cat)} ${tk(m.amount)}${m.birds?' · '+bn(m.birds)+'টি':''}${m.kg?' · '+fmt(m.kg)+' কেজি':''}${m.due?' · বাকি '+tk(m.due):''}`)+(m.who?' · '+esc(m.who):'')}))].sort((x,y)=>y.date.localeCompare(x.date)||y.id.localeCompare(x.id));
 return head('রিপোর্ট','graph','batch')+`<main>${picker()}<div class="card">${row('বয়স',bn(s.age)+' দিন')}${row('জীবিত',bn(s.live)+'টি')}${row('মৃত্যু',bn(s.dead)+'টি ('+fmt(b.count?s.dead*100/b.count:0)+'%)')}${row('বিক্রি হওয়া পাখি',bn(s.sold)+'টি')}${row('মোট খাবার',fmt(s.feed)+' কেজি')}${row('শেষ গড় ওজন',s.weight?fmt(s.weight)+' গ্রাম':'লেখা হয়নি')}${row('মোট ডিম',bn(s.eggs)+'টি')}</div>
-<div class="card"><h2>টাকার হিসাব</h2>${row('মোট খরচ (বাকিসহ)',tk(s.cost))}${row('মোট বিক্রি',tk(s.income))}${row('বাকি আছে',tk(s.due),'color:#a61b1b')}${row(s.income?(p>=0?'এখন পর্যন্ত লাভ':'এখন পর্যন্ত ঘাটতি'):'লাভ-লোকসান',s.income?tk(Math.abs(p)):'বিক্রি লিখলে দেখাবে',`font-size:20px;color:${p>=0?'#0f5223':'#a61b1b'}`)}${s.live>0&&s.income?`<p class="mut">এখনো ${bn(s.live)}টি পাখি আছে, তাই এটা চূড়ান্ত হিসাব নয়।</p>`:''}<p class="mut">হিসাব = মোট বিক্রি − মোট খরচ। যে খরচ লেখেননি তা ধরা হয়নি।</p></div>
+<div class="card"><h2>টাকার হিসাব</h2>${row('মোট খরচ (বাকিসহ)',tk(s.cost))}${row('মোট বিক্রি',tk(s.income))}${row('বাকি আছে',tk(s.due),'color:#a61b1b')}${s.get>0?row('আমি পাব (বিক্রির বাকি)',tk(s.get)):''}${row(s.income?(p>=0?'এখন পর্যন্ত লাভ':'এখন পর্যন্ত ঘাটতি'):'লাভ-লোকসান',s.income?tk(Math.abs(p)):'বিক্রি লিখলে দেখাবে',`font-size:20px;color:${p>=0?'#0f5223':'#a61b1b'}`)}${s.live>0&&s.income?`<p class="mut">এখনো ${bn(s.live)}টি পাখি আছে, তাই এটা চূড়ান্ত হিসাব নয়।</p>`:''}<p class="mut">হিসাব = মোট বিক্রি − মোট খরচ। যে খরচ লেখেননি তা ধরা হয়নি।</p></div>
+<button class="btn gold" data-act="shareReport">রিপোর্ট ছবি করে পাঠান</button><div class="grid2"><button class="btn line" data-go="analysis">বিশ্লেষণ</button><button class="btn line" data-go="ledger">বাকির খাতা</button></div>
 <h2>সব লেখা</h2>${items.length?items.map(i=>`<div class="card"><b>${dt(i.date)}</b><div>${i.text}</div>${del(i.k+':'+i.id)}</div>`).join(''):'<p class="mut">এখনো কিছু লেখা হয়নি।</p>'}
 <div>${del('batch:'+b.id,'এই ব্যাচ পুরো মুছুন')}</div></main>`};
 V.remind=()=>{const rs=[...db.reminders].sort((a,b)=>a.date.localeCompare(b.date));
@@ -222,7 +236,8 @@ const sec=(t,l)=>l.length?`<h2>${t}</h2>`+l.map(card).join(''):'';
 return head('রিমাইন্ডার','alarm','home','কাজের তালিকা')+`<main>${needLog().map(b=>`<button class="card item" data-act="pickGo" data-id="${b.id}">${img('clip')}<span><b>আজকের হিসাব লেখা</b><small>${esc(b.name)}</small></span><b class="chev">›</b></button>`).join('')}
 ${sec('আজ ও বাকি কাজ',rs.filter(r=>!r.done&&r.date<=today()))}${sec('সামনে',rs.filter(r=>!r.done&&r.date>today()))}${sec('শেষ হয়েছে',rs.filter(r=>r.done).slice(-5))}
 ${!rs.length&&!needLog().length?'<div class="card">এখনো কোনো রিমাইন্ডার নেই।</div>':''}
-<p class="mut">টেস্ট ভার্সনে ফোনে নোটিফিকেশন আসবে না। অ্যাপ খুললে কাজের তালিকা দেখা যাবে। টিকার নাম ও তারিখ ভেট বা বাচ্চা সরবরাহকারীর পরামর্শে দিন।</p>
+${notifCard()}${db.batches.filter(b=>vacTodo(b).length).map(b=>`<button class="card item" data-act="pickVaccine" data-id="${b.id}">${img('steth')}<span><b>টিকার তারিখ বসান</b><small>${esc(b.name)} · ${b.bird}</small></span><b class="chev">›</b></button>`).join('')}
+<p class="mut">টিকার নাম ও তারিখ ভেট বা বাচ্চা সরবরাহকারীর পরামর্শে দিন।</p>
 ${remForm?`<div class="card"><h2>নতুন রিমাইন্ডার</h2>${field('rt','কী কাজ?','text','','maxlength="80" placeholder="যেমন: টিকা, ওজন মাপা"')}${field('rd','কোন তারিখে?','date',today())}<label for="rb">কোন ব্যাচ?</label><select id="rb"><option value="">সব / নির্দিষ্ট নয়</option>${db.batches.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div><button class="btn gold" data-act="addRem">রিমাইন্ডার যোগ করুন</button>`:'<button class="btn gold" data-act="remOpen">+ নতুন রিমাইন্ডার</button>'}</main>`};
 const GUIDE=[
 ['chick','বাচ্চা আনার আগে ও পরে',['বাচ্চা আসার আগে ঘর পরিষ্কার করে জীবাণুমুক্ত করুন এবং শুকাতে দিন।','শুকনো পরিষ্কার লিটার বিছান।','বাচ্চা আসার আগেই ঘর গরম করুন এবং খাবার ও পানির পাত্র প্রস্তুত রাখুন।','বাচ্চা বুঝে নেওয়ার সময় সংখ্যা গুনুন। দুর্বল বা মরা বাচ্চা থাকলে লিখে রেখে সরবরাহকারীকে জানান।'],'ঘর প্রস্তুতি, প্রথম দিনের যত্ন'],
@@ -234,9 +249,9 @@ V.guide=()=>head('পালন গাইড','book','home','বিষয় খ�
 V.topic=()=>{const g=GUIDE[+arg]||GUIDE[0];return head(g[1],g[0],'guide')+`<main><div class="testbar"><b>খসড়া:</b> ভেট যাচাই বাকি।</div>${g[2].map((t,i)=>`<div class="card"><b>${bn(i+1)}।</b> ${t}</div>`).join('')}<button class="btn" data-act="speak">🔊 লেখা পড়ে শোনান</button><button class="btn line" data-act="stop">থামান</button></main>`};
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const g=GUIDE[+arg]||GUIDE[0];try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();g[2].forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
-V.backup=()=>head('নাম ও ব্যাকআপ','clip')+`<main><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
+V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
 const NAV=[['home','হোম','home'],['batch','হিসাব','calc'],['rates','বাজার দর','tag'],['sell','বিক্রি','shop'],['health','রোগ','heart']];
-const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',post:'sell',myads:'sell'};
+const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',post:'sell',myads:'sell',analysis:'batch',ledger:'batch',vaccine:'batch'};
 function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
 $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>`;
 if(typeof PART==='object'&&PART[view])PART[view]()}
@@ -247,14 +262,19 @@ const A={
  remOpen(){remForm=true;render();$('#rt').focus()},
  pick(e){db.cur=e.dataset.id;save();confirmKey=null;render()},
  pickGo(e){db.cur=e.dataset.id;save();go('batch')},
+ pickVaccine(e){db.cur=e.dataset.id;save();go('vaccine')},
  step(e){const i=$('#'+e.dataset.id),n=Number(en(i.value))||0;i.value=Math.max(0,Math.round((n+Number(e.dataset.d))*100)/100)},
  saveLog(){const b=batch(),l={id:uid(),date:dateVal('ld'),feed:num('feed'),dead:num('dead',{int:true}),eggs:num('eggs',{int:true}),weight:num('weight'),water:num('water'),temp:num('temp')};if(l.date<b.start||l.date>today())throw 'ব্যাচ আনার দিন থেকে আজকের মধ্যে তারিখ দিন';if(!(l.feed||l.dead||l.eggs||l.weight||l.water||l.temp))throw 'অন্তত একটা তথ্য লিখুন';if(l.dead>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি মৃত্যু লেখা যাবে না';b.logs.push(l);if(save())toast('হিসাব সেভ হয়েছে');render()},
- saveMoney(e){const b=batch(),type=e.dataset.type,m={id:uid(),type,date:dateVal('md'),amount:num('amt',{req:true})};if(!m.amount)throw 'টাকার পরিমাণ লিখুন';if(type==='expense'){m.cat=$('#cat').value;m.due=num('due');if(m.due>m.amount)throw 'বাকি মোট টাকার চেয়ে বেশি হতে পারে না'}if(type==='sale'){m.cat=$('#cat').value;m.birds=num('birds',{int:true});if(m.cat==='মুরগি/পাখি'&&!m.birds)throw 'কয়টা পাখি বিক্রি করলেন লিখুন';if(m.cat!=='মুরগি/পাখি')m.birds=0;if(m.birds>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি বিক্রি লেখা যাবে না'}if(type==='payment'&&m.amount>stats(b).due+0.001)throw 'বাকির চেয়ে বেশি শোধ লেখা যাবে না';b.money.push(m);const ok=save();go('report');if(ok)toast('সেভ হয়েছে')},
+ saveMoney(e){const b=batch(),type=e.dataset.type,m={id:uid(),type,date:dateVal('md'),amount:num('amt',{req:true})};if(!m.amount)throw 'টাকার পরিমাণ লিখুন';
+  if(type==='expense'||type==='sale'){m.cat=$('#cat').value;m.due=num('due');if(m.due>m.amount)throw 'বাকি মোট টাকার চেয়ে বেশি হতে পারে না';const who=$('#who').value.trim().replace(/\s+/g,' ');if(who)m.who=who}
+  if(type==='sale'){m.birds=num('birds',{int:true});const kg=num('kg');if(m.cat==='মুরগি/পাখি'&&!m.birds)throw 'কয়টা পাখি বিক্রি করলেন লিখুন';if(m.cat!=='মুরগি/পাখি')m.birds=0;else if(kg)m.kg=kg;if(m.birds>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি বিক্রি লেখা যাবে না'}
+  if(type==='payment'||type==='receive'){const p=parties(b,type==='payment'?'pay':'get').find(p=>p.key===$('#party').value);if(!p||m.amount>p.due+0.001)throw 'বাকির চেয়ে বেশি লেখা যাবে না';if(p.name)m.who=p.name}
+  b.money.push(m);const ok=save();settling=null;if(type==='payment'||type==='receive')go('ledger',type==='payment'?'pay':'get');else go('report');if(ok)toast('সেভ হয়েছে')},
  del(e){const key=e.dataset.key;if(confirmKey!==key){confirmKey=key;const y=scrollY;render();scrollTo(0,y);return}confirmKey=null;const [k,id]=key.split(':');const b=batch();
   if(k==='rem')db.reminders=db.reminders.filter(r=>r.id!==id);
   if(k==='log')b.logs=b.logs.filter(x=>x.id!==id);
-  if(k==='money'){const rest=b.money.filter(x=>x.id!==id);if(stats({...b,money:rest}).due<-0.001){render();return toast('আগে এই খরচের "বাকি শোধ" লেখাটি মুছুন')}b.money=rest}
-  if(k==='batch'){db.batches=db.batches.filter(x=>x.id!==id);db.cur=db.batches[0]?.id||null;save();return go('home')}
+  if(k==='money'){const rest=b.money.filter(x=>x.id!==id);if(!ledgerOk({...b,money:rest})){render();return toast('আগে এই বাকির "শোধ" বা "আদায়" লেখাটি মুছুন')}b.money=rest}
+  if(k==='batch'){db.reminders=db.reminders.filter(r=>!String(r.src||'').startsWith('vac:'+id+':'));db.batches=db.batches.filter(x=>x.id!==id);db.cur=db.batches[0]?.id||null;save();return go('home')}
   save();render()},
  addRem(){const title=$('#rt').value.trim();if(!title)throw 'কী কাজ তা লিখুন';db.reminders.push({id:uid(),title,date:dateVal('rd'),batch:$('#rb').value,done:false});remForm=false;if(save())toast('রিমাইন্ডার যোগ হয়েছে');render()},
  done(e){const r=db.reminders.find(r=>r.id===e.dataset.id);r.done=true;save();render()},
@@ -264,7 +284,7 @@ const A={
 };
 // ids and bird names come from restored backups too, so keep them to safe characters
 const baseValid=valid;
-valid=d=>baseValid(d)&&d.batches.every(b=>/^\w+$/.test(b.id)&&BIRDS.includes(b.bird)&&typeof b.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(b.start)&&Number.isFinite(b.count)&&Number.isFinite(b.startAge)&&[...b.logs,...b.money].every(x=>/^\w+$/.test(x.id)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&['feed','dead','eggs','weight','water','temp','amount','due','birds'].every(k=>x[k]===undefined||Number.isFinite(x[k]))))&&d.reminders.every(r=>/^\w+$/.test(r.id)&&typeof r.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.date));
+valid=d=>baseValid(d)&&d.batches.every(b=>/^\w+$/.test(b.id)&&BIRDS.includes(b.bird)&&typeof b.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(b.start)&&Number.isFinite(b.count)&&Number.isFinite(b.startAge)&&[...b.logs,...b.money].every(x=>/^\w+$/.test(x.id)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&['feed','dead','eggs','weight','water','temp','amount','due','birds','kg'].every(k=>x[k]===undefined||Number.isFinite(x[k]))))&&d.reminders.every(r=>/^\w+$/.test(r.id)&&typeof r.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&(r.src===undefined||/^vac:\w+:\d+$/.test(r.src)))&&d.batches.every(b=>b.money.every(m=>['expense','sale','payment','receive'].includes(m.type)&&(m.who===undefined||typeof m.who==='string')));
 const DISTRICT_GROUPS=[{"division": "ঢাকা বিভাগ", "districts": ["ঢাকা", "গাজীপুর", "নারায়ণগঞ্জ", "নরসিংদী", "টাঙ্গাইল", "কিশোরগঞ্জ", "মানিকগঞ্জ", "মুন্সীগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "শরীয়তপুর", "রাজবাড়ী"]}, {"division": "চট্টগ্রাম বিভাগ", "districts": ["চট্টগ্রাম", "কুমিল্লা", "নোয়াখালী", "ফেনী", "চাঁদপুর", "ব্রাহ্মণবাড়িয়া", "কক্সবাজার", "লক্ষ্মীপুর", "রাঙ্গামাটি", "বান্দরবান", "খাগড়াছড়ি"]}, {"division": "রাজশাহী বিভাগ", "districts": ["রাজশাহী", "বগুড়া", "পাবনা", "নাটোর", "নওগাঁ", "সিরাজগঞ্জ", "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ"]}, {"division": "রংপুর বিভাগ", "districts": ["রংপুর", "দিনাজপুর", "গাইবান্ধা", "কুড়িগ্রাম", "নীলফামারী", "ঠাকুরগাঁও", "লালমনিরহাট", "পঞ্চগড়"]}, {"division": "খুলনা বিভাগ", "districts": ["খুলনা", "যশোর", "ঝিনাইদহ", "কুষ্টিয়া", "সাতক্ষীরা", "বাগেরহাট", "মাগুরা", "নড়াইল", "চুয়াডাঙ্গা", "মেহেরপুর"]}, {"division": "সিলেট বিভাগ", "districts": ["সিলেট", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ"]}, {"division": "ময়মনসিংহ বিভাগ", "districts": ["ময়মনসিংহ", "জামালপুর", "নেত্রকোনা", "শেরপুর"]}, {"division": "বরিশাল বিভাগ", "districts": ["বরিশাল", "পটুয়াখালী", "ভোলা", "পিরোজপুর", "ঝালকাঠি", "বরগুনা"]}],DISTRICTS=["ঢাকা", "গাজীপুর", "নারায়ণগঞ্জ", "নরসিংদী", "টাঙ্গাইল", "কিশোরগঞ্জ", "মানিকগঞ্জ", "মুন্সীগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "শরীয়তপুর", "রাজবাড়ী", "চট্টগ্রাম", "কুমিল্লা", "নোয়াখালী", "ফেনী", "চাঁদপুর", "ব্রাহ্মণবাড়িয়া", "কক্সবাজার", "লক্ষ্মীপুর", "রাঙ্গামাটি", "বান্দরবান", "খাগড়াছড়ি", "রাজশাহী", "বগুড়া", "পাবনা", "নাটোর", "নওগাঁ", "সিরাজগঞ্জ", "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ", "রংপুর", "দিনাজপুর", "গাইবান্ধা", "কুড়িগ্রাম", "নীলফামারী", "ঠাকুরগাঁও", "লালমনিরহাট", "পঞ্চগড়", "খুলনা", "যশোর", "ঝিনাইদহ", "কুষ্টিয়া", "সাতক্ষীরা", "বাগেরহাট", "মাগুরা", "নড়াইল", "চুয়াডাঙ্গা", "মেহেরপুর", "সিলেট", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ", "ময়মনসিংহ", "জামালপুর", "নেত্রকোনা", "শেরপুর", "বরিশাল", "পটুয়াখালী", "ভোলা", "পিরোজপুর", "ঝালকাঠি", "বরগুনা"],ZONES=[{"id": "narayanganj", "bn": "নারায়ণগঞ্জ"}, {"id": "gazipur", "bn": "গাজীপুর"}, {"id": "narsingdi", "bn": "নরসিংদী"}, {"id": "tangail", "bn": "টাঙ্গাইল"}, {"id": "kishoreganj", "bn": "কিশোরগঞ্জ"}, {"id": "mymensingh", "bn": "ময়মনসিংহ"}, {"id": "cumilla", "bn": "কুমিল্লা"}, {"id": "noakhali", "bn": "নোয়াখালী"}, {"id": "chattogram", "bn": "চট্টগ্রাম"}, {"id": "sylhet", "bn": "সিলেট"}, {"id": "faridpur", "bn": "ফরিদপুর"}, {"id": "gopalgonj", "bn": "গোপালগঞ্জ"}, {"id": "jhenaidah", "bn": "ঝিনাইদহ"}, {"id": "khulna", "bn": "খুলনা"}, {"id": "barishal", "bn": "বরিশাল"}, {"id": "bogura", "bn": "বগুড়া"}, {"id": "rajshahi", "bn": "রাজশাহী"}, {"id": "sirajgonj", "bn": "সিরাজগঞ্জ"}, {"id": "rangpur", "bn": "রংপুর"}, {"id": "dinajpur", "bn": "দিনাজপুর"}];
 const DIS=(()=>{
 // Rough guide to common poultry problems in Bangladesh: symptoms -> likely causes, what to do now, how to prevent.
@@ -400,6 +420,432 @@ function diagnose(selected, type, age) {
 const isEmergency = (selected) => selected.includes('sudden') || (selected.includes('purple') && (selected.includes('gasp') || selected.includes('lethargy')));
 
 return {SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,isEmergency}})();
+const FARM=(()=>{
+// Pure helpers + reference tables for the farm tools. Reference figures are typical/approximate
+// (broiler catalogue-style targets); real results depend on breed, season and management.
+
+const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+// ---- Broiler reference by age (days): body weight kg, cumulative FCR, feed g/bird/day ----
+const BROILER_REF = [
+  { day: 7, weight: 0.19, fcr: 0.9 },
+  { day: 14, weight: 0.49, fcr: 1.1 },
+  { day: 21, weight: 0.95, fcr: 1.25 },
+  { day: 28, weight: 1.55, fcr: 1.4 },
+  { day: 35, weight: 2.2, fcr: 1.55 },
+  { day: 42, weight: 2.85, fcr: 1.7 }
+];
+
+// feed per bird per day (g) for each week of age
+const BROILER_DAILY_G = [20, 55, 95, 135, 170, 200];
+
+const refFcrAt = (day) => {
+  const d = Math.max(1, n(day));
+  if (d <= BROILER_REF[0].day) return BROILER_REF[0].fcr;
+  for (let i = 1; i < BROILER_REF.length; i++) {
+    const a = BROILER_REF[i - 1];
+    const b = BROILER_REF[i];
+    if (d <= b.day) return a.fcr + ((b.fcr - a.fcr) * (d - a.day)) / (b.day - a.day);
+  }
+  return BROILER_REF[BROILER_REF.length - 1].fcr;
+};
+
+/** Cumulative feed (kg) one bird eats up to and including `day`. */
+const cumulativeFeedKg = (day) => {
+  let g = 0;
+  for (let d = 1; d <= Math.floor(n(day)); d++) g += BROILER_DAILY_G[Math.min(5, Math.floor((d - 1) / 7))];
+  return g / 1000;
+};
+
+/** FCR from total feed and live weight sold/present. */
+const fcrOf = (feedKg, totalWeightKg) => (n(totalWeightKg) > 0 ? n(feedKg) / n(totalWeightKg) : 0);
+
+/** Feed plan: kg and 50kg bags needed per week for `chicks` birds up to `targetDay`. */
+const feedPlan = (chicks, targetDay) => {
+  const rows = [];
+  let total = 0;
+  const days = Math.max(0, Math.floor(n(targetDay)));
+  for (let w = 0; w * 7 < days; w++) {
+    const daysInWeek = Math.min(7, days - w * 7);
+    const kg = (n(chicks) * BROILER_DAILY_G[Math.min(5, w)] * daysInWeek) / 1000;
+    total += kg;
+    rows.push({ week: w + 1, perDayKg: (n(chicks) * BROILER_DAILY_G[Math.min(5, w)]) / 1000, kg, bags: kg / 50 });
+  }
+  return { rows, totalKg: total, totalBags: total / 50 };
+};
+
+// ---- Shed space ----
+const SPACE_PER_BIRD_SQFT = { broiler: 1.0, sonali: 1.5, layer: 2.0, breeder: 3.0 };
+
+function shedCapacity({ lengthFt, widthFt, type, summer }) {
+  const area = n(lengthFt) * n(widthFt);
+  const per = (SPACE_PER_BIRD_SQFT[type] || 1) * (summer ? 1.2 : 1); // give more room in summer
+  const birds = per > 0 ? Math.floor(area / per) : 0;
+  return {
+    area,
+    perBirdSqft: per,
+    birds,
+    feeders: Math.ceil(birds / 40), // hanging/tray feeders
+    bellDrinkers: Math.ceil(birds / 80),
+    nipples: Math.ceil(birds / 10),
+    brooderAreaSqft: Math.round(birds * 0.3) // first-week brooding area
+  };
+}
+
+// ---- Vaccine schedule (common practice in Bangladesh; confirm with a vet / company) ----
+const VACCINES = {
+  broiler: [
+    { day: 1, name: 'মারেক্স (হ্যাচারিতে)', note: 'সাধারণত হ্যাচারিতে দেওয়া থাকে' },
+    { day: 4, name: 'রাণীক্ষেত + আইবি (BCRDV/B1)', note: 'চোখে/নাকে ড্রপ' },
+    { day: 10, name: 'গামবোরো (IBD) ১ম ডোজ', note: 'পানিতে' },
+    { day: 17, name: 'গামবোরো (IBD) বুস্টার', note: 'পানিতে' },
+    { day: 21, name: 'রাণীক্ষেত (ল্যাসোটা) বুস্টার', note: 'পানিতে' }
+  ],
+  sonali: [
+    { day: 1, name: 'মারেক্স (হ্যাচারিতে)', note: 'সাধারণত হ্যাচারিতে দেওয়া থাকে' },
+    { day: 5, name: 'রাণীক্ষেত + আইবি (BCRDV/B1)', note: 'চোখে/নাকে ড্রপ' },
+    { day: 11, name: 'গামবোরো (IBD) ১ম ডোজ', note: 'পানিতে' },
+    { day: 18, name: 'গামবোরো (IBD) বুস্টার', note: 'পানিতে' },
+    { day: 22, name: 'রাণীক্ষেত (ল্যাসোটা) বুস্টার', note: 'পানিতে' },
+    { day: 35, name: 'ফাউল পক্স', note: 'উইং-ওয়েব' },
+    { day: 42, name: 'রাণীক্ষেত (R2B/ল্যাসোটা)', note: 'পানিতে/ইনজেকশন' }
+  ],
+  layer: [
+    { day: 1, name: 'মারেক্স (হ্যাচারিতে)', note: 'সাধারণত হ্যাচারিতে দেওয়া থাকে' },
+    { day: 5, name: 'রাণীক্ষেত + আইবি (BCRDV/B1)', note: 'চোখে/নাকে ড্রপ' },
+    { day: 11, name: 'গামবোরো (IBD) ১ম ডোজ', note: 'পানিতে' },
+    { day: 18, name: 'গামবোরো (IBD) বুস্টার', note: 'পানিতে' },
+    { day: 22, name: 'রাণীক্ষেত (ল্যাসোটা) বুস্টার', note: 'পানিতে' },
+    { day: 35, name: 'ফাউল পক্স', note: 'উইং-ওয়েব' },
+    { day: 56, name: 'রাণীক্ষেত (R2B) + আইবি', note: 'ইনজেকশন/পানিতে' },
+    { day: 84, name: 'কলেরা / করাইজা', note: 'পশুচিকিৎসকের পরামর্শে' },
+    { day: 112, name: 'রাণীক্ষেত + আইবি + ইডিএস (কিল্ড)', note: 'ডিম পাড়ার আগে, ইনজেকশন' }
+  ]
+};
+
+const addDays = (iso, days) => {
+  const d = new Date(`${iso}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return d;
+};
+const isoToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const daysBetween = (fromIso, toIso) =>
+  Math.round((new Date(`${toIso}T00:00:00`) - new Date(`${fromIso}T00:00:00`)) / 86400000);
+
+/** Vaccine rows with calendar date and days-from-today; `day` is the age in days where day 1 = hatch/arrival date. */
+function vaccineRows(hatchIso, type, todayIso = isoToday()) {
+  return (VACCINES[type] || []).map((v) => {
+    const date = addDays(hatchIso, v.day - 1);
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return { ...v, date, iso, inDays: daysBetween(todayIso, iso) };
+  });
+}
+
+// ---- Brooding guide: temperature by age ----
+const BROODING = [
+  { from: 0, to: 7, tempC: [32, 35], humidity: '60-70%', lightH: 23 },
+  { from: 8, to: 14, tempC: [29, 32], humidity: '55-65%', lightH: 20 },
+  { from: 15, to: 21, tempC: [26, 29], humidity: '50-60%', lightH: 18 },
+  { from: 22, to: 28, tempC: [23, 26], humidity: '50-60%', lightH: 16 },
+  { from: 29, to: 99, tempC: [21, 23], humidity: '50-60%', lightH: 16 }
+];
+const brooderFor = (age) => BROODING.find((b) => n(age) >= b.from && n(age) <= b.to) || BROODING[BROODING.length - 1];
+const cToF = (c) => Math.round((c * 9) / 5 + 32);
+
+// ---- Profit + sensitivity ----
+function batchProfit({ chicks, chickPrice, feedBagPrice, feedPerBirdKg, medPerBird, mortalityPct, weightKg, salePerKg }) {
+  const c = n(chicks);
+  const invest = c * n(chickPrice) + c * n(feedPerBirdKg) * (n(feedBagPrice) / 50) + c * n(medPerBird);
+  const alive = c * (1 - n(mortalityPct) / 100);
+  const kg = alive * n(weightKg);
+  const revenue = kg * n(salePerKg);
+  return { invest, kg, revenue, profit: revenue - invest, breakEvenPerKg: kg > 0 ? invest / kg : 0 };
+}
+
+// ---- Layer ----
+function layerDaily({ birds, henDayPct, eggPrice, feedG, feedBagPrice, otherPerBird }) {
+  const eggs = (n(birds) * n(henDayPct)) / 100;
+  const revenue = eggs * n(eggPrice);
+  const feedCost = ((n(birds) * n(feedG)) / 1000) * (n(feedBagPrice) / 50);
+  const other = n(birds) * n(otherPerBird);
+  const cost = feedCost + other;
+  return { eggs, revenue, feedCost, other, cost, profit: revenue - cost, costPerEgg: eggs > 0 ? cost / eggs : 0 };
+}
+
+// ---- Feed mix ----
+// protein %, energy kcal ME/kg (typical values)
+const INGREDIENTS = {
+  maize: { name: 'ভুট্টা', cp: 8.5, me: 3350 },
+  sbm: { name: 'সয়াবিন মিল', cp: 44, me: 2300 },
+  ricePolish: { name: 'রাইস পলিশ', cp: 12, me: 2800 },
+  riceBran: { name: 'চালের কুঁড়া', cp: 12.5, me: 2400 },
+  fishMeal: { name: 'ফিশ মিল', cp: 55, me: 2800 },
+  mbm: { name: 'মিট-বোন মিল', cp: 45, me: 2400 },
+  concentrate: { name: 'প্রোটিন কনসেনট্রেট', cp: 50, me: 2600 },
+  oil: { name: 'সয়াবিন তেল', cp: 0, me: 8800 },
+  dcp: { name: 'ডিসিপি', cp: 0, me: 0 },
+  limestone: { name: 'পাথর গুঁড়া (লাইমস্টোন)', cp: 0, me: 0 },
+  salt: { name: 'লবণ', cp: 0, me: 0 },
+  premix: { name: 'প্রিমিক্স', cp: 0, me: 0 }
+};
+
+const FEED_TARGETS = {
+  starter: { label: 'স্টার্টার (১–১০ দিন)', cp: [21, 23], me: [2950, 3050] },
+  grower: { label: 'গ্রোয়ার (১১–২৪ দিন)', cp: [19, 21], me: [3050, 3150] },
+  finisher: { label: 'ফিনিশার (২৫+ দিন)', cp: [17, 19], me: [3150, 3250] }
+};
+
+function feedMix(rows) {
+  const total = rows.reduce((s, r) => s + n(r.pct), 0);
+  let cp = 0;
+  let me = 0;
+  let cost = 0;
+  rows.forEach((r) => {
+    const ing = INGREDIENTS[r.key];
+    if (!ing) return;
+    cp += (n(r.pct) * ing.cp) / 100;
+    me += (n(r.pct) * ing.me) / 100;
+    cost += (n(r.pct) * n(r.price)) / 100;
+  });
+  return { total, cp, me, costPerKg: cost, costPerBag: cost * 50 };
+}
+
+// ---- Mortality loss ----
+/** deaths: array of { day, count }. Cost of a dead bird = chick + feed eaten until then + medicine. */
+function mortalityLoss({ chicks, chickPrice, feedPricePerKg, medPerBird, deaths }) {
+  let dead = 0;
+  let loss = 0;
+  (deaths || []).forEach((d) => {
+    const c = n(d.count);
+    dead += c;
+    const per = n(chickPrice) + cumulativeFeedKg(d.day) * n(feedPricePerKg) + n(medPerBird) * Math.min(1, n(d.day) / 42);
+    loss += c * per;
+  });
+  const mortalityPct = n(chicks) > 0 ? (dead / n(chicks)) * 100 : 0;
+  const survivors = Math.max(0, n(chicks) - dead);
+  return { dead, loss, mortalityPct, lossPerSurvivor: survivors > 0 ? loss / survivors : 0 };
+}
+
+// ---- Weight check: ideal body weight and cumulative feed per bird (kg) by age, approximate ----
+// Broiler: catalogue-style (Ross/Cobb) targets, same as BROILER_REF. Sonali: typical Bangladesh field figures.
+const GROWTH_REF = {
+  broiler: [
+    { day: 0, w: 0.042, f: 0 }, { day: 7, w: 0.19, f: 0.17 }, { day: 14, w: 0.49, f: 0.54 }, { day: 21, w: 0.95, f: 1.19 },
+    { day: 28, w: 1.55, f: 2.17 }, { day: 35, w: 2.2, f: 3.41 }, { day: 42, w: 2.85, f: 4.85 }
+  ],
+  sonali: [
+    { day: 0, w: 0.035, f: 0 }, { day: 7, w: 0.075, f: 0.07 }, { day: 14, w: 0.16, f: 0.2 }, { day: 21, w: 0.26, f: 0.42 },
+    { day: 28, w: 0.38, f: 0.7 }, { day: 35, w: 0.5, f: 1.05 }, { day: 42, w: 0.62, f: 1.45 }, { day: 49, w: 0.74, f: 1.9 },
+    { day: 56, w: 0.85, f: 2.35 }, { day: 63, w: 0.95, f: 2.8 }, { day: 70, w: 1.05, f: 3.25 }
+  ]
+};
+
+/** Ideal weight (kg) and cumulative feed per bird (kg) at `day`, straight-line between the table points. */
+function idealAt(type, day) {
+  const t = GROWTH_REF[type] || GROWTH_REF.broiler;
+  const d = Math.min(Math.max(0, n(day)), t[t.length - 1].day);
+  for (let i = 1; i < t.length; i++) {
+    const a = t[i - 1];
+    const b = t[i];
+    if (d <= b.day) {
+      const k = (d - a.day) / (b.day - a.day);
+      return { w: a.w + (b.w - a.w) * k, f: a.f + (b.f - a.f) * k };
+    }
+  }
+  const last = t[t.length - 1];
+  return { w: last.w, f: last.f };
+}
+
+/** Compare the flock with the ideal. weightG = average weight of a few birds (g); feedKg = all feed eaten so far; birds = alive now. */
+function weightCheck({ type, day, weightG, feedKg, birds }) {
+  const ideal = idealAt(type, day);
+  const w = n(weightG) / 1000;
+  const perBird = n(birds) > 0 ? n(feedKg) / n(birds) : 0;
+  const wDiffPct = ideal.w > 0 && w > 0 ? ((w - ideal.w) / ideal.w) * 100 : 0;
+  const fDiffPct = ideal.f > 0 && perBird > 0 ? ((perBird - ideal.f) / ideal.f) * 100 : 0;
+  const fcr = w > 0 && perBird > 0 ? perBird / w : 0;
+  const idealFcr = ideal.w > 0 ? ideal.f / ideal.w : 0;
+  let status = 'ok';
+  if (w > 0) {
+    if (wDiffPct <= -10) status = perBird > 0 && fDiffPct >= -5 ? 'low-waste' : 'low-underfed';
+    else if (wDiffPct <= -5) status = 'slightly-low';
+    else if (perBird > 0 && fDiffPct >= 10 && wDiffPct < 5) status = 'feed-waste';
+    else if (wDiffPct >= 5) status = 'good';
+  }
+  return { ideal, w, perBird, wDiffPct, fDiffPct, fcr, idealFcr, status };
+}
+
+return {VACCINES,GROWTH_REF,idealAt}})();
+// Batch analysis and charts, the dues ledger, vaccine reminders, report picture, backup file, large text.
+// Standard weight and vaccine tables are the website's own (src/utils/farmCalc.js).
+const STD_TYPE={'ব্রয়লার':'broiler','সোনালী':'sonali'};
+const VAC_TYPE={'ব্রয়লার':'broiler','সোনালী':'sonali','কক':'sonali','লেয়ার':'layer'};
+const dayMs=864e5;
+const isoAdd=(iso,n)=>new Date(Date.parse(iso)+n*dayMs).toISOString().slice(0,10);
+const ageOn=(b,date)=>Math.max(0,Math.round((Date.parse(date)-Date.parse(b.start))/dayMs))+b.startAge;
+const isBirdSale=m=>m.type==='sale'&&m.birds>0;
+
+// ---------- analysis ----------
+function analyse(b){
+ const s=stats(b),weighed=b.logs.filter(l=>l.weight>0).sort((x,y)=>x.date.localeCompare(y.date)),last=weighed[weighed.length-1];
+ const o={s,weighed,placed:b.count-s.dead};
+ o.costPerBird=o.placed>0&&s.cost>0?s.cost/o.placed:0;
+ o.eggCost=s.eggs>0&&s.cost>0?s.cost/s.eggs:0;
+ if(last){
+  const upto=x=>x.date<=last.date,sales=b.money.filter(m=>isBirdSale(m)&&upto(m));
+  const dead=sum(b.logs.filter(upto),l=>l.dead),sold=sum(sales,m=>m.birds),live=b.count-dead-sold,kgKnown=sales.every(m=>m.kg>0);
+  // live weight produced up to the weighing day: birds still there at that weight, plus birds already sold
+  const kg=live*last.weight/1000+(kgKnown?sum(sales,m=>m.kg):sold*last.weight/1000);
+  const feed=sum(b.logs.filter(upto),l=>l.feed);
+  o.weighDate=last.date;o.weighAge=ageOn(b,last.date);o.fcr=feed>0&&kg>0?feed/kg:0;o.fcrRough=!kgKnown;
+  o.feedDays=new Set(b.logs.filter(l=>upto(l)&&l.feed>0).map(l=>l.date)).size;o.ageDays=o.weighAge-b.startAge+1;
+  const type=STD_TYPE[b.bird];
+  if(type){const t=FARM.GROWTH_REF[type],end=t[t.length-1].day;
+   if(o.weighAge>=7&&o.weighAge<=end){const i=FARM.idealAt(type,o.weighAge);o.stdWeight=i.w*1000;o.stdFcr=i.w>0?i.f/i.w:0}}
+  const soldAll=b.money.filter(isBirdSale),allKnown=soldAll.every(m=>m.kg>0);
+  const totalKg=s.live*last.weight/1000+(allKnown?sum(soldAll,m=>m.kg):sum(soldAll,m=>m.birds)*last.weight/1000);
+  o.costPerKg=totalKg>0&&s.cost>0?s.cost/totalKg:0;
+  o.liveKg=s.live*last.weight/1000;
+  // price per kg the remaining birds must fetch so that all sales cover all written costs
+  o.breakEven=o.liveKg>0&&s.cost>s.income?(s.cost-s.income)/o.liveKg:0;
+ }
+ return o
+}
+const dec=(n,d=2)=>bn(n.toFixed(d));
+// one y axis per chart; the standard is a dashed grey reference line; every number is also in the table below
+function chart(id,{points,std=[],unit,bars=false,label}){
+ const W=340,H=170,L=44,R=10,T=10,B=26;
+ const all=[...points,...std],xs=all.map(p=>p.x),x0=Math.min(...xs),x1=Math.max(...xs),top=Math.max(...all.map(p=>p.y),1);
+ const step=(()=>{const raw=top/3,m=10**Math.floor(Math.log10(raw));return [1,2,5,10].map(k=>k*m).find(v=>v>=raw)})(),yMax=Math.ceil(top/step)*step;
+ const bw=bars?Math.max(2,Math.min(16,(W-L-R)/(x1-x0+1)-2)):0,pad=bars?bw/2+2:5;
+ const X=x=>x1===x0?(L+W-R)/2:L+pad+(x-x0)/(x1-x0)*(W-L-R-2*pad),Y=y=>T+(H-T-B)*(1-y/yMax);
+ let g='';for(let v=0;v<=yMax+step/2;v+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${L-5}" y="${Y(v)+4}" text-anchor="end">${fmt(v)}</text>`;
+ g+=`<text x="${X(x0)}" y="${H-8}" text-anchor="start">${bn(x0)} দিন</text>${x1>x0?`<text x="${X(x1)}" y="${H-8}" text-anchor="end">${bn(x1)} দিন</text>`:''}`;
+ const path=l=>l.map((p,i)=>(i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join('');
+ const tip=p=>`data-act="tip" data-tip="${id}" data-text="${bn(p.x)} দিন বয়সে: ${fmt(p.y)} ${unit}"`;
+ const marks=bars?points.map(p=>`<rect class="mark" x="${X(p.x)-bw/2}" y="${Y(p.y)}" width="${bw}" height="${Math.max(0,Y(0)-Y(p.y))}" rx="2"/><rect class="hit" x="${X(p.x)-Math.max(bw,14)/2}" y="${T}" width="${Math.max(bw,14)}" height="${H-T-B}" ${tip(p)}/>`).join('')
+  :`<path class="line" d="${path(points)}"/>`+points.map(p=>`<circle class="dot" cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5"/><circle class="hit" cx="${X(p.x)}" cy="${Y(p.y)}" r="13" ${tip(p)}/>`).join('');
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}${std.length>1?`<path class="std" d="${path(std)}"/>`:''}${marks}</svg>${std.length>1?'<div class="legend"><span><i class="k1"></i>আপনার মুরগি</span><span><i class="k2"></i>প্রচলিত আদর্শ</span></div>':''}<p class="mut tip" id="tip-${id}">গ্রাফে চাপ দিলে সংখ্যা দেখাবে।</p>
+<details><summary>সংখ্যায় দেখুন</summary>${points.map(p=>row(bn(p.x)+' দিন বয়স',fmt(p.y)+' '+unit)).join('')}</details>`
+}
+function byDate(b,key){const m=new Map();for(const l of b.logs)if(l[key]>0)m.set(l.date,(m.get(l.date)||0)+l[key]);return [...m].sort((a,c)=>a[0].localeCompare(c[0])).map(([d,y])=>({x:ageOn(b,d),y}))}
+V.analysis=()=>{const b=batch();if(!b)return V.new();const a=analyse(b),s=a.s;
+ const stat=(t,v,sub='')=>`<div class="card stat"><small>${t}</small><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+ const weights=new Map();for(const l of a.weighed)weights.set(ageOn(b,l.date),l.weight);
+ const wp=[...weights].map(([x,y])=>({x,y})),type=STD_TYPE[b.bird];
+ let std=[];if(type&&wp.length){const t=FARM.GROWTH_REF[type],end=t[t.length-1].day,from=Math.min(wp[0].x,end),to=Math.min(wp[wp.length-1].x,end);
+  for(const d of [...new Set([from,...t.map(r=>r.day).filter(d=>d>from&&d<to),to])])std.push({x:d,y:Math.round(FARM.idealAt(type,d).w*1000)})}
+ const deaths=byDate(b,'dead');let total=0;const cum=deaths.map(p=>({x:p.x,y:total+=p.y}));
+ const feed=byDate(b,'feed'),laying=b.bird==='লেয়ার'||(b.bird==='হাঁস'&&s.eggs>0),eggs=byDate(b,'eggs');
+ const diff=a.stdWeight?Math.round((a.weighed[a.weighed.length-1].weight-a.stdWeight)/a.stdWeight*100):null;
+ return head('ব্যাচের বিশ্লেষণ','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
+<div class="grid2">${stat('এফসিআর (FCR)',a.fcr?dec(a.fcr):'——',a.fcr?`${bn(a.weighAge)} দিন বয়সে${a.stdFcr?' · আদর্শ '+dec(a.stdFcr):''}`:'খাবার ও ওজন লিখলে দেখাবে')}
+${stat('শেষ গড় ওজন',s.weight?fmt(s.weight)+' গ্রাম':'——',diff===null?'':`আদর্শ ${fmt(Math.round(a.stdWeight))} গ্রাম · ${diff>=0?bn(diff)+'% বেশি':bn(-diff)+'% কম'}`)}
+${stat('মৃত্যুহার',fmt(b.count?s.dead*100/b.count:0)+'%',bn(s.dead)+'টি')}${stat('প্রতি পাখিতে খরচ',a.costPerBird?tk(a.costPerBird):'——',a.costPerBird?'মৃত বাদে '+bn(a.placed)+'টিতে ভাগ':'খরচ লিখলে দেখাবে')}
+${laying?stat('প্রতি ডিমে খরচ',a.eggCost?tk(a.eggCost):'——','শুরু থেকে সব খরচ ধরে'):stat('প্রতি কেজি উৎপাদন খরচ',a.costPerKg?tk(a.costPerKg):'——',a.costPerKg?'':'খরচ ও ওজন লিখলে দেখাবে')}
+${laying?stat('মোট ডিম',bn(s.eggs)+'টি'):stat('লোকসান এড়াতে দর',a.breakEven?tk(a.breakEven)+' /কেজি':a.liveKg&&s.cost?'খরচ উঠে গেছে':'——',a.breakEven?`বাকি ${bn(s.live)}টি (প্রায় ${fmt(Math.round(a.liveKg))} কেজি) বিক্রিতে · ওজন মাপা ${bn(a.weighAge)} দিন বয়সে`:'')}</div>
+${a.fcr&&(a.feedDays<a.ageDays||a.fcrRough)?`<div class="testbar">${a.feedDays<a.ageDays?`ওজন মাপার দিন পর্যন্ত ${bn(a.ageDays)} দিনের মধ্যে ${bn(a.feedDays)} দিনের খাবার লেখা আছে। কোনো দিনের খাবার বাদ থাকলে এফসিআর আসলের চেয়ে ভালো দেখাবে। `:''}${a.fcrRough?'বিক্রির মোট কেজি লেখা না থাকায় এফসিআর আনুমানিক।':''}</div>`:''}
+${wp.length?`<div class="card"><h2>ওজন (গ্রাম)</h2>${chart('w',{points:wp,std,unit:'গ্রাম',label:'বয়স অনুযায়ী গড় ওজন'})}</div>`:''}
+${feed.length?`<div class="card"><h2>প্রতিদিনের খাবার (কেজি)</h2>${chart('f',{points:feed,unit:'কেজি',bars:true,label:'প্রতিদিনের খাবার'})}</div>`:''}
+${cum.length?`<div class="card"><h2>মোট মৃত্যু (টি)</h2>${chart('d',{points:cum,unit:'টি',label:'বয়স অনুযায়ী মোট মৃত্যু'})}</div>`:''}
+${eggs.length?`<div class="card"><h2>প্রতিদিনের ডিম (টি)</h2>${chart('e',{points:eggs,unit:'টি',bars:true,label:'প্রতিদিনের ডিম'})}</div>`:''}
+${!wp.length&&!feed.length&&!cum.length&&!eggs.length?'<div class="card">প্রতিদিনের হিসাব লিখলে এখানে গ্রাফ দেখাবে।</div>':''}
+<p class="mut">সব হিসাব আপনার লেখা তথ্য থেকে। যে খরচ বা খাবার লেখেননি তা ধরা হয়নি। আদর্শ ওজন ও এফসিআর প্রচলিত আনুমানিক মান, জাত ও খামারভেদে আলাদা হয়।</p>
+<button class="btn gold" data-act="shareReport">রিপোর্ট ছবি করে পাঠান</button><button class="btn line" data-go="report">পুরো রিপোর্ট দেখুন</button></main>`};
+A.tip=e=>{const t=$('#tip-'+e.dataset.tip);if(t){t.textContent=e.dataset.text;t.classList.add('on')}};
+
+// ---------- বাকির খাতা ----------
+const partyKey=n=>String(n||'').trim().replace(/\s+/g,' ').toLowerCase();
+// side 'pay': what the farmer owes (expenses on credit minus payments). side 'get': what buyers owe him.
+const SIDE={pay:{owe:'expense',settle:'payment',title:'দিতে হবে',verb:'বাকি শোধ'},get:{owe:'sale',settle:'receive',title:'পাব',verb:'টাকা আদায়'}};
+function parties(b,side){const d=SIDE[side],map=new Map();
+ for(const m of b.money){const amt=m.type===d.owe?(m.due||0):m.type===d.settle?-m.amount:0;if(!amt)continue;const k=partyKey(m.who),p=map.get(k)||{key:k,name:String(m.who||'').trim(),due:0};p.due=Math.round((p.due+amt)*100)/100;if(!p.name&&m.who)p.name=m.who;map.set(k,p)}
+ return [...map.values()]}
+const owed=(b,side)=>sum(parties(b,side),p=>p.due);
+// a settlement must never be larger than what that person still has outstanding
+const ledgerOk=b=>['pay','get'].every(side=>parties(b,side).every(p=>p.due>-0.001));
+const knownNames=()=>[...new Map(db.batches.flatMap(b=>b.money).filter(m=>m.who).map(m=>[partyKey(m.who),m.who])).values()];
+const whoField=label=>`${field('who',label,'text','','maxlength="40" list="names" autocomplete="off" placeholder="যেমন: দোকান বা ব্যক্তির নাম"')}<datalist id="names">${knownNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
+let ledgerSide='pay';
+V.ledger=()=>{if(arg==='get'||arg==='pay')ledgerSide=arg;const side=ledgerSide,d=SIDE[side];
+ const groups=new Map();
+ for(const b of db.batches)for(const p of parties(b,side)){if(p.due<=0)continue;const g=groups.get(p.key)||{name:p.name,total:0,items:[]};g.total+=p.due;g.items.push({b,p});groups.set(p.key,g)}
+ const list=[...groups.values()].sort((x,y)=>y.total-x.total),total=sum(list,g=>g.total);
+ const other=side=>sum(db.batches,b=>owed(b,side));
+ return head('বাকির খাতা','money','batch','সব ব্যাচ মিলিয়ে')+`<main><div class="grid2">${['pay','get'].map(k=>`<button class="small two ${side===k?'on':''}" data-go="ledger" data-arg="${k}">${k==='pay'?'আমি দেব':'আমি পাব'}<b>${tk(other(k))}</b></button>`).join('')}</div>
+${list.map(g=>`<div class="card"><div class="lrow">${img('money')}<span><b>${g.name?esc(g.name):'নাম লেখা হয়নি'}</b><small>${side==='pay'?'তাকে দিতে হবে':'তার কাছে পাবেন'}</small></span><b class="price">${tk(g.total)}</b></div>${g.items.map(i=>`<div class="row"><span>${esc(i.b.name)} · ${tk(i.p.due)}</span><button class="small done" data-act="settle" data-id="${i.b.id}" data-side="${side}" data-who="${esc(i.p.key)}">${d.verb}</button></div>`).join('')}</div>`).join('')||`<div class="card">${side==='pay'?'কাউকে কোনো বাকি নেই।':'কারো কাছে কোনো বাকি পাওনা নেই।'}</div>`}
+${total?`<button class="btn" data-act="shareLedger">তালিকা পাঠান</button>`:''}
+<button class="btn gold" data-go="money" data-arg="${side==='pay'?'expense':'sale'}">${side==='pay'?'+ বাকিতে কেনা লিখুন':'+ বাকিতে বিক্রি লিখুন'}</button><p class="mut">একই মানুষের নাম প্রতিবার একইভাবে লিখলে সব বাকি এক জায়গায় দেখাবে।</p></main>`};
+let settling=null;
+A.settle=e=>{db.cur=e.dataset.id;save();settling={side:e.dataset.side,who:e.dataset.who};go('money',SIDE[e.dataset.side].settle)};
+A.shareLedger=()=>{const side=ledgerSide,g=new Map();for(const b of db.batches)for(const p of parties(b,side))if(p.due>0){const x=g.get(p.key)||{name:p.name,total:0};x.total+=p.due;g.set(p.key,x)}
+ shareText(`বাকির তালিকা (${side==='pay'?'আমি দেব':'আমি পাব'}), ${dt(today())}\n`+[...g.values()].map(x=>`${x.name||'নাম লেখা হয়নি'}: ${tk(x.total)}`).join('\n')+`\nমোট: ${tk(sum([...g.values()],x=>x.total))}`)};
+function settleForm(b,type){const side=type==='payment'?'pay':'get',list=parties(b,side).filter(p=>p.due>0),pre=settling&&settling.side===side?settling.who:null;
+ if(!list.length)return `<p>${side==='pay'?'এই ব্যাচে কোনো বাকি নেই।':'এই ব্যাচে কারো কাছে পাওনা নেই।'}</p>`;
+ return `<label for="party">${side==='pay'?'কাকে দিলেন?':'কার কাছ থেকে পেলেন?'}</label><select id="party">${list.map(p=>`<option value="${esc(p.key)}" ${p.key===pre?'selected':''}>${p.name?esc(p.name):'নাম লেখা হয়নি'} · বাকি ${tk(p.due)}</option>`).join('')}</select>${numf('amt','কত টাকা?')}`}
+
+// ---------- টিকার রিমাইন্ডার ----------
+// day 1 is the hatch day; a batch brought in at startAge days old hatched startAge-1 days before it arrived
+function vaccinePlan(b){const type=VAC_TYPE[b.bird];if(!type)return [];const hatch=isoAdd(b.start,-Math.max(0,b.startAge-1));
+ return FARM.VACCINES[type].filter(v=>v.day>1).map(v=>({...v,date:isoAdd(hatch,v.day-1),src:`vac:${b.id}:${v.day}`}))}
+const vacTodo=b=>vaccinePlan(b).filter(v=>v.date>=today()&&!db.reminders.some(r=>r.src===v.src));
+V.vaccine=()=>{const b=batch();if(!b)return V.new();const plan=vaccinePlan(b),todo=vacTodo(b);
+ return head('টিকার রিমাইন্ডার','alarm','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
+<div class="testbar warn"><b>আগে ভেটের সাথে মিলিয়ে নিন।</b> এটি প্রচলিত সাধারণ সূচি, আমাদের কোনো ভেট এখনো যাচাই করেননি। এলাকার রোগ ও বাচ্চার কোম্পানি অনুযায়ী টিকা ও তারিখ বদলাতে পারে।</div>
+${plan.length?plan.map(v=>{const added=db.reminders.some(r=>r.src===v.src);return `<div class="card item">${img('alarm')}<span><b>${v.name}</b><small>${bn(v.day)} দিন বয়সে · ${dt(v.date)} · ${v.note}</small></span><b class="mark2">${added?'✓':v.date<today()?'তারিখ পার':''}</b></div>`}).join(''):`<div class="card">${b.bird} পাখির টিকা সূচি অ্যাপে নেই। ভেটের পরামর্শ নিয়ে রিমাইন্ডার থেকে নিজে তারিখ যোগ করুন।</div>`}
+${todo.length?`<button class="btn gold" data-act="addVaccines">${bn(todo.length)}টি তারিখ রিমাইন্ডারে যোগ করুন</button>`:plan.length?'<p class="mut">সামনের যোগ করার মতো কোনো তারিখ বাকি নেই।</p>':''}
+<button class="btn line" data-go="remind">রিমাইন্ডার দেখুন</button></main>`};
+A.addVaccines=()=>{const b=batch(),todo=vacTodo(b);for(const v of todo)db.reminders.push({id:uid(),title:'টিকা: '+v.name,date:v.date,batch:b.name,done:false,src:v.src});if(save())toast(bn(todo.length)+'টি রিমাইন্ডার যোগ হয়েছে');render()};
+
+// ---------- ফোনের নোটিফিকেশন (শুধু Android অ্যাপে) ----------
+const nativeNotes=()=>!!(window.FNApp&&FNApp.setReminders);
+function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,100).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')}))))}catch(e){console.error(e)}}
+function notifCard(){if(!nativeNotes())return '<p class="mut">এখানে ফোনে নোটিফিকেশন আসে না। অ্যাপ খুললে কাজের তালিকা দেখা যাবে।</p>';
+ const on=FNApp.notifState()==='on';
+ return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। কাজের দিন সকাল ৮টার দিকে জানাবে। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে কাজের দিন সকাল ৮টার দিকে ফোনে জানাবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
+A.enableNotif=()=>{FNApp.enableNotif()};
+A.testNotif=()=>{FNApp.testNotif()};
+window.fnNotifChanged=()=>{syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
+
+// ---------- রিপোর্ট ছবি ----------
+function reportCanvas(b){const a=analyse(b),s=a.s,p=s.income-s.cost;
+ const rows=[['বয়স',bn(s.age)+' দিন'],['বাচ্চা / জীবিত',bn(b.count)+' / '+bn(s.live)],['মৃত্যু',bn(s.dead)+'টি ('+fmt(b.count?s.dead*100/b.count:0)+'%)'],['মোট খাবার',fmt(s.feed)+' কেজি'],
+  ...(s.weight?[['শেষ গড় ওজন',fmt(s.weight)+' গ্রাম']]:[]),...(a.fcr?[['এফসিআর'+(a.fcrRough||a.feedDays<a.ageDays?' (আনুমানিক)':''),dec(a.fcr)]]:[]),...(s.eggs?[['মোট ডিম',bn(s.eggs)+'টি']]:[]),
+  null,['মোট খরচ (বাকিসহ)',tk(s.cost)],['মোট বিক্রি',tk(s.income)],...(owed(b,'pay')>0?[['দিতে হবে',tk(owed(b,'pay'))]]:[]),...(owed(b,'get')>0?[['পাওনা আছে',tk(owed(b,'get'))]]:[]),
+  ...(a.costPerKg&&b.bird!=='লেয়ার'?[['প্রতি কেজি খরচ',tk(a.costPerKg)]]:[]),...(s.income?[[p>=0?(s.live>0?'এখন পর্যন্ত লাভ':'লাভ'):(s.live>0?'এখন পর্যন্ত ঘাটতি':'লোকসান'),tk(Math.abs(p))]]:[])];
+ const c=document.createElement('canvas'),W=1080,RH=82;c.width=W;c.height=330+rows.length*RH+170;
+ const x=c.getContext('2d'),font=(w,n)=>x.font=`${w} ${n}px 'Hind Siliguri','Noto Sans Bengali',sans-serif`;
+ x.fillStyle='#f2f6ef';x.fillRect(0,0,W,c.height);const g=x.createLinearGradient(0,0,W,250);g.addColorStop(0,'#0a3d19');g.addColorStop(1,'#1b7a2f');x.fillStyle=g;x.fillRect(0,0,W,250);
+ x.fillStyle='#fff';x.textBaseline='alphabetic';font(700,58);x.fillText('FosholNexa BD',60,90);font(700,46);x.fillText(`${b.name} · ${b.bird}`,60,165,W-120);font(500,34);x.fillText('ব্যাচ রিপোর্ট · '+dt(today()),60,218);
+ x.fillStyle='#fff';x.fillRect(36,282,W-72,rows.length*RH+40);
+ let y=355;for(const r of rows){if(r){font(500,38);x.fillStyle='#4b5d52';x.textAlign='left';x.fillText(r[0],72,y);font(700,42);x.fillStyle='#14231a';x.textAlign='right';x.fillText(r[1],W-72,y);x.textAlign='left'}else{x.fillStyle='#cfe3d4';x.fillRect(72,y-22,W-144,3)}y+=RH}
+ font(500,28);x.fillStyle='#4b5d52';x.fillText('খামারির নিজের লেখা তথ্য থেকে হিসাব। না লেখা খরচ ধরা হয়নি।',60,c.height-92);x.fillText('fosholnexa.com',60,c.height-44);
+ return c}
+let sharing=false;
+A.shareReport=async()=>{const b=batch();if(!b||sharing)return;sharing=true;
+ try{try{await document.fonts.load("700 40px 'Hind Siliguri'",'ব্যাচ');await document.fonts.load("500 40px 'Hind Siliguri'",'ব্যাচ')}catch(e){}
+  const c=reportCanvas(b),name=`fosholnexa-report-${today()}.png`;
+  if(window.FNApp&&FNApp.shareImage){FNApp.shareImage(name,c.toDataURL('image/png').split(',')[1]);return}
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}
+  download(blob,name);toast('ছবিটি ডাউনলোড হয়েছে, WhatsApp-এ যুক্ত করে পাঠান')
+ }finally{sharing=false}};
+function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+
+// ---------- ব্যাকআপ ফাইল ও বড় অক্ষর ----------
+const b64=t=>{const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+A.saveBackup=()=>{const name=`fosholnexa-backup-${today()}.json`,text=JSON.stringify(db);
+ if(window.FNApp&&FNApp.shareImage){FNApp.save(name,'application/json',b64(text));return}
+ download(new Blob([text],{type:'application/json'}),name);toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে')};
+document.addEventListener('change',async e=>{if(e.target.id!=='backupFile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ try{if(f.size>5e6)throw 0;const raw=await f.text(),d=JSON.parse(raw);if(!valid(d))throw 0;const box=$('#in');if(box){box.value=raw;confirmKey=null;fill('#fileNote',`<div class="testbar"><b>ফাইল পড়া হয়েছে:</b> ${bn(d.batches.length)}টি ব্যাচ, ${bn(d.reminders.length)}টি রিমাইন্ডার। নিচের "ফিরিয়ে আনুন" চাপুন।</div>`);$('[data-act=restore]').scrollIntoView({block:'center'})}}catch(err){toast('এটি এই অ্যাপের ব্যাকআপ ফাইল নয়')}});
+const bigOn=()=>{try{return localStorage.getItem('fn_app_big')==='1'}catch(e){return false}};
+const applyBig=()=>document.documentElement.classList.toggle('big',bigOn());
+A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}applyBig();render()};
+
 // Data from the website's own public APIs. Each source is fetched when a screen needs it, and only the
 // screen's changing part is redrawn (PART), so nothing the farmer is typing is ever wiped.
 const LOAD={}, PART={};
@@ -817,7 +1263,7 @@ ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (
 <div id="dyn" class="stack"></div>
 <div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="নাম (ইচ্ছা হলে)" aria-label="নাম"><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="ফোন (ইচ্ছা হলে)" aria-label="ফোন">${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
 <button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
-${listrow('backup','clip','নাম ও ব্যাকআপ','খামারের হিসাব বাঁচিয়ে রাখুন')}</main>`;
+${listrow('backup','clip','সেটিংস ও ব্যাকআপ','খামারের হিসাব বাঁচিয়ে রাখুন')}</main>`;
 const CICON={'ইউটিউব চ্যানেল':'graph','ফেসবুক পেজ':'chick','ফেসবুক গ্রুপ':'rooster','ওয়েবসাইট':'tag'};
 PART.contact=()=>fill('#dyn',channels().map(c=>linkRow(CICON[c[0]]||'phone',c[0],c[1],c[2])).join(''));
 LOAD.contact=()=>need('site');
@@ -852,6 +1298,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/app/sw.js',{s
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-act]');if(!el)return;e.preventDefault();const fail=err=>{if(typeof err==='string')toast(err);else{console.error(err);toast('কিছু একটা সমস্যা হয়েছে')}};try{const p=el.dataset.act?A[el.dataset.act](el):go(el.dataset.go,el.dataset.arg??null);if(p&&p.catch)p.catch(fail)}catch(err){fail(err)}});
 if(!valid(db))db=blank();
+applyBig();syncReminders();
 try{speechSynthesis.getVoices()}catch(e){}
 // /app#sell opens that screen (the tools page's bottom bar uses this)
 const first=location.hash.slice(1);
