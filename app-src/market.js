@@ -99,7 +99,7 @@ async function loadMine(){
  const refs=myAds();if(!refs.length){mine.items=[];mine.state='ok';return redraw()}
  mine.state='loading';redraw();
  const r=await postJSON('/api/market',{action:'mine',refs},12000);
- if(!r.ok||!Array.isArray(r.items))mine.state='fail';else{mine.items=arr(r.items).filter(i=>okId(i.id));mine.state='ok';
+ if(!r.ok||!Array.isArray(r.items))mine.state='fail';else{mine.items=arr(r.items).filter(i=>okId(i.id)).map(adClean);mine.state='ok';
   const known=new Set(mine.items.map(i=>i.id)),asked=new Set(refs.map(x=>x.id));keep('fn_my_ads',myAds().filter(x=>!asked.has(x.id)||known.has(x.id)))}
  redraw();
 }

@@ -53,7 +53,7 @@ const docArch={};
 const dayBefore=d=>new Date(Date.parse(d)-864e5).toISOString().slice(0,10);
 const dayCard=()=>{const now=dhakaDay(),d=docDay||now;return `<div class="card"><label for="docday" style="margin:0">কোন তারিখের বাচ্চার দর দেখবেন?</label><input id="docday" type="date" value="${d}" max="${now}" data-change="docday"><div class="grid3" style="margin-top:10px">${[[now,'আজ'],[dayBefore(now),'গতকাল'],[dayBefore(dayBefore(now)),'পরশু']].map(x=>`<button class="small ${d===x[0]?'on':''}" data-act="setDocDay" data-id="${x[0]}">${x[1]}</button>`).join('')}</div></div>`};
 async function loadDocDay(d){docArch[d]={state:'loading'};
- try{const j=await getJSON('/api/rate-days?date='+d);if(!Array.isArray(j.rates))throw 0;docArch[d]={state:'ok',date:/^\d{4}-\d\d-\d\d$/.test(j.date)?j.date:'',rates:docClean(j.rates)}}catch(e){docArch[d]={state:'fail'}}
+ try{const j=await getJSON('/api/rate-days?date='+d);if(!Array.isArray(j.rates))throw 0;docArch[d]={state:'ok',date:day(j.date),rates:docClean(j.rates)}}catch(e){docArch[d]={state:'fail'}}
  redraw()}
 const zoneRate=r=>{const z=ZONES.find(z=>z.id===docZone);return z?pos(r.zones[z.id])||pos(r.divs[z.div])||r.today:r.today};
 // at least three days side by side: the chosen day and the two saved days before it, newest first
