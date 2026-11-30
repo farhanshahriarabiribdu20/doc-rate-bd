@@ -32,6 +32,7 @@ import { YOUTUBE_URL } from './data/links';
 import { useNewTabs } from './utils/newTabs';
 import HomeSection from './components/HomeSection';
 import PushPrompt from './components/PushPrompt';
+import AppDownload from './components/AppDownload';
 import BooksSection from './components/BooksSection';
 import FeedbackWidget from './components/FeedbackWidget';
 import ReadyMarketSection from './components/ReadyMarketSection';
@@ -716,7 +717,10 @@ export default function App() {
 
         {activeTab === 'home' && (
           <div className="flex flex-col gap-5 sm:gap-6">
-          {/* YouTube subscribe banner: right under the search bar so it is the first thing visitors see */}
+          {/* Android app download: the first thing on the Home tab (owner) */}
+          <AppDownload />
+
+          {/* YouTube subscribe banner */}
           <div className="yt-blink bg-gradient-to-r from-red-700 via-red-900 to-slate-900 text-white p-5 sm:p-6 rounded-3xl border border-red-800/40 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 text-center sm:text-left">
               <div className="w-12 h-12 rounded-2xl bg-red-600/30 border border-red-400/30 flex items-center justify-center shrink-0">

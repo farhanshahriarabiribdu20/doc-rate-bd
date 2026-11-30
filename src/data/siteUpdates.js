@@ -1,6 +1,7 @@
 // New features of the site: add a line here when something new goes live, so the Home tab and the item show "নতুন".
 // t = when it went live (Dhaka time).
 export const SITE_UPDATES = [
+  { id: 'feature:app', t: Date.parse('2026-11-30T15:00:00+06:00'), text: 'নতুন: ফসলনেক্সা অ্যাপ ডাউনলোড করুন' },
   { id: 'tool:disease', t: Date.parse('2026-11-30T07:20:00+06:00'), text: 'নতুন টুল: রোগ চেনার গাইড' },
   { id: 'feature:share', t: Date.parse('2026-11-30T10:00:00+06:00'), text: 'নতুন: হোয়াটসঅ্যাপে রেট পাঠান ও আমার জেলা' },
   { id: 'feature:push', t: Date.parse('2026-11-30T09:00:00+06:00'), text: 'নতুন: রেট এলেই ফোনে নোটিফিকেশন' },

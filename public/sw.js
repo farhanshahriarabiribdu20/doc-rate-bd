@@ -23,6 +23,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') && url.pathname !== '/api/site-data') return;
+  if (url.pathname.startsWith('/download/')) return; // the Android app file is never kept in the cache
 
   const networkFirst = async () => {
     try {
