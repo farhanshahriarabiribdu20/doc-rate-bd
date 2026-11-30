@@ -1,0 +1,59 @@
+// Data from the website's own public APIs. Each source is fetched when a screen needs it, and only the
+// screen's changing part is redrawn (PART), so nothing the farmer is typing is ever wiped.
+const LOAD={}, PART={};
+const YT='https://www.youtube.com/channel/UC5ywVjrq4J0ySx-bkalhqRg', FB='https://www.facebook.com/profile.php?id=61582752186760';
+const okUrl=u=>typeof u==='string'&&/^https?:\/\/[^\s"'<>()\\]+$/.test(u);
+const okId=v=>typeof v==='string'&&/^[\w.-]{1,64}$/.test(v);
+const arr=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[];
+const txt=(v,n=200)=>String(v??'').slice(0,n);
+const pos=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):0;
+const dhakaDay=(ms=Date.now())=>new Date(ms+6*36e5).toISOString().slice(0,10);
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
+const isNew=t=>t>0&&Date.now()-t<2*864e5;
+const nb=t=>isNew(t)?' <em class="newb">নতুন</em>':'';
+async function request(u,opt={},ms=12000){const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),ms);
+ try{const r=await fetch(u,{cache:'no-cache',...opt,signal:ctl.signal});let j=null;try{j=await r.json()}catch(e){}return {r,j}}finally{clearTimeout(t)}}
+async function getJSON(u,opt){const {r,j}=await request(u,opt);if(!r.ok||!j||!j.success||j.readError)throw 0;return j}
+async function postJSON(u,body,ms=25000){
+ try{const {r,j}=await request(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},ms);
+  return {...(j||{}),ok:r.ok&&j?.success===true,status:r.status,error:typeof j?.error==='string'?j.error:''}
+ }catch(e){return {ok:false,status:0,error:''}}}
+const list=(j,k)=>{if(!Array.isArray(j[k]))throw 0;return arr(j[k])};
+const SRC={
+ site:{u:'/api/site-data',keep:'fn_app_site',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
+  for(const k of ['youtubeUrl','followFbUrl','telegramChatUrl','telegramUrl'])if(okUrl(s[k]))st[k]=s[k];
+  return {notice:txt(d.notice,1500),settings:st,
+   mokams:arr(d.readyRates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.regionBn||r.regionEn,80)})),
+   chicks:arr(d.rates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.company,80)+' — '+txt(r.breed,60)}))}}},
+ gallery:{u:'/api/gallery',keep:'fn_app_gallery',pick:j=>list(j,'images').filter(i=>/^[\w-]+$/.test(i.id)&&okUrl(i.url)).map(i=>({id:i.id,url:i.url,caption:txt(i.caption),target:['doc','ready','all'].includes(i.target)?i.target:'all',createdAt:Number(i.createdAt)||0}))},
+ feed:{u:'/api/gallery?feed=1',keep:'fn_app_feed',pick:j=>({at:Number(j.updatedAt)||0,list:list(j,'feeds').map(f=>({company:txt(f.company,80),product:txt(f.product,100),type:txt(f.type,40),weight:txt(f.weight,30),price:pos(f.price),prev:pos(f.prevPrice),changed:/^\d{4}-\d\d-\d\d$/.test(f.changed)?f.changed:''})).filter(f=>f.price)})},
+ books:{u:'/api/gallery?books=1',keep:'fn_app_books',pick:j=>list(j,'books').filter(b=>okId(b.id)&&okUrl(b.pdfUrl)).map(b=>({id:b.id,title:txt(b.title),author:txt(b.author,100),desc:txt(b.desc,500),cover:okUrl(b.cover)?b.cover:'',pdfUrl:b.pdfUrl,pdfKb:pos(b.pdfKb),downloads:pos(b.downloads),createdAt:Number(b.createdAt)||0}))},
+ reports:{u:'/api/feedback?reports=1',pick:j=>{if(!j.d||typeof j.d!=='object')throw 0;return {date:txt(j.date,10),d:Object.fromEntries(Object.entries(j.d).map(([k,l])=>[txt(k,40),arr(l).map(r=>({f:r.f||{},t:Number(r.t)||0,n:txt(r.n,40)}))]))}}},
+ ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:Number(e.t)||0}))},
+ top:{u:'/api/rate-submissions?top=1',pick:j=>({days:pos(j.days),people:pos(j.people),top:list(j,'top').map(g=>({who:txt(g.who,10),name:txt(g.name,40),count:pos(g.count),today:pos(g.today)}))})},
+ market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id))},
+ views:{u:'/api/live-visitors?views=1',pick:j=>j}
+};
+const NET={};
+for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{const c=JSON.parse(localStorage.getItem(SRC[k].keep));if(c)NET[k].data=c}catch(e){}}}
+// force: ask again now.  fresh: skip the CDN copy (only right after this phone sent something)
+async function need(k,{force=false,fresh=false}={}){const n=NET[k],s=SRC[k];
+ if(n.state==='loading'&&!fresh)return;
+ if(!force&&!fresh&&n.at&&Date.now()-n.at<60000)return;
+ n.state='loading';const mine=n.at=Date.now();redraw();
+ try{const data=s.pick(await getJSON(fresh?s.u+(s.u.includes('?')?'&':'?')+'t='+mine:s.u,fresh?{cache:'no-store'}:{}));
+  if(n.at!==mine)return;n.data=data;n.state='ok';if(s.keep){try{localStorage.setItem(s.keep,JSON.stringify(data))}catch(e){}}
+ }catch(e){if(n.at!==mine)return;n.state='fail'}
+ redraw();
+}
+function redraw(){if(PART[view]&&$('#app'))PART[view]()}
+const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
+// a failed fetch must never look like "nothing there"
+const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<p class="mut">${what} আনা হচ্ছে…</p>`:n.state==='fail'?`<div class="testbar"><b>${what} আনা যায়নি।</b> ${n.data?'আগে আনা তথ্য দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'} <button class="small" data-act="retry" data-key="${k}">আবার আনুন</button></div>`:''};
+const follows=()=>{const s=NET.site.data?.settings||{};return {yt:s.youtubeUrl||YT,fb:s.followFbUrl||FB}};
+function openExt(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
+async function shareText(text){
+ try{if(navigator.share){await navigator.share({text});return}}catch(e){return}
+ openExt('https://wa.me/?text='+encodeURIComponent(text));
+}
+A.retry=e=>need(e.dataset.key,{force:true});

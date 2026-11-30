@@ -1,2 +1,3 @@
 The icons in assets/ (*.webp) are Microsoft Fluent Emoji 3D, taken from the npm package @lobehub/fluent-emoji-3d (package.json: MIT).
+books, phone, tool, egg and duck .webp are Fluent Emoji 3D from github.com/microsoft/fluentui-emoji (MIT).
 farm.jpg is an original drawing made for this app. logo.jpg is the FosholNexa logo.

@@ -1,0 +1,73 @@
+// রোগে সাহায্য (two steps, as in the design), বই, যোগাযোগ and the Android back button.
+// ---------- রোগে সাহায্য: the website's disease guide data and rules (src/data/diseases.js) ----------
+const HBIRDS=[['ব্রয়লার','broiler'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['দেশি',''],['হাঁস','']];
+const health={bird:-1,age:'',sel:new Set(),shown:false,open:''};
+V.health=()=>head('রোগে সাহায্য','steth','home','দুই ধাপে বেছে নিন')+`<main>
+<h2>ধাপ ১: কোন পাখি?</h2><div class="grid3">${HBIRDS.map((b,i)=>`<button class="small ${health.bird===i?'on':''}" data-act="hbird" data-id="${i}" aria-pressed="${health.bird===i}">${b[0]}</button>`).join('')}</div>
+<input data-input="hage" value="${esc(health.age)}" inputmode="numeric" placeholder="বয়স কত দিন? (না জানলে ফাঁকা)" aria-label="মুরগির বয়স (দিন)">
+<h2>ধাপ ২: কী দেখছেন?</h2>${DIS.SYMPTOM_GROUPS.map(g=>`<p class="grp">${g.title}</p><div class="grid2">${g.items.map(([k,l])=>`<button class="small ${health.sel.has(k)?'on':''}" data-act="hsym" data-id="${k}" aria-pressed="${health.sel.has(k)}">${l}</button>`).join('')}</div>`).join('')}
+<div id="halert"></div><button class="btn gold" data-act="hshow">সম্ভাব্য রোগ দেখুন</button><div id="dyn" class="stack"></div>
+<p class="mut">এটি রোগ নির্ণয় নয়। এক লক্ষণ অনেক রোগে মিলে যায়, তাই ভেট বা কোম্পানির টেকনিক্যাল অফিসারকে দেখান। অ্যান্টিবায়োটিক বা ওষুধের মাত্রা এখানে দেখানো হয় না, নিজে আন্দাজে ওষুধ দেবেন না।</p></main>`;
+function healthResult(){
+ const sel=[...health.sel],type=health.bird<0?'':HBIRDS[health.bird][1];
+ fill('#halert',DIS.isEmergency(sel)?'<div class="card warn" role="alert"><b>🚨 জরুরি, দেরি করবেন না</b><br>এখনই ভেট বা কোম্পানির টেকনিক্যাল অফিসারকে ডাকুন। অসুস্থ ও মরা মুরগি অন্য শেডে নেবেন না, মরা মুরগি গর্তে পুঁতুন। বাইরের লোক ও গাড়ি ঢোকা বন্ধ করুন, মুরগি বা ডিম বিক্রি করবেন না। একসাথে অনেক মরলে উপজেলা প্রাণিসম্পদ অফিসে জানান।</div>':'<div class="card warn"><b>বিপদ সতর্কতা</b><br>হঠাৎ অনেক মুরগি মরলে দেরি না করে উপজেলা প্রাণিসম্পদ অফিস বা ভেটকে জানান। মরা মুরগি বিক্রি করবেন না।</div>');
+ if(!health.shown)return fill('#dyn','');
+ if(!type)return fill('#dyn','<div class="card">দেশি মুরগি ও হাঁসের তথ্য এই গাইডে এখনো নেই। ভেট বা উপজেলা প্রাণিসম্পদ অফিসে দেখান।</div>');
+ const res=DIS.diagnose(sel,type,Number(en(health.age))||0);
+ fill('#dyn',res.length?'<h2>সম্ভাব্য সমস্যা (বেশি মিল আগে)</h2>'+res.map((d,i)=>`<div class="card"><button class="dhead" data-act="hopen" data-id="${d.id}" aria-expanded="${health.open===d.id}"><b class="rank">${bn(i+1)}</b><span><b>${d.name}${d.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}</b><small>${d.alt}</small><small>${bn(d.matched.length)}টি লক্ষণ মিলেছে: ${d.matched.map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</small>${d.ageNote?`<small class="late">⚠️ ${bn(d.ageNote)}</small>`:''}</span><b class="chev">${health.open===d.id?'▴':'▾'}</b></button>${health.open===d.id?`<div class="dbody"><p>${d.what}</p><b>এখন কী করবেন</b><ul>${d.todo.map(t=>`<li>${t}</li>`).join('')}</ul><b>ভবিষ্যতে ঠেকাতে</b><p>${d.prevent}</p></div>`:''}</div>`).join('')
+ :'<div class="card">এই লক্ষণ দিয়ে নির্দিষ্ট কোনো সমস্যা মেলানো গেল না। আরও লক্ষণ বেছে নিন, অথবা সরাসরি ডাক্তারকে দেখান।</div>');
+}
+PART.health=healthResult;
+Object.assign(INPUT,{hage(el){health.age=el.value;if(health.shown)healthResult()}});
+const mark=(el,on)=>{el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))};
+Object.assign(A,{
+ hbird(e){health.bird=Number(e.dataset.id);health.open='';document.querySelectorAll('[data-act=hbird]').forEach(b=>mark(b,b===e));healthResult()},
+ hsym(e){const k=e.dataset.id;health.sel.has(k)?health.sel.delete(k):health.sel.add(k);mark(e,health.sel.has(k));healthResult()},
+ hshow(){if(health.bird<0)throw 'আগে কোন পাখি তা বেছে নিন';if(!health.sel.size)throw 'কী দেখছেন তা বেছে নিন';health.shown=true;healthResult();$('#dyn').scrollIntoView({block:'start'})},
+ hopen(e){health.open=health.open===e.dataset.id?'':e.dataset.id;healthResult()}
+});
+
+// ---------- বই ----------
+V.books=()=>head('বই','books','home','বিনামূল্যে পিডিএফ')+'<main><div id="dyn" class="stack"></div></main>';
+const sizeText=kb=>!kb?'':kb>=1024?bn((kb/1024).toFixed(1))+' MB':bn(Math.round(kb))+' KB';
+PART.books=()=>{const l=NET.books.data;
+ fill('#dyn',status('books','বই')+(l?l.map(b=>`<article class="card book"><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small>✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div><button class="btn" data-act="getBook" data-id="${b.id}">⬇ পিডিএফ ডাউনলোড${b.pdfKb?' ('+sizeText(b.pdfKb)+')':''}</button></article>`).join('')||(NET.books.state!=='loading'?'<div class="card">বই শীঘ্রই এখানে দেওয়া হবে।</div>':''):''))};
+LOAD.books=()=>{need('books');need('site')};
+// a Google Drive "share" address is a web page, not the file
+const driveDirect=u=>{const m=/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/.exec(u);return m?'https://drive.google.com/uc?export=download&id='+m[1]:''};
+const bookName=t=>(String(t||'book').replace(/[\\/:*?"<>|]+/g,' ').trim().slice(0,60)||'book')+'.pdf';
+function saveBook(b){const d=driveDirect(b.pdfUrl);if(d)openExt(d);else saveFile(b.pdfUrl,bookName(b.title),true)}
+function countBook(b){const key='fn_bookdl_'+b.id;try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1')}catch(e){}
+ postJSON('/api/gallery?books=1&dl='+encodeURIComponent(b.id),{});b.downloads=(b.downloads||0)+1;redraw()}
+A.getBook=e=>{const b=(NET.books.data||[]).find(x=>x.id===e.dataset.id);if(b)gated('বইটি',()=>{saveBook(b);countBook(b)})};
+
+// ---------- যোগাযোগ ----------
+const HOTLINE='01790220686';
+function channels(){const s=NET.site.data?.settings||{},tg=s.telegramChatUrl||s.telegramUrl;
+ return [['ইউটিউব চ্যানেল','খামারের ভিডিও, বাজার বিশ্লেষণ',follows().yt],['ফেসবুক পেজ','অফিসিয়াল পেজ',follows().fb],['ফেসবুক গ্রুপ','খামারিদের আলোচনা','https://www.facebook.com/share/g/18vu9Y5cja/'],...(tg?[['টেলিগ্রাম','রেট ও খামারিদের কথা',tg]]:[['হোয়াটসঅ্যাপ গ্রুপ','রেট ও বাজারের খবর','https://chat.whatsapp.com/B9A22d7rAQ4HfQyaRPwn4o']]),['ওয়েবসাইট','fosholnexa.com','https://fosholnexa.com']]}
+const linkRow=(ic,t,sub,href)=>`<a class="card item" href="${esc(href)}" ${href.startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${img(ic)}<span><b>${t}</b><small>${sub}</small></span><b class="chev">›</b></a>`;
+const FB_KINDS=['পরামর্শ','তথ্য আপডেট','সমস্যা','সাধারণ'];
+const feedback={kind:'পরামর্শ',text:'',name:'',phone:'',sending:false};
+V.contact=()=>head('যোগাযোগ','phone','home','FosholNexa BD')+`<main>
+${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (সকাল ৮টা - রাত ১০টা)','tel:'+HOTLINE)}${linkRow('phone','হোয়াটসঅ্যাপে লিখুন','০১৭৯০-২২০৬৮৬','https://wa.me/88'+HOTLINE)}
+<div id="dyn" class="stack"></div>
+<div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="নাম (ইচ্ছা হলে)" aria-label="নাম"><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="ফোন (ইচ্ছা হলে)" aria-label="ফোন">${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
+<button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
+${listrow('backup','clip','নাম ও ব্যাকআপ','খামারের হিসাব বাঁচিয়ে রাখুন')}</main>`;
+const CICON={'ইউটিউব চ্যানেল':'graph','ফেসবুক পেজ':'chick','ফেসবুক গ্রুপ':'rooster','ওয়েবসাইট':'tag'};
+PART.contact=()=>fill('#dyn',channels().map(c=>linkRow(CICON[c[0]]||'phone',c[0],c[1],c[2])).join(''));
+LOAD.contact=()=>need('site');
+Object.assign(CHANGE,{fbk(el){feedback.kind=el.value}});
+Object.assign(INPUT,{fbt(el){feedback.text=el.value},fbn(el){feedback.name=el.value},fbp(el){feedback.phone=el.value}});
+Object.assign(A,{
+ shareApp(){shareText('খামারিদের জন্য FosholNexa অ্যাপ: https://fosholnexa.com/app')},
+ async sendFeedback(){if(feedback.sending)return;if(!feedback.text.trim())throw 'আপনার কথা লিখুন';feedback.sending=true;const btn=$('#go');btn.disabled=true;
+  const r=await postJSON('/api/feedback',{category:feedback.kind,name:feedback.name.trim(),phone:feedback.phone.trim(),feedback:feedback.text.trim(),website:$('#hp')?.value||''});
+  feedback.sending=false;if(btn.isConnected)btn.disabled=false;
+  if(!r.ok)return toast(r.error==='Feedback is too long'?'লেখাটি অনেক বড়':r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
+  feedback.text='';if(view==='contact'){const y=scrollY;render();scrollTo(0,y)}toast('ধন্যবাদ, আপনার মতামত পৌঁছেছে')}
+});
+
+// Android back button: close what is open, then go one screen up, then let the app close
+window.fnBack=()=>{if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
+ if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}return false};

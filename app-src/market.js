@@ -1,0 +1,121 @@
+// মুরগি কেনাবেচা: the website's marketplace (same ads, same rules). No login; a poster keeps a private edit key
+// per ad on this phone (shared with the website, same keys).
+const PRODUCTS=[['broiler','ব্রয়লার','rooster','ব্রয়লার মুরগি'],['sonali','সোনালী','chick','সোনালী মুরগি'],['color','কালার','rooster','কালার বার্ড'],['layer_hen','লেয়ার','rooster','লেয়ার মুরগি (পুরনো/কাল)'],['egg','ডিম','egg','ডিম'],['duck','হাঁস','duck','হাঁস'],['other','অন্যান্য','cart','অন্যান্য']];
+const prodOf=it=>PRODUCTS.find(p=>p[0]===it.product)||PRODUCTS[6];
+const prodName=it=>it.customName?String(it.customName):prodOf(it)[3];
+const UNITS={kg:['কেজি','প্রতি কেজি'],pcs:['পিস','প্রতি পিস'],hali:['হালি','প্রতি হালি'],dozen:['ডজন','প্রতি ডজন']};
+const AGE={day:'দিন',week:'সপ্তাহ',month:'মাস'};
+const phoneOk=p=>/^01\d{9}$/.test(p);
+const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const myAds=()=>{const l=store('fn_my_ads',[]);return Array.isArray(l)?l.filter(x=>x&&x.id&&x.key).slice(0,20):[]};
+const sell={filter:'all',district:'',q:'',rate:''};
+const safetyNote='বিজ্ঞাপন বিক্রেতারা নিজেরা দেন। লেনদেনের আগে পণ্য ও বিক্রেতা যাচাই করুন। দাম, ডেলিভারি ও টাকা ক্রেতা-বিক্রেতার নিজেদের বিষয়, ফসলনেক্সা এর দায় নেয় না।';
+
+V.sell=()=>head('মুরগি কেনাবেচা','cart','home','ফোনে দরদাম')+`<main>
+<div class="grid4">${[['all','সব'],...PRODUCTS].map(p=>`<button class="small ${sell.filter===p[0]?'on':''}" data-act="sfilter" data-id="${p[0]}">${p[1]}</button>`).join('')}</div>
+<div class="grid2"><select id="sdist" data-change="sdist" aria-label="জেলা">${districtOptions(sell.district,'সব জেলা')}</select><input data-input="sq" value="${esc(sell.q)}" placeholder="এলাকা বা বিক্রেতা" aria-label="খুঁজুন"></div>
+<div id="dyn" class="stack"></div>
+<button class="btn gold" data-go="post">+ আমার মুরগি বিক্রি করব</button><div class="grid2"><button class="btn line" data-go="myads">আমার বিজ্ঞাপন</button><button class="btn line" data-act="retry" data-key="market">আবার আনুন</button></div>
+<p class="mut">${safetyNote}</p></main>`;
+function adCard(it){
+ const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),r=it.rating,rated=store('fn_rated_listings',{})[it.id];
+ const msg=`আসসালামু আলাইকুম, ফসলনেক্সায় আপনার "${prodName(it)}" বিক্রির বিজ্ঞাপন দেখলাম। বিস্তারিত জানতে চাই।`;
+ return `<article class="card ad"><div class="adtop">${imgs[0]?`<button class="adpic" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:`<div class="adpic">${img(p[2])}</div>`}<div><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b>${nb(Number(it.createdAt))}<strong>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small><small>${pos(it.age)?'বয়স '+fmt(Number(it.age))+' '+(AGE[it.ageUnit]||'দিন')+' · ':''}${ago(Number(it.createdAt)||Date.now())}</small></div></div>
+${it.details?`<p class="details">${esc(it.details)}</p>`:''}
+<p class="seller">বিক্রেতা: <b>${esc(it.sellerName)}</b>${it.verified?' <em class="ok">✔ যাচাইকৃত</em>':''}<br><small>${r&&pos(r.count)?'★ '+fmt(Number(r.avg))+' ('+fmt(Number(r.count))+' জন)':'এখনো রেটিং নেই'}</small> ${rated?'<small>· আপনি রেটিং দিয়েছেন</small>':sell.rate===it.id?`<span class="stars">${[1,2,3,4,5].map(n=>`<button data-act="rateAd" data-id="${it.id}" data-n="${n}" aria-label="${n} স্টার">★<i>${bn(n)}</i></button>`).join('')}</span>`:`<button class="see" data-act="rateOpen" data-id="${it.id}">রেটিং দিন</button>`}</p>
+${phoneOk(phone)?`<a class="btn link call" href="tel:${phone}">${svg('phone')} ফোন করে দরদাম করুন</a><div class="grid2"><a class="small link" href="https://wa.me/88${phone}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="small" data-act="shareAd" data-id="${it.id}">শেয়ার</button></div>`:''}</article>`}
+function sellList(){const all=NET.market.data,q=sell.q.trim().toLowerCase();
+ const shown=(all||[]).filter(i=>(sell.filter==='all'||i.product===sell.filter)&&(!sell.district||i.district===sell.district)&&(!q||`${i.location} ${i.sellerName} ${i.details}`.toLowerCase().includes(q)));
+ fill('#dyn',status('market','বিজ্ঞাপন')+(shown.map(adCard).join('')||(all&&NET.market.state!=='loading'?`<div class="card">${all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'}</div>`:'')))}
+PART.sell=sellList;
+LOAD.sell=()=>need('market');
+Object.assign(CHANGE,{sdist(el){sell.district=el.value;sellList()}});
+Object.assign(INPUT,{sq(el){sell.q=el.value;sellList()}});
+
+// ---------- post an ad ----------
+let draft=null, openedAt=0, posting=false;
+const blankDraft=()=>({name:'',phone:'',product:'broiler',customName:'',quantity:'',unit:'kg',age:'',ageUnit:'day',price:'',district:myDistrict(),location:'',details:'',photo:'',...store('fn_seller_profile',{})});
+const opt=(l,sel)=>l.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
+const dfield=(k,label,extra='')=>`<label for="p-${k}">${label}</label><input id="p-${k}" data-input="draft" data-k="${k}" value="${esc(draft[k]||'')}" ${extra}>`;
+const dselect=(k,label,options)=>`<label for="p-${k}">${label}</label><select id="p-${k}" data-change="draft" data-k="${k}">${options}</select>`;
+V.post=()=>{draft=draft||blankDraft();return head('বিজ্ঞাপন দিন','rooster','sell','লগইন লাগবে না')+`<main>
+<div class="card">${dfield('name','আপনার নাম বা ফার্মের নাম *','maxlength="60" autocomplete="name"')}${dfield('phone','মোবাইল নম্বর * (ক্রেতারা এই নম্বরে ফোন করবেন)','type="tel" maxlength="20" placeholder="01XXXXXXXXX"')}
+${dselect('product','কী বিক্রি করবেন? *',opt(PRODUCTS.map(p=>[p[0],p[3]]),draft.product))}<div id="custom" ${draft.product==='other'?'':'hidden'}>${dfield('customName','পণ্যের নাম','maxlength="40" placeholder="যেমন: কবুতর, কোয়েল"')}</div>
+<div class="grid2"><div>${dfield('quantity','পরিমাণ *','inputmode="decimal"')}</div><div>${dselect('unit','একক *',opt(Object.entries(UNITS).map(([k,u])=>[k,u[0]]),draft.unit))}</div></div>
+<div class="grid2"><div>${dfield('age','বয়স (ইচ্ছা হলে)','inputmode="numeric"')}</div><div>${dselect('ageUnit','বয়সের একক',opt(Object.entries(AGE),draft.ageUnit))}</div></div>
+${dfield('price','প্রতি এককের দাম ৳ (ফাঁকা = আলোচনা সাপেক্ষে)','inputmode="decimal"')}
+${dselect('district','জেলা *',districtOptions(draft.district,'জেলা বেছে নিন'))}${dfield('location','এলাকা বা ঠিকানা *','maxlength="80" placeholder="যেমন: কালিয়াকৈর বাজার"')}
+<label for="p-details">অন্যান্য তথ্য (ইচ্ছা হলে)</label><textarea id="p-details" class="plain" data-input="draft" data-k="details" maxlength="300" placeholder="যেমন: ওজন ১.৮ কেজির মতো">${esc(draft.details)}</textarea>
+<label for="pphoto">ছবি (ইচ্ছা হলে, ১টি)</label><input id="pphoto" type="file" accept="image/*" data-change="photo"><div id="preview">${previewHtml()}</div>${hp}</div>
+<div class="testbar">আপনার <b>নাম ও ফোন নম্বর সবাই দেখতে পাবে</b>। জমা দিলেই বিজ্ঞাপন চালু হবে, ১০ দিন থাকবে।</div>
+<div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="postAd" id="go">বিজ্ঞাপন জমা দিন</button></main>`};
+const previewHtml=()=>draft?.photo?`<div class="preview"><img src="${esc(draft.photo)}" alt="বাছাই করা ছবি"><button class="small" data-act="dropPhoto">ছবি সরান</button></div>`:'';
+LOAD.post=()=>{openedAt=Date.now()};
+// phone photos are several MB: shrink them here so the upload is small (same limits as the website)
+function shrink(file,side,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),m=new Image();m.onload=()=>{const k=Math.min(1,side/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.width*k));c.height=Math.max(1,Math.round(m.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};m.onerror=()=>{URL.revokeObjectURL(u);no(new Error('image'))};m.src=u})}
+Object.assign(CHANGE,{
+ draft(el){draft[el.dataset.k]=el.value;if(el.dataset.k==='product')$('#custom').hidden=el.value!=='other'},
+ async photo(el){const f=el.files&&el.files[0];el.value='';if(!f||!draft)return;
+  try{let u=await shrink(f,1000,.75);if(u.length>540000)u=await shrink(f,800,.6);if(u.length>540000)return toast('ছবিটি অনেক বড়, অন্য ছবি দিন');draft.photo=u;fill('#preview',previewHtml())}catch(e){toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন')}}
+});
+Object.assign(INPUT,{draft(el){if(draft)draft[el.dataset.k]=el.value}});
+async function postAd(){
+ if(posting)return;const d=draft;
+ if(d.name.trim().length<2)throw 'আপনার নাম বা ফার্মের নাম দিন';
+ const phone=en(d.phone||'').replace(/[\s-]/g,'').replace(/^\+?88/,'');if(!/^01[3-9]\d{8}$/.test(phone))throw 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)';
+ const quantity=Number(en(d.quantity));if(!(quantity>=1))throw 'পরিমাণ লিখুন';
+ const age=en(d.age),amount=en(d.price);if((age&&!(Number(age)>=0))||(amount&&!(Number(amount)>=0)))throw 'বয়স ও দামে শুধু সংখ্যা লিখুন';
+ if(!d.district)throw 'জেলা বেছে নিন';if(d.location.trim().length<2)throw 'এলাকা বা ঠিকানা লিখুন';
+ const body={action:'post',name:d.name.trim(),phone,product:d.product,customName:d.customName,quantity,unit:d.unit,age,ageUnit:d.ageUnit,price:amount,district:d.district,location:d.location.trim(),details:d.details,images:d.photo?[d.photo]:[],website:$('#hp').value,formMs:Date.now()-openedAt};
+ posting=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
+ const r=await postJSON('/api/market',body,60000);
+ posting=false;
+ if(r.ok){let saved=true;if(r.id&&r.editKey)saved=keep('fn_my_ads',[{id:r.id,key:r.editKey},...myAds()].slice(0,20));
+  keep('fn_seller_profile',{name:body.name,phone});draft=null;need('market',{fresh:true});
+  if(view==='post')go('myads');toast(saved?'বিজ্ঞাপন চালু হয়েছে':'বিজ্ঞাপন চালু হয়েছে, কিন্তু এই ফোনে চাবি রাখা যায়নি');return}
+ const msg=r.error||'উত্তর পাওয়া যায়নি। বিজ্ঞাপন চলে গিয়ে থাকতে পারে, আবার পাঠানোর আগে বাজারের তালিকা দেখুন।';
+ if(view==='post'&&btn.isConnected){btn.disabled=false;btn.textContent='বিজ্ঞাপন জমা দিন';showError(msg)}else toast(msg);
+}
+
+// ---------- my ads ----------
+const mine={items:null,state:'idle'};
+const ADSTATE={live:'চালু আছে',sold:'বিক্রি হয়ে গেছে',hidden:'অ্যাডমিন লুকিয়েছে',expired:'মেয়াদ শেষ'};
+V.myads=()=>head('আমার বিজ্ঞাপন','cart','sell','এই ফোন থেকে দেওয়া')+`<main><div id="dyn" class="stack"></div><button class="btn gold" data-go="post">+ নতুন বিজ্ঞাপন</button></main>`;
+async function loadMine(){
+ const refs=myAds();if(!refs.length){mine.items=[];mine.state='ok';return redraw()}
+ mine.state='loading';redraw();
+ const r=await postJSON('/api/market',{action:'mine',refs},12000);
+ if(!r.ok||!Array.isArray(r.items))mine.state='fail';else{mine.items=arr(r.items).filter(i=>okId(i.id));mine.state='ok';
+  const known=new Set(mine.items.map(i=>i.id)),asked=new Set(refs.map(x=>x.id));keep('fn_my_ads',myAds().filter(x=>!asked.has(x.id)||known.has(x.id)))}
+ redraw();
+}
+LOAD.myads=loadMine;
+PART.myads=()=>{const l=mine.items;
+ fill('#dyn',(mine.state==='loading'?'<p class="mut">আনা হচ্ছে…</p>':mine.state==='fail'?'<div class="testbar"><b>আপনার বিজ্ঞাপন আনা যায়নি।</b> <button class="small" data-act="mineAgain">আবার আনুন</button></div>':'')
+ +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${confirmKey===op+':'+it.id?'নিশ্চিত? আবার চাপুন':label}</button>`;
+  return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><small>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'} · ${esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew','আরও ১০ দিন'):''}${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
+let adBusy=false;
+Object.assign(A,{
+ sfilter(e){sell.filter=e.dataset.id;document.querySelectorAll('[data-act=sfilter]').forEach(b=>b.classList.toggle('on',b===e));sellList()},
+ rateOpen(e){sell.rate=e.dataset.id;sellList()},
+ async rateAd(e){if(adBusy)return;adBusy=true;const id=e.dataset.id,n=Number(e.dataset.n),r=await postJSON('/api/market',{action:'rate',id,stars:n});adBusy=false;sell.rate='';
+  if(r.ok||r.status===409){keep('fn_rated_listings',{...store('fn_rated_listings',{}),[id]:n});if(r.ok){const it=(NET.market.data||[]).find(x=>x.id===id);if(it)(NET.market.data||[]).forEach(x=>{if(x.phone===it.phone)x.rating=r.rating})}toast(r.ok?'ধন্যবাদ, রেটিং যোগ হয়েছে':r.error)}else toast(r.error||'রেটিং দেওয়া যায়নি');
+  if(view==='sell')sellList()},
+ shareAd(e){const it=(NET.market.data||[]).find(x=>x.id===e.dataset.id);if(!it)return;const u=UNITS[it.unit]||UNITS.kg;
+  shareText(`${prodName(it)} বিক্রি হবে: ${fmt(Number(it.quantity)||0)} ${u[0]}, ${pos(it.price)?'৳'+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}\n📍 ${it.location}\n📞 ${it.sellerName}: ${it.phone}\n\nআরও বিজ্ঞাপন: https://fosholnexa.com/?tab=market`)},
+ openPic(e){pic=e.dataset.src;paintPic()},
+ closePic(){pic='';paintPic()},
+ postAd,
+ dropPhoto(){draft.photo='';fill('#preview','')},
+ mineAgain:loadMine,
+ async adOp(e){if(adBusy)return;const {id,op}=e.dataset,key=op+':'+id;
+  if(op!=='renew'&&confirmKey!==key){confirmKey=key;redraw();return}confirmKey=null;
+  const ref=myAds().find(x=>x.id===id);if(!ref)return toast('এই ফোনে বিজ্ঞাপনটির চাবি নেই');
+  adBusy=true;const r=await postJSON('/api/market',{action:'update',id,key:ref.key,op});adBusy=false;
+  if(!r.ok)return toast(r.error||'করা যায়নি, ইন্টারনেট দেখুন');
+  if(op==='delete')keep('fn_my_ads',myAds().filter(x=>x.id!==id));toast('হয়েছে');need('market',{fresh:true});loadMine()}
+});
+let pic='';
+const picLayer=document.createElement('div');document.body.appendChild(picLayer);
+function paintPic(){picLayer.innerHTML=pic?`<div class="viewer" role="dialog" aria-modal="true" aria-label="ছবি"><div class="vbar"><button class="small" data-act="closePic">✕ বন্ধ</button></div><div class="vbody"><img src="${esc(pic)}" alt=""></div></div>`:'';document.body.style.overflow=pic?'hidden':''}

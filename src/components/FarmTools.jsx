@@ -15,7 +15,7 @@ import DiseaseGuide from './tools/DiseaseGuide';
 import NewBadge from './NewBadge';
 import { updateTime } from '../data/siteUpdates';
 
-const TOOLS = [
+export const TOOLS = [
   { id: 'disease', label: 'রোগ চেনার গাইড', icon: Stethoscope, desc: 'মুরগির লক্ষণ বেছে নিন, সম্ভাব্য রোগ আর এখন কী করবেন জানুন', C: DiseaseGuide },
   { id: 'weight', label: 'ওজন যাচাই', icon: Scale, desc: 'মুরগির ওজন আদর্শ ওজনের সাথে মিলান: কত খাবারে কত ওজন হলো, কম না বেশি', C: WeightCheck },
   { id: 'fcr', label: 'এফসিআর ও ফিড', icon: Wheat, desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন', C: FeedFcr },
