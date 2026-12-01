@@ -90,3 +90,6 @@ The app (`appPing` in `app-src/net.js` and `app-src/tools/main.jsx`) sends `POST
 
 ## Ready tab: zone boxes
 `ReadyMarketSection.jsx` has a third view "জোন" (phones start with it; desktop still starts with the table): one box per trade zone (`ZONE_GROUPS` in `src/data/zones.js`: Central, East, South, North) with the zone average (grill, sonali, color, brown egg) and each hub's rates inside. A hub is placed by `zoneIdFromName(regionEn)` ("Gazipur (Hub 2)" -> Gazipur; Natore -> North); anything else goes to "অন্যান্য". Display only, no API, no writes.
+
+## Install banner removed
+The bottom "ফোনে অ্যাপ হিসেবে রাখুন" install banner (`InstallPrompt.jsx`) was removed on 1 Dec 2026 (owner: the app link is already shown elsewhere at the top). Do not add it back.
