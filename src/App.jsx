@@ -8,7 +8,6 @@ import RateCard from './components/RateCard';
 import RateTable from './components/RateTable';
 import PriceChart from './components/PriceChart';
 import ReadyTrendAnalysis from './components/ReadyTrendAnalysis';
-import InstallPrompt from './components/InstallPrompt';
 const Calculator = lazy(() => import('./components/Calculator'));
 import { track, trackVisit } from './services/track';
 const FarmTools = lazy(() => import('./components/FarmTools'));
@@ -830,7 +829,6 @@ export default function App() {
           onClose={() => setSubmitKind(null)}
         />
       )}
-      <InstallPrompt lang={lang} />
       {mountBanner && (
         <Suspense fallback={null}>
           <BannerGeneratorModal
