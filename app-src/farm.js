@@ -124,10 +124,13 @@ const nativeNotes=()=>!!(window.FNApp&&FNApp.setReminders);
 function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,100).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')}))))}catch(e){console.error(e)}}
 function notifCard(){if(!nativeNotes())return '<p class="mut">এখানে ফোনে নোটিফিকেশন আসে না। অ্যাপ খুললে কাজের তালিকা দেখা যাবে।</p>';
  const on=FNApp.notifState()==='on';
- return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। কাজের দিন সকাল ৮টার দিকে জানাবে। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে কাজের দিন সকাল ৮টার দিকে ফোনে জানাবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
+ return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন DOC/রেডি রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে (প্রায় ২০ মিনিটের মধ্যে), আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
 A.enableNotif=()=>{FNApp.enableNotif()};
 A.testNotif=()=>{FNApp.testNotif()};
-window.fnNotifChanged=()=>{syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
+// a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
+function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='feed')go('feed')}catch(e){console.error(e)}}
+setTimeout(openFromNote,500);
+window.fnNotifChanged=()=>{openFromNote();syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
 
 // ---------- রিপোর্ট ছবি ----------
 function reportCanvas(b){const a=analyse(b),s=a.s,p=s.income-s.cost;

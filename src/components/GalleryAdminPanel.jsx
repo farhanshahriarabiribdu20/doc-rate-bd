@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2, Loader2, Save, Bell } from 'lucide-react';
 import { galleryAdmin, fetchPushCount, pushSend } from '../services/api';
 import { compressImageHD } from '../utils/compressImage';
+import NewsAdminCard from './NewsAdminCard';
 
 const TARGETS = [['all', 'দুই ট্যাবেই'], ['doc', 'বাচ্চার (DOC) ট্যাবে'], ['ready', 'রেডি মুরগি ট্যাবে']];
 const PUSH_TITLE = { doc: '🐥 আজকের বাচ্চার রেট এসেছে', ready: '🐔 আজকের ব্রয়লারের রেট এসেছে', all: '📢 নতুন রেট এসেছে' };
@@ -142,6 +143,8 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
         </div>
         <p className="text-[11px] text-slate-500">ছবি আপলোডের আগে আপনা-আপনি ছোট করা হয় (ফ্রি স্টোরেজ বাঁচাতে)। সর্বোচ্চ ৪০টি ছবি রাখা যায়। একসাথে একাধিক ছবিও দেওয়া যায়।</p>
       </div>
+
+      <NewsAdminCard adminKey={adminKey} showToast={showToast} />
 
       {images.length > 0 && (
         <p className="text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">

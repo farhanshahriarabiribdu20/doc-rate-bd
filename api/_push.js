@@ -14,7 +14,7 @@ const env = (k) => String(process.env[k] || '').trim();
 const SUBS_PATH = 'push-subs.json';
 const KEYS_PATH = 'push-keys.json';
 export const MAX_SUBS = 3000;
-const KINDS = ['doc', 'ready'];
+const KINDS = ['doc', 'ready', 'news'];
 
 // only the browsers' own push services (a visitor must not be able to make the server call any address)
 const HOST_OK = /(^|\.)(googleapis\.com|push\.apple\.com|mozilla\.com|mozaws\.net|notify\.windows\.com)$/i;
@@ -92,7 +92,7 @@ export async function subscribe(body, ip) {
     const gate = await allow('push');
     if (!gate.ok) return { status: 429, error: gate.error };
   }
-  const item = { e: endpoint, p, a, k: kinds, t: i >= 0 ? subs[i].t : Date.now() };
+  const item = { e: endpoint, p, a, k: kinds, n: 1, t: i >= 0 ? subs[i].t : Date.now() }; // n:1 = chose among the three kinds (older records had two: they still get news)
   if (i >= 0) subs[i] = item; else subs.push(item);
   await writeFresh(SUBS_PATH, { subs }, v, 'push');
   return { ok: true, total: subs.length };
@@ -101,23 +101,24 @@ export async function subscribe(body, ip) {
 /** Admin: how many people get notifications. */
 export async function stats() {
   const { subs } = await readSubs();
-  return { total: subs.length, doc: subs.filter((s) => s.k.includes('doc')).length, ready: subs.filter((s) => s.k.includes('ready')).length };
+  return { total: subs.length, doc: subs.filter((s) => s.k.includes('doc')).length, ready: subs.filter((s) => s.k.includes('ready')).length, news: subs.filter(wantsNews).length };
 }
 
+const wantsNews = (s) => s.k.includes('news') || !s.n;
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 /** Admin: send one notification to everybody who chose `kind` ('doc' | 'ready' | 'all'). */
-export async function sendToAll({ kind, title, body, url }) {
+export async function sendToAll({ kind, title, body, url, budgetMs = 8000 }) {
   const k = await getKeys();
   if (!k) return { status: 503, error: 'নোটিফিকেশন চালু নেই (Supabase স্টোর বা VAPID কী লাগবে)' };
   const { subs, v } = await readSubs();
-  const target = KINDS.includes(kind) ? subs.filter((s) => s.k.includes(kind)) : subs;
+  const target = kind === 'news' ? subs.filter(wantsNews) : KINDS.includes(kind) ? subs.filter((s) => s.k.includes(kind)) : subs;
   const path = String(url || '/');
   const payload = JSON.stringify({
     title: clip(title, 80) || 'ফসলনেক্সা',
     body: clip(body, 160),
     url: path.startsWith('/') && !path.startsWith('//') && !/[\s\\]/.test(path) ? path.slice(0, 120) : '/',
-    tag: `fn-rate-${KINDS.includes(kind) ? kind : 'all'}` // a newer rate replaces the older notification
+    tag: kind === 'news' ? `fn-news-${Date.now().toString(36)}` : `fn-rate-${KINDS.includes(kind) ? kind : 'all'}` // a newer rate replaces the older notification
   });
   const opts = {
     vapidDetails: { subject: env('VAPID_SUBJECT') || 'https://fosholnexa.com', publicKey: k.publicKey, privateKey: k.privateKey },
@@ -127,7 +128,7 @@ export async function sendToAll({ kind, title, body, url }) {
   let sent = 0;
   let failed = 0;
   let skipped = 0;
-  const deadline = Date.now() + 8000; // a Vercel function must answer in ~10 s
+  const deadline = Date.now() + budgetMs; // a Vercel function must answer in ~10 s
   for (let i = 0; i < target.length; i += 80) {
     if (Date.now() > deadline) { skipped = target.length - i; break; }
     const chunk = target.slice(i, i + 80);

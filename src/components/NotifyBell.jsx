@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom';
 import { Bell, BellOff, Loader2, X } from 'lucide-react';
 import { pushState, enablePush, disablePush, savedKinds, needsHomeScreen } from '../utils/push';
 
-const KINDS = [['doc', '🐥 বাচ্চার রেট'], ['ready', '🐔 ব্রয়লারের রেট']];
+const KINDS = [['doc', '🐥 বাচ্চার রেট'], ['ready', '🐔 ব্রয়লারের রেট'], ['news', '📚 নতুন বই, ফিডের দাম ও খবর']];
 
 /** The open panel. The server is asked only now, not on every page view. */
 function Panel({ onClose, onChange }) {
   const [st, setSt] = useState(null); // { state, kinds }
-  const [pick, setPick] = useState(() => savedKinds() || ['doc', 'ready']);
+  const [pick, setPick] = useState(() => savedKinds() || ['doc', 'ready', 'news']);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok, text }
   const home = needsHomeScreen();

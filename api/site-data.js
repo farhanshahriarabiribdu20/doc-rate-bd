@@ -9,6 +9,7 @@ import {
 } from './_lib.js';
 import { isDate, saveRateDay } from './_days.js';
 import { count } from './_budget.js';
+import { announce } from './_news.js';
 
 const BLOB_PATH = 'site-data.json';
 const HISTORY_PREFIX = 'history/';
@@ -118,6 +119,20 @@ export default async function handler(req, res) {
         if (isDate(oldReady) && isDate(payload.settings?.readyDateISO) && oldReady !== payload.settings.readyDateISO && (prev.readyRates || []).length) await saveRateDay(oldReady, prev.readyRates, 'ready');
       } catch (err) {
         console.error('ready day archive failed:', err);
+      }
+
+      // Automatic "new rates" notification (app + website). A new report date goes out at once; the same day's edits
+      // only when the rates really changed and 2 h passed since the last one (see api/_news.js). Never blocks publishing.
+      try {
+        const j = (x) => JSON.stringify(x || []);
+        if (prev) {
+          const docNew = payload.settings?.reportDateISO && payload.settings.reportDateISO !== prev.settings?.reportDateISO;
+          if (payload.rates.length && (docNew || j(payload.rates) !== j(prev.rates))) await announce({ k: 'doc', title: '🐥 আজকের বাচ্চার (DOC) রেট এসেছে', body: 'নতুন রেট দেখুন', url: '/?tab=doc', immediate: !!docNew });
+          const readyNew = payload.settings?.readyDateISO && payload.settings.readyDateISO !== prev.settings?.readyDateISO;
+          if (payload.readyRates.length && (readyNew || j(payload.readyRates) !== j(prev.readyRates))) await announce({ k: 'ready', title: '🐔 আজকের রেডি মুরগির রেট এসেছে', body: 'নতুন রেট দেখুন', url: '/?tab=ready', immediate: !!readyNew });
+        }
+      } catch (err) {
+        console.error('news announce failed:', err);
       }
 
       return res.status(200).json({ success: true, updatedAt: payload.updatedAt });

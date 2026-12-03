@@ -435,3 +435,21 @@ export async function pushSend(key, payload) {
     return { ok: res.ok && body?.success === true, sent: Number(body?.sent) || 0, total: Number(body?.total) || 0, failed: Number(body?.failed) || 0, error: body?.error || '' };
   } catch { return { ok: false, sent: 0, total: 0, failed: 0, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
+
+/** Admin: automatic-notification switch + recent items ({ auto, items }) or null. */
+export async function fetchNewsAdmin(key) {
+  try {
+    const res = await fetch(`/api/gallery?news=1&admin=1&t=${Date.now()}`, { headers: adminHeaders(key), cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? { auto: body.auto !== false, items: Array.isArray(body.items) ? body.items : [] } : null;
+  } catch { return null; }
+}
+
+/** Admin: { action:'auto', on } or { action:'send', title, body, url }. Returns { ok, auto, sent, error }. */
+export async function newsAdmin(key, payload) {
+  try {
+    const res = await fetch('/api/gallery?news=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify(payload) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, auto: body?.auto, sent: Number(body?.sent) || 0, error: body?.error || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}

@@ -1,7 +1,7 @@
 // Browser side of the "new rate" notifications (Web Push). Everything is per browser.
 import { fetchPushConfig, pushSubscription } from '../services/api';
 
-const KEY = 'fn_push';        // { kinds:['doc','ready'] } while this browser is subscribed
+const KEY = 'fn_push';        // { kinds:['doc','ready','news'] } while this browser is subscribed
 const LATER = 'fn_push_later'; // time of "not now": the prompt stays away for a week
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };

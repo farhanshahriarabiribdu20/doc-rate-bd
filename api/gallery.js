@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
 import { allow } from './_budget.js';
 import { getKeys, subscribe, stats as pushStats, sendToAll } from './_push.js';
+import { readNews, setAuto, announce } from './_news.js';
 
 const FEED_PATH = 'feed-prices.json';
 
@@ -20,6 +21,7 @@ async function feedHandler(req, res) {
   const feeds = sanitizeFeeds(parseBody(req)?.feeds, prev?.feeds);
   if (!feeds) return res.status(400).json({ success: false, error: 'feeds array is required' });
   await writeFresh(FEED_PATH, { feeds }, prev?.v);
+  if (JSON.stringify(feeds) !== JSON.stringify(prev?.feeds || [])) await announce({ k: 'feed', title: '🌾 ফিডের দাম হালনাগাদ হয়েছে', body: 'আজকের ফিডের নতুন দাম দেখুন', url: '/?tab=doc' });
   return res.status(200).json({ success: true, feeds });
 }
 
@@ -143,7 +145,9 @@ async function booksHandler(req, res) {
       if (!HTTPS_RE.test(String(body.pdfUrl || ''))) return res.status(400).json({ success: false, error: 'PDF আপলোড করুন বা সঠিক লিংক (https://...) দিন' });
       if (books.length >= MAX_BOOKS) return res.status(400).json({ success: false, error: `সর্বোচ্চ ${MAX_BOOKS}টি বই রাখা যায়` });
       const item = { id: `b-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`, ...f, cover: await cover(body.cover), pdfUrl: String(body.pdfUrl), pdfKb: Math.max(0, Math.min(Number(body.pdfKb) || 0, 200000)), createdAt: Date.now() };
-      return save([item, ...books]);
+      const out = await save([item, ...books]);
+      await announce({ k: 'book', title: '📚 নতুন বই এসেছে', body: item.title, url: '/?tab=books', immediate: true });
+      return out;
     }
     if (body.action === 'update') {
       const id = str(body.id, 40);
@@ -212,12 +216,41 @@ async function pushHandler(req, res) {
   return res.status(400).json({ success: false, error: 'unknown action' });
 }
 
+// ?news=1: the "what's new" list the Android app polls in the background.
+//   GET  (public, edge cached 120 s) -> { items:[...newest first], now }   (no admin data: only titles that were already notified)
+//   GET  ?admin=1 (admin)            -> also { auto }
+//   POST (admin) {action:'auto', on} | {action:'send', title, body, url}   (own announcement; goes to the app and web subscribers)
+async function newsHandler(req, res) {
+  if (req.method === 'GET') {
+    const n = await readNews();
+    if (req.query?.admin) {
+      if (!(await requireAdmin(req, res))) return;
+      return res.status(200).json({ success: true, auto: n.auto, items: n.items });
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+    return res.status(200).json({ success: true, items: n.items.map(({ id, k, t, title, body, url }) => ({ id, k, t, title, body, url })), now: Date.now() });
+  }
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (!(await requireAdmin(req, res))) return;
+  const body = parseBody(req) || {};
+  if (body.action === 'auto') return res.status(200).json({ success: true, auto: await setAuto(body.on) });
+  if (body.action === 'send') {
+    const title = String(body.title || '').trim();
+    if (!title) return res.status(400).json({ success: false, error: 'শিরোনাম লিখুন' });
+    const r = await announce({ k: 'note', title, body: body.body, url: body.url || '/', manual: true });
+    if (!r.ok) return res.status(500).json({ success: false, error: 'পাঠানো যায়নি, আবার চেষ্টা করুন' });
+    return res.status(200).json({ success: true, item: r.item, sent: r.push?.sent || 0 });
+  }
+  return res.status(400).json({ success: false, error: 'unknown action' });
+}
+
 export default async function handler(req, res) {
   noStore(res);
   try {
     if (req.query?.feed) return await feedHandler(req, res);
     if (req.query?.books) return await booksHandler(req, res);
     if (req.query?.push) return await pushHandler(req, res);
+    if (req.query?.news) return await newsHandler(req, res);
     if (req.method === 'GET') {
       const { images, v } = await readIndex();
       res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
