@@ -7,6 +7,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { getDoc, putDoc, delDocs, delDocsBefore, readDocsRange, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
+import { sendToAll, devHash } from './_push.js';
 
 const PREFIX = 'ratechat/';
 const BAN_PATH = 'ratechat-ban.json';
@@ -14,7 +15,8 @@ const KEEP_DAYS = 14;
 const MAX_TEXT = 300;
 const ID_RE = /^ratechat\/m-\d{13}-[a-f0-9]{6}$/;
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const hash = (s) => createHash('sha256').update(`fn-chat:${s}`).digest('hex').slice(0, 8);
+const hash = devHash; // the same one-way mark the push subscriptions carry
+const ipHash = (s) => createHash('sha256').update(`fn-chat:${s}`).digest('hex').slice(0, 8);
 const ipOf = (req) => String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown').split(',')[0].trim();
 const tsOf = (path) => Number(/m-(\d{13})-/.exec(path || '')?.[1]) || 0;
 const idOf = (path) => path.slice(PREFIX.length);
@@ -27,6 +29,23 @@ async function bans() {
   const d = (await getDoc(BAN_PATH)) || {};
   banCache = { at: Date.now(), devs: Array.isArray(d.devs) ? d.devs : [], ips: Array.isArray(d.ips) ? d.ips : [] };
   return banCache;
+}
+
+// Phone notifications (web push, only people who turned "চ্যাট" on). A reply tells the person who asked; a new question tells
+// everybody else, but at most one question per 3 minutes, so a busy room cannot spam anyone.
+const clip = (v, n) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
+async function notify({ name, text, q, re, dev, key, recent, now }) {
+  try {
+    if (re) {
+      const parent = await getDoc(`${PREFIX}${re}`);
+      if (parent?.dev && parent.dev !== dev) {
+        await sendToAll({ kind: 'chat', title: 'আপনার প্রশ্নের উত্তর এসেছে', body: `${name}: ${text}`, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === parent.dev });
+      }
+    } else if (q) {
+      if (recent.some((r) => r.data?.q && now - tsOf(r.path) < 180000)) return;
+      await sendToAll({ kind: 'chat', title: 'রেট জিজ্ঞাসা', body: `${name}: ${clip(text, 110)}`, url: '/app#rchat', tag: 'fn-chat-q', budgetMs: 4000, only: (s) => s.d !== dev });
+    }
+  } catch (err) { console.error('chat notify failed', err); }
 }
 
 const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod });
@@ -65,7 +84,7 @@ export default async function chatHandler(req, res) {
       if (!name) return res.status(400).json({ success: false, error: 'আপনার নাম লিখুন' });
       if (!/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'অ্যাপটি নতুন করে খুলুন' });
       if (LINK_RE.test(text) || LINK_RE.test(name)) return res.status(400).json({ success: false, error: 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না' });
-      const dev = hash(devRaw); const ip = hash(ipOf(req));
+      const dev = hash(devRaw); const ip = ipHash(ipOf(req));
       const b = await bans();
       if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মেসেজ পাঠাতে পারবেন না' });
       const now = Date.now();
@@ -80,6 +99,7 @@ export default async function chatHandler(req, res) {
       if (Math.random() < 0.05) { // now and then, forget messages older than two weeks
         delDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`).catch(() => {});
       }
+      await notify({ name, text, q: body.q === true, re, dev, key, recent, now }); // never throws
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
 
