@@ -321,7 +321,7 @@ const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_bla
 function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
 $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;
 if(typeof PART==='object'&&PART[view])PART[view]()}
-function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
+function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
  newBatch(){const count=num('count',{int:true,req:true,max:1e6});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true,max:MAX_AGE}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();go('batch');toast('ব্যাচ যোগ হয়েছে')},
@@ -1595,6 +1595,7 @@ ${done&&gate.ok?'<button class="btn gold" data-act="gateDone">⬇ ডাউন�
  layer.innerHTML=h;document.body.style.overflow=h?'hidden':'';
 }
 async function saveFile(url,name,pdf){
+ if(window.FNApp){if(/^https:/.test(url))FNApp.download(url,name);else openExt(url);return}
  try{const r=await fetch(url);if(!r.ok)throw 0;const blob=await r.blob();
   if(pdf&&await blob.slice(0,5).text()!=='%PDF-')throw 0; // an error page must never be saved as a .pdf
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('ডাউনলোড শুরু হয়েছে')
@@ -1981,7 +1982,9 @@ V.home=()=>{if(standalone())return homeBase();
  return homeBase().replace(/<\/main>$/,card+'</main>')};
 // the browser's install offer can arrive while the first screen is already up
 A.install=async()=>{if(!installEvt)return;const e=installEvt;installEvt=null;e.prompt();await e.userChoice;render()};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/app/sw.js',{scope:'/app'}).catch(()=>{});
+// the Android APK loads the live page itself (MainActivity) and keeps its own offline copy: no service worker there
+if(window.FNApp&&'serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
+if('serviceWorker' in navigator&&!window.FNApp)navigator.serviceWorker.register('/app/sw.js',{scope:'/app'}).catch(()=>{});
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-act]');if(!el)return;e.preventDefault();const fail=err=>{if(typeof err==='string')toast(err);else{console.error(err);toast('কিছু একটা সমস্যা হয়েছে')}};try{const p=el.dataset.act?A[el.dataset.act](el):go(el.dataset.go,el.dataset.arg??null);if(p&&p.catch)p.catch(fail)}catch(err){fail(err)}});
 db=boot();
