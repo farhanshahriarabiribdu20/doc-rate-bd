@@ -158,11 +158,11 @@ export async function delDocsBefore(prefix, before) {
 }
 
 // Paths that are not site data: the undo history, daily backups and the write meter are rebuilt on their own.
-const EXCLUDED = /^(history|backups|meta|appuse|ratechat|cbk)\//;
+const EXCLUDED = /^(history|backups|meta|appuse|ratechat|cbk|pf)\//;
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {
-  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
+  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
   const out = {};
   docs.forEach((d) => { out[d.path] = d.data; });
   return out;

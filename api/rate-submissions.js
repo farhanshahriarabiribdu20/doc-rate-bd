@@ -5,6 +5,7 @@ import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
 import chatHandler from './_chat.js';
 import cloudBackup from './_cloudbk.js';
+import profileHandler from './_profile.js';
 
 // Visitor-submitted rates go live at once, with no admin approval. The site shows them with a
 // "ইউজারের দেওয়া রেট" tag (they never touch the admin's published data, so the admin's own rates stay as they are).
@@ -105,6 +106,7 @@ function validate(body) {
 
 export default async function handler(req, res) {
   if (req.query?.chat) return chatHandler(req, res); // রেট চ্যাট (see api/_chat.js)
+  if (req.query?.pf) return profileHandler(req, res); // প্রোফাইল ও পিন (see api/_profile.js)
   if (req.query?.cb) return cloudBackup(req, res); // ক্লাউড ব্যাকআপ (see api/_cloudbk.js)
   noStore(res);
   if (req.method === 'OPTIONS') return res.status(204).end();

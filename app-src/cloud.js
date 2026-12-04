@@ -27,7 +27,7 @@ const cbSupported=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues&&w
 const cbHasData=()=>db.batches.length>0||(db.reminders&&db.reminders.length>0);
 const cbSig=()=>{const s=JSON.stringify(db);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length};
 // called from save(): remember that something changed and upload quietly later
-function cloudDirty(){if(!CB.code||CB.off||locked)return;CB.dirty=true;clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),Math.max(20000,CB.at+CB_GAP-Date.now()))}
+function cloudDirty(){if(typeof pfDirty==='function')pfDirty();if(!CB.code||CB.off||locked)return;CB.dirty=true;clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),Math.max(20000,CB.at+CB_GAP-Date.now()))}
 async function cloudPush(force){if(CB.busy||!CB.code||!cbSupported()||locked)return false;if(!cbHasData()&&!force)return false;
  const sig=cbSig();if(!force&&sig===CB.hash&&!CB.dirty)return true;CB.busy=true;CB.state='busy';
  try{const {id,key}=await cbKeys(CB.code),b=await cbPack(db,key);
