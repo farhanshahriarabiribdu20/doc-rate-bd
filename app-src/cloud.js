@@ -82,3 +82,6 @@ Object.assign(A,{
    CB.rbusy=false;CB.rcode='';const ok=save();go('home');if(ok){toast('হিসাব ফিরে এসেছে ✅');cloudPush(true)}
   }catch(e){CB.rbusy=false;cbRedraw();note('এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}}
 });
+// the sell-now screen (farm.js) needs the market list; farm.js loads before net.js, so its hooks are registered here
+LOAD.sellnow=()=>{need('site');need('live')};
+PART.sellnow=()=>sellCalc();

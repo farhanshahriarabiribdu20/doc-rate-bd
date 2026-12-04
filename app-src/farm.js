@@ -203,3 +203,29 @@ Object.assign(A,{
  fillPrev(){const b=batch(),p=b&&prevLog(b);if(!p)return;
   [['feed',p.feed],['water',p.water],['temp',p.temp]].forEach(([id,v])=>{if(v>0){const r=$('#row-'+id);if(r)r.hidden=false;const i=$('#'+id);if(i&&!i.value)i.value=v}});toast('গতকালের মতো ভরা হয়েছে, আজকের মৃত্যু আর বাকিটা নিজে লিখুন')}
 });
+
+// ---------- আজ বিক্রি করলে লাভ কত ----------
+// Three boxes (birds, average weight, price per kg), prefilled from the batch; the answer is one big line: profit or loss in taka.
+// Uses only what the farmer wrote: all costs so far, income from earlier sales, and today's expected sale.
+const MKT_KEY={'ব্রয়লার':'broilerGrill','সোনালী':'sonali','কক':'colorBird'};
+const lastKgPrice=b=>{const l=b.money.filter(m=>isBirdSale(m)&&m.kg>0&&m.amount>0).sort((x,y)=>y.date.localeCompare(x.date))[0];return l?Math.round(l.amount/l.kg):0};
+const mktPrice=b=>{const k=MKT_KEY[b.bird];if(!k||typeof liveReady!=='function')return 0;try{return mean(liveReady(),k)||0}catch(e){return 0}};
+function sellCalc(){const b=batch(),box=$('#sellRes');if(!b||!box)return;const s=stats(b),a=analyse(b);
+ const n=Number(en($('#sn').value)),w=Number(en($('#sw').value)),p=Number(en($('#sp').value));
+ if(!(n>0&&w>0&&p>0)){box.innerHTML='<p class="mut">তিনটি ঘর পূরণ করলেই হিসাব দেখাবে।</p>';return}
+ if(n>s.live){box.innerHTML=`<div class="cbnote">জীবিত আছে মাত্র ${bn(s.live)}টি। এর বেশি লেখা যাবে না।</div>`;return}
+ if(w>9000||p>5000){box.innerHTML='<div class="cbnote">সংখ্যাটা অনেক বড় মনে হচ্ছে, গ্রাম আর কেজির দর আবার দেখুন।</div>';return}
+ const kg=n*w/1000,get=kg*p,profit=s.income+get-s.cost,per=n>0?profit/(s.live>0?s.live:n):0,rest=s.live-n;
+ const need=kg>0&&s.cost>s.income?(s.cost-s.income)/kg:0,k=profit>=0?'g':rest>0?'y':'r';
+ box.innerHTML=`<div class="card sellbig h${k}"><small>${rest>0?'এই '+bn(n)+'টি আজ বিক্রি করলে':'সব মুরগি আজ বিক্রি করলে'}${rest>0?'':''}</small><b>${profit>=0?'✅ খরচ বাদে লাভ '+tk(profit):rest>0?'⏳ খরচ উঠতে বাকি '+tk(-profit):'🔴 মোট লোকসান '+tk(-profit)}</b>${rest<=0?`<small>প্রতি মুরগিতে ${profit>=0?'লাভ':'লোকসান'} ${tk(Math.abs(Math.round(per)))}</small>`:profit>=0?'<small>বাকি মুরগি আলাদা লাভ</small>':'<small>বাকি '+bn(rest)+'টি বেচলে এটা উঠতে পারে</small>'}</div>
+ <div class="card">${row('আজ বিক্রি থেকে আসবে',tk(Math.round(get)))}${row('আগের বিক্রি থেকে পেয়েছেন',tk(s.income))}${row('এ পর্যন্ত মোট খরচ',tk(s.cost),'color:#a61b1b')}${row(`মোট ওজন`,fmt(Math.round(kg*10)/10)+' কেজি')}${need>0?row('লোকসান এড়াতে দাম লাগবে',tk(Math.round(need))+' /কেজি','font-weight:700'):''}</div>
+ ${s.cost<=0?'<div class="testbar warn">খরচের হিসাব লেখা নেই, তাই লাভ ভুল দেখাচ্ছে। বাচ্চা, খাবার, ওষুধের খরচ লিখুন।</div>':'<p class="mut">যে খরচ লেখা আছে শুধু সেটুকু ধরা হয়েছে। লেখা বাকি থাকলে লাভ কম হবে।</p>'}`}
+document.addEventListener('input',e=>{if(e.target.dataset?.input==='sellin')sellCalc()});
+V.sellnow=()=>{const b=batch();if(!b)return V.new();const s=stats(b),a=analyse(b);
+ const recent=a.weighed.length&&s.age-a.weighAge<=3,w=recent?a.weighed[a.weighed.length-1].weight:0,p=lastKgPrice(b),m=mktPrice(b);
+ const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(v):''}"></div>`;
+ return head('আজ বিক্রি করলে লাভ কত','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
+<div class="card"><h2>তিনটি ঘর দেখুন</h2>${f('sn','কয়টি মুরগি বিক্রি করবেন?','জীবিত আছে '+bn(s.live)+'টি',s.live)}${f('sw','একটির গড় ওজন','গ্রামে'+(w?' · '+bn(a.weighAge)+' দিন বয়সের মাপ':' · আজকের ওজন মেপে লিখুন'),w)}${f('sp','কেজিতে কত টাকা দর?','খামারে ব্যাপারী যে দাম বলছে'+(p?' · শেষ বিক্রির দর '+tk(p):''),p)}
+${m?`<button class="btn line" data-act="sellMkt" data-v="${m}" style="margin-top:6px">আজকের মোকামের গড় দর বসান (${tk(m)})</button><p class="mut">মোকামের দর সাধারণত খামারের দামের চেয়ে একটু বেশি হয়।</p>`:''}</div>
+<div id="sellRes"></div></main>`};
+Object.assign(A,{sellMkt(e){const i=$('#sp');if(i){i.value=bn(e.dataset.v);sellCalc()}}});
