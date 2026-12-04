@@ -167,3 +167,65 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile')retur
 const bigOn=()=>{try{return localStorage.getItem('fn_app_big')==='1'}catch(e){return false}};
 const applyBig=()=>document.documentElement.classList.toggle('big',bigOn());
 A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}applyBig();render()};
+
+// ---------- ব্যাচের অবস্থা: সবুজ / হলুদ / লাল ----------
+// One quick look at a running batch from what the farmer wrote: missing days, deaths, weight and feed conversion against the
+// usual standard. Only words and colours, no drug names: a red batch always says "call a vet".
+const pc=x=>bn(Math.round(x*10)/10);
+const HLV=[['g','✅','সব ঠিক আছে'],['y','⚠️','নজর দিন'],['r','🔴','বিপদ, এখনই দেখুন']];
+function batchHealth(b){
+ if(b.closed)return null;const s=stats(b);if(s.live<=0)return null;
+ const r=[];let lv=0;const add=(l,t)=>{r.push({l,t});if(l>lv)lv=l};
+ const logs=[...b.logs].sort((x,y)=>x.date.localeCompare(y.date)),last=logs.length?logs[logs.length-1].date:'';
+ const gap=Math.round((Date.parse(today())-Date.parse(last||b.start))/dayMs);
+ if(last!==today())add(1,last?(gap>=2?`${bn(gap)} দিন হিসাব লেখা হয়নি`:'আজকের হিসাব এখনো লেখা হয়নি'):'এখনো কোনো হিসাব লেখা হয়নি');
+ const cum=b.count>0?s.dead/b.count*100:0;
+ if(cum>=8)add(2,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে, অনেক বেশি`);else if(cum>=5)add(1,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে`);
+ if(last&&Math.round((Date.parse(today())-Date.parse(last))/dayMs)<=1){const d=sum(logs.filter(l=>l.date===last),l=>l.dead),base=s.live+d,p=base>0?d/base*100:0;
+  if(d>0&&p>=1)add(2,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে (${pc(p)}%)`);else if(d>0&&p>=0.5)add(1,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে`)}
+ const a=analyse(b);
+ if(a.stdWeight&&a.weighed.length&&s.age-a.weighAge<=3){const w=a.weighed[a.weighed.length-1].weight,p=w/a.stdWeight*100;
+  if(p<80)add(2,`ওজন আদর্শের ${pc(p)}%, অনেক কম`);else if(p<90)add(1,`ওজন আদর্শের ${pc(p)}%, একটু কম`)}
+ if(a.fcr&&a.stdFcr&&!a.fcrRough&&a.feedDays>=5){const p=a.fcr/a.stdFcr;
+  if(p>1.15)add(2,`খাবারে বেশি খরচ হচ্ছে (এফসিআর ${dec(a.fcr)}, আদর্শ ${dec(a.stdFcr)})`);else if(p>1.07)add(1,`খাবারের খরচ একটু বেশি (এফসিআর ${dec(a.fcr)})`)}
+ return {lv,r,b}
+}
+function healthCard(b,full){const h=batchHealth(b);if(!h)return '';const [k,ic,tx]=HLV[h.lv];
+ const lines=h.r.length?h.r.map(x=>`<li>${HLV[x.l][1]} ${esc(x.t)}</li>`).join(''):'<li>আজ পর্যন্ত লেখা হিসাবে সমস্যা দেখা যাচ্ছে না</li>';
+ const dd=h.lv===2&&h.r.some(x=>x.l===2&&/মরেছে/.test(x.t)),ww=h.lv===2&&h.r.some(x=>x.l===2&&/ওজন|এফসিআর/.test(x.t));
+ const tip=dd?'<p class="hvet"><b>পশু চিকিৎসককে দেখান।</b> মৃত মুরগি ফেলে না দিয়ে ডাক্তারকে দেখালে কারণ বোঝা সহজ হয়।</p>':ww?'<p class="hvet">খাবার, পানি, তাপমাত্রা আর ঘনত্ব ঠিক আছে কিনা দেখুন। ঠিক থাকলেও না বাড়লে পশু চিকিৎসকের পরামর্শ নিন।</p>':'';
+ const inner=`<div class="hh"><span>${ic}</span><span><b>${esc(b.name)}</b><br><small>${tx}</small></span>${full?'':'<b>›</b>'}</div><ul>${lines}</ul>${tip}`;
+ return full?`<div class="card hcard h${k}">${inner}</div>`:`<button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button>`}
+function healthCards(){const l=db.batches.filter(b=>batchHealth(b)).slice(0,3);return l.length?`<div class="hlist">${l.map(b=>healthCard(b,false)).join('')}</div>`:''}
+function prevLog(b){const l=[...b.logs].filter(x=>x.date<today()&&(x.feed>0||x.water>0||x.temp>0)).sort((x,y)=>y.date.localeCompare(x.date));return l[0]||null}
+Object.assign(A,{
+ openBatch(e){db.cur=e.dataset.id;if(!batch())return;save();go('batch')},
+ fillPrev(){const b=batch(),p=b&&prevLog(b);if(!p)return;
+  [['feed',p.feed],['water',p.water],['temp',p.temp]].forEach(([id,v])=>{if(v>0){const r=$('#row-'+id);if(r)r.hidden=false;const i=$('#'+id);if(i&&!i.value)i.value=v}});toast('গতকালের মতো ভরা হয়েছে, আজকের মৃত্যু আর বাকিটা নিজে লিখুন')}
+});
+
+// ---------- আজ বিক্রি করলে লাভ কত ----------
+// Three boxes (birds, average weight, price per kg), prefilled from the batch; the answer is one big line: profit or loss in taka.
+// Uses only what the farmer wrote: all costs so far, income from earlier sales, and today's expected sale.
+const MKT_KEY={'ব্রয়লার':'broilerGrill','সোনালী':'sonali','কক':'colorBird'};
+const lastKgPrice=b=>{const l=b.money.filter(m=>isBirdSale(m)&&m.kg>0&&m.amount>0).sort((x,y)=>y.date.localeCompare(x.date))[0];return l?Math.round(l.amount/l.kg):0};
+const mktPrice=b=>{const k=MKT_KEY[b.bird];if(!k||typeof liveReady!=='function')return 0;try{return mean(liveReady(),k)||0}catch(e){return 0}};
+function sellCalc(){const b=batch(),box=$('#sellRes');if(!b||!box)return;const s=stats(b),a=analyse(b);
+ const n=Number(en($('#sn').value)),w=Number(en($('#sw').value)),p=Number(en($('#sp').value));
+ if(!(n>0&&w>0&&p>0)){box.innerHTML='<p class="mut">তিনটি ঘর পূরণ করলেই হিসাব দেখাবে।</p>';return}
+ if(n>s.live){box.innerHTML=`<div class="cbnote">জীবিত আছে মাত্র ${bn(s.live)}টি। এর বেশি লেখা যাবে না।</div>`;return}
+ if(w>9000||p>5000){box.innerHTML='<div class="cbnote">সংখ্যাটা অনেক বড় মনে হচ্ছে, গ্রাম আর কেজির দর আবার দেখুন।</div>';return}
+ const kg=n*w/1000,get=kg*p,profit=s.income+get-s.cost,per=n>0?profit/(s.live>0?s.live:n):0,rest=s.live-n;
+ const need=kg>0&&s.cost>s.income?(s.cost-s.income)/kg:0,k=profit>=0?'g':rest>0?'y':'r';
+ box.innerHTML=`<div class="card sellbig h${k}"><small>${rest>0?'এই '+bn(n)+'টি আজ বিক্রি করলে':'সব মুরগি আজ বিক্রি করলে'}${rest>0?'':''}</small><b>${profit>=0?'✅ খরচ বাদে লাভ '+tk(profit):rest>0?'⏳ খরচ উঠতে বাকি '+tk(-profit):'🔴 মোট লোকসান '+tk(-profit)}</b>${rest<=0?`<small>প্রতি মুরগিতে ${profit>=0?'লাভ':'লোকসান'} ${tk(Math.abs(Math.round(per)))}</small>`:profit>=0?'<small>বাকি মুরগি আলাদা লাভ</small>':'<small>বাকি '+bn(rest)+'টি বেচলে এটা উঠতে পারে</small>'}</div>
+ <div class="card">${row('আজ বিক্রি থেকে আসবে',tk(Math.round(get)))}${row('আগের বিক্রি থেকে পেয়েছেন',tk(s.income))}${row('এ পর্যন্ত মোট খরচ',tk(s.cost),'color:#a61b1b')}${row(`মোট ওজন`,fmt(Math.round(kg*10)/10)+' কেজি')}${need>0?row('লোকসান এড়াতে দাম লাগবে',tk(Math.round(need))+' /কেজি','font-weight:700'):''}</div>
+ ${s.cost<=0?'<div class="testbar warn">খরচের হিসাব লেখা নেই, তাই লাভ ভুল দেখাচ্ছে। বাচ্চা, খাবার, ওষুধের খরচ লিখুন।</div>':'<p class="mut">যে খরচ লেখা আছে শুধু সেটুকু ধরা হয়েছে। লেখা বাকি থাকলে লাভ কম হবে।</p>'}`}
+document.addEventListener('input',e=>{if(e.target.dataset?.input==='sellin')sellCalc()});
+V.sellnow=()=>{const b=batch();if(!b)return V.new();const s=stats(b),a=analyse(b);
+ const recent=a.weighed.length&&s.age-a.weighAge<=3,w=recent?a.weighed[a.weighed.length-1].weight:0,p=lastKgPrice(b),m=mktPrice(b);
+ const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(v):''}"></div>`;
+ return head('আজ বিক্রি করলে লাভ কত','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
+<div class="card"><h2>তিনটি ঘর দেখুন</h2>${f('sn','কয়টি মুরগি বিক্রি করবেন?','জীবিত আছে '+bn(s.live)+'টি',s.live)}${f('sw','একটির গড় ওজন','গ্রামে'+(w?' · '+bn(a.weighAge)+' দিন বয়সের মাপ':' · আজকের ওজন মেপে লিখুন'),w)}${f('sp','কেজিতে কত টাকা দর?','খামারে ব্যাপারী যে দাম বলছে'+(p?' · শেষ বিক্রির দর '+tk(p):''),p)}
+${m?`<button class="btn line" data-act="sellMkt" data-v="${m}" style="margin-top:6px">আজকের মোকামের গড় দর বসান (${tk(m)})</button><p class="mut">মোকামের দর সাধারণত খামারের দামের চেয়ে একটু বেশি হয়।</p>`:''}</div>
+<div id="sellRes"></div></main>`};
+Object.assign(A,{sellMkt(e){const i=$('#sp');if(i){i.value=bn(e.dataset.v);sellCalc()}}});

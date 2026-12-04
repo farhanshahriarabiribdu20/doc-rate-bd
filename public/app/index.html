@@ -204,6 +204,10 @@ html.big #app{zoom:1.16}
 .fab svg{width:18px;height:18px;fill:currentColor}.fab.wa{background:#128c4a}.fab.fbk{background:var(--gold);color:#231600}
 body.typing #fabs{display:none}
 @supports (-webkit-touch-callout:none){input,select,textarea,textarea.plain{font-size:16px}}
+.cbcard h2{margin:0 0 6px}.cbcard p{margin:0 0 8px;font-size:13px}.cbcard .cbst{font-weight:700;color:#0f5223}.cbcode{background:#fff7d6;border:1px solid #f0c64a;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:center}.cbcode span{display:block;font-size:11.5px;color:var(--sub)}.cbcode b{font-size:22px;letter-spacing:2px;font-family:Inter,monospace}.cbrest{margin-top:14px;padding-top:10px;border-top:1px dashed #cfe0cf}.cbrest input{text-transform:uppercase;letter-spacing:1px}.cbnote{background:#fff7d6;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:12.5px}.cbnudge{background:#eef8ee;border:1px solid #bfe0bf}.cbnudge p{margin:4px 0 8px;font-size:12.5px}.cbnudge .btn{min-height:40px}
+.hlist{display:flex;flex-direction:column;gap:8px}.hcard{width:100%;text-align:left;border:2px solid;display:block}.hcard ul{margin:6px 0 0;padding-left:4px;list-style:none;font-size:12.5px}.hcard li{margin:2px 0}.hcard .hh{display:flex;gap:10px;align-items:center}.hcard .hh>span:first-child{font-size:22px}.hcard .hh>span:nth-child(2){flex:1}.hcard small{font-size:12px}.hg{background:#eef8ee;border-color:#8fcf9a}.hy{background:#fff7d6;border-color:#f0c64a}.hr{background:#fdecec;border-color:#e08a8a}.hvet{margin:6px 0 0;font-size:12.5px;color:#7a1414}.prevb{min-height:38px;margin-bottom:6px}
+.sellbig{text-align:center;border:2px solid}.sellbig b{display:block;font-size:22px;margin:4px 0}.sellbig small{display:block;font-size:12.5px}.sellbig.hg{background:#eef8ee;border-color:#8fcf9a;color:#0f5223}.sellbig.hy{background:#fff7d6;border-color:#f0c64a;color:#5b4300}.sellbig.hr{background:#fdecec;border-color:#e08a8a;color:#7a1414}
+.wxc{border:1px solid #cfe0cf}.wxh{display:flex;justify-content:space-between;align-items:center}.wxt{font-size:28px;font-weight:700;color:#0f5223}.wxs{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin:2px 0 6px}.wxc ul{margin:0;padding:0;list-style:none;font-size:13px}.wxc li{margin:3px 0}.wl1{background:#fff7d6;border-color:#f0c64a}.wl2{background:#fdecec;border-color:#e08a8a}.wl0{background:#eef8ee;border-color:#8fcf9a}
 </style>
 </head>
 <body>
@@ -241,7 +245,7 @@ function keptNote(){if(locked)return '<div class="testbar warn"><b>আগের 
  return ''}
 // shown in settings only when old accounts could not be read at all, so that copy can still be sent to us
 function keptCard(){const k=readKey(KEPT+'_last'),raw=k&&readKey(KEPT+'_why')==='bad'&&readKey(k);return raw?`<div class="card"><h2>আলাদা করে রাখা আগের হিসাব</h2><p class="mut">আগের লেখা পড়া যায়নি, তাই কপি করে রাখা আছে। আমাদের পাঠালে ফিরিয়ে আনতে সাহায্য করতে পারব।</p><textarea id="kept" readonly aria-label="রাখা কপি">${esc(raw)}</textarea><button class="btn line" data-act="copyKept" style="margin-top:8px">এই কপিটি কপি করুন</button></div>`:''}
-function save(){if(locked){toast('সেভ করা যাচ্ছে না: আগের হিসাব রক্ষা করা হচ্ছে');return false}try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;if(typeof syncReminders==='function')syncReminders()}catch(e){storageOk=false;toast('সতর্কতা: এই ফোনে তথ্য সেভ হচ্ছে না');return false}return true}
+function save(){if(locked){toast('সেভ করা যাচ্ছে না: আগের হিসাব রক্ষা করা হচ্ছে');return false}try{localStorage.setItem(KEY,JSON.stringify(db));storageOk=true;if(typeof syncReminders==='function')syncReminders();if(typeof cloudDirty==='function')cloudDirty()}catch(e){storageOk=false;toast('সতর্কতা: এই ফোনে তথ্য সেভ হচ্ছে না');return false}return true}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const bn=s=>String(s).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -284,8 +288,8 @@ const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(db.name)||'খামারি ভাই'}</strong></div></div></header><main>
-<div id="onlineBar">${onlineBar()}</div>${keptNote()}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
-<div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
+<div id="onlineBar">${onlineBar()}</div><div id="wxBox">${typeof wxCard==='function'?wxCard():''}</div>${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
+${typeof healthCards==='function'?healthCards():''}<div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div>
@@ -296,12 +300,12 @@ ${numf('count','কয়টা বাচ্চা বা পাখি?')}${fiel
 const picker=()=>`<div class="chips">${db.batches.map(b=>`<button class="small ${b.id===batch().id?'on':''}" data-act="pick" data-id="${b.id}">${esc(b.name)} · ${b.bird}</button>`).join('')}<button class="small" data-go="new">+ নতুন</button></div>`;
 V.batch=()=>{const b=batch();if(!b)return V.new();const s=stats(b);
 const st=(id,l,u,ic,hide)=>`<div class="step" id="row-${id}" ${hide?'hidden':''}>${img(ic)}<label for="${id}">${l}<small>${u}</small></label><button data-act="step" data-id="${id}" data-d="-1" aria-label="${l} কমান">−</button><input id="${id}" inputmode="decimal" placeholder="০"><button data-act="step" data-id="${id}" data-d="1" aria-label="${l} বাড়ান">+</button></div>`;
-return head('ব্যাচের হিসাব','clip','home',esc(b.name)+' · '+b.bird)+`<main>${picker()}
+return head('ব্যাচের হিসাব','clip','home',esc(b.name)+' · '+b.bird)+`<main>${picker()}${healthCard(b,true)}
 <div class="card">${row('বয়স / জীবিত',bn(s.age)+' দিন / '+bn(s.live))}${row('মোট খরচ',tk(s.cost))}${row('বাকি আছে',tk(s.due),'color:#a61b1b')}${s.get>0?row('আমি পাব',tk(s.get),'color:#0f5223'):''}</div>
-<div class="card"><h2>আজকের হিসাব লিখুন</h2>${st('feed','খাবার','কেজি','grain')}${st('dead','মৃত্যু','টি','rooster')}${st('eggs','ডিম','টি','egg')}${st('weight','গড় ওজন','গ্রাম','graph',1)}${st('water','পানি','লিটার','clip',1)}${st('temp','তাপমাত্রা','°সে.','alarm',1)}${field('ld','তারিখ','date',today(),`min="${b.start}" max="${today()}"`)}</div>
+<div class="card"><h2>আজকের হিসাব লিখুন</h2>${(()=>{const p=prevLog(b);return p?`<button class="btn line prevb" data-act="fillPrev">↻ গতকালের মতো ভরুন${p.feed>0?` (খাবার ${fmt(p.feed)} কেজি)`:''}</button>`:''})()}${st('feed','খাবার','কেজি','grain')}${st('dead','মৃত্যু','টি','rooster')}${st('eggs','ডিম','টি','egg')}${st('weight','গড় ওজন','গ্রাম','graph',1)}${st('water','পানি','লিটার','clip',1)}${st('temp','তাপমাত্রা','°সে.','alarm',1)}${field('ld','তারিখ','date',today(),`min="${b.start}" max="${today()}"`)}</div>
 <div class="grid3 six">${[['weight','ওজন'],['water','পানি'],['temp','তাপমাত্রা']].map(x=>`<button class="small" data-act="more" data-id="${x[0]}" aria-expanded="false">${x[1]}</button>`).join('')}<button class="small" data-go="money" data-arg="expense">খরচ</button><button class="small" data-go="ledger">বাকি</button><button class="small" data-go="money" data-arg="sale">বিক্রি</button></div>
 <button class="btn" data-act="saveLog">সেভ করুন</button><p class="mut">যা জানেন শুধু সেটুকু লিখুন। একই দিনে একাধিকবার লিখলে খাবার, পানি, ডিম ও মৃত্যু যোগ হবে।</p>
-${listrow('analysis','graph','বিশ্লেষণ ও গ্রাফ','এফসিআর, খরচ, লোকসান এড়ানোর দর')}${VAC_TYPE[b.bird]?listrow('vaccine','alarm','টিকার রিমাইন্ডার',vacTodo(b).length?bn(vacTodo(b).length)+'টি তারিখ যোগ করা বাকি':'টিকার তারিখ দেখুন'):''}
+${listrow('sellnow','tag','আজ বিক্রি করলে লাভ কত','মুরগি বেচার আগে দেখে নিন')}${listrow('analysis','graph','বিশ্লেষণ ও গ্রাফ','এফসিআর, খরচ, লোকসান এড়ানোর দর')}${VAC_TYPE[b.bird]?listrow('vaccine','alarm','টিকার রিমাইন্ডার',vacTodo(b).length?bn(vacTodo(b).length)+'টি তারিখ যোগ করা বাকি':'টিকার তারিখ দেখুন'):''}
 <button class="btn line" data-go="report">রিপোর্ট দেখুন</button></main>`};
 V.money=()=>{const b=batch();if(!b)return V.new();const t=arg||'expense';
 const form=t==='expense'?`<label for="cat">কীসের খরচ?</label><select id="cat">${['বাচ্চা কেনা','খাবার (ফিড)','ওষুধ ও টিকা','বিদ্যুৎ','লিটার','শ্রমিক','পরিবহন','অন্যান্য'].map(x=>`<option>${x}</option>`).join('')}</select>${numf('amt','মোট কত টাকা?')}${numf('due','এর মধ্যে বাকি কত? (নগদ হলে ফাঁকা রাখুন)')}${whoField('কার কাছ থেকে কিনলেন? (বাকি থাকলে নাম লিখুন)')}`
@@ -335,9 +339,9 @@ V.guide=()=>head('পালন গাইড','book','home','বিষয় খ�
 V.topic=()=>{const g=GUIDE[+arg]||GUIDE[0];return head(g[1],g[0],'guide')+`<main><div class="testbar"><b>খসড়া:</b> ভেট যাচাই বাকি।</div>${g[2].map((t,i)=>`<div class="card"><b>${bn(i+1)}।</b> ${t}</div>`).join('')}<button class="btn" data-act="speak">🔊 লেখা পড়ে শোনান</button><button class="btn line" data-act="stop">থামান</button></main>`};
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const g=GUIDE[+arg]||GUIDE[0];try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();g[2].forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
-V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main>${keptCard()}<div class="card howto"><h2>ব্যাকআপ রাখার নিয়ম</h2><p>আপনার হিসাব <b>শুধু এই ফোনে</b> থাকে। অ্যাপ মুছলে বা ফোন বদলালে বা হারালে, ব্যাকআপ না থাকলে হিসাব আর ফিরবে না।</p><b>ব্যাকআপ রাখুন</b><ol><li>নিচের "ব্যাকআপ ফাইল রাখুন" চাপুন। ফাইলটি ফোনের Download ফোল্ডারে যাবে।</li><li>ফাইলটি নিজের WhatsApp বা Google Drive-এ পাঠিয়ে রাখুন, যাতে ফোন হারালেও থাকে।</li><li>সপ্তাহে অন্তত একবার, আর অ্যাপ মোছা বা ফোন বদলানোর আগে অবশ্যই রাখুন।</li></ol><b>হিসাব ফিরিয়ে আনুন</b><ol><li>ফাইলটি ফোনে নামান।</li><li>"ফাইল থেকে ফিরিয়ে আনুন" ঘরে ফাইলটি বেছে নিন।</li><li>"ফিরিয়ে আনুন" চাপুন, তারপর নিশ্চিত করতে আবার চাপুন।</li></ol></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
+V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main>${keptCard()}<div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card howto"><h2>ব্যাকআপ রাখার নিয়ম</h2><p>আপনার হিসাব <b>শুধু এই ফোনে</b> থাকে। অ্যাপ মুছলে বা ফোন বদলালে বা হারালে, ব্যাকআপ না থাকলে হিসাব আর ফিরবে না।</p><b>ব্যাকআপ রাখুন</b><ol><li>নিচের "ব্যাকআপ ফাইল রাখুন" চাপুন। ফাইলটি ফোনের Download ফোল্ডারে যাবে।</li><li>ফাইলটি নিজের WhatsApp বা Google Drive-এ পাঠিয়ে রাখুন, যাতে ফোন হারালেও থাকে।</li><li>সপ্তাহে অন্তত একবার, আর অ্যাপ মোছা বা ফোন বদলানোর আগে অবশ্যই রাখুন।</li></ol><b>হিসাব ফিরিয়ে আনুন</b><ol><li>ফাইলটি ফোনে নামান।</li><li>"ফাইল থেকে ফিরিয়ে আনুন" ঘরে ফাইলটি বেছে নিন।</li><li>"ফিরিয়ে আনুন" চাপুন, তারপর নিশ্চিত করতে আবার চাপুন।</li></ol></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
 const NAV=[['home','হোম','home'],['batch','হিসাব','calc'],['rates','বাজার দর','tag'],['sell','বিক্রি','shop'],['health','রোগ','heart']];
-const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',rchat:'rates',post:'sell',myads:'sell',analysis:'batch',ledger:'batch',vaccine:'batch'};
+const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',rchat:'rates',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const ICON_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 13.5c3 .3 4.5 2.3 4.5 5.5h-4.5c0-2.2-.8-4-2.2-5.2z"/></svg>';
 const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2zm3 6.500h10V8H7zm0 4h7V12H7z"/></svg>';
 const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}WhatsApp</a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}মতামত</button></div>`;
@@ -1175,6 +1179,68 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile')retur
 const bigOn=()=>{try{return localStorage.getItem('fn_app_big')==='1'}catch(e){return false}};
 const applyBig=()=>document.documentElement.classList.toggle('big',bigOn());
 A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}applyBig();render()};
+
+// ---------- ব্যাচের অবস্থা: সবুজ / হলুদ / লাল ----------
+// One quick look at a running batch from what the farmer wrote: missing days, deaths, weight and feed conversion against the
+// usual standard. Only words and colours, no drug names: a red batch always says "call a vet".
+const pc=x=>bn(Math.round(x*10)/10);
+const HLV=[['g','✅','সব ঠিক আছে'],['y','⚠️','নজর দিন'],['r','🔴','বিপদ, এখনই দেখুন']];
+function batchHealth(b){
+ if(b.closed)return null;const s=stats(b);if(s.live<=0)return null;
+ const r=[];let lv=0;const add=(l,t)=>{r.push({l,t});if(l>lv)lv=l};
+ const logs=[...b.logs].sort((x,y)=>x.date.localeCompare(y.date)),last=logs.length?logs[logs.length-1].date:'';
+ const gap=Math.round((Date.parse(today())-Date.parse(last||b.start))/dayMs);
+ if(last!==today())add(1,last?(gap>=2?`${bn(gap)} দিন হিসাব লেখা হয়নি`:'আজকের হিসাব এখনো লেখা হয়নি'):'এখনো কোনো হিসাব লেখা হয়নি');
+ const cum=b.count>0?s.dead/b.count*100:0;
+ if(cum>=8)add(2,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে, অনেক বেশি`);else if(cum>=5)add(1,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে`);
+ if(last&&Math.round((Date.parse(today())-Date.parse(last))/dayMs)<=1){const d=sum(logs.filter(l=>l.date===last),l=>l.dead),base=s.live+d,p=base>0?d/base*100:0;
+  if(d>0&&p>=1)add(2,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে (${pc(p)}%)`);else if(d>0&&p>=0.5)add(1,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে`)}
+ const a=analyse(b);
+ if(a.stdWeight&&a.weighed.length&&s.age-a.weighAge<=3){const w=a.weighed[a.weighed.length-1].weight,p=w/a.stdWeight*100;
+  if(p<80)add(2,`ওজন আদর্শের ${pc(p)}%, অনেক কম`);else if(p<90)add(1,`ওজন আদর্শের ${pc(p)}%, একটু কম`)}
+ if(a.fcr&&a.stdFcr&&!a.fcrRough&&a.feedDays>=5){const p=a.fcr/a.stdFcr;
+  if(p>1.15)add(2,`খাবারে বেশি খরচ হচ্ছে (এফসিআর ${dec(a.fcr)}, আদর্শ ${dec(a.stdFcr)})`);else if(p>1.07)add(1,`খাবারের খরচ একটু বেশি (এফসিআর ${dec(a.fcr)})`)}
+ return {lv,r,b}
+}
+function healthCard(b,full){const h=batchHealth(b);if(!h)return '';const [k,ic,tx]=HLV[h.lv];
+ const lines=h.r.length?h.r.map(x=>`<li>${HLV[x.l][1]} ${esc(x.t)}</li>`).join(''):'<li>আজ পর্যন্ত লেখা হিসাবে সমস্যা দেখা যাচ্ছে না</li>';
+ const dd=h.lv===2&&h.r.some(x=>x.l===2&&/মরেছে/.test(x.t)),ww=h.lv===2&&h.r.some(x=>x.l===2&&/ওজন|এফসিআর/.test(x.t));
+ const tip=dd?'<p class="hvet"><b>পশু চিকিৎসককে দেখান।</b> মৃত মুরগি ফেলে না দিয়ে ডাক্তারকে দেখালে কারণ বোঝা সহজ হয়।</p>':ww?'<p class="hvet">খাবার, পানি, তাপমাত্রা আর ঘনত্ব ঠিক আছে কিনা দেখুন। ঠিক থাকলেও না বাড়লে পশু চিকিৎসকের পরামর্শ নিন।</p>':'';
+ const inner=`<div class="hh"><span>${ic}</span><span><b>${esc(b.name)}</b><br><small>${tx}</small></span>${full?'':'<b>›</b>'}</div><ul>${lines}</ul>${tip}`;
+ return full?`<div class="card hcard h${k}">${inner}</div>`:`<button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button>`}
+function healthCards(){const l=db.batches.filter(b=>batchHealth(b)).slice(0,3);return l.length?`<div class="hlist">${l.map(b=>healthCard(b,false)).join('')}</div>`:''}
+function prevLog(b){const l=[...b.logs].filter(x=>x.date<today()&&(x.feed>0||x.water>0||x.temp>0)).sort((x,y)=>y.date.localeCompare(x.date));return l[0]||null}
+Object.assign(A,{
+ openBatch(e){db.cur=e.dataset.id;if(!batch())return;save();go('batch')},
+ fillPrev(){const b=batch(),p=b&&prevLog(b);if(!p)return;
+  [['feed',p.feed],['water',p.water],['temp',p.temp]].forEach(([id,v])=>{if(v>0){const r=$('#row-'+id);if(r)r.hidden=false;const i=$('#'+id);if(i&&!i.value)i.value=v}});toast('গতকালের মতো ভরা হয়েছে, আজকের মৃত্যু আর বাকিটা নিজে লিখুন')}
+});
+
+// ---------- আজ বিক্রি করলে লাভ কত ----------
+// Three boxes (birds, average weight, price per kg), prefilled from the batch; the answer is one big line: profit or loss in taka.
+// Uses only what the farmer wrote: all costs so far, income from earlier sales, and today's expected sale.
+const MKT_KEY={'ব্রয়লার':'broilerGrill','সোনালী':'sonali','কক':'colorBird'};
+const lastKgPrice=b=>{const l=b.money.filter(m=>isBirdSale(m)&&m.kg>0&&m.amount>0).sort((x,y)=>y.date.localeCompare(x.date))[0];return l?Math.round(l.amount/l.kg):0};
+const mktPrice=b=>{const k=MKT_KEY[b.bird];if(!k||typeof liveReady!=='function')return 0;try{return mean(liveReady(),k)||0}catch(e){return 0}};
+function sellCalc(){const b=batch(),box=$('#sellRes');if(!b||!box)return;const s=stats(b),a=analyse(b);
+ const n=Number(en($('#sn').value)),w=Number(en($('#sw').value)),p=Number(en($('#sp').value));
+ if(!(n>0&&w>0&&p>0)){box.innerHTML='<p class="mut">তিনটি ঘর পূরণ করলেই হিসাব দেখাবে।</p>';return}
+ if(n>s.live){box.innerHTML=`<div class="cbnote">জীবিত আছে মাত্র ${bn(s.live)}টি। এর বেশি লেখা যাবে না।</div>`;return}
+ if(w>9000||p>5000){box.innerHTML='<div class="cbnote">সংখ্যাটা অনেক বড় মনে হচ্ছে, গ্রাম আর কেজির দর আবার দেখুন।</div>';return}
+ const kg=n*w/1000,get=kg*p,profit=s.income+get-s.cost,per=n>0?profit/(s.live>0?s.live:n):0,rest=s.live-n;
+ const need=kg>0&&s.cost>s.income?(s.cost-s.income)/kg:0,k=profit>=0?'g':rest>0?'y':'r';
+ box.innerHTML=`<div class="card sellbig h${k}"><small>${rest>0?'এই '+bn(n)+'টি আজ বিক্রি করলে':'সব মুরগি আজ বিক্রি করলে'}${rest>0?'':''}</small><b>${profit>=0?'✅ খরচ বাদে লাভ '+tk(profit):rest>0?'⏳ খরচ উঠতে বাকি '+tk(-profit):'🔴 মোট লোকসান '+tk(-profit)}</b>${rest<=0?`<small>প্রতি মুরগিতে ${profit>=0?'লাভ':'লোকসান'} ${tk(Math.abs(Math.round(per)))}</small>`:profit>=0?'<small>বাকি মুরগি আলাদা লাভ</small>':'<small>বাকি '+bn(rest)+'টি বেচলে এটা উঠতে পারে</small>'}</div>
+ <div class="card">${row('আজ বিক্রি থেকে আসবে',tk(Math.round(get)))}${row('আগের বিক্রি থেকে পেয়েছেন',tk(s.income))}${row('এ পর্যন্ত মোট খরচ',tk(s.cost),'color:#a61b1b')}${row(`মোট ওজন`,fmt(Math.round(kg*10)/10)+' কেজি')}${need>0?row('লোকসান এড়াতে দাম লাগবে',tk(Math.round(need))+' /কেজি','font-weight:700'):''}</div>
+ ${s.cost<=0?'<div class="testbar warn">খরচের হিসাব লেখা নেই, তাই লাভ ভুল দেখাচ্ছে। বাচ্চা, খাবার, ওষুধের খরচ লিখুন।</div>':'<p class="mut">যে খরচ লেখা আছে শুধু সেটুকু ধরা হয়েছে। লেখা বাকি থাকলে লাভ কম হবে।</p>'}`}
+document.addEventListener('input',e=>{if(e.target.dataset?.input==='sellin')sellCalc()});
+V.sellnow=()=>{const b=batch();if(!b)return V.new();const s=stats(b),a=analyse(b);
+ const recent=a.weighed.length&&s.age-a.weighAge<=3,w=recent?a.weighed[a.weighed.length-1].weight:0,p=lastKgPrice(b),m=mktPrice(b);
+ const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(v):''}"></div>`;
+ return head('আজ বিক্রি করলে লাভ কত','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
+<div class="card"><h2>তিনটি ঘর দেখুন</h2>${f('sn','কয়টি মুরগি বিক্রি করবেন?','জীবিত আছে '+bn(s.live)+'টি',s.live)}${f('sw','একটির গড় ওজন','গ্রামে'+(w?' · '+bn(a.weighAge)+' দিন বয়সের মাপ':' · আজকের ওজন মেপে লিখুন'),w)}${f('sp','কেজিতে কত টাকা দর?','খামারে ব্যাপারী যে দাম বলছে'+(p?' · শেষ বিক্রির দর '+tk(p):''),p)}
+${m?`<button class="btn line" data-act="sellMkt" data-v="${m}" style="margin-top:6px">আজকের মোকামের গড় দর বসান (${tk(m)})</button><p class="mut">মোকামের দর সাধারণত খামারের দামের চেয়ে একটু বেশি হয়।</p>`:''}</div>
+<div id="sellRes"></div></main>`};
+Object.assign(A,{sellMkt(e){const i=$('#sp');if(i){i.value=bn(e.dataset.v);sellCalc()}}});
 
 // Data from the website's own public APIs. Each source is fetched when a screen needs it, and only the
 // screen's changing part is redrawn (PART), so nothing the farmer is typing is ever wiped.
@@ -2043,6 +2109,139 @@ Object.assign(A,{
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='ctext'&&matchMedia('(hover:hover)').matches){e.preventDefault();A.chatSend()}});
+
+// ---------- আজকের আবহাওয়া ও খামার পরামর্শ (হোমে) ----------
+// Free Open-Meteo forecast (no key, no account) asked straight from the phone for the farmer's district: nothing goes through our
+// server, nothing is stored on it. The answer is kept 45 minutes in the phone (fn_wx). The advice is plain farm care, no drug names.
+const WX_GEO={'ঢাকা':[23.81,90.41],'গাজীপুর':[23.99,90.42],'নারায়ণগঞ্জ':[23.62,90.50],'নরসিংদী':[23.92,90.72],'টাঙ্গাইল':[24.25,89.92],'কিশোরগঞ্জ':[24.43,90.78],'মানিকগঞ্জ':[23.86,90.00],'মুন্সীগঞ্জ':[23.55,90.53],'ফরিদপুর':[23.61,89.84],'গোপালগঞ্জ':[23.00,89.83],'মাদারীপুর':[23.17,90.20],'শরীয়তপুর':[23.21,90.35],'রাজবাড়ী':[23.76,89.64],
+'চট্টগ্রাম':[22.36,91.78],'কুমিল্লা':[23.46,91.18],'নোয়াখালী':[22.87,91.10],'ফেনী':[23.02,91.40],'চাঁদপুর':[23.23,90.65],'ব্রাহ্মণবাড়িয়া':[23.96,91.11],'কক্সবাজার':[21.43,92.01],'লক্ষ্মীপুর':[22.94,90.84],'রাঙ্গামাটি':[22.65,92.17],'বান্দরবান':[22.19,92.22],'খাগড়াছড়ি':[23.12,91.98],
+'রাজশাহী':[24.37,88.60],'বগুড়া':[24.85,89.37],'পাবনা':[24.00,89.23],'নাটোর':[24.41,88.99],'নওগাঁ':[24.80,88.93],'সিরাজগঞ্জ':[24.45,89.70],'জয়পুরহাট':[25.10,89.02],'চাঁপাইনবাবগঞ্জ':[24.60,88.28],
+'রংপুর':[25.75,89.25],'দিনাজপুর':[25.63,88.64],'গাইবান্ধা':[25.33,89.54],'কুড়িগ্রাম':[25.81,89.64],'নীলফামারী':[25.93,88.85],'ঠাকুরগাঁও':[26.03,88.46],'লালমনিরহাট':[25.99,89.45],'পঞ্চগড়':[26.34,88.55],
+'খুলনা':[22.82,89.55],'যশোর':[23.17,89.21],'ঝিনাইদহ':[23.54,89.17],'কুষ্টিয়া':[23.90,89.12],'সাতক্ষীরা':[22.72,89.07],'বাগেরহাট':[22.66,89.79],'মাগুরা':[23.49,89.42],'নড়াইল':[23.17,89.50],'চুয়াডাঙ্গা':[23.64,88.85],'মেহেরপুর':[23.76,88.63],
+'সিলেট':[24.90,91.87],'মৌলভীবাজার':[24.48,91.77],'হবিগঞ্জ':[24.38,91.42],'সুনামগঞ্জ':[25.07,91.40],
+'ময়মনসিংহ':[24.75,90.41],'জামালপুর':[24.92,89.94],'নেত্রকোনা':[24.87,90.73],'শেরপুর':[25.02,90.02],
+'বরিশাল':[22.70,90.37],'পটুয়াখালী':[22.36,90.33],'ভোলা':[22.69,90.65],'পিরোজপুর':[22.58,89.97],'ঝালকাঠি':[22.64,90.20],'বরগুনা':[22.16,90.13]};
+const WX={busy:false,fail:false};
+const wxStore=()=>{try{return JSON.parse(localStorage.getItem('fn_wx')||'null')}catch(e){return null}};
+const wxFresh=(dist,ms)=>{const c=wxStore();return c&&c.dist===dist&&c.d&&Date.now()-c.t<ms?c.d:null};
+// rules: the worst one first, at most two lines; level 0 fine, 1 take care, 2 danger
+function wxAdvice(d){const r=[],hot=Math.max(d.max,d.feel);
+ if(hot>=38)r.push([2,'🥵 প্রচণ্ড গরম: ঠান্ডা পানি সব সময় রাখুন, দুপুরে খাবার বন্ধ রেখে সকাল-সন্ধ্যায় দিন, ঘরে বাতাস বাড়ান, ঘনত্ব কমান।']);
+ else if(hot>=34)r.push([1,'☀️ গরম পড়বে: পানির পাত্র বাড়ান, সকাল ও সন্ধ্যায় খাবার দিন, ঘরে বাতাস চলাচল রাখুন।']);
+ if(d.min<=10)r.push([2,'🥶 খুব ঠান্ডা: বাচ্চাদের গরম রাখুন, রাতে পর্দা দিন, ঘরে সরাসরি ঠান্ডা বাতাস ঢুকতে দেবেন না।']);
+ else if(d.min<=15)r.push([1,'🧥 রাতে ঠান্ডা: ছোট বাচ্চাদের ঘর গরম রাখুন, রাতে পর্দা দিন।']);
+ if(d.rain>=60||d.mm>=10)r.push([1,'🌧️ বৃষ্টি হবে: ঘরের চারপাশে পানি জমতে দেবেন না, ভেজা লিটার বদলান, খাবার ঢেকে রাখুন।']);
+ else if(d.hum>=88&&d.temp>=28)r.push([1,'💧 খুব ভ্যাপসা: লিটার শুকনো রাখুন, ঘরে বাতাস চলাচল বাড়ান।']);
+ r.sort((a,b)=>b[0]-a[0]);
+ return r.length?{lv:r[0][0],lines:r.slice(0,2).map(x=>x[1])}:{lv:0,lines:['✅ আবহাওয়া স্বাভাবিক, খামারে বাড়তি সতর্কতা লাগছে না।']}}
+function wxCard(){const dist=myDistrict();
+ if(!dist||!WX_GEO[dist])return `<div class="card wxc"><b>🌤️ আজকের আবহাওয়া ও খামার পরামর্শ</b><label for="wxd" class="mut" style="margin:6px 0 0;display:block">আপনার জেলা বেছে নিন</label><select id="wxd" data-change="wxdist">${districtOptions('','জেলা বেছে নিন')}</select></div>`;
+ const d=wxFresh(dist,12*3600*1000);
+ if(!d)return `<div class="card wxc"><b>🌤️ ${esc(dist)}</b><p class="mut" style="margin:4px 0 0">${WX.fail?'আবহাওয়া এখন আনা গেল না।':'আবহাওয়া আনা হচ্ছে…'}</p></div>`;
+ const a=wxAdvice(d),n=x=>bn(Math.round(x));
+ return `<div class="card wxc wl${a.lv}"><div class="wxh"><span><b>🌤️ ${esc(dist)}</b> <small>আজ</small></span><span class="wxt">${n(d.temp)}°</span></div>
+ <div class="wxs"><span>সর্বোচ্চ ${n(d.max)}°</span><span>সর্বনিম্ন ${n(d.min)}°</span><span>বৃষ্টির সম্ভাবনা ${n(d.rain)}%</span><span>আর্দ্রতা ${n(d.hum)}%</span></div>
+ <ul>${a.lines.map(x=>`<li>${x}</li>`).join('')}</ul></div>`}
+const paintWx=()=>{if(view==='home')fill('#wxBox',wxCard())};
+async function wxLoad(){const dist=myDistrict();if(!dist||!WX_GEO[dist]||WX.busy||wxFresh(dist,45*60000))return;WX.busy=true;WX.fail=false;
+ try{const [la,lo]=WX_GEO[dist],u=`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,relative_humidity_2m,apparent_temperature&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=Asia%2FDhaka&forecast_days=1`;
+  const r=await fetch(u,{signal:window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(10000):undefined});if(!r.ok)throw 0;const j=await r.json(),c=j.current,y=j.daily;
+  if(!c||!y||!Number.isFinite(c.temperature_2m))throw 0;
+  const d={temp:c.temperature_2m,feel:Number(c.apparent_temperature)||c.temperature_2m,hum:Number(c.relative_humidity_2m)||0,max:y.temperature_2m_max[0],min:y.temperature_2m_min[0],rain:Number(y.precipitation_probability_max[0])||0,mm:Number(y.precipitation_sum[0])||0};
+  try{localStorage.setItem('fn_wx',JSON.stringify({dist,t:Date.now(),d}))}catch(e){}
+ }catch(e){WX.fail=!wxFresh(dist,12*3600*1000)}
+ finally{WX.busy=false;paintWx()}}
+{const prev=PART.home;PART.home=()=>{prev&&prev();wxLoad()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='home')wxLoad()});
+CHANGE.wxdist=el=>{if(el.value&&WX_GEO[el.value]){setDistrict(el.value);fill('#wxBox',wxCard());wxLoad()}};
+
+// ---------- ক্লাউড ব্যাকআপ: লগইন ছাড়া, গোপন কোড দিয়ে ----------
+// The phone makes a code (XXXX-XXXX-XXXX), encrypts the accounts with it (AES-GCM, PBKDF2) and sends only the ciphertext and a
+// one-way id to POST /api/rate-submissions?cb=1 (Supabase only, see api/_cloudbk.js). The server cannot read it. A new phone types
+// the code and gets everything back. Uploads are quiet and batched: at most one per 5 minutes, only when something changed.
+const CB={code:'',at:0,state:'idle',err:'',busy:false,timer:0,dirty:false,hash:'',show:false,rcode:'',rbusy:false,off:false};
+const CB_ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789',CB_GAP=300000;
+try{CB.code=localStorage.getItem('fn_cb_code')||'';CB.at=Number(localStorage.getItem('fn_cb_at'))||0;CB.hash=localStorage.getItem('fn_cb_hash')||''}catch(e){}
+if(!/^[A-Z2-9]{12}$/.test(CB.code))CB.code='';
+const cbFmt=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+const cbClean=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').slice(0,12);
+const cbNew=()=>{const r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
+const cbB64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const cbUn64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const cbHex=u=>Array.from(u,b=>b.toString(16).padStart(2,'0')).join('');
+async function cbKeys(code){const te=new TextEncoder();
+ const id=cbHex(new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode('fn-cb-id-v1:'+code)))).slice(0,32);
+ const base=await crypto.subtle.importKey('raw',te.encode(code),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:te.encode('fn-cb-key-v1'),iterations:100000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ return {id,key}}
+async function cbPack(obj,key){let raw=new TextEncoder().encode(JSON.stringify(obj)),z='0';
+ if(window.CompressionStream){try{raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());z='1'}catch(e){}}
+ const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,raw)),all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);return z+cbB64(all)}
+async function cbUnpack(s,key){const z=s[0],all=cbUn64(s.slice(1));let raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:all.subarray(0,12)},key,all.subarray(12)));
+ if(z==='1')raw=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+ return JSON.parse(new TextDecoder().decode(raw))}
+const cbSupported=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues&&window.TextEncoder);
+const cbHasData=()=>db.batches.length>0||(db.reminders&&db.reminders.length>0);
+const cbSig=()=>{const s=JSON.stringify(db);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length};
+// called from save(): remember that something changed and upload quietly later
+function cloudDirty(){if(!CB.code||CB.off||locked)return;CB.dirty=true;clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),Math.max(20000,CB.at+CB_GAP-Date.now()))}
+async function cloudPush(force){if(CB.busy||!CB.code||!cbSupported()||locked)return false;if(!cbHasData()&&!force)return false;
+ const sig=cbSig();if(!force&&sig===CB.hash&&!CB.dirty)return true;CB.busy=true;CB.state='busy';
+ try{const {id,key}=await cbKeys(CB.code),b=await cbPack(db,key);
+  const r=await postJSON('/api/rate-submissions?cb=1',{action:'put',id,b},20000);
+  if(r.enabled===false){CB.off=true;CB.state='off';return false}
+  if(!r.ok)throw 0;
+  CB.at=Date.now();CB.hash=sig;CB.dirty=false;CB.state='ok';try{localStorage.setItem('fn_cb_at',String(CB.at));localStorage.setItem('fn_cb_hash',sig)}catch(e){}return true
+ }catch(e){CB.state='fail';clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),120000);return false}
+ finally{CB.busy=false;if(view==='backup')fill('#cbBox',cbCard())}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&CB.dirty&&CB.code&&Date.now()-CB.at>60000)cloudPush(false)});
+setTimeout(()=>{if(CB.code&&!CB.off&&cbHasData()&&cbSig()!==CB.hash)cloudPush(false)},8000);
+const cbWhen=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<2?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
+function cbCard(){
+ if(!cbSupported())return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এই ফোনের ব্রাউজারে এটা চলছে না। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
+ if(CB.off)return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এখন চালু নেই। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
+ const rest=`<div class="cbrest"><label for="cbIn">নতুন ফোনে? আপনার কোডটি লিখুন</label><input id="cbIn" value="${esc(CB.rcode)}" placeholder="XXXX-XXXX-XXXX" maxlength="14" autocapitalize="characters" autocomplete="off" inputmode="text"><button class="btn line" data-act="cbRestore" ${CB.rbusy?'disabled':''} style="margin-top:8px">${CB.rbusy?'খোঁজা হচ্ছে…':'হিসাব ফিরিয়ে আনুন'}</button><div id="cbNote"></div></div>`;
+ if(!CB.code)return `<div class="card cbcard"><h2>☁️ ক্লাউডে ব্যাকআপ রাখুন</h2><p>ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। লগইন লাগে না, বিনা পয়সায়।</p><button class="btn gold" data-act="cbOn">চালু করুন</button><p class="mut" style="margin-top:8px">আপনার হিসাব কোড দিয়ে তালাবন্ধ হয়ে যায়, আমরা কেউ পড়তে পারি না।</p>${rest}</div>`;
+ const st=CB.state==='busy'?'⏳ রাখা হচ্ছে…':CB.state==='fail'?'⚠️ এবার রাখা যায়নি, একটু পরে নিজে আবার চেষ্টা করবে':CB.at?`✅ শেষ ব্যাকআপ: ${cbWhen(CB.at)}`:'⏳ প্রথম ব্যাকআপ হচ্ছে…';
+ return `<div class="card cbcard"><h2>☁️ ক্লাউড ব্যাকআপ চালু আছে</h2><p class="cbst">${st}</p><p class="mut">এখন থেকে হিসাব বদলালে নিজে নিজে রাখা হবে।</p>
+ <div class="cbcode"><span>আপনার গোপন কোড</span><b id="cbCodeV">${CB.show?cbFmt(CB.code):'••••-••••-••••'}</b></div>
+ <button class="btn gold" data-act="cbWa">কোডটা WhatsApp-এ নিজেকে পাঠান</button>
+ <button class="btn line" data-act="cbShow" style="margin-top:8px">${CB.show?'কোড লুকান':'কোড দেখুন'}</button>
+ <p class="mut" style="margin-top:8px"><b>কোডটা হারাবেন না।</b> কোড ছাড়া হিসাব ফেরানো যায় না। কাউকে দেবেন না।</p>
+ <button class="btn line" data-act="cbNow" style="margin-top:8px" ${CB.busy?'disabled':''}>এখনই ব্যাকআপ রাখুন</button>${rest}
+ <button class="btn line" data-act="cbOff" style="margin-top:12px">${confirmKey==='cbOff'?'নিশ্চিত? ক্লাউড থেকে মুছে বন্ধ হবে':'ক্লাউড ব্যাকআপ বন্ধ করুন'}</button></div>`}
+const cbRedraw=()=>fill('#cbBox',cbCard());
+// a small nudge on Home for people who have accounts but no cloud copy
+function cloudNudge(){if(CB.code||CB.off||!cbSupported()||!db.batches.length)return '';let t=0;try{t=Number(localStorage.getItem('fn_cb_nudge'))||0}catch(e){}
+ if(Date.now()-t<3*864e5)return '';
+ return `<div class="card cbnudge"><b>☁️ হিসাব হারানোর ভয় নেই</b><p>ফোন হারালে বা বদলালে আপনার হিসাব চলে যায়। এক চাপে ক্লাউডে রাখুন।</p><div class="grid2"><button class="btn gold" data-go="backup">রাখুন</button><button class="btn line" data-act="cbLater">পরে</button></div></div>`}
+Object.assign(A,{
+ cbOn(){if(!cbSupported())throw 'এই ফোনে চলছে না';CB.code=cbNew();CB.show=true;CB.hash='';try{localStorage.setItem('fn_cb_code',CB.code);localStorage.removeItem('fn_cb_hash')}catch(e){}cbRedraw();cloudPush(true)},
+ cbShow(){CB.show=!CB.show;cbRedraw()},
+ cbNow(){cloudPush(true).then(ok=>{toast(ok?'ক্লাউডে ব্যাকআপ রাখা হয়েছে':'এখন রাখা গেল না, পরে আবার চেষ্টা করুন')})},
+ cbWa(){const m=`আমার FosholNexa খামারি অ্যাপের ব্যাকআপ কোড: ${cbFmt(CB.code)}\nনতুন ফোনে অ্যাপ খুলে সেটিংস > ক্লাউড ব্যাকআপে এই কোড লিখলে হিসাব ফিরে আসবে। কাউকে দেবেন না।`;
+  openExt('https://wa.me/?text='+encodeURIComponent(m))},
+ cbLater(){try{localStorage.setItem('fn_cb_nudge',String(Date.now()))}catch(e){}render()},
+ async cbOff(){if(confirmKey!=='cbOff'){confirmKey='cbOff';cbRedraw();return}confirmKey=null;
+  try{const {id}=await cbKeys(CB.code);await postJSON('/api/rate-submissions?cb=1',{action:'del',id},15000)}catch(e){}
+  CB.code='';CB.at=0;CB.hash='';CB.show=false;CB.state='idle';try{['fn_cb_code','fn_cb_at','fn_cb_hash'].forEach(k=>localStorage.removeItem(k))}catch(e){}cbRedraw();toast('ক্লাউড ব্যাকআপ বন্ধ করা হয়েছে')},
+ async cbRestore(){if(CB.rbusy)return;const inp=$('#cbIn'),code=cbClean(inp&&inp.value);CB.rcode=inp?inp.value:'';
+  const note=m=>fill('#cbNote',`<div class="cbnote">${m}</div>`);
+  if(!/^[A-Z2-9]{12}$/.test(code))return note('কোডটা ১২টি অক্ষর/সংখ্যার হতে হবে, যেমন AB3K-9XQ2-MN7P');
+  if(confirmKey!=='cbRestore'&&cbHasData()){confirmKey='cbRestore';return note('এই ফোনের হিসাব মুছে ক্লাউডের হিসাব বসবে। ঠিক থাকলে আবার "হিসাব ফিরিয়ে আনুন" চাপুন।')}
+  confirmKey=null;CB.rbusy=true;cbRedraw();
+  try{const {id,key}=await cbKeys(code);const r=await postJSON('/api/rate-submissions?cb=1',{action:'get',id},20000);
+   if(r.status===404){CB.rbusy=false;cbRedraw();return note('এই কোডে কোনো ব্যাকআপ পাওয়া যায়নি। কোডটা মিলিয়ে দেখুন।')}
+   if(!r.ok||!r.b)throw 0;
+   let d;try{d=await cbUnpack(r.b,key);repair(d)}catch(e){d=null}
+   if(!valid(d)){CB.rbusy=false;cbRedraw();return note('ব্যাকআপ খোলা গেল না। কোডটা আবার দেখুন।')}
+  db=d;CB.code=code;CB.show=false;CB.hash='';try{localStorage.setItem('fn_cb_code',code);localStorage.removeItem('fn_cb_hash')}catch(e){}
+   CB.rbusy=false;CB.rcode='';const ok=save();go('home');if(ok){toast('হিসাব ফিরে এসেছে ✅');cloudPush(true)}
+  }catch(e){CB.rbusy=false;cbRedraw();note('এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}}
+});
+// the sell-now screen (farm.js) needs the market list; farm.js loads before net.js, so its hooks are registered here
+LOAD.sellnow=()=>{need('site');need('live')};
+PART.sellnow=()=>sellCalc();
 
 // installable web app (only in the /app build)
 let installEvt=null;
