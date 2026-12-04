@@ -1,3 +1,4 @@
+import { purgeCommunity } from './_community.js';
 import { getDoc, putDoc, listDocs, delDocs, exportAll, migrateFromBlob, storeStatus } from './_store.js';
 import { count, getMeter } from './_budget.js';
 import { timingSafeEqual } from 'node:crypto';
@@ -96,7 +97,8 @@ export default async function handler(req, res) {
       if (!cronAllowed(req)) return res.status(401).json({ success: false, error: 'Unauthorized' });
       if (Date.now() - lastCronCheck < CRON_THROTTLE_MS) return res.status(200).json({ success: true, skipped: 'throttled' });
       lastCronCheck = Date.now();
-      return res.status(200).json({ success: true, ...(await runBackup(false)) });
+      const communityGone = await purgeCommunity(); // community posts + pictures older than 7 days (never throws)
+      return res.status(200).json({ success: true, communityGone, ...(await runBackup(false)) });
     }
 
     if (req.method !== 'GET' && !(req.method === 'POST' && q.run)) return res.status(405).json({ success: false, error: 'Method not allowed' });

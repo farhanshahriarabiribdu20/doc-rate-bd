@@ -140,6 +140,15 @@ export async function readDocsRange(prefix, { after = '', limit = 60 } = {}) {
   return after ? out : out.reverse();
 }
 
+/** Supabase only: the oldest documents under `prefix` whose key sorts before `before` (for the 7-day clean-up): [{ path, data }], oldest first. */
+export async function readDocsBefore(prefix, before, limit = 100) {
+  if (!isSupabase()) return [];
+  const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
+  const rows = await rest('GET', `?and=(${like},key.lt.${enc(before)})&select=key,data&order=key.asc&limit=${Math.max(1, Math.min(200, limit))}`);
+  if (!Array.isArray(rows)) throw new Error('old rows read failed');
+  return rows.map((r) => ({ path: r.key, data: r.data }));
+}
+
 /** Supabase only: the content of the documents under `prefix` changed since `sinceMs` (a small, filtered read: [{ data }]). THROWS when it cannot be read. */
 export async function readDocsSince(prefix, sinceMs, limit = 5000) {
   if (!isSupabase()) return [];
@@ -158,11 +167,11 @@ export async function delDocsBefore(prefix, before) {
 }
 
 // Paths that are not site data: the undo history, daily backups and the write meter are rebuilt on their own.
-const EXCLUDED = /^(history|backups|meta|appuse|ratechat|cbk|pf)\//;
+const EXCLUDED = /^(history|backups|meta|appuse|ratechat|community|cbk|pf)\//;
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {
-  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
+  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'community/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
   const out = {};
   docs.forEach((d) => { out[d.path] = d.data; });
   return out;
