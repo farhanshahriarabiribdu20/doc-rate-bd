@@ -99,6 +99,20 @@ a.tile,a.item,.small.link{text-decoration:none;color:var(--ink)}
 .chatTop img{width:44px;height:44px;flex:none;background:#fff;border-radius:14px;padding:5px}.chatTop>span{flex:1;min-width:0;overflow-wrap:anywhere}.chatTop b{display:block;font-size:16px;font-weight:700}.chatTop small{display:block;font-size:12px;color:#e3f5e6;margin-top:2px}
 .chatTop em{font-style:normal;font-size:11px;font-weight:700;background:#e5253b;color:#fff;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}.chatTop .go{flex:none;background:var(--gold);color:#231600;font-weight:700;font-size:13px;border-radius:12px;padding:8px 12px}
 @keyframes chatPulse{0%,100%{box-shadow:0 8px 20px rgba(15,82,35,.35)}50%{box-shadow:0 8px 26px rgba(246,172,23,.75)}}@media (prefers-reduced-motion:reduce){.chatTop{animation:none}}
+/* chat: group-chat look (WhatsApp / Messenger style) */
+body.inchat #fabs{display:none}
+.chat{gap:4px;padding:4px 0 8px}.chat .msg{max-width:84%;border-radius:16px 16px 16px 4px;padding:6px 10px 5px;box-shadow:0 1px 2px rgba(20,50,25,.14);border:0;background:#fff}
+.chat .msg.me{align-self:flex-end;background:#d8f3dc;border-radius:16px 16px 4px 16px}.chat .msg.ask{border-left:0;box-shadow:0 0 0 2px #ffd964,0 1px 2px rgba(20,50,25,.14)}
+.chat .msg .nm{display:block;font-size:12px;font-weight:700;margin-bottom:1px}.chat .msg p{margin:2px 0;font-weight:500;font-size:14px}
+.chat .mf{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:1px}.chat .mf small{color:#6b7c70;font-size:10.5px}.chat .mf .reply{font-weight:700;font-size:11px;opacity:.85}
+.chat .votes{margin-top:4px}.dsep{align-self:center;margin:8px 0 4px}.dsep span{background:rgba(15,82,35,.12);color:#2c4a35;font-size:11px;font-weight:700;border-radius:99px;padding:3px 12px}
+#cform{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;margin:0 -2px}
+.cbar{display:flex;flex-direction:column;gap:6px;padding:8px;background:#fff;border-radius:18px;box-shadow:0 -4px 16px rgba(20,50,25,.16);border:1px solid #dcebdf}
+.cmodes{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1.5px solid #cfe3d3;background:#f3f8f3;color:#14231a;border-radius:99px;font-size:12px;font-weight:700;padding:5px 11px}.chip.on{background:var(--gold);border-color:#e6a512;color:#231600}
+.cnamein{width:100%;border:1.5px solid #cfe3d3;border-radius:12px;padding:8px 10px;font:14px inherit;font-family:inherit}
+.cin{display:flex;align-items:flex-end;gap:8px}.cin .chatin{flex:1;min-height:42px;max-height:110px;border-radius:21px;padding:10px 14px;resize:none;margin:0}
+.csendbtn{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--g2);color:#fff;font-size:18px;font-weight:700}.csendbtn:disabled{opacity:.6}
+.replying{margin:0 0 6px}.chatbox{padding-bottom:0}
 .lrow{display:flex;align-items:center;gap:10px}.lrow>img{width:25px;height:25px;flex:none}.lrow>span{flex:1;min-width:0}
 .card>.row:first-child{border-top:0}
 .see{border:0;background:none;color:#13602a;font-weight:700;font-size:11.5px;padding:8px 2px}
@@ -323,7 +337,7 @@ const ICON_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8"
 const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2zm3 6.500h10V8H7zm0 4h7V12H7z"/></svg>';
 const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}WhatsApp</a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}মতামত</button></div>`;
 function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
-$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;
+$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat');
 if(typeof PART==='object'&&PART[view])PART[view]()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
@@ -1875,33 +1889,38 @@ document.addEventListener('focusout',()=>document.body.classList.remove('typing'
 window.fnBack=()=>{if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}return false};
 
-// ---------- রেট চ্যাট: একজন রেট জানতে চায়, অন্যরা উত্তর দেয় ----------
+// ---------- রেট চ্যাট: গ্রুপ চ্যাটের মতো (WhatsApp/Messenger style); "❓ রেট জিজ্ঞাসা" দিলে প্রশ্ন হিসেবে সবাইকে জানায় ----------
 // /api/rate-submissions?chat=1 (Supabase only). Polled every 8 s while the screen is open and the app is in front;
 // after the first load only newer messages are asked for (&after=<id>), so an idle room costs almost nothing.
-const CHAT={items:[],tally:{},cursor:'',state:'idle',enabled:true,q:true,re:'',text:'',name:'',sending:false,timer:0};
+const CHAT={items:[],tally:{},cursor:'',state:'idle',enabled:true,q:false,editName:false,re:'',text:'',name:'',sending:false,timer:0};
 try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
-V.rchat=()=>head('রেট চ্যাট','rooster','rates','জানতে চান? জিজ্ঞাসা করুন, জানলে উত্তর দিন')+`<main>
+V.rchat=()=>head('রেট চ্যাট','rooster','rates','সবাই মিলে রেটের কথা বলুন')+`<main>
 <div class="testbar"><b>নিয়ম:</b> শুধু রেট ও বাজারের কথা লিখুন। অন্যের রেট ভালো করে যাচাই করে সিদ্ধান্ত নিন। লিংক, গালি বা বিজ্ঞাপন দেওয়া যাবে না, এমন মেসেজ মুছে ফেলা হয় ও পাঠানো বন্ধ করা হয়।</div>
 <div id="cpush"></div><div id="cstat"></div><div id="clist" class="chat"></div><div id="cform"></div></main>`;
+const chatClock=t=>new Date(t).toLocaleTimeString('bn-BD',{timeZone:'Asia/Dhaka',hour:'numeric',minute:'2-digit'});
+const chatDayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'});
+const chatDay=t=>{const k=chatDayKey(t);return k===chatDayKey(Date.now())?'আজ':k===chatDayKey(Date.now()-864e5)?'গতকাল':new Date(t).toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'long'})};
+const chatHue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 function chatLine(m,byId){const mine=m.who&&m.who===chatWho(),par=m.re&&byId.get(m.re);
- return `<div class="msg ${mine?'me':''} ${m.q?'ask':''}" id="m-${m.id}"><div class="mh"><b>${esc(m.name)}</b>${m.q?'<em class="newb ask">রেট জিজ্ঞাসা</em>':''}<small>${ago(m.t)}</small></div>
+ return `<div class="msg ${mine?'me':''} ${m.q?'ask':''}" id="m-${m.id}">${mine?'':`<b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>`}${m.q?'<em class="newb ask">❓ রেট জিজ্ঞাসা</em>':''}
  ${par?`<div class="quote">↪ ${esc(par.name)}: ${esc(par.text.slice(0,70))}${par.text.length>70?'…':''}</div>`:''}<p>${esc(m.text)}</p>
- ${voteBar(m,mine)}<button class="reply" data-act="chatReply" data-id="${m.id}">${m.q?'উত্তর দিন':'জবাব'}</button></div>`}
+ <div class="mf"><button class="reply" data-act="chatReply" data-id="${m.id}">↪ জবাব</button><small>${chatClock(m.t)}</small></div>${voteBar(m,mine)}</div>`}
+function chatList(){const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='';
+ return CHAT.items.map(m=>{const d=chatDayKey(m.t),sep=d!==prev?`<div class="dsep"><span>${chatDay(m.t)}</span></div>`:'';prev=d;return sep+chatLine(m,byId)}).join('')}
 // others can check an answer: "ঠিক আছে" / "ভুল". Only answers (replies) can be checked, never your own.
 function voteBar(m,mine){if(!m.re)return '';const t=CHAT.tally[m.id]||{up:m.up||0,down:m.down||0},mv=myVotes()[m.id]||0;
  const badge=t.up>=3&&t.up>=2*t.down?'<em class="newb ok">বেশি জন ঠিক বলেছেন</em>':t.down>=3&&t.down>t.up?'<em class="newb bad">সন্দেহজনক, যাচাই করে নিন</em>':'';
  if(mine)return `<div class="votes"><small>${bn(t.up)} জন ঠিক · ${bn(t.down)} জন ভুল বলেছেন</small>${badge}</div>`;
  return `<div class="votes"><button class="small ${mv===1?'on':''}" data-act="chatVote" data-id="${m.id}" data-v="1" aria-pressed="${mv===1}">✅ ঠিক আছে ${t.up?bn(t.up):''}</button><button class="small ${mv===-1?'bad':''}" data-act="chatVote" data-id="${m.id}" data-v="-1" aria-pressed="${mv===-1}">❌ ভুল ${t.down?bn(t.down):''}</button>${badge}</div>`}
-function chatForm(){const r=CHAT.re&&CHAT.items.find(m=>m.id===CHAT.re);
+function chatForm(){const r=CHAT.re&&CHAT.items.find(m=>m.id===CHAT.re),hasName=!!CHAT.name.trim()&&!CHAT.editName;
  return `${r?`<div class="replying">↪ ${esc(r.name)}-কে জবাব: ${esc(r.text.slice(0,60))}<button class="x" data-act="chatNoReply" aria-label="বাতিল">✕</button></div>`:''}
- <div class="chatbox"><div class="seg"><button class="small ${CHAT.q?'on':''}" data-act="chatMode" data-id="1" aria-pressed="${CHAT.q}">❓ রেট জিজ্ঞাসা</button><button class="small ${CHAT.q?'':'on'}" data-act="chatMode" data-id="0" aria-pressed="${!CHAT.q}">💬 উত্তর / কথা</button></div>
- <input data-input="cname" maxlength="30" value="${esc(CHAT.name)}" placeholder="আপনার নাম (সবাই দেখবে)" aria-label="আপনার নাম">
- <textarea id="ctext" class="plain chatin" data-input="ctext" maxlength="300" placeholder="${CHAT.q?'যেমন: নরসিংদীতে আজ ব্রয়লারের রেট কত?':'আপনার জানা রেট বা কথা লিখুন'}" aria-label="মেসেজ">${esc(CHAT.text)}</textarea>${hp}
- <button class="btn gold" data-act="chatSend" id="csend">${CHAT.sending?'পাঠানো হচ্ছে…':'পাঠান'}</button></div>`}
+ <div class="cbar"><div class="cmodes"><button class="chip ${CHAT.q&&!CHAT.re?'on':''}" data-act="chatMode" data-id="${CHAT.q&&!CHAT.re?0:1}" aria-pressed="${CHAT.q&&!CHAT.re}">❓ রেট জিজ্ঞাসা${CHAT.q&&!CHAT.re?' ✓':''}</button>${hasName?`<button class="chip" data-act="chatName">✏ ${esc(CHAT.name)}</button>`:''}</div>
+ ${hasName?'':`<input id="cnamein" class="cnamein" data-input="cname" maxlength="30" value="${esc(CHAT.name)}" placeholder="আপনার নাম লিখুন (সবাই দেখবে)" aria-label="আপনার নাম">`}
+ <div class="cin"><textarea id="ctext" rows="1" class="plain chatin" data-input="ctext" maxlength="300" placeholder="${CHAT.q&&!CHAT.re?'যেমন: নরসিংদীতে আজ ব্রয়লারের রেট কত?':'মেসেজ লিখুন…'}" aria-label="মেসেজ">${esc(CHAT.text)}</textarea><button class="csendbtn" data-act="chatSend" id="csend" aria-label="পাঠান">${CHAT.sending?'…':'➤'}</button></div>${hp}</div>`}
 // ---- phone notifications for the chat (browser / installed web app; the Android APK's WebView has no web push) ----
 const CPUSH_OK=()=>!window.FNApp&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const cpush={on:false,busy:false,denied:false,ready:false};
@@ -1934,7 +1953,7 @@ PART.rchat=()=>{paintPush();
  if(!CHAT.enabled){fill('#clist','');return fill('#cform','<div class="card">রেট চ্যাট এখন চালু নেই। পরে আবার দেখুন।</div>')}
  const byId=new Map(CHAT.items.map(m=>[m.id,m]));
  const near=innerHeight+scrollY>document.body.scrollHeight-160;
- fill('#clist',CHAT.items.length?CHAT.items.map(m=>chatLine(m,byId)).join(''):(CHAT.state==='ok'?'<div class="card">এখনো কেউ কিছু লেখেননি। প্রথম প্রশ্নটি আপনিই করুন, যেমন আপনার এলাকার আজকের রেট কত।</div>':''));
+ fill('#clist',CHAT.items.length?chatList():(CHAT.state==='ok'?'<div class="card">এখনো কেউ কিছু লেখেননি। প্রথম মেসেজটি আপনিই লিখুন, বা "❓ রেট জিজ্ঞাসা" চেপে আপনার এলাকার রেট জানতে চান।</div>':''));
  if(!$('#ctext'))fill('#cform',chatForm());
  if(near&&CHAT.fresh){CHAT.fresh=false;scrollTo(0,document.body.scrollHeight)}};
 async function chatLoad(){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;const last=CHAT.cursor;
@@ -1961,18 +1980,21 @@ Object.assign(A,{
   if(!r.ok)return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
   try{const all=myVotes();if(send)all[id]=send;else delete all[id];const ks=Object.keys(all);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete all[k]);localStorage.setItem('fn_chat_votes',JSON.stringify(all));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   CHAT.tally[id]={up:pos(r.up),down:pos(r.down)};PART.rchat()},
- chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm())},
- chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus();$('#cform').scrollIntoView({block:'center'})},
+ chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm());$('#ctext').focus()},
+ chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
+ chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus()},
  chatNoReply(){CHAT.re='';fill('#cform',chatForm())},
  async chatSend(){if(CHAT.sending)return;const text=CHAT.text.trim(),name=CHAT.name.trim();
   if(!name)throw 'আপনার নাম লিখুন';if(!text)throw 'কিছু লিখুন';
-  CHAT.sending=true;$('#csend').disabled=true;$('#csend').textContent='পাঠানো হচ্ছে…';
+  CHAT.sending=true;$('#csend').disabled=true;$('#csend').textContent='…';
   const r=await postJSON(CHAT_URL,{text,name,q:CHAT.q&&!CHAT.re,re:CHAT.re,dev:chatDev(),website:$('#hp')?.value||''},15000);
   CHAT.sending=false;
-  if(!r.ok){if(view==='rchat'&&$('#csend')){$('#csend').disabled=false;$('#csend').textContent='পাঠান'}return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
+  if(!r.ok){if(view==='rchat'&&$('#csend')){$('#csend').disabled=false;$('#csend').textContent='➤'}return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
   try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
-  CHAT.text='';CHAT.re='';CHAT.fresh=true;CHAT.state='idle';await chatLoad();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
+  CHAT.text='';CHAT.re='';CHAT.editName=false;CHAT.fresh=true;CHAT.state='idle';await chatLoad();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
 });
+
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='ctext'&&matchMedia('(hover:hover)').matches){e.preventDefault();A.chatSend()}});
 
 // installable web app (only in the /app build)
 let installEvt=null;
