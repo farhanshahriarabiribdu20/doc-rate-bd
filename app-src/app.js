@@ -131,7 +131,7 @@ const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2
 const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}WhatsApp</a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}মতামত</button></div>`;
 function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
 $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat');
-if(typeof PART==='object'&&PART[view])PART[view]()}
+if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},

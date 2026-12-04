@@ -464,13 +464,13 @@ export async function fetchChatAdmin(key) {
 }
 
 /** Admin: delete chat messages (ids) or ban / unban a sender ({ action, dev, ip }). Returns true on success. */
-export async function chatAdminAction(key, { ids, action, dev, ip }) {
+export async function chatAdminAction(key, { ids, action, dev, ip, text, c }) {
   try {
     const isDel = Array.isArray(ids);
     const res = await fetch('/api/rate-submissions?chat=1', {
       method: isDel ? 'DELETE' : 'POST',
       headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
-      body: JSON.stringify(isDel ? { ids } : { action, dev, ip })
+      body: JSON.stringify(isDel ? { ids } : { action, dev, ip, text, c })
     });
     const body = await json(res);
     return res.ok && body?.success === true;

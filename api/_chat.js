@@ -3,7 +3,8 @@
 //   GET  (public)          latest messages, or only the newer ones with &after=<id>   (edge cached a few seconds)
 //   POST (public)          {text, name, q, re, dev, website} -> one message
 //   GET  (admin) &admin=1  latest 200 with the hidden device marks
-//   DELETE (admin)         {ids:[...]}      POST (admin) {action:'ban'|'unban', dev}
+//   GET  (public) &meta=1  the newest 60 message ids + sender marks (edge cached 15 s, with an ETag): the app counts "unread" from it
+//   DELETE (admin)         {ids:[...]}      POST (admin) {action:'ban'|'unban', dev} | {action:'admin_post', text, c} | {action:'pin', text}
 import { createHash, randomBytes } from 'node:crypto';
 import { getDoc, putDoc, delDocs, delDocsBefore, readDocsRange, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
@@ -11,7 +12,12 @@ import { sendToAll, devHash } from './_push.js';
 
 const PREFIX = 'ratechat/';
 const BAN_PATH = 'ratechat-ban.json';
-const KEEP_DAYS = 14;
+const KEEP_DAYS = 7;
+const PIN_PATH = 'ratechat-pin.json'; // the admin's pinned notice: { text, t }
+const TOPICS = ['rate', 'dis', 'feed', 'sell', 'other']; // রেট, রোগ, ফিড, কেনাবেচা, অন্যান্য
+const topicOf = (v) => (TOPICS.includes(v) ? v : 'rate'); // old messages have no topic: they are rate talk
+// nobody but the admin may look like the admin
+const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
 const MAX_TEXT = 300;
 const ID_RE = /^ratechat\/m-\d{13}-[a-f0-9]{6}$/;
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -43,13 +49,13 @@ async function notify({ name, text, q, re, dev, key, recent, now }) {
       }
     } else if (q) {
       if (recent.some((r) => r.data?.q && now - tsOf(r.path) < 180000)) return;
-      await sendToAll({ kind: 'chat', title: 'রেট জিজ্ঞাসা', body: `${name}: ${clip(text, 110)}`, url: '/app#rchat', tag: 'fn-chat-q', budgetMs: 4000, only: (s) => s.d !== dev });
+      await sendToAll({ kind: 'chat', title: 'নতুন প্রশ্ন', body: `${name}: ${clip(text, 110)}`, url: '/app#rchat', tag: 'fn-chat-q', budgetMs: 4000, only: (s) => s.d !== dev });
     }
   } catch (err) { console.error('chat notify failed', err); }
 }
 
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ...tally(row.data.voters) });
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, c: topicOf(row.data.c), ...tally(row.data.voters) });
 
 // "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
 // also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
@@ -81,6 +87,16 @@ export default async function chatHandler(req, res) {
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
   try {
     if (req.method === 'GET') {
+      if (req.query?.meta) {
+        const rows = await readDocsRange(PREFIX, { limit: 80 });
+        res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=10');
+        const list = rows.filter((r) => r.data && r.data.t !== 'vote' && typeof r.data.text === 'string').slice(-60).map((r) => ({ id: idOf(r.path), w: r.data.dev || '' }));
+        // an ETag lets the Android fast mode (every 30 s) get an empty "304 not modified" while nothing is new
+        const etag = `"${createHash('sha1').update(JSON.stringify(list)).digest('hex').slice(0, 16)}"`;
+        res.setHeader('ETag', etag);
+        if (req.headers?.['if-none-match'] === etag) return res.status(304).end();
+        return res.status(200).json({ success: true, enabled: true, list });
+      }
       const admin = !!req.query?.admin;
       if (admin && !(await requireAdmin(req, res))) return;
       const after = /^m-\d{13}-[a-f0-9]{6}$/.test(String(req.query?.after || '')) ? `${PREFIX}${req.query.after}` : '';
@@ -92,7 +108,11 @@ export default async function chatHandler(req, res) {
         if (r.data.t === 'vote') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), vote: true, m: r.data.m, up: r.data.up | 0, down: r.data.down | 0 }); continue; }
         if (typeof r.data.text === 'string') items.push(admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r));
       }
-      return res.status(200).json({ success: true, enabled: true, items });
+      let pin = null;
+      if (admin || !after) { // the notice is sent with a full load only (a poll for newer rows stays tiny)
+        try { const d = await getDoc(PIN_PATH); if (d && typeof d.text === 'string' && d.text) pin = { text: d.text, t: Number(d.t) || 0 }; } catch (err) { console.error('chat pin read failed', err); }
+      }
+      return res.status(200).json({ success: true, enabled: true, items, pin });
     }
 
     if (req.method === 'POST') {
@@ -108,6 +128,18 @@ export default async function chatHandler(req, res) {
         return res.status(200).json({ success: true });
       }
       if (body.action === 'vote') return vote(req, res, body);
+      if (body.action === 'admin_post' || body.action === 'pin') {
+        if (!(await requireAdmin(req, res))) return;
+        const text = String(body.text || '').replace(/[ \t]+/g, ' ').trim().slice(0, body.action === 'pin' ? 600 : 500);
+        if (body.action === 'pin') {
+          await putDoc(PIN_PATH, { text, t: Date.now() }); // empty text = nothing pinned
+          return res.status(200).json({ success: true, pinned: !!text });
+        }
+        if (!text) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
+        const key = `${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
+        await putDoc(key, { name: 'অ্যাডমিন', text, q: false, re: '', dev: '', ip: '', mod: true, c: topicOf(body.c) });
+        return res.status(201).json({ success: true, id: idOf(key) });
+      }
       if (body.website) return res.status(200).json({ success: true }); // honeypot
       const text = str(body.text, MAX_TEXT);
       const name = str(body.name, 30);
@@ -115,6 +147,7 @@ export default async function chatHandler(req, res) {
       if (!text) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
       if (!name) return res.status(400).json({ success: false, error: 'আপনার নাম লিখুন' });
       if (!/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'অ্যাপটি নতুন করে খুলুন' });
+      if (RESERVED_NAME.test(name)) return res.status(400).json({ success: false, error: 'এই নামটি ব্যবহার করা যাবে না, অন্য নাম লিখুন' });
       if (LINK_RE.test(text) || LINK_RE.test(name)) return res.status(400).json({ success: false, error: 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না' });
       const dev = hash(devRaw); const ip = ipHash(ipOf(req));
       const b = await bans();
@@ -127,7 +160,7 @@ export default async function chatHandler(req, res) {
       if (mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই মেসেজ আপনি একটু আগেই পাঠিয়েছেন' });
       const re = /^m-\d{13}-[a-f0-9]{6}$/.test(String(body.re || '')) ? String(body.re) : '';
       const key = `${PREFIX}m-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
-      await putDoc(key, { name, text, q: body.q === true, re, dev, ip });
+      await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c) });
       if (Math.random() < 0.05) { // now and then, forget messages older than two weeks
         delDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`).catch(() => {});
       }
