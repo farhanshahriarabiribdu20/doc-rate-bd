@@ -13,7 +13,6 @@ const cmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));if(m<1)return
 const cmText=s=>esc(s).replace(/\n/g,'<br>');
 const cmHomeCard=()=>`<button class="card task" data-go="comm"><span style="font-size:28px">👥</span><span style="flex:1"><b>কমিউনিটি <em class="nw">নতুন</em></b><br><small>প্রশ্ন করুন, ছবি দিন, অভিজ্ঞতা শেয়ার করুন</small></span><b>›</b></button>`;
 V.comm=()=>head('কমিউনিটি','rooster','home','প্রশ্ন, অভিজ্ঞতা ও ছবি: সবার সঙ্গে')+`<main>
-<div class="testbar"><b>🗑 ${bn(CM.keep)} দিন পর সব মুছে যায়:</b> পোস্ট, উত্তর আর ছবি, কিছুই জমা থাকে না। শুধু খামার ও বাজারের কথা লিখুন। লিংক, গালি বা বিজ্ঞাপন দেওয়া যাবে না, এমন লেখা মুছে ফেলা হয় ও পাঠানো বন্ধ করা হয়।</div>
 <div id="cmtabs" class="ctabs"></div><div id="cmtop"></div><div id="cmstat"></div><div id="cmlist" class="cmlist"></div></main>`;
 function cmComposer(re){const hasName=!!CM.name.trim()&&!CM.editName;
  return `<div class="card cmform">${re?'':`<b>✍ নতুন পোস্ট</b>`}
