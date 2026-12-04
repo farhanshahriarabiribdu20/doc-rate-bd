@@ -1,0 +1,89 @@
+// User profiles without SMS or Gmail ("প্রোফাইল"): name + mobile number + the user's own PIN. Only with STORE=supabase (Vercel Blob is
+// never used). Reached as POST /api/rate-submissions?pf=1 (no new function).
+// Everything secret is made in the browser: the PIN never reaches the server. The phone derives an "auth" token from phone+PIN and
+// a data key K that encrypts the farmer's accounts; K is stored wrapped twice (by the PIN and by a recovery code), so the server
+// can neither read the accounts nor the PIN. The mobile number is NOT stored, only a one-way id made from it.
+//   {action:'reg',   id,name,type,auth,rauth,wp,wr}        new profile (409 when the id exists)
+//   {action:'login', id,auth}                               -> {name,type,wp,b,t}
+//   {action:'put',   id,auth,b}                             saves the encrypted accounts
+//   {action:'rec1',  id,rauth}                              -> {name,type,wr,b}   (forgot PIN: step 1)
+//   {action:'rec2',  id,rauth,auth,wp}                      sets a new PIN        (forgot PIN: step 2)
+//   {action:'del',   id,auth}                               removes the profile
+// Wrong PIN: 5 misses lock the profile for 15 minutes, doubling each further miss (at most one day).
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { getDoc, putDoc, delDocs, isSupabase } from './_store.js';
+import { noStore, parseBody } from './_lib.js';
+
+const TYPES = ['farmer', 'dealer', 'paikar', 'company'];
+const MAX_B = 300000;
+const ID_RE = /^[a-f0-9]{32}$/;
+const TOK_RE = /^[a-f0-9]{64}$/;
+const WRAP_RE = /^[A-Za-z0-9+/=]{20,400}$/;
+const hits = new Map();
+const tooMany = (k, max) => { const now = Date.now(); const a = (hits.get(k) || []).filter((t) => now - t < 3600000); a.push(now); hits.set(k, a); if (hits.size > 3000) hits.clear(); return a.length > max; };
+const ipOf = (req) => String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown').split(',')[0].trim();
+const sha = (s) => createHash('sha256').update(s).digest('hex');
+const same = (a, b) => { const x = Buffer.from(String(a)); const y = Buffer.from(String(b)); return x.length === y.length && timingSafeEqual(x, y); };
+const clean = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+
+// checks a token against the stored hash, with the lock-out; returns 'ok' | 'bad' | 'locked' (and records the miss).
+// The PIN and the recovery code keep separate counters, so wrong PINs can never lock the owner out of recovery.
+async function check(path, doc, field, token) {
+  const [fk, lk] = field === 'a' ? ['f', 'lu'] : ['rf', 'rlu'];
+  const now = Date.now();
+  if (doc[lk] && doc[lk] > now) return { r: 'locked', wait: Math.ceil((doc[lk] - now) / 60000) };
+  const ok = TOK_RE.test(token || '') && same(sha(token + doc.s), doc[field]);
+  if (ok) { if (doc[fk]) await putDoc(path, { ...doc, [fk]: 0, [lk]: 0 }); return { r: 'ok' }; }
+  const f = (doc[fk] || 0) + 1;
+  const lu = f >= 5 ? now + Math.min(15 * 2 ** (f - 5), 1440) * 60000 : 0;
+  await putDoc(path, { ...doc, [fk]: f, [lk]: lu });
+  return { r: lu ? 'locked' : 'bad', wait: lu ? Math.ceil((lu - now) / 60000) : 0, left: Math.max(0, 5 - f) };
+}
+
+export default async function handler(req, res) {
+  noStore(res);
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'POST only' });
+  if (!isSupabase()) return res.status(200).json({ success: true, enabled: false });
+  const body = parseBody(req);
+  if (!body || !ID_RE.test(String(body.id || ''))) return res.status(400).json({ success: false, error: 'bad id' });
+  const path = `pf/${body.id}.json`;
+  const ip = ipOf(req);
+  const act = body.action;
+  try {
+    if (act === 'reg') {
+      if (tooMany(`r${ip}`, 12)) return res.status(429).json({ success: false, error: 'too many' });
+      const name = clean(body.name, 40);
+      if (!name || !TYPES.includes(body.type) || !TOK_RE.test(body.auth || '') || !TOK_RE.test(body.rauth || '') || !WRAP_RE.test(body.wp || '') || !WRAP_RE.test(body.wr || '')) return res.status(400).json({ success: false, error: 'bad data' });
+      if (await getDoc(path)) return res.status(409).json({ success: false, error: 'exists' });
+      const s = randomBytes(12).toString('hex');
+      await putDoc(path, { n: name, k: body.type, s, a: sha(body.auth + s), ra: sha(body.rauth + s), wp: body.wp, wr: body.wr, b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
+      return res.status(200).json({ success: true });
+    }
+    if (tooMany(`l${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });
+    const doc = await getDoc(path);
+    if (!doc) return res.status(404).json({ success: false, error: 'not found' });
+    if (act === 'login' || act === 'put' || act === 'del') {
+      const c = await check(path, doc, 'a', body.auth);
+      if (c.r !== 'ok') return res.status(c.r === 'locked' ? 423 : 401).json({ success: false, error: c.r, wait: c.wait || 0, left: c.left ?? 0 });
+      if (act === 'login') return res.status(200).json({ success: true, name: doc.n, type: doc.k, wp: doc.wp, b: doc.b || '', t: doc.t || 0 });
+      if (act === 'del') { await delDocs([path]); return res.status(200).json({ success: true }); }
+      const b = typeof body.b === 'string' ? body.b : '';
+      if (!b || b.length > MAX_B || !/^[A-Za-z0-9+/=_-]+$/.test(b)) return res.status(400).json({ success: false, error: 'bad data' });
+      await putDoc(path, { ...doc, b, t: Date.now() });
+      return res.status(200).json({ success: true, t: Date.now() });
+    }
+    if (act === 'rec1' || act === 'rec2') {
+      const c = await check(path, doc, 'ra', body.rauth);
+      if (c.r !== 'ok') return res.status(c.r === 'locked' ? 423 : 401).json({ success: false, error: c.r, wait: c.wait || 0, left: c.left ?? 0 });
+      if (act === 'rec1') return res.status(200).json({ success: true, name: doc.n, type: doc.k, wr: doc.wr, b: doc.b || '' });
+      if (!TOK_RE.test(body.auth || '') || !WRAP_RE.test(body.wp || '')) return res.status(400).json({ success: false, error: 'bad data' });
+      await putDoc(path, { ...doc, a: sha(body.auth + doc.s), wp: body.wp, f: 0, lu: 0, rf: 0, rlu: 0 });
+      return res.status(200).json({ success: true });
+    }
+    return res.status(400).json({ success: false, error: 'unknown action' });
+  } catch (err) {
+    console.error('profile failed', err);
+    return res.status(500).json({ success: false, error: 'failed' });
+  }
+}
