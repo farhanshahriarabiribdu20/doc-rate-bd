@@ -174,6 +174,7 @@ html.big #app{zoom:1.16}
 .mrow{display:flex;align-items:center;gap:10px;padding:8px 10px}.mrow>button{flex:1;display:flex;align-items:center;gap:10px}.mrow .mpic{width:48px;flex:none;aspect-ratio:1;margin:0}.mrow .mpic img:not(.photo){width:30px;height:30px}.mrow>button>span{flex:1;min-width:0}
 .mcall{width:40px;height:40px;flex:none;border-radius:12px;background:var(--g);color:#fff;display:flex;align-items:center;justify-content:center}.mcall svg{width:19px;height:19px}
 /* always-there buttons: WhatsApp group and feedback */
+.chat{display:flex;flex-direction:column;gap:8px}.msg{background:#fff;border:1px solid #dcebdf;border-radius:14px;padding:8px 11px;max-width:92%;align-self:flex-start;box-shadow:var(--sh)}.msg.me{align-self:flex-end;background:#e8f6ec;border-color:#b7dcc0}.msg.ask{border-left:4px solid var(--gold)}.msg .mh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.msg .mh small{margin-left:auto;color:#6b7c70;font-size:10.5px}.msg p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;font-weight:600}.msg .quote{background:#f1f6f2;border-radius:8px;padding:3px 8px;font-size:11px;color:#4a5b50;margin-top:4px;overflow-wrap:anywhere}.newb.ask{background:var(--gold);color:#231600}.msg .reply{border:0;background:none;color:var(--g);font-weight:800;font-size:11.5px;padding:2px 0}.replying{display:flex;align-items:center;gap:8px;background:#fff7d6;border:1px solid #f0c64a;border-radius:12px;padding:6px 10px;font-size:11.5px;margin-top:8px}.replying .x{margin-left:auto;border:0;background:none;font-size:15px;padding:2px 6px}.chatbox{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding-bottom:84px}.chatin{min-height:70px;font:14px inherit;font-family:inherit}.seg{display:flex;gap:8px}.seg .small{flex:1}
 #fabs{position:fixed;z-index:6;right:max(10px,calc(50vw - 230px));bottom:calc(74px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .fab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:56px;height:46px;padding:0;border:1.5px solid #fff;border-radius:14px;font-weight:700;font-size:10px;line-height:1.2;text-decoration:none;color:#fff;box-shadow:0 4px 12px rgba(10,40,20,.28)}
 .fab svg{width:18px;height:18px;fill:currentColor}.fab.wa{background:#128c4a}.fab.fbk{background:var(--gold);color:#231600}
@@ -312,7 +313,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const g=GUIDE[+arg]||GUIDE[0];try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();g[2].forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
 V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main>${keptCard()}<div class="card howto"><h2>ব্যাকআপ রাখার নিয়ম</h2><p>আপনার হিসাব <b>শুধু এই ফোনে</b> থাকে। অ্যাপ মুছলে বা ফোন বদলালে বা হারালে, ব্যাকআপ না থাকলে হিসাব আর ফিরবে না।</p><b>ব্যাকআপ রাখুন</b><ol><li>নিচের "ব্যাকআপ ফাইল রাখুন" চাপুন। ফাইলটি ফোনের Download ফোল্ডারে যাবে।</li><li>ফাইলটি নিজের WhatsApp বা Google Drive-এ পাঠিয়ে রাখুন, যাতে ফোন হারালেও থাকে।</li><li>সপ্তাহে অন্তত একবার, আর অ্যাপ মোছা বা ফোন বদলানোর আগে অবশ্যই রাখুন।</li></ol><b>হিসাব ফিরিয়ে আনুন</b><ol><li>ফাইলটি ফোনে নামান।</li><li>"ফাইল থেকে ফিরিয়ে আনুন" ঘরে ফাইলটি বেছে নিন।</li><li>"ফিরিয়ে আনুন" চাপুন, তারপর নিশ্চিত করতে আবার চাপুন।</li></ol></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
 const NAV=[['home','হোম','home'],['batch','হিসাব','calc'],['rates','বাজার দর','tag'],['sell','বিক্রি','shop'],['health','রোগ','heart']];
-const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',post:'sell',myads:'sell',analysis:'batch',ledger:'batch',vaccine:'batch'};
+const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',rchat:'rates',post:'sell',myads:'sell',analysis:'batch',ledger:'batch',vaccine:'batch'};
 const ICON_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 13.5c3 .3 4.5 2.3 4.5 5.5h-4.5c0-2.2-.8-4-2.2-5.2z"/></svg>';
 const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2zm3 6.500h10V8H7zm0 4h7V12H7z"/></svg>';
 const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}WhatsApp</a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}মতামত</button></div>`;
@@ -1471,6 +1472,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  +(t==='doc'?listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'):'')
  +`<button class="btn gold" data-go="send" data-arg="${sendKind()}">${t==='doc'?'বাচ্চার রেট দিন':'আমার এলাকার রেট দিন'}</button>`
  +(t==='doc'?'':listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'))
+ +listrow('rchat','rooster','রেট চ্যাট','রেট জানতে চান? এখানে জিজ্ঞাসা করুন, অন্যরা উত্তর দেবে')
  +listrow('givers','chick','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
@@ -1866,6 +1868,63 @@ document.addEventListener('focusout',()=>document.body.classList.remove('typing'
 // Android back button: close what is open, then go one screen up, then let the app close
 window.fnBack=()=>{if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}return false};
+
+// ---------- রেট চ্যাট: একজন রেট জানতে চায়, অন্যরা উত্তর দেয় ----------
+// /api/rate-submissions?chat=1 (Supabase only). Polled every 8 s while the screen is open and the app is in front;
+// after the first load only newer messages are asked for (&after=<id>), so an idle room costs almost nothing.
+const CHAT={items:[],state:'idle',enabled:true,q:true,re:'',text:'',name:'',sending:false,timer:0};
+try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
+const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
+const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
+const CHAT_URL='/api/rate-submissions?chat=1';
+V.rchat=()=>head('রেট চ্যাট','rooster','rates','জানতে চান? জিজ্ঞাসা করুন, জানলে উত্তর দিন')+`<main>
+<div class="testbar"><b>নিয়ম:</b> শুধু রেট ও বাজারের কথা লিখুন। অন্যের রেট ভালো করে যাচাই করে সিদ্ধান্ত নিন। লিংক, গালি বা বিজ্ঞাপন দেওয়া যাবে না, এমন মেসেজ মুছে ফেলা হয় ও পাঠানো বন্ধ করা হয়।</div>
+<div id="cstat"></div><div id="clist" class="chat"></div><div id="cform"></div></main>`;
+function chatLine(m,byId){const mine=m.who&&m.who===chatWho(),par=m.re&&byId.get(m.re);
+ return `<div class="msg ${mine?'me':''} ${m.q?'ask':''}" id="m-${m.id}"><div class="mh"><b>${esc(m.name)}</b>${m.q?'<em class="newb ask">রেট জিজ্ঞাসা</em>':''}<small>${ago(m.t)}</small></div>
+ ${par?`<div class="quote">↪ ${esc(par.name)}: ${esc(par.text.slice(0,70))}${par.text.length>70?'…':''}</div>`:''}<p>${esc(m.text)}</p>
+ <button class="reply" data-act="chatReply" data-id="${m.id}">${m.q?'উত্তর দিন':'জবাব'}</button></div>`}
+function chatForm(){const r=CHAT.re&&CHAT.items.find(m=>m.id===CHAT.re);
+ return `${r?`<div class="replying">↪ ${esc(r.name)}-কে জবাব: ${esc(r.text.slice(0,60))}<button class="x" data-act="chatNoReply" aria-label="বাতিল">✕</button></div>`:''}
+ <div class="chatbox"><div class="seg"><button class="small ${CHAT.q?'on':''}" data-act="chatMode" data-id="1" aria-pressed="${CHAT.q}">❓ রেট জিজ্ঞাসা</button><button class="small ${CHAT.q?'':'on'}" data-act="chatMode" data-id="0" aria-pressed="${!CHAT.q}">💬 উত্তর / কথা</button></div>
+ <input data-input="cname" maxlength="30" value="${esc(CHAT.name)}" placeholder="আপনার নাম (সবাই দেখবে)" aria-label="আপনার নাম">
+ <textarea id="ctext" class="plain chatin" data-input="ctext" maxlength="300" placeholder="${CHAT.q?'যেমন: নরসিংদীতে আজ ব্রয়লারের রেট কত?':'আপনার জানা রেট বা কথা লিখুন'}" aria-label="মেসেজ">${esc(CHAT.text)}</textarea>${hp}
+ <button class="btn gold" data-act="chatSend" id="csend">${CHAT.sending?'পাঠানো হচ্ছে…':'পাঠান'}</button></div>`}
+PART.rchat=()=>{
+ fill('#cstat',CHAT.state==='fail'?`<div class="testbar"><b>মেসেজ আনা যায়নি।</b> ইন্টারনেট দেখে আবার চেষ্টা হবে। <button class="small" data-act="chatLoad">আবার আনুন</button></div>`:CHAT.state==='loading'&&!CHAT.items.length?'<p class="mut">মেসেজ আনা হচ্ছে…</p>':'');
+ if(!CHAT.enabled){fill('#clist','');return fill('#cform','<div class="card">রেট চ্যাট এখন চালু নেই। পরে আবার দেখুন।</div>')}
+ const byId=new Map(CHAT.items.map(m=>[m.id,m]));
+ const near=innerHeight+scrollY>document.body.scrollHeight-160;
+ fill('#clist',CHAT.items.length?CHAT.items.map(m=>chatLine(m,byId)).join(''):(CHAT.state==='ok'?'<div class="card">এখনো কেউ কিছু লেখেননি। প্রথম প্রশ্নটি আপনিই করুন, যেমন আপনার এলাকার আজকের রেট কত।</div>':''));
+ if(!$('#ctext'))fill('#cform',chatForm());
+ if(near&&CHAT.fresh){CHAT.fresh=false;scrollTo(0,document.body.scrollHeight)}};
+async function chatLoad(){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;const last=CHAT.items.length?CHAT.items[CHAT.items.length-1].id:'';
+ if(!CHAT.items.length){CHAT.state='loading';PART.rchat()}
+ try{const {r,j}=await request(CHAT_URL+(last?'&after='+encodeURIComponent(last):''),{},10000);if(!r.ok||!j||!j.success)throw 0;
+  if(j.enabled===false){CHAT.enabled=false;CHAT.state='ok';return PART.rchat()}
+  const add=arr(j.items).filter(m=>/^m-\d{13}-[a-f0-9]{6}$/.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8)}));
+  const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
+  const first=!CHAT.items.length;CHAT.items=last?[...CHAT.items,...fresh].slice(-150):add.slice(-150);
+  CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(first||fresh.length||!last)PART.rchat()}
+ catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
+function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway)chatLoad();CHAT.timer=setTimeout(chatTick,8000)}
+LOAD.rchat=()=>{CHAT.items=[];CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rchat')chatTick()});
+Object.assign(INPUT,{cname(el){CHAT.name=el.value},ctext(el){CHAT.text=el.value}});
+Object.assign(A,{
+ chatLoad(){CHAT.state='idle';chatLoad()},
+ chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm())},
+ chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus();$('#cform').scrollIntoView({block:'center'})},
+ chatNoReply(){CHAT.re='';fill('#cform',chatForm())},
+ async chatSend(){if(CHAT.sending)return;const text=CHAT.text.trim(),name=CHAT.name.trim();
+  if(!name)throw 'আপনার নাম লিখুন';if(!text)throw 'কিছু লিখুন';
+  CHAT.sending=true;$('#csend').disabled=true;$('#csend').textContent='পাঠানো হচ্ছে…';
+  const r=await postJSON(CHAT_URL,{text,name,q:CHAT.q&&!CHAT.re,re:CHAT.re,dev:chatDev(),website:$('#hp')?.value||''},15000);
+  CHAT.sending=false;
+  if(!r.ok){if(view==='rchat'&&$('#csend')){$('#csend').disabled=false;$('#csend').textContent='পাঠান'}return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
+  try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
+  CHAT.text='';CHAT.re='';CHAT.fresh=true;CHAT.state='idle';await chatLoad();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
+});
 
 // installable web app (only in the /app build)
 let installEvt=null;

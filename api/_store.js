@@ -126,8 +126,29 @@ export async function readDocs(prefix, limit = 500, { skip = '' } = {}) { // ski
   return settled.filter((s) => s.status === 'fulfilled' && s.value.data).map((s) => s.value);
 }
 
+/** Supabase only (the rate chat): documents under `prefix` whose path sorts after `after` (oldest first), or the newest `limit` when `after` is empty (returned oldest first). */
+export async function readDocsRange(prefix, { after = '', limit = 60 } = {}) {
+  if (!isSupabase()) return [];
+  const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
+  const n = Math.max(1, Math.min(200, limit));
+  const q = after
+    ? `?and=(${like},key.gt.${enc(after)})&select=key,data&order=key.asc&limit=${n}`
+    : `?and=(${like})&select=key,data&order=key.desc&limit=${n}`;
+  const rows = await rest('GET', q);
+  if (!Array.isArray(rows)) throw new Error('chat read failed');
+  const out = rows.map((r) => ({ path: r.key, data: r.data }));
+  return after ? out : out.reverse();
+}
+
+/** Supabase only: deletes the documents under `prefix` whose path sorts before `before` (old chat messages). */
+export async function delDocsBefore(prefix, before) {
+  if (!isSupabase()) return;
+  const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
+  await rest('DELETE', `?and=(${like},key.lt.${enc(before)})`, undefined, { Prefer: 'return=minimal' });
+}
+
 // Paths that are not site data: the undo history, daily backups and the write meter are rebuilt on their own.
-const EXCLUDED = /^(history|backups|meta|appuse)\//;
+const EXCLUDED = /^(history|backups|meta|appuse|ratechat)\//;
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {

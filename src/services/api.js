@@ -453,3 +453,26 @@ export async function newsAdmin(key, payload) {
     return { ok: res.ok && body?.success === true, auto: body?.auto, sent: Number(body?.sent) || 0, error: body?.error || '' };
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
+
+/** Admin: the rate chat's latest messages (with the hidden device marks) or null. */
+export async function fetchChatAdmin(key) {
+  try {
+    const res = await fetch('/api/rate-submissions?chat=1&admin=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? body : null;
+  } catch { return null; }
+}
+
+/** Admin: delete chat messages (ids) or ban / unban a sender ({ action, dev, ip }). Returns true on success. */
+export async function chatAdminAction(key, { ids, action, dev, ip }) {
+  try {
+    const isDel = Array.isArray(ids);
+    const res = await fetch('/api/rate-submissions?chat=1', {
+      method: isDel ? 'DELETE' : 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify(isDel ? { ids } : { action, dev, ip })
+    });
+    const body = await json(res);
+    return res.ok && body?.success === true;
+  } catch { return false; }
+}

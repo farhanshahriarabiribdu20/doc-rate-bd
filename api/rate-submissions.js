@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
+import chatHandler from './_chat.js';
 
 // Visitor-submitted rates go live at once, with no admin approval. The site shows them with a
 // "ইউজারের দেওয়া রেট" tag (they never touch the admin's published data, so the admin's own rates stay as they are).
@@ -102,6 +103,7 @@ function validate(body) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.chat) return chatHandler(req, res); // রেট চ্যাট (see api/_chat.js)
   noStore(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
 
