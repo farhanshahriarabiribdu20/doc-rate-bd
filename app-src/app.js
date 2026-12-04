@@ -132,7 +132,7 @@ const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_bla
 function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
 $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;
 if(typeof PART==='object'&&PART[view])PART[view]()}
-function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
+function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
  newBatch(){const count=num('count',{int:true,req:true,max:1e6});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true,max:MAX_AGE}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();go('batch');toast('ব্যাচ যোগ হয়েছে')},

@@ -344,6 +344,7 @@ ${done&&gate.ok?'<button class="btn gold" data-act="gateDone">⬇ ডাউন�
  layer.innerHTML=h;document.body.style.overflow=h?'hidden':'';
 }
 async function saveFile(url,name,pdf){
+ if(window.FNApp){if(/^https:/.test(url))FNApp.download(url,name);else openExt(url);return}
  try{const r=await fetch(url);if(!r.ok)throw 0;const blob=await r.blob();
   if(pdf&&await blob.slice(0,5).text()!=='%PDF-')throw 0; // an error page must never be saved as a .pdf
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('ডাউনলোড শুরু হয়েছে')
