@@ -70,6 +70,7 @@ textarea{min-height:90px;padding:10px;font:12.2px monospace}
 .task img{width:26px;height:26px}
 .task small{color:#2b1c00}
 .warn{background:#fdecec;color:#5c0f0f}
+.online{display:flex;align-items:center;gap:8px;justify-content:center;background:#e9f7e4;border:1px solid #b9dfae;border-radius:999px;padding:6px 12px;font-size:12.5px;color:#0f5223}.online i{width:9px;height:9px;border-radius:50%;background:#1fa843;box-shadow:0 0 0 0 rgba(31,168,67,.6);animation:onl 1.8s infinite}@keyframes onl{70%{box-shadow:0 0 0 7px rgba(31,168,67,0)}100%{box-shadow:0 0 0 0 rgba(31,168,67,0)}}@media (prefers-reduced-motion:reduce){.online i{animation:none}}
 .testbar{background:#fff7d6;border:1px solid #f0c64a;border-radius:14px;padding:8px 12px;font-size:11.5px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:flex;background:#fff;border-radius:22px 22px 0 0;padding:6px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(20,50,25,.15)}
 nav button{flex:1;min-height:50px;border:0;border-radius:13px;background:#fff;color:var(--sub);font-weight:700;font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -279,7 +280,7 @@ const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(db.name)||'খামারি ভাই'}</strong></div></div></header><main>
-${keptNote()}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
+<div id="onlineBar">${onlineBar()}</div>${keptNote()}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
 <div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
@@ -1231,7 +1232,9 @@ const SRC={
  ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t)}))},
  top:{u:'/api/rate-submissions?top=1',pick:j=>({days:pos(j.days),people:pos(j.people),top:list(j,'top').map(g=>({who:txt(g.who,10),name:txt(g.name,40),count:pos(g.count),today:pos(g.today)}))})},
  market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
- views:{u:'/api/live-visitors?views=1',pick:j=>j}
+ views:{u:'/api/live-visitors?views=1',pick:j=>j},
+ // how many phones are using the app right now (a number only; CDN copy about 30 s)
+ online:{u:'/api/live-visitors?online=1',pick:j=>{if(!Number.isFinite(Number(j.now)))throw 0;return {n:pos(j.now),at:Date.now()}}}
 };
 const NET={};
 for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{const c=JSON.parse(localStorage.getItem(SRC[k].keep));if(c){NET[k].data=c;NET[k].got=Number(localStorage.getItem(SRC[k].keep+'_t'))||0}}catch(e){}}}
@@ -1302,8 +1305,12 @@ ${NET.reports.state==='fail'?'<p class="mut">নতুন দর আনা য�
 ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>`:''}
 <a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
 <a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener"><span><b>▶ ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
-LOAD.home=()=>{need('reports');need('site');need('live')};
-PART.home=()=>fill('#homeDyn',homeDyn());
+// "এখন N জন অ্যাপ ব্যবহার করছেন": the number of phones that pinged in the last 5 minutes (this phone included, so never below 1).
+// Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
+function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
+ return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
+LOAD.home=()=>{need('reports');need('site');need('live');need('online')};
+PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
@@ -1512,7 +1519,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['site','live','reports'],rates:()=>['site','live','reports',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['site','live','reports','online'],rates:()=>['site','live','reports',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -1523,7 +1530,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000}; // how old each may get
+const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;

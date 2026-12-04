@@ -58,7 +58,9 @@ const SRC={
  ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t)}))},
  top:{u:'/api/rate-submissions?top=1',pick:j=>({days:pos(j.days),people:pos(j.people),top:list(j,'top').map(g=>({who:txt(g.who,10),name:txt(g.name,40),count:pos(g.count),today:pos(g.today)}))})},
  market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
- views:{u:'/api/live-visitors?views=1',pick:j=>j}
+ views:{u:'/api/live-visitors?views=1',pick:j=>j},
+ // how many phones are using the app right now (a number only; CDN copy about 30 s)
+ online:{u:'/api/live-visitors?online=1',pick:j=>{if(!Number.isFinite(Number(j.now)))throw 0;return {n:pos(j.now),at:Date.now()}}}
 };
 const NET={};
 for(const k in SRC){NET[k]={data:null,state:'idle',at:0};if(SRC[k].keep){try{const c=JSON.parse(localStorage.getItem(SRC[k].keep));if(c){NET[k].data=c;NET[k].got=Number(localStorage.getItem(SRC[k].keep+'_t'))||0}}catch(e){}}}

@@ -33,8 +33,12 @@ ${NET.reports.state==='fail'?'<p class="mut">নতুন দর আনা য�
 ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>`:''}
 <a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
 <a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener"><span><b>▶ ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
-LOAD.home=()=>{need('reports');need('site');need('live')};
-PART.home=()=>fill('#homeDyn',homeDyn());
+// "এখন N জন অ্যাপ ব্যবহার করছেন": the number of phones that pinged in the last 5 minutes (this phone included, so never below 1).
+// Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
+function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
+ return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
+LOAD.home=()=>{need('reports');need('site');need('live');need('online')};
+PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
@@ -243,7 +247,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['site','live','reports'],rates:()=>['site','live','reports',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['site','live','reports','online'],rates:()=>['site','live','reports',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -254,7 +258,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000}; // how old each may get
+const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;

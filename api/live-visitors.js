@@ -1,6 +1,6 @@
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
-import { isSupabase, putDoc, readDocs, delDocs } from './_store.js';
+import { isSupabase, putDoc, readDocs, readDocsSince, delDocs } from './_store.js';
 import { allow } from './_budget.js';
 
 // "Live visitors" = how many browsers pinged in the last two minutes.
@@ -206,6 +206,17 @@ async function appPing(id, src, ip, now) {
   }
 }
 
+// Public, tiny: only how many phones pinged in the last 5 minutes (no ids, no list). Supabase: one filtered read of just those rows.
+async function appOnline(now) {
+  let src;
+  if (isSupabase()) {
+    src = (await readDocsSince(APP_PREFIX, now - APP_NOW_MS)).map((r) => r.data?.s);
+  } else {
+    src = [...appSeen.values()].filter((r) => now - r.t <= APP_NOW_MS).map((r) => r.src);
+  }
+  return { at: now, now: src.length, apk: src.filter((x) => x === 'apk').length };
+}
+
 async function appUsage(now) {
   let rows;
   if (isSupabase()) {
@@ -256,6 +267,17 @@ export default async function handler(req, res) {
     } catch (err) {
       console.error('stats read failed:', err);
       return res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+  }
+
+  if (req.method === 'GET' && req.query?.online) {
+    try {
+      const o = await appOnline(now);
+      res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=60');
+      return res.status(200).json({ success: true, ...o });
+    } catch (err) {
+      console.error('app online read failed:', err); // never answer "0 online" for a failed read
+      return res.status(500).json({ success: false });
     }
   }
 
