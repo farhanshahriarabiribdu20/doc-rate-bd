@@ -48,7 +48,33 @@ async function notify({ name, text, q, re, dev, key, recent, now }) {
   } catch (err) { console.error('chat notify failed', err); }
 }
 
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod });
+const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ...tally(row.data.voters) });
+
+// "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
+// also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
+const voteHits = new Map();
+const voteTooMany = (k) => { const now = Date.now(); const a = (voteHits.get(k) || []).filter((t) => now - t < 60000); a.push(now); voteHits.set(k, a); if (voteHits.size > 3000) voteHits.clear(); return a.length > 20; };
+async function vote(req, res, body) {
+  const id = String(body.id || ''); const v = Number(body.v);
+  const devRaw = str(body.dev, 40);
+  if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || ![1, -1, 0].includes(v) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'ভোট নেওয়া যায়নি' });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  const b = await bans();
+  if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মতামত দিতে পারবেন না' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন, অনেক মতামত দেওয়া হয়ে গেছে' });
+  const key = `${PREFIX}${id}`;
+  const msg = await getDoc(key);
+  if (!msg || typeof msg.text !== 'string' || msg.t === 'vote') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
+  if (!msg.re) return res.status(400).json({ success: false, error: 'শুধু উত্তরে ঠিক/ভুল বলা যায়' });
+  if (msg.dev === dev) return res.status(400).json({ success: false, error: 'নিজের উত্তরে ঠিক/ভুল বলা যায় না' });
+  const voters = { ...(msg.voters && typeof msg.voters === 'object' ? msg.voters : {}) };
+  if (v === 0) delete voters[dev]; else voters[dev] = v;
+  await putDoc(key, { ...msg, voters });
+  const t = tally(voters);
+  await putDoc(`${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`, { t: 'vote', m: id, ...t });
+  return res.status(200).json({ success: true, ...t, mine: v, who: dev });
+}
 
 export default async function chatHandler(req, res) {
   noStore(res);
@@ -58,9 +84,14 @@ export default async function chatHandler(req, res) {
       const admin = !!req.query?.admin;
       if (admin && !(await requireAdmin(req, res))) return;
       const after = /^m-\d{13}-[a-f0-9]{6}$/.test(String(req.query?.after || '')) ? `${PREFIX}${req.query.after}` : '';
-      const rows = await readDocsRange(PREFIX, { after, limit: admin ? 200 : after ? 100 : 60 });
+      const rows = await readDocsRange(PREFIX, { after, limit: admin ? 300 : after ? 150 : 120 });
       if (!admin) res.setHeader('Cache-Control', 'public, s-maxage=4, stale-while-revalidate=10');
-      const items = rows.filter((r) => r.data && typeof r.data.text === 'string').map((r) => (admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r)));
+      const items = [];
+      for (const r of rows) {
+        if (!r.data) continue;
+        if (r.data.t === 'vote') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), vote: true, m: r.data.m, up: r.data.up | 0, down: r.data.down | 0 }); continue; }
+        if (typeof r.data.text === 'string') items.push(admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r));
+      }
       return res.status(200).json({ success: true, enabled: true, items });
     }
 
@@ -76,6 +107,7 @@ export default async function chatHandler(req, res) {
         banCache.at = 0;
         return res.status(200).json({ success: true });
       }
+      if (body.action === 'vote') return vote(req, res, body);
       if (body.website) return res.status(200).json({ success: true }); // honeypot
       const text = str(body.text, MAX_TEXT);
       const name = str(body.name, 30);
@@ -88,7 +120,7 @@ export default async function chatHandler(req, res) {
       const b = await bans();
       if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মেসেজ পাঠাতে পারবেন না' });
       const now = Date.now();
-      const recent = await readDocsRange(PREFIX, { limit: 60 });
+      const recent = await readDocsRange(PREFIX, { limit: 80 });
       const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
       if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 15) return res.status(429).json({ success: false, error: 'অনেক মেসেজ হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
