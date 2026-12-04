@@ -35,8 +35,8 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     const fonts = document.fonts;
     if (!fonts?.load) { setFontsReady(true); return undefined; }
     Promise.all([
-      fonts.load('900 44px "Hind Siliguri"'),
-      fonts.load('600 20px "Hind Siliguri"')
+      fonts.load('900 44px "Noto Sans Bengali"'),
+      fonts.load('600 20px "Noto Sans Bengali"')
     ]).catch(() => {}).finally(() => { if (!cancelled) setFontsReady(true); });
     return () => { cancelled = true; };
   }, []);
@@ -128,7 +128,7 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     };
 
     // Brand Title & Tagline
-    ctx.font = '900 44px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = '900 44px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.fillText('FosholNexa', 185, 98);
     const brandW = ctx.measureText('FosholNexa').width;
@@ -136,16 +136,16 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     ctx.fillStyle = '#f59e0b';
     ctx.fillText('BD', 185 + brandW + 8, 98);
 
-    ctx.font = '600 20px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = '600 20px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#4ade80';
     ctx.fillText('সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি।', 188, 138);
 
     // Right side Header Date & Title
-    ctx.font = 'bold 24px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = 'bold 24px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#f8fafc';
     ctx.fillText('আজকের বাচ্চার বাজার দর', 620, 95);
 
-    ctx.font = '500 20px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = '500 20px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText(`📅 ${todayStr}`, 620, 134);
 
@@ -170,17 +170,17 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     rr(ctx, 40, 920, width - 80, 110, 24);
     ctx.fill();
 
-    ctx.font = 'bold 32px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = 'bold 32px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#0f172a';
     ctx.fillText('📞 বাচ্চার অগ্রিম বুকিং ও বিস্তারিত তথ্যে:', 70, 985);
 
-    ctx.font = '900 36px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = '900 36px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#0c2116';
     const hotline = settings.hotline || '01790-220686';
     ctx.fillText(hotline, 600, 985);
     const hotW = ctx.measureText(hotline).width;
 
-    ctx.font = '600 20px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = '600 20px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#193b28';
     ctx.fillText(fit(ctx, '(হোয়াটসঅ্যাপ ও কল সুবিধা চালু আছে)', width - 70 - (600 + hotW + 16)), 600 + hotW + 16, 985);
 
@@ -201,7 +201,7 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     rr(ctx, x + 15, y + 15, w - 30, 48, 12);
     ctx.fill();
 
-    ctx.font = 'bold 22px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = 'bold 22px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.fillText(title, x + 30, y + 47);
 
@@ -215,12 +215,12 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
         ctx.fill();
       }
 
-      ctx.font = 'bold 21px "Hind Siliguri", "Segoe UI", sans-serif';
+      ctx.font = 'bold 21px "Noto Sans Bengali", "Segoe UI", sans-serif';
       ctx.fillStyle = '#f1f5f9';
       const shortName = item.companyEn || item.company.split(' ')[0];
       ctx.fillText(fit(ctx, shortName + (item.breed ? ` (${item.breed})` : ''), w - 200), x + 30, curY + 4);
 
-      ctx.font = '900 26px "Hind Siliguri", "Segoe UI", sans-serif';
+      ctx.font = '900 26px "Noto Sans Bengali", "Segoe UI", sans-serif';
       ctx.fillStyle = '#34d399';
       ctx.fillText(`৳${item.todayRate}`, x + w - 105, curY + 6);
 
@@ -229,7 +229,7 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
       if (showChange && Number(item.yesterdayRate) && diff !== 0) {
         ctx.save();
         ctx.textAlign = 'right';
-        ctx.font = 'bold 18px "Hind Siliguri", "Segoe UI", sans-serif';
+        ctx.font = 'bold 18px "Noto Sans Bengali", "Segoe UI", sans-serif';
         ctx.fillStyle = diff > 0 ? '#fb7185' : '#4ade80'; // rise = bad for buyers, fall = good
         ctx.fillText(`${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)}`, x + w - 118, curY + 5);
         ctx.restore();
@@ -252,7 +252,7 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     rr(ctx, x + 15, y + 15, w - 30, 48, 12);
     ctx.fill();
 
-    ctx.font = 'bold 22px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = 'bold 22px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.fillText('🍗 রেডি মুরগি ও ডিমের গড় দর', x + 30, y + 47);
 
@@ -264,10 +264,10 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     ];
     let curY = y + 100;
     rows.forEach(([label, value]) => {
-      ctx.font = 'bold 20px "Hind Siliguri", "Segoe UI", sans-serif';
+      ctx.font = 'bold 20px "Noto Sans Bengali", "Segoe UI", sans-serif';
       ctx.fillStyle = '#e2e8f0';
       ctx.fillText(label, x + 30, curY + 4);
-      ctx.font = '900 24px "Hind Siliguri", "Segoe UI", sans-serif';
+      ctx.font = '900 24px "Noto Sans Bengali", "Segoe UI", sans-serif';
       ctx.fillStyle = '#38bdf8';
       ctx.fillText(`৳${value}`, x + w - 120, curY + 6);
       curY += 54;
@@ -286,17 +286,17 @@ function BannerGeneratorModalContent({ onClose, rates: allRates, readyRates, fee
     rr(ctx, x + 15, y + 15, w - 30, 48, 12);
     ctx.fill();
 
-    ctx.font = 'bold 22px "Hind Siliguri", "Segoe UI", sans-serif';
+    ctx.font = 'bold 22px "Noto Sans Bengali", "Segoe UI", sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.fillText('🌾 পোল্ট্রি ফিডের বাজারদর (৫০ কেজি বস্তা)', x + 30, y + 47);
 
     let curY = y + 100;
     list.forEach((f, index) => {
-      ctx.font = 'bold 20px "Hind Siliguri", "Segoe UI", sans-serif';
+      ctx.font = 'bold 20px "Noto Sans Bengali", "Segoe UI", sans-serif';
       ctx.fillStyle = '#e2e8f0';
       ctx.fillText(`${f.companyEn || f.company} (${f.feedType})`, x + 30, curY + 4);
 
-      ctx.font = '900 24px "Hind Siliguri", "Segoe UI", sans-serif';
+      ctx.font = '900 24px "Noto Sans Bengali", "Segoe UI", sans-serif';
       ctx.fillStyle = '#38bdf8';
       ctx.fillText(`৳${f.todayRate}`, x + w - 120, curY + 6);
 

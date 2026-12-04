@@ -12,7 +12,7 @@
 /* the website tool forms are sized in rem, so this shrinks their text and spacing together */
 html { font-size: 13.5px; }
 @supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 15px !important; } }
-body { font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif; background: #dfe8db; color: #14231a; margin: 0; }
+body { font-family: 'Noto Sans Bengali', sans-serif; background: #dfe8db; color: #14231a; margin: 0; }
 .shell { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #f2f6ef; padding-bottom: 170px; }
 .apphead { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #fff; background: linear-gradient(135deg, #0a3d19, #1b7a2f); border-radius: 0 0 20px 20px; }
 .apphead > div { flex: 1; min-width: 0; }
