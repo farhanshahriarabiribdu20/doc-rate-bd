@@ -6,7 +6,7 @@ import { updateTime } from '../data/siteUpdates';
 // Every new APK: raise APK_VERSION (= its versionCode) and rewrite APK_NEWS. The banner then blinks "নতুন আপডেট" for everybody
 // until this browser taps the download button (localStorage fn_apk_seen).
 export const APK_VERSION = 20;
-export const APK_NEWS = 'নতুন: "দ্রুত নোটিফিকেশন" চালু করলে চ্যাটের নতুন প্রশ্ন, উত্তর ও রেটের খবর প্রায় ১ মিনিটের মধ্যে জানাবে (আগে ২০ মিনিট লাগত)। চ্যাটে বিষয়ভিত্তিক ট্যাব, অ্যাডমিনের নোটিশ আর না-পড়া মেসেজের সংখ্যাও এসেছে।';
+export const APK_NEWS = '"দ্রুত নোটিফিকেশন" চালু করলে চ্যাটের নতুন প্রশ্ন, উত্তর ও রেটের খবর প্রায় ১ মিনিটের মধ্যে জানাবে (আগে ২০ মিনিট লাগত)। চ্যাটে বিষয়ভিত্তিক ট্যাব, অ্যাডমিনের নোটিশ আর না-পড়া মেসেজের সংখ্যাও এসেছে।';
 export const APK_URL = `/download/FosholNexa-1.0.apk?v=${APK_VERSION}`;
 const seenVersion = () => { try { return Number(localStorage.getItem('fn_apk_seen')) || 0; } catch { return 0; } };
 

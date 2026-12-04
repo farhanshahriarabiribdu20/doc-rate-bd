@@ -139,7 +139,7 @@ function reportCanvas(b){const a=analyse(b),s=a.s,p=s.income-s.cost;
   null,['মোট খরচ (বাকিসহ)',tk(s.cost)],['মোট বিক্রি',tk(s.income)],...(owed(b,'pay')>0?[['দিতে হবে',tk(owed(b,'pay'))]]:[]),...(owed(b,'get')>0?[['পাওনা আছে',tk(owed(b,'get'))]]:[]),
   ...(a.costPerKg&&b.bird!=='লেয়ার'?[['প্রতি কেজি খরচ',tk(a.costPerKg)]]:[]),...(s.income?[[p>=0?(s.live>0?'এখন পর্যন্ত লাভ':'লাভ'):(s.live>0?'এখন পর্যন্ত ঘাটতি':'লোকসান'),tk(Math.abs(p))]]:[])];
  const c=document.createElement('canvas'),W=1080,RH=82;c.width=W;c.height=330+rows.length*RH+170;
- const x=c.getContext('2d'),font=(w,n)=>x.font=`${w} ${n}px 'Hind Siliguri','Noto Sans Bengali',sans-serif`;
+ const x=c.getContext('2d'),font=(w,n)=>x.font=`${w} ${n}px 'Noto Sans Bengali',sans-serif`;
  x.fillStyle='#f2f6ef';x.fillRect(0,0,W,c.height);const g=x.createLinearGradient(0,0,W,250);g.addColorStop(0,'#0a3d19');g.addColorStop(1,'#1b7a2f');x.fillStyle=g;x.fillRect(0,0,W,250);
  x.fillStyle='#fff';x.textBaseline='alphabetic';font(700,58);x.fillText('FosholNexa BD',60,90);font(700,46);x.fillText(`${b.name} · ${b.bird}`,60,165,W-120);font(500,34);x.fillText('ব্যাচ রিপোর্ট · '+dt(today()),60,218);
  x.fillStyle='#fff';x.fillRect(36,282,W-72,rows.length*RH+40);
@@ -148,7 +148,7 @@ function reportCanvas(b){const a=analyse(b),s=a.s,p=s.income-s.cost;
  return c}
 let sharing=false;
 A.shareReport=async()=>{const b=batch();if(!b||sharing)return;sharing=true;
- try{try{await document.fonts.load("700 40px 'Hind Siliguri'",'ব্যাচ');await document.fonts.load("500 40px 'Hind Siliguri'",'ব্যাচ')}catch(e){}
+ try{try{await document.fonts.load("700 40px 'Noto Sans Bengali'",'ব্যাচ');await document.fonts.load("500 40px 'Noto Sans Bengali'",'ব্যাচ')}catch(e){}
   const c=reportCanvas(b),name=`fosholnexa-report-${today()}.png`;
   if(window.FNApp&&FNApp.shareImage){FNApp.shareImage(name,c.toDataURL('image/png').split(',')[1]);return}
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],name,{type:'image/png'});

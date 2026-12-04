@@ -93,9 +93,10 @@ export function renderPage(item, rates, settings) {
 <meta property="og:image" content="${SITE_URL}/icon-512.png">
 <meta name="theme-color" content="#0c2116">
 <link rel="icon" href="/logo.jpg">
+<link rel="stylesheet" href="/fonts/noto-sans-bengali.css">
 <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;background:#f8fafc;color:#0f172a;line-height:1.6}
+*{box-sizing:border-box}body{margin:0;font-family:'Noto Sans Bengali',system-ui,sans-serif;background:#f8fafc;color:#0f172a;line-height:1.6}
 header{background:#0c2116;color:#fff;padding:14px 16px}header a{color:#fff;text-decoration:none;font-weight:800}
 main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.5rem;margin:.2rem 0}h2{font-size:1.1rem;margin:1.6rem 0 .6rem}
