@@ -76,6 +76,7 @@ nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-w
 nav button{flex:1;min-height:50px;border:0;border-radius:13px;background:#fff;color:var(--sub);font-weight:700;font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 nav button svg{width:19px;height:19px}nav button{position:relative}nav .ndot{position:absolute;top:3px;right:calc(50% - 22px);min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#e5253b;color:#fff;font-style:normal;font-size:10px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px #fff}
 .chatTop .unr{background:#ffd964;color:#3a2600}
+.apkbar{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:11px 12px;border:2px solid #ffd964;border-radius:16px;background:linear-gradient(135deg,#0f5223,#1b7a2f);color:#fff;text-align:left}.apkbar i{flex:none;width:11px;height:11px;border-radius:50%;background:#ff4d4f;animation:apkb 1.2s infinite}@keyframes apkb{50%{opacity:.25;transform:scale(1.5)}}.apkbar>span:nth-child(2){flex:1;min-width:0}.apkbar b{display:block;font-size:14.5px}.apkbar small{display:block;font-size:11.5px;color:#dcf2d2}.apkbar .go{flex:none;background:var(--gold);color:#231600;font-weight:700;font-size:12.5px;border-radius:99px;padding:7px 11px}@media (prefers-reduced-motion:reduce){.apkbar i{animation:none}}
 .ctabs{margin:0 0 8px}.pinned{background:#fff8dc;border:1.5px solid #f0c64a;border-radius:14px;padding:9px 12px;margin:0 0 8px;font-size:13px}.pinned b{color:#7a4b00}.pinned p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat .msg .modb{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;background:#0f5223;color:#ffd964;border-radius:99px;padding:1px 7px;margin-left:6px}.chat .msg.adm{border:1.5px solid #f0c64a;background:#fffaf0}.chat .msg .tp{font-style:normal;font-size:10.5px;color:var(--sub);margin-left:6px}.ctopic{max-width:48%;border:1px solid #b9dfae;background:#fff;border-radius:99px;padding:4px 8px;font-size:12px;font-weight:700;color:#0f5223}
 nav button.on{background:var(--g);color:#fff}
@@ -283,7 +284,7 @@ const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(db.name)||'খামারি ভাই'}</strong></div></div></header><main>
-<div id="onlineBar">${onlineBar()}</div>${keptNote()}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
+<div id="apkBar">${apkBar()}</div><div id="onlineBar">${onlineBar()}</div>${keptNote()}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
 <div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
@@ -1239,6 +1240,8 @@ const SRC={
  // how many phones are using the app right now (a number only; CDN copy about 30 s)
  // the newest chat message ids (one shared CDN copy, about 30 s): only to count unread messages
  chatmeta:{u:'/api/rate-submissions?chat=1&meta=1',pick:j=>({list:arr(j.list).filter(e=>/^m-\d{13}-[a-f0-9]{6}$/.test(e.id)).map(e=>({id:e.id,w:txt(e.w,8)}))})},
+ // the newest APK number (a small static file; raise it with every new APK, see CLAUDE.md)
+ apk:{u:'/download/version.json',pick:j=>({v:pos(j.v),news:txt(j.news,160)})},
  online:{u:'/api/live-visitors?online=1',pick:j=>{if(!Number.isFinite(Number(j.now)))throw 0;return {n:pos(j.now),at:Date.now()}}}
 };
 const NET={};
@@ -1274,6 +1277,7 @@ async function shareText(text){
  openExt('https://wa.me/?text='+encodeURIComponent(text));
 }
 A.retry=e=>need(e.dataset.key,{force:true});
+A.apkGet=()=>{const v=NET.apk.data?.v||0;openExt('https://fosholnexa.com/download/FosholNexa-1.0.apk?v='+v)};
 
 // বাজার দর: the admin's rate pictures, the rates visitors send (by district, mokam or chick company), feed prices.
 // Viewing and zoom are open to everyone; downloading asks for the YouTube + Facebook follow, like the website.
@@ -1314,8 +1318,12 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
-LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
-PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
+// "নতুন ভার্সন এসেছে": inside the Android app only. APK 21+ tells its number (FNApp.appVersion); older ones are told apart by the methods they have.
+function apkInstalled(){if(!window.FNApp)return 0;try{if(typeof FNApp.appVersion==='function')return Number(FNApp.appVersion())||0}catch(e){}return typeof FNApp.setFast==='function'?20:19}
+function apkBar(){const n=NET.apk.data,have=apkInstalled();if(!have||!n||!n.v||n.v<=have)return '';
+ return `<button class="apkbar" data-act="apkGet" aria-label="নতুন ভার্সন ডাউনলোড করুন"><i aria-hidden="true"></i><span><b>নতুন ভার্সন এসেছে</b><small>${esc(n.news||'নতুন সুবিধা যোগ হয়েছে')}</small><small>আগের অ্যাপ না মুছে ডাউনলোড করে ইনস্টল করুন</small></span><span class="go">ডাউনলোড ›</span></button>`}
+LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta');need('apk')};
+PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar());fill('#apkBar',apkBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
@@ -1532,7 +1540,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['site','live','reports','online','chatmeta','apk'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -1543,7 +1551,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
+const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000,apk:3600000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;

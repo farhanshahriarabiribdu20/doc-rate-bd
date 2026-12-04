@@ -62,6 +62,8 @@ const SRC={
  // how many phones are using the app right now (a number only; CDN copy about 30 s)
  // the newest chat message ids (one shared CDN copy, about 30 s): only to count unread messages
  chatmeta:{u:'/api/rate-submissions?chat=1&meta=1',pick:j=>({list:arr(j.list).filter(e=>/^m-\d{13}-[a-f0-9]{6}$/.test(e.id)).map(e=>({id:e.id,w:txt(e.w,8)}))})},
+ // the newest APK number (a small static file; raise it with every new APK, see CLAUDE.md)
+ apk:{u:'/download/version.json',pick:j=>({v:pos(j.v),news:txt(j.news,160)})},
  online:{u:'/api/live-visitors?online=1',pick:j=>{if(!Number.isFinite(Number(j.now)))throw 0;return {n:pos(j.now),at:Date.now()}}}
 };
 const NET={};
@@ -97,3 +99,4 @@ async function shareText(text){
  openExt('https://wa.me/?text='+encodeURIComponent(text));
 }
 A.retry=e=>need(e.dataset.key,{force:true});
+A.apkGet=()=>{const v=NET.apk.data?.v||0;openExt('https://fosholnexa.com/download/FosholNexa-1.0.apk?v='+v)};

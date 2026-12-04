@@ -37,8 +37,12 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
-LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
-PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
+// "নতুন ভার্সন এসেছে": inside the Android app only. APK 21+ tells its number (FNApp.appVersion); older ones are told apart by the methods they have.
+function apkInstalled(){if(!window.FNApp)return 0;try{if(typeof FNApp.appVersion==='function')return Number(FNApp.appVersion())||0}catch(e){}return typeof FNApp.setFast==='function'?20:19}
+function apkBar(){const n=NET.apk.data,have=apkInstalled();if(!have||!n||!n.v||n.v<=have)return '';
+ return `<button class="apkbar" data-act="apkGet" aria-label="নতুন ভার্সন ডাউনলোড করুন"><i aria-hidden="true"></i><span><b>নতুন ভার্সন এসেছে</b><small>${esc(n.news||'নতুন সুবিধা যোগ হয়েছে')}</small><small>আগের অ্যাপ না মুছে ডাউনলোড করে ইনস্টল করুন</small></span><span class="go">ডাউনলোড ›</span></button>`}
+LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta');need('apk')};
+PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar());fill('#apkBar',apkBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
@@ -255,7 +259,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['site','live','reports','online','chatmeta','apk'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -266,7 +270,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
+const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000,apk:3600000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;
