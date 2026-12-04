@@ -209,6 +209,9 @@ body.typing #fabs{display:none}
 .sellbig{text-align:center;border:2px solid}.sellbig b{display:block;font-size:22px;margin:4px 0}.sellbig small{display:block;font-size:12.5px}.sellbig.hg{background:#eef8ee;border-color:#8fcf9a;color:#0f5223}.sellbig.hy{background:#fff7d6;border-color:#f0c64a;color:#5b4300}.sellbig.hr{background:#fdecec;border-color:#e08a8a;color:#7a1414}
 .wxc{border:1px solid #cfe0cf}.wxh{display:flex;justify-content:space-between;align-items:center}.wxt{font-size:28px;font-weight:700;color:#0f5223}.wxs{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin:2px 0 6px}.wxc ul{margin:0;padding:0;list-style:none;font-size:13px}.wxc li{margin:3px 0}.wl1{background:#fff7d6;border-color:#f0c64a}.wl2{background:#fdecec;border-color:#e08a8a}.wl0{background:#eef8ee;border-color:#8fcf9a}
 .pft{width:100%;text-align:left;margin:6px 0;border:2px solid transparent}.pft.on{border-color:#1b7a2f;background:#eef8ee}
+#drawer{position:fixed;inset:0;z-index:1000}#drawer[hidden]{display:none}.dr-back{position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s}.dr-panel{position:absolute;left:0;top:0;bottom:0;width:min(82vw,340px);background:#f8fbf8;transform:translateX(-100%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:6px 0 24px rgba(0,0,0,.25);overflow:hidden}#drawer.open .dr-back{opacity:1}#drawer.open .dr-panel{transform:none}body.dr-lock{overflow:hidden}body.dr-lock #fabs{display:none}nav button{font-size:10.5px;white-space:nowrap;padding-left:2px;padding-right:2px}
+.dr-head{border:0;text-align:left;color:#fff;background:linear-gradient(135deg,var(--g),var(--g2));padding:calc(env(safe-area-inset-top,0px) + 22px) 18px 18px;display:flex;flex-direction:column;gap:2px;width:100%}.dr-av{width:56px;height:56px;border-radius:50%;background:#fff;color:var(--g);display:flex;align-items:center;justify-content:center;font:700 26px Inter,sans-serif;margin-bottom:8px}.dr-head b{font-size:18px}.dr-head small{opacity:.85;font-size:12.5px}
+.dr-list{flex:1;overflow-y:auto;padding:8px 10px 18px}.dr-item{width:100%;border:0;background:transparent;display:flex;align-items:center;gap:14px;padding:9px 8px;border-radius:14px;text-align:left;font-size:15px;font-weight:600;color:var(--ink);min-height:52px}.dr-item:active{background:#e9f3e9}.dr-ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}.dr-sep{height:1px;background:#d9e5d9;margin:8px 6px}
 </style>
 </head>
 <body>
@@ -276,7 +279,7 @@ let extra='', remForm=false;
 const img=(k,n)=>`<img src="${IMG[k]}" alt="" ${n?`width="${n}" height="${n}"`:''}>`;
 const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n]}</svg>`;
 const head=(t,ic,back='home',sub='')=>{const [b,a]=back.split(':');return `<header class="head"><button class="back" data-go="${b}" ${a?`data-arg="${a}"`:''} aria-label="পেছনে যান">${svg('back')}</button><div><h1>${t}</h1>${sub?`<small>${sub}</small>`:''}</div>${img(ic)}</header>`};
-const PATHS={home:'<path d="M3 11l9-8 9 8v10H3z"/>',calc:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',tag:'<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',shop:'<path d="M3 9l2-5h14l2 5M5 9v11h14V9M3 9h18"/>',heart:'<path d="M12 4v16M4 12h16"/>',back:'<path d="M15 5l-7 7 7 7"/>',phone:'<path d="M5 3h4l2 5-3 2a12 12 0 006 6l2-3 5 2v4c-9 2-18-7-16-16z"/>'};
+const PATHS={menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',home:'<path d="M3 11l9-8 9 8v10H3z"/>',calc:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',tag:'<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',shop:'<path d="M3 9l2-5h14l2 5M5 9v11h14V9M3 9h18"/>',heart:'<path d="M12 4v16M4 12h16"/>',back:'<path d="M15 5l-7 7 7 7"/>',phone:'<path d="M5 3h4l2 5-3 2a12 12 0 006 6l2-3 5 2v4c-9 2-18-7-16-16z"/>'};
 // a tappable card row: 3D icon, title, one line under it, › or a value on the right
 const listrow=(go,ic,t,sub,right='<b class="chev">›</b>',a='')=>`<button class="card item" data-go="${go}" ${a?`data-arg="${a}"`:''}>${img(ic)}<span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${right}</button>`;
 const row=(a,b,st='')=>`<div class="row"><span>${a}</span><b style="${st}">${b}</b></div>`;
@@ -341,13 +344,13 @@ V.topic=()=>{const g=GUIDE[+arg]||GUIDE[0];return head(g[1],g[0],'guide')+`<main
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const g=GUIDE[+arg]||GUIDE[0];try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();g[2].forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
 V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen"><span style="font-size:24px">👤</span><span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'নাম, নম্বর ও পিন দিয়ে খুলুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card howto"><h2>ব্যাকআপ রাখার নিয়ম</h2><p>আপনার হিসাব <b>শুধু এই ফোনে</b> থাকে। অ্যাপ মুছলে বা ফোন বদলালে বা হারালে, ব্যাকআপ না থাকলে হিসাব আর ফিরবে না।</p><b>ব্যাকআপ রাখুন</b><ol><li>নিচের "ব্যাকআপ ফাইল রাখুন" চাপুন। ফাইলটি ফোনের Download ফোল্ডারে যাবে।</li><li>ফাইলটি নিজের WhatsApp বা Google Drive-এ পাঠিয়ে রাখুন, যাতে ফোন হারালেও থাকে।</li><li>সপ্তাহে অন্তত একবার, আর অ্যাপ মোছা বা ফোন বদলানোর আগে অবশ্যই রাখুন।</li></ol><b>হিসাব ফিরিয়ে আনুন</b><ol><li>ফাইলটি ফোনে নামান।</li><li>"ফাইল থেকে ফিরিয়ে আনুন" ঘরে ফাইলটি বেছে নিন।</li><li>"ফিরিয়ে আনুন" চাপুন, তারপর নিশ্চিত করতে আবার চাপুন।</li></ol></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><p class="mut">নিচের বোতামে কপি করে নিজের কাছে (যেমন WhatsApp-এ নিজেকে) পাঠিয়ে রাখুন।</p><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><p class="mut">এতে এখনকার সব তথ্য বদলে যাবে।</p><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
-const NAV=[['home','হোম','home'],['batch','হিসাব','calc'],['rates','বাজার দর','tag'],['sell','বিক্রি','shop'],['health','রোগ','heart']];
+const NAV=[['home','হোম','home'],['batch','হিসাব','calc'],['rates','বাজার দর','tag'],['sell','বিক্রি','shop'],['health','রোগ','heart'],['menu','মেনু','menu']];
 const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',rchat:'rates',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const ICON_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5z"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 13.5c3 .3 4.5 2.3 4.5 5.5h-4.5c0-2.2-.8-4-2.2-5.2z"/></svg>';
 const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2zm3 6.500h10V8H7zm0 4h7V12H7z"/></svg>';
 const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}WhatsApp</a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}মতামত</button></div>`;
-function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
-$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat');
+function render(){const on=PARENT[view]||(NAV.some(n=>n[0]===view&&n[0]!=='menu')?view:'home');
+$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" ${n[0]==='menu'?'data-act="menuOpen"':`data-go="${n[0]}"`}>${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat');
 if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
@@ -2344,6 +2347,37 @@ Object.assign(A,{
  pfNow(){pfPush(true).then(ok=>toast(ok?'ব্যাকআপ রাখা হয়েছে':'এখন রাখা গেল না, পরে আবার চেষ্টা করুন'))},
  pfOut(){if(confirmKey!=='pfOut'){confirmKey='pfOut';render();return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
  pfRecWa(){openExt('https://wa.me/?text='+encodeURIComponent(`আমার FosholNexa প্রোফাইলের রিকভারি কোড: ${pfRecFmt(PF.rec)}\nপিন ভুলে গেলে এই কোড দিয়ে নতুন পিন দিতে পারব। কাউকে দেবেন না।`))}
+});
+
+// ---------- পাশের মেনু (ড্রয়ার): প্রোফাইল + ধরন অনুযায়ী তালিকা ----------
+// Opens from the "মেনু" button in the bottom bar. The header shows the profile (initial, name, type); the list depends on the profile
+// type (owner's table, 5 Dec 2026). Without a profile everybody sees the full list. The bottom bar never changes, so nothing is hidden.
+const DR_ALL=['farmer','dealer','paikar','company'];
+const DR_ITEMS=[
+ ['🏠','#fde7e3','হোম',{go:'home'},DR_ALL],
+ ['💬','#e1effa','রেট চ্যাট',{go:'rchat'},DR_ALL],
+ ['👤','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL],
+ ['🐔','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer']],
+ ['📈','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company']],
+ ['🍗','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar']],
+ ['📒','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar']],
+ ['🩺','#fbe3e3','রোগ ও চিকিৎসা',{go:'health'},['farmer']],
+ ['🏪','#dff1ec','মুরগি কেনাবেচা',{go:'sell'},['farmer','dealer','paikar']],
+ ['📚','#f3ecdf','বই',{go:'books'},DR_ALL],
+ ['⚙️','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL]];
+const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';
+function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'';
+ const items=DR_ITEMS.filter(i=>!t||i[4].includes(t)).map(i=>`<button class="dr-item" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${i[0]}</span><span>${i[2]}</span></button>`).join('');
+ return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?esc([...nm][0]||'?').toUpperCase():'?'}</span><b>${l?esc(nm):'প্রোফাইল খুলুন'}</b><small>${l?esc(lab):'নাম, নম্বর ও পিন দিয়ে ফোন বদলালেও হিসাব ফেরত পাবেন'}</small></button><div class="dr-list">${items}${l?`<div class="dr-sep"></div><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#f6e3e3">🚪</span><span>${confirmKey==='drOut'?'নিশ্চিত? আবার চাপুন':'লগআউট'}</span></button>`:''}</div></aside>`}
+function drawerEl(){let d=$('#drawer');if(!d){d=document.createElement('div');d.id='drawer';d.hidden=true;document.body.appendChild(d)}return d}
+function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml()}
+const drawerClose=()=>{const d=$('#drawer');if(d&&!d.hidden){d.classList.remove('open');document.body.classList.remove('dr-lock');setTimeout(()=>{if(!d.classList.contains('open'))d.hidden=true},220)}};
+document.addEventListener('click',e=>{if(e.target.closest('#drawer .dr-item,#drawer .dr-head')&&!e.target.closest('[data-act="menuLogout"]'))drawerClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')drawerClose()});
+Object.assign(A,{
+ menuOpen(){confirmKey=null;drawerPaint();const d=drawerEl();d.hidden=false;document.body.classList.add('dr-lock');requestAnimationFrame(()=>d.classList.add('open'))},
+ menuClose(){drawerClose()},
+ menuLogout(){if(confirmKey!=='drOut'){confirmKey='drOut';drawerPaint();return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';drawerClose();render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')}
 });
 
 // installable web app (only in the /app build)
