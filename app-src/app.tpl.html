@@ -90,6 +90,10 @@ nav button.on svg{color:#ffd257}
 a.tile,a.item,.small.link{text-decoration:none;color:var(--ink)}
 .strip{background:linear-gradient(135deg,#0a3d19,#1b7a2f);color:#fff}.strip small{color:#dcf2d2}.strip>span{flex:1}.strip .chev{color:#fff}
 .cardhead{padding-bottom:4px}
+.chatTop{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:13px 14px;border:2px solid #ffd964;border-radius:18px;background:linear-gradient(135deg,#0f5223,#1b7a2f);color:#fff;text-align:left;box-shadow:0 8px 20px rgba(15,82,35,.35);animation:chatPulse 1.8s ease-in-out infinite}
+.chatTop img{width:44px;height:44px;flex:none;background:#fff;border-radius:14px;padding:5px}.chatTop>span{flex:1;min-width:0;overflow-wrap:anywhere}.chatTop b{display:block;font-size:16px;font-weight:700}.chatTop small{display:block;font-size:12px;color:#e3f5e6;margin-top:2px}
+.chatTop em{font-style:normal;font-size:11px;font-weight:700;background:#e5253b;color:#fff;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}.chatTop .go{flex:none;background:var(--gold);color:#231600;font-weight:700;font-size:13px;border-radius:12px;padding:8px 12px}
+@keyframes chatPulse{0%,100%{box-shadow:0 8px 20px rgba(15,82,35,.35)}50%{box-shadow:0 8px 26px rgba(246,172,23,.75)}}@media (prefers-reduced-motion:reduce){.chatTop{animation:none}}
 .lrow{display:flex;align-items:center;gap:10px}.lrow>img{width:25px;height:25px;flex:none}.lrow>span{flex:1;min-width:0}
 .card>.row:first-child{border-top:0}
 .see{border:0;background:none;color:#13602a;font-weight:700;font-size:11.5px;padding:8px 2px}
