@@ -167,3 +167,39 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile')retur
 const bigOn=()=>{try{return localStorage.getItem('fn_app_big')==='1'}catch(e){return false}};
 const applyBig=()=>document.documentElement.classList.toggle('big',bigOn());
 A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}applyBig();render()};
+
+// ---------- ব্যাচের অবস্থা: সবুজ / হলুদ / লাল ----------
+// One quick look at a running batch from what the farmer wrote: missing days, deaths, weight and feed conversion against the
+// usual standard. Only words and colours, no drug names: a red batch always says "call a vet".
+const pc=x=>bn(Math.round(x*10)/10);
+const HLV=[['g','✅','সব ঠিক আছে'],['y','⚠️','নজর দিন'],['r','🔴','বিপদ, এখনই দেখুন']];
+function batchHealth(b){
+ if(b.closed)return null;const s=stats(b);if(s.live<=0)return null;
+ const r=[];let lv=0;const add=(l,t)=>{r.push({l,t});if(l>lv)lv=l};
+ const logs=[...b.logs].sort((x,y)=>x.date.localeCompare(y.date)),last=logs.length?logs[logs.length-1].date:'';
+ const gap=Math.round((Date.parse(today())-Date.parse(last||b.start))/dayMs);
+ if(last!==today())add(1,last?(gap>=2?`${bn(gap)} দিন হিসাব লেখা হয়নি`:'আজকের হিসাব এখনো লেখা হয়নি'):'এখনো কোনো হিসাব লেখা হয়নি');
+ const cum=b.count>0?s.dead/b.count*100:0;
+ if(cum>=8)add(2,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে, অনেক বেশি`);else if(cum>=5)add(1,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে`);
+ if(last&&Math.round((Date.parse(today())-Date.parse(last))/dayMs)<=1){const d=sum(logs.filter(l=>l.date===last),l=>l.dead),base=s.live+d,p=base>0?d/base*100:0;
+  if(d>0&&p>=1)add(2,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে (${pc(p)}%)`);else if(d>0&&p>=0.5)add(1,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে`)}
+ const a=analyse(b);
+ if(a.stdWeight&&a.weighed.length&&s.age-a.weighAge<=3){const w=a.weighed[a.weighed.length-1].weight,p=w/a.stdWeight*100;
+  if(p<80)add(2,`ওজন আদর্শের ${pc(p)}%, অনেক কম`);else if(p<90)add(1,`ওজন আদর্শের ${pc(p)}%, একটু কম`)}
+ if(a.fcr&&a.stdFcr&&!a.fcrRough&&a.feedDays>=5){const p=a.fcr/a.stdFcr;
+  if(p>1.15)add(2,`খাবারে বেশি খরচ হচ্ছে (এফসিআর ${dec(a.fcr)}, আদর্শ ${dec(a.stdFcr)})`);else if(p>1.07)add(1,`খাবারের খরচ একটু বেশি (এফসিআর ${dec(a.fcr)})`)}
+ return {lv,r,b}
+}
+function healthCard(b,full){const h=batchHealth(b);if(!h)return '';const [k,ic,tx]=HLV[h.lv];
+ const lines=h.r.length?h.r.map(x=>`<li>${HLV[x.l][1]} ${esc(x.t)}</li>`).join(''):'<li>আজ পর্যন্ত লেখা হিসাবে সমস্যা দেখা যাচ্ছে না</li>';
+ const dd=h.lv===2&&h.r.some(x=>x.l===2&&/মরেছে/.test(x.t)),ww=h.lv===2&&h.r.some(x=>x.l===2&&/ওজন|এফসিআর/.test(x.t));
+ const tip=dd?'<p class="hvet"><b>পশু চিকিৎসককে দেখান।</b> মৃত মুরগি ফেলে না দিয়ে ডাক্তারকে দেখালে কারণ বোঝা সহজ হয়।</p>':ww?'<p class="hvet">খাবার, পানি, তাপমাত্রা আর ঘনত্ব ঠিক আছে কিনা দেখুন। ঠিক থাকলেও না বাড়লে পশু চিকিৎসকের পরামর্শ নিন।</p>':'';
+ const inner=`<div class="hh"><span>${ic}</span><span><b>${esc(b.name)}</b><br><small>${tx}</small></span>${full?'':'<b>›</b>'}</div><ul>${lines}</ul>${tip}`;
+ return full?`<div class="card hcard h${k}">${inner}</div>`:`<button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button>`}
+function healthCards(){const l=db.batches.filter(b=>batchHealth(b)).slice(0,3);return l.length?`<div class="hlist">${l.map(b=>healthCard(b,false)).join('')}</div>`:''}
+function prevLog(b){const l=[...b.logs].filter(x=>x.date<today()&&(x.feed>0||x.water>0||x.temp>0)).sort((x,y)=>y.date.localeCompare(x.date));return l[0]||null}
+Object.assign(A,{
+ openBatch(e){db.cur=e.dataset.id;if(!batch())return;save();go('batch')},
+ fillPrev(){const b=batch(),p=b&&prevLog(b);if(!p)return;
+  [['feed',p.feed],['water',p.water],['temp',p.temp]].forEach(([id,v])=>{if(v>0){const r=$('#row-'+id);if(r)r.hidden=false;const i=$('#'+id);if(i&&!i.value)i.value=v}});toast('গতকালের মতো ভরা হয়েছে, আজকের মৃত্যু আর বাকিটা নিজে লিখুন')}
+});

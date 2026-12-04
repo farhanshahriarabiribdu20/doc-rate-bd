@@ -205,6 +205,7 @@ html.big #app{zoom:1.16}
 body.typing #fabs{display:none}
 @supports (-webkit-touch-callout:none){input,select,textarea,textarea.plain{font-size:16px}}
 .cbcard h2{margin:0 0 6px}.cbcard p{margin:0 0 8px;font-size:13px}.cbcard .cbst{font-weight:700;color:#0f5223}.cbcode{background:#fff7d6;border:1px solid #f0c64a;border-radius:12px;padding:8px 12px;margin:8px 0;text-align:center}.cbcode span{display:block;font-size:11.5px;color:var(--sub)}.cbcode b{font-size:22px;letter-spacing:2px;font-family:Inter,monospace}.cbrest{margin-top:14px;padding-top:10px;border-top:1px dashed #cfe0cf}.cbrest input{text-transform:uppercase;letter-spacing:1px}.cbnote{background:#fff7d6;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:12.5px}.cbnudge{background:#eef8ee;border:1px solid #bfe0bf}.cbnudge p{margin:4px 0 8px;font-size:12.5px}.cbnudge .btn{min-height:40px}
+.hlist{display:flex;flex-direction:column;gap:8px}.hcard{width:100%;text-align:left;border:2px solid;display:block}.hcard ul{margin:6px 0 0;padding-left:4px;list-style:none;font-size:12.5px}.hcard li{margin:2px 0}.hcard .hh{display:flex;gap:10px;align-items:center}.hcard .hh>span:first-child{font-size:22px}.hcard .hh>span:nth-child(2){flex:1}.hcard small{font-size:12px}.hg{background:#eef8ee;border-color:#8fcf9a}.hy{background:#fff7d6;border-color:#f0c64a}.hr{background:#fdecec;border-color:#e08a8a}.hvet{margin:6px 0 0;font-size:12.5px;color:#7a1414}.prevb{min-height:38px;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -286,7 +287,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(db.name)||'খামারি ভাই'}</strong></div></div></header><main>
 <div id="onlineBar">${onlineBar()}</div>${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>${n?`আজকের কাজ: ${bn(n)}টি`:'আজ কোনো কাজ বাকি নেই'}</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>
-<div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
+${typeof healthCards==='function'?healthCards():''}<div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div>
@@ -297,9 +298,9 @@ ${numf('count','কয়টা বাচ্চা বা পাখি?')}${fiel
 const picker=()=>`<div class="chips">${db.batches.map(b=>`<button class="small ${b.id===batch().id?'on':''}" data-act="pick" data-id="${b.id}">${esc(b.name)} · ${b.bird}</button>`).join('')}<button class="small" data-go="new">+ নতুন</button></div>`;
 V.batch=()=>{const b=batch();if(!b)return V.new();const s=stats(b);
 const st=(id,l,u,ic,hide)=>`<div class="step" id="row-${id}" ${hide?'hidden':''}>${img(ic)}<label for="${id}">${l}<small>${u}</small></label><button data-act="step" data-id="${id}" data-d="-1" aria-label="${l} কমান">−</button><input id="${id}" inputmode="decimal" placeholder="০"><button data-act="step" data-id="${id}" data-d="1" aria-label="${l} বাড়ান">+</button></div>`;
-return head('ব্যাচের হিসাব','clip','home',esc(b.name)+' · '+b.bird)+`<main>${picker()}
+return head('ব্যাচের হিসাব','clip','home',esc(b.name)+' · '+b.bird)+`<main>${picker()}${healthCard(b,true)}
 <div class="card">${row('বয়স / জীবিত',bn(s.age)+' দিন / '+bn(s.live))}${row('মোট খরচ',tk(s.cost))}${row('বাকি আছে',tk(s.due),'color:#a61b1b')}${s.get>0?row('আমি পাব',tk(s.get),'color:#0f5223'):''}</div>
-<div class="card"><h2>আজকের হিসাব লিখুন</h2>${st('feed','খাবার','কেজি','grain')}${st('dead','মৃত্যু','টি','rooster')}${st('eggs','ডিম','টি','egg')}${st('weight','গড় ওজন','গ্রাম','graph',1)}${st('water','পানি','লিটার','clip',1)}${st('temp','তাপমাত্রা','°সে.','alarm',1)}${field('ld','তারিখ','date',today(),`min="${b.start}" max="${today()}"`)}</div>
+<div class="card"><h2>আজকের হিসাব লিখুন</h2>${(()=>{const p=prevLog(b);return p?`<button class="btn line prevb" data-act="fillPrev">↻ গতকালের মতো ভরুন${p.feed>0?` (খাবার ${fmt(p.feed)} কেজি)`:''}</button>`:''})()}${st('feed','খাবার','কেজি','grain')}${st('dead','মৃত্যু','টি','rooster')}${st('eggs','ডিম','টি','egg')}${st('weight','গড় ওজন','গ্রাম','graph',1)}${st('water','পানি','লিটার','clip',1)}${st('temp','তাপমাত্রা','°সে.','alarm',1)}${field('ld','তারিখ','date',today(),`min="${b.start}" max="${today()}"`)}</div>
 <div class="grid3 six">${[['weight','ওজন'],['water','পানি'],['temp','তাপমাত্রা']].map(x=>`<button class="small" data-act="more" data-id="${x[0]}" aria-expanded="false">${x[1]}</button>`).join('')}<button class="small" data-go="money" data-arg="expense">খরচ</button><button class="small" data-go="ledger">বাকি</button><button class="small" data-go="money" data-arg="sale">বিক্রি</button></div>
 <button class="btn" data-act="saveLog">সেভ করুন</button><p class="mut">যা জানেন শুধু সেটুকু লিখুন। একই দিনে একাধিকবার লিখলে খাবার, পানি, ডিম ও মৃত্যু যোগ হবে।</p>
 ${listrow('analysis','graph','বিশ্লেষণ ও গ্রাফ','এফসিআর, খরচ, লোকসান এড়ানোর দর')}${VAC_TYPE[b.bird]?listrow('vaccine','alarm','টিকার রিমাইন্ডার',vacTodo(b).length?bn(vacTodo(b).length)+'টি তারিখ যোগ করা বাকি':'টিকার তারিখ দেখুন'):''}
@@ -1176,6 +1177,42 @@ document.addEventListener('change',async e=>{if(e.target.id!=='backupFile')retur
 const bigOn=()=>{try{return localStorage.getItem('fn_app_big')==='1'}catch(e){return false}};
 const applyBig=()=>document.documentElement.classList.toggle('big',bigOn());
 A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}applyBig();render()};
+
+// ---------- ব্যাচের অবস্থা: সবুজ / হলুদ / লাল ----------
+// One quick look at a running batch from what the farmer wrote: missing days, deaths, weight and feed conversion against the
+// usual standard. Only words and colours, no drug names: a red batch always says "call a vet".
+const pc=x=>bn(Math.round(x*10)/10);
+const HLV=[['g','✅','সব ঠিক আছে'],['y','⚠️','নজর দিন'],['r','🔴','বিপদ, এখনই দেখুন']];
+function batchHealth(b){
+ if(b.closed)return null;const s=stats(b);if(s.live<=0)return null;
+ const r=[];let lv=0;const add=(l,t)=>{r.push({l,t});if(l>lv)lv=l};
+ const logs=[...b.logs].sort((x,y)=>x.date.localeCompare(y.date)),last=logs.length?logs[logs.length-1].date:'';
+ const gap=Math.round((Date.parse(today())-Date.parse(last||b.start))/dayMs);
+ if(last!==today())add(1,last?(gap>=2?`${bn(gap)} দিন হিসাব লেখা হয়নি`:'আজকের হিসাব এখনো লেখা হয়নি'):'এখনো কোনো হিসাব লেখা হয়নি');
+ const cum=b.count>0?s.dead/b.count*100:0;
+ if(cum>=8)add(2,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে, অনেক বেশি`);else if(cum>=5)add(1,`এ পর্যন্ত ${pc(cum)}% মুরগি মরেছে`);
+ if(last&&Math.round((Date.parse(today())-Date.parse(last))/dayMs)<=1){const d=sum(logs.filter(l=>l.date===last),l=>l.dead),base=s.live+d,p=base>0?d/base*100:0;
+  if(d>0&&p>=1)add(2,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে (${pc(p)}%)`);else if(d>0&&p>=0.5)add(1,`${last===today()?'আজ':'সর্বশেষ দিনে'} ${bn(d)}টি মরেছে`)}
+ const a=analyse(b);
+ if(a.stdWeight&&a.weighed.length&&s.age-a.weighAge<=3){const w=a.weighed[a.weighed.length-1].weight,p=w/a.stdWeight*100;
+  if(p<80)add(2,`ওজন আদর্শের ${pc(p)}%, অনেক কম`);else if(p<90)add(1,`ওজন আদর্শের ${pc(p)}%, একটু কম`)}
+ if(a.fcr&&a.stdFcr&&!a.fcrRough&&a.feedDays>=5){const p=a.fcr/a.stdFcr;
+  if(p>1.15)add(2,`খাবারে বেশি খরচ হচ্ছে (এফসিআর ${dec(a.fcr)}, আদর্শ ${dec(a.stdFcr)})`);else if(p>1.07)add(1,`খাবারের খরচ একটু বেশি (এফসিআর ${dec(a.fcr)})`)}
+ return {lv,r,b}
+}
+function healthCard(b,full){const h=batchHealth(b);if(!h)return '';const [k,ic,tx]=HLV[h.lv];
+ const lines=h.r.length?h.r.map(x=>`<li>${HLV[x.l][1]} ${esc(x.t)}</li>`).join(''):'<li>আজ পর্যন্ত লেখা হিসাবে সমস্যা দেখা যাচ্ছে না</li>';
+ const dd=h.lv===2&&h.r.some(x=>x.l===2&&/মরেছে/.test(x.t)),ww=h.lv===2&&h.r.some(x=>x.l===2&&/ওজন|এফসিআর/.test(x.t));
+ const tip=dd?'<p class="hvet"><b>পশু চিকিৎসককে দেখান।</b> মৃত মুরগি ফেলে না দিয়ে ডাক্তারকে দেখালে কারণ বোঝা সহজ হয়।</p>':ww?'<p class="hvet">খাবার, পানি, তাপমাত্রা আর ঘনত্ব ঠিক আছে কিনা দেখুন। ঠিক থাকলেও না বাড়লে পশু চিকিৎসকের পরামর্শ নিন।</p>':'';
+ const inner=`<div class="hh"><span>${ic}</span><span><b>${esc(b.name)}</b><br><small>${tx}</small></span>${full?'':'<b>›</b>'}</div><ul>${lines}</ul>${tip}`;
+ return full?`<div class="card hcard h${k}">${inner}</div>`:`<button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button>`}
+function healthCards(){const l=db.batches.filter(b=>batchHealth(b)).slice(0,3);return l.length?`<div class="hlist">${l.map(b=>healthCard(b,false)).join('')}</div>`:''}
+function prevLog(b){const l=[...b.logs].filter(x=>x.date<today()&&(x.feed>0||x.water>0||x.temp>0)).sort((x,y)=>y.date.localeCompare(x.date));return l[0]||null}
+Object.assign(A,{
+ openBatch(e){db.cur=e.dataset.id;if(!batch())return;save();go('batch')},
+ fillPrev(){const b=batch(),p=b&&prevLog(b);if(!p)return;
+  [['feed',p.feed],['water',p.water],['temp',p.temp]].forEach(([id,v])=>{if(v>0){const r=$('#row-'+id);if(r)r.hidden=false;const i=$('#'+id);if(i&&!i.value)i.value=v}});toast('গতকালের মতো ভরা হয়েছে, আজকের মৃত্যু আর বাকিটা নিজে লিখুন')}
+});
 
 // Data from the website's own public APIs. Each source is fetched when a screen needs it, and only the
 // screen's changing part is redrawn (PART), so nothing the farmer is typing is ever wiped.
