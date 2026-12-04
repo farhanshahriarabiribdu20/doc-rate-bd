@@ -1,0 +1,151 @@
+// Rate chat room ("রেট চ্যাট"): farmers ask about a rate, others answer. Only with STORE=supabase (every message is one
+// small row; Vercel Blob is never used, so it cannot touch the 2,000-operation limit). Reached as /api/rate-submissions?chat=1.
+//   GET  (public)          latest messages, or only the newer ones with &after=<id>   (edge cached a few seconds)
+//   POST (public)          {text, name, q, re, dev, website} -> one message
+//   GET  (admin) &admin=1  latest 200 with the hidden device marks
+//   DELETE (admin)         {ids:[...]}      POST (admin) {action:'ban'|'unban', dev}
+import { createHash, randomBytes } from 'node:crypto';
+import { getDoc, putDoc, delDocs, delDocsBefore, readDocsRange, isSupabase } from './_store.js';
+import { noStore, parseBody, requireAdmin } from './_lib.js';
+import { sendToAll, devHash } from './_push.js';
+
+const PREFIX = 'ratechat/';
+const BAN_PATH = 'ratechat-ban.json';
+const KEEP_DAYS = 14;
+const MAX_TEXT = 300;
+const ID_RE = /^ratechat\/m-\d{13}-[a-f0-9]{6}$/;
+const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+const hash = devHash; // the same one-way mark the push subscriptions carry
+const ipHash = (s) => createHash('sha256').update(`fn-chat:${s}`).digest('hex').slice(0, 8);
+const ipOf = (req) => String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown').split(',')[0].trim();
+const tsOf = (path) => Number(/m-(\d{13})-/.exec(path || '')?.[1]) || 0;
+const idOf = (path) => path.slice(PREFIX.length);
+// links and web addresses are refused (spam); phone numbers are allowed because farmers and dealers share them
+const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|xyz|info|bd|me|top|click|link)\b)/i;
+
+let banCache = { at: 0, devs: [], ips: [] };
+async function bans() {
+  if (Date.now() - banCache.at < 30000) return banCache;
+  const d = (await getDoc(BAN_PATH)) || {};
+  banCache = { at: Date.now(), devs: Array.isArray(d.devs) ? d.devs : [], ips: Array.isArray(d.ips) ? d.ips : [] };
+  return banCache;
+}
+
+// Phone notifications (web push, only people who turned "চ্যাট" on). A reply tells the person who asked; a new question tells
+// everybody else, but at most one question per 3 minutes, so a busy room cannot spam anyone.
+const clip = (v, n) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
+async function notify({ name, text, q, re, dev, key, recent, now }) {
+  try {
+    if (re) {
+      const parent = await getDoc(`${PREFIX}${re}`);
+      if (parent?.dev && parent.dev !== dev) {
+        await sendToAll({ kind: 'chat', title: 'আপনার প্রশ্নের উত্তর এসেছে', body: `${name}: ${text}`, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === parent.dev });
+      }
+    } else if (q) {
+      if (recent.some((r) => r.data?.q && now - tsOf(r.path) < 180000)) return;
+      await sendToAll({ kind: 'chat', title: 'রেট জিজ্ঞাসা', body: `${name}: ${clip(text, 110)}`, url: '/app#rchat', tag: 'fn-chat-q', budgetMs: 4000, only: (s) => s.d !== dev });
+    }
+  } catch (err) { console.error('chat notify failed', err); }
+}
+
+const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ...tally(row.data.voters) });
+
+// "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
+// also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
+const voteHits = new Map();
+const voteTooMany = (k) => { const now = Date.now(); const a = (voteHits.get(k) || []).filter((t) => now - t < 60000); a.push(now); voteHits.set(k, a); if (voteHits.size > 3000) voteHits.clear(); return a.length > 20; };
+async function vote(req, res, body) {
+  const id = String(body.id || ''); const v = Number(body.v);
+  const devRaw = str(body.dev, 40);
+  if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || ![1, -1, 0].includes(v) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'ভোট নেওয়া যায়নি' });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  const b = await bans();
+  if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মতামত দিতে পারবেন না' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন, অনেক মতামত দেওয়া হয়ে গেছে' });
+  const key = `${PREFIX}${id}`;
+  const msg = await getDoc(key);
+  if (!msg || typeof msg.text !== 'string' || msg.t === 'vote') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
+  if (!msg.re) return res.status(400).json({ success: false, error: 'শুধু উত্তরে ঠিক/ভুল বলা যায়' });
+  if (msg.dev === dev) return res.status(400).json({ success: false, error: 'নিজের উত্তরে ঠিক/ভুল বলা যায় না' });
+  const voters = { ...(msg.voters && typeof msg.voters === 'object' ? msg.voters : {}) };
+  if (v === 0) delete voters[dev]; else voters[dev] = v;
+  await putDoc(key, { ...msg, voters });
+  const t = tally(voters);
+  await putDoc(`${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`, { t: 'vote', m: id, ...t });
+  return res.status(200).json({ success: true, ...t, mine: v, who: dev });
+}
+
+export default async function chatHandler(req, res) {
+  noStore(res);
+  if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
+  try {
+    if (req.method === 'GET') {
+      const admin = !!req.query?.admin;
+      if (admin && !(await requireAdmin(req, res))) return;
+      const after = /^m-\d{13}-[a-f0-9]{6}$/.test(String(req.query?.after || '')) ? `${PREFIX}${req.query.after}` : '';
+      const rows = await readDocsRange(PREFIX, { after, limit: admin ? 300 : after ? 150 : 120 });
+      if (!admin) res.setHeader('Cache-Control', 'public, s-maxage=4, stale-while-revalidate=10');
+      const items = [];
+      for (const r of rows) {
+        if (!r.data) continue;
+        if (r.data.t === 'vote') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), vote: true, m: r.data.m, up: r.data.up | 0, down: r.data.down | 0 }); continue; }
+        if (typeof r.data.text === 'string') items.push(admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r));
+      }
+      return res.status(200).json({ success: true, enabled: true, items });
+    }
+
+    if (req.method === 'POST') {
+      const body = parseBody(req) || {};
+      if (body.action === 'ban' || body.action === 'unban') {
+        if (!(await requireAdmin(req, res))) return;
+        const dev = String(body.dev || ''); const ip = String(body.ip || '');
+        if (!/^[a-f0-9]{8}$/.test(dev) && !/^[a-f0-9]{8}$/.test(ip)) return res.status(400).json({ success: false, error: 'dev or ip required' });
+        const cur = (await getDoc(BAN_PATH)) || {};
+        const set = (list, v) => (v ? (body.action === 'ban' ? [...new Set([...(list || []), v])] : (list || []).filter((x) => x !== v)) : list || []);
+        await putDoc(BAN_PATH, { devs: set(cur.devs, /^[a-f0-9]{8}$/.test(dev) ? dev : ''), ips: set(cur.ips, /^[a-f0-9]{8}$/.test(ip) ? ip : '') });
+        banCache.at = 0;
+        return res.status(200).json({ success: true });
+      }
+      if (body.action === 'vote') return vote(req, res, body);
+      if (body.website) return res.status(200).json({ success: true }); // honeypot
+      const text = str(body.text, MAX_TEXT);
+      const name = str(body.name, 30);
+      const devRaw = str(body.dev, 40);
+      if (!text) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
+      if (!name) return res.status(400).json({ success: false, error: 'আপনার নাম লিখুন' });
+      if (!/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'অ্যাপটি নতুন করে খুলুন' });
+      if (LINK_RE.test(text) || LINK_RE.test(name)) return res.status(400).json({ success: false, error: 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না' });
+      const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+      const b = await bans();
+      if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মেসেজ পাঠাতে পারবেন না' });
+      const now = Date.now();
+      const recent = await readDocsRange(PREFIX, { limit: 80 });
+      const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
+      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
+      if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 15) return res.status(429).json({ success: false, error: 'অনেক মেসেজ হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
+      if (mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই মেসেজ আপনি একটু আগেই পাঠিয়েছেন' });
+      const re = /^m-\d{13}-[a-f0-9]{6}$/.test(String(body.re || '')) ? String(body.re) : '';
+      const key = `${PREFIX}m-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
+      await putDoc(key, { name, text, q: body.q === true, re, dev, ip });
+      if (Math.random() < 0.05) { // now and then, forget messages older than two weeks
+        delDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`).catch(() => {});
+      }
+      await notify({ name, text, q: body.q === true, re, dev, key, recent, now }); // never throws
+      return res.status(201).json({ success: true, id: idOf(key), who: dev });
+    }
+
+    if (req.method === 'DELETE') {
+      if (!(await requireAdmin(req, res))) return;
+      const body = parseBody(req) || {};
+      const ids = (Array.isArray(body.ids) ? body.ids : []).map((i) => `${PREFIX}${i}`).filter((p) => ID_RE.test(p)).slice(0, 100);
+      if (!ids.length) return res.status(400).json({ success: false, error: 'valid ids required' });
+      await delDocs(ids);
+      return res.status(200).json({ success: true, deleted: ids.length });
+    }
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  } catch (err) {
+    console.error('Rate chat error:', err);
+    return res.status(500).json({ success: false, error: 'Internal server error' });
+  }
+}

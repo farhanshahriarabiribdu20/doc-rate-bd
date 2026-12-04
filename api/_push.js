@@ -6,6 +6,7 @@
 // Writes: 1 per NEW subscriber / unsubscribe / changed choice (Blob mode: counted, budget kind `push`); sending a
 // notification writes nothing except one cleanup write when dead subscriptions were found.
 import webpush from 'web-push';
+import { createHash } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
@@ -14,7 +15,10 @@ const env = (k) => String(process.env[k] || '').trim();
 const SUBS_PATH = 'push-subs.json';
 const KEYS_PATH = 'push-keys.json';
 export const MAX_SUBS = 3000;
-const KINDS = ['doc', 'ready', 'news'];
+const KINDS = ['doc', 'ready', 'news', 'chat'];
+const DEFAULT_KINDS = ['doc', 'ready', 'news']; // a subscription with no clear choice never gets chat notifications
+/** The one-way mark of a phone (same one the rate chat stores with a message). */
+export const devHash = (raw) => createHash('sha256').update(`fn-chat:${raw}`).digest('hex').slice(0, 8);
 
 // only the browsers' own push services (a visitor must not be able to make the server call any address)
 const HOST_OK = /(^|\.)(googleapis\.com|push\.apple\.com|mozilla\.com|mozaws\.net|notify\.windows\.com)$/i;
@@ -50,7 +54,7 @@ const readSubs = async () => {
 
 const cleanKinds = (k) => {
   const out = KINDS.filter((x) => Array.isArray(k) && k.includes(x));
-  return out.length ? out : [...KINDS];
+  return out.length ? out : [...DEFAULT_KINDS];
 };
 
 // light per-address limit for the public subscribe call (resets when the function instance is recycled)
@@ -86,13 +90,14 @@ export async function subscribe(body, ip) {
   const a = String(sub.keys?.auth || '');
   if (!/^[A-Za-z0-9_-]{20,200}$/.test(p) || !/^[A-Za-z0-9_-]{8,60}$/.test(a)) return { status: 400, error: 'সাবস্ক্রিপশনটি সঠিক নয়' };
   const kinds = cleanKinds(body.kinds);
-  if (i >= 0 && subs[i].p === p && subs[i].a === a && subs[i].k.join() === kinds.join()) return { ok: true, total: subs.length }; // nothing changed: no write
+  const d = /^[a-z0-9]{16,40}$/.test(String(body.dev || '')) ? devHash(body.dev) : ''; // which phone (the chat answers its own questions)
+  if (i >= 0 && subs[i].p === p && subs[i].a === a && subs[i].k.join() === kinds.join() && (subs[i].d || '') === d) return { ok: true, total: subs.length }; // nothing changed: no write
   if (i < 0 && subs.length >= MAX_SUBS) return { status: 400, error: 'এই মুহূর্তে নতুন সদস্য নেওয়া যাচ্ছে না' };
   if (!isSupabase()) { // Blob free plan: writes are limited; Supabase writes are free
     const gate = await allow('push');
     if (!gate.ok) return { status: 429, error: gate.error };
   }
-  const item = { e: endpoint, p, a, k: kinds, n: 1, t: i >= 0 ? subs[i].t : Date.now() }; // n:1 = chose among the three kinds (older records had two: they still get news)
+  const item = { e: endpoint, p, a, k: kinds, n: 1, t: i >= 0 ? subs[i].t : Date.now(), ...(d ? { d } : {}) }; // n:1 = chose among the three kinds (older records had two: they still get news)
   if (i >= 0) subs[i] = item; else subs.push(item);
   await writeFresh(SUBS_PATH, { subs }, v, 'push');
   return { ok: true, total: subs.length };
@@ -101,24 +106,25 @@ export async function subscribe(body, ip) {
 /** Admin: how many people get notifications. */
 export async function stats() {
   const { subs } = await readSubs();
-  return { total: subs.length, doc: subs.filter((s) => s.k.includes('doc')).length, ready: subs.filter((s) => s.k.includes('ready')).length, news: subs.filter(wantsNews).length };
+  return { total: subs.length, doc: subs.filter((s) => s.k.includes('doc')).length, ready: subs.filter((s) => s.k.includes('ready')).length, news: subs.filter(wantsNews).length, chat: subs.filter((s) => s.k.includes('chat')).length };
 }
 
 const wantsNews = (s) => s.k.includes('news') || !s.n;
 const clip = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
 /** Admin: send one notification to everybody who chose `kind` ('doc' | 'ready' | 'all'). */
-export async function sendToAll({ kind, title, body, url, budgetMs = 8000 }) {
+export async function sendToAll({ kind, title, body, url, budgetMs = 8000, only, tag }) {
   const k = await getKeys();
   if (!k) return { status: 503, error: 'নোটিফিকেশন চালু নেই (Supabase স্টোর বা VAPID কী লাগবে)' };
   const { subs, v } = await readSubs();
-  const target = kind === 'news' ? subs.filter(wantsNews) : KINDS.includes(kind) ? subs.filter((s) => s.k.includes(kind)) : subs;
+  let target = kind === 'news' ? subs.filter(wantsNews) : KINDS.includes(kind) ? subs.filter((s) => s.k.includes(kind)) : subs.filter((s) => !s.k.includes('chat') || s.k.length > 1);
+  if (typeof only === 'function') target = target.filter(only); // e.g. one phone, or everybody except the sender
   const path = String(url || '/');
   const payload = JSON.stringify({
     title: clip(title, 80) || 'ফসলনেক্সা',
     body: clip(body, 160),
     url: path.startsWith('/') && !path.startsWith('//') && !/[\s\\]/.test(path) ? path.slice(0, 120) : '/',
-    tag: kind === 'news' ? `fn-news-${Date.now().toString(36)}` : `fn-rate-${KINDS.includes(kind) ? kind : 'all'}` // a newer rate replaces the older notification
+    tag: tag ? clip(tag, 60) : kind === 'news' ? `fn-news-${Date.now().toString(36)}` : `fn-rate-${KINDS.includes(kind) ? kind : 'all'}` // a newer rate replaces the older notification
   });
   const opts = {
     vapidDetails: { subject: env('VAPID_SUBJECT') || 'https://fosholnexa.com', publicKey: k.publicKey, privateKey: k.privateKey },

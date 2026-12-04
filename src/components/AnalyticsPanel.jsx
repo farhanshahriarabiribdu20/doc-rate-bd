@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { RefreshCw, Loader2, BarChart3 } from 'lucide-react';
 import { fetchStats } from '../services/api';
 import AppUsageCard from './AppUsageCard';
+import ChatAdminCard from './ChatAdminCard';
 
 const bnNum = (n) => new Intl.NumberFormat('bn-BD').format(Math.round(n));
 
@@ -72,6 +73,7 @@ export default function AnalyticsPanel({ adminKey, rates = [] }) {
   return (
     <div className="space-y-5">
       <AppUsageCard adminKey={adminKey} />
+      <ChatAdminCard adminKey={adminKey} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 font-black text-slate-900"><BarChart3 className="w-5 h-5 text-emerald-700" /> সাইটের পরিসংখ্যান</div>
         <div className="flex items-center gap-2">

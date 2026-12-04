@@ -1,6 +1,6 @@
 // FosholNexa farmer app (/app only). Network first so updates arrive; cached copy opens it offline.
 // Rate pictures already seen are kept on the phone; the app keeps the picture list itself.
-const CACHE = 'fnapp-f76392f4';
+const CACHE = 'fnapp-1de56ffa';
 const PICS = 'fnapp-pics';
 const PICS_KEEP = 30;
 const SHELL = ['/app', '/app/tools.html', '/app/manifest.webmanifest', '/app/icon-192.png'];
@@ -39,5 +39,23 @@ self.addEventListener('fetch', (e) => {
       if (res.ok) await cache.put(key, res.clone());
       return res;
     } catch { return (await cache.match(key)) || Response.error(); }
+  })());
+});
+// chat notifications (Web Push): title, body, url and tag; a tap opens the chat screen inside /app
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'FosholNexa', { body: d.body || '', icon: '/app/icon-192.png', badge: '/app/icon-192.png', tag: d.tag || 'fn-chat', renotify: true, lang: 'bn', data: { url: d.url || '/app' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = new URL((e.notification.data && e.notification.data.url) || '/app', self.location.origin);
+  if (target.origin !== self.location.origin || !target.pathname.startsWith('/app')) return;
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (new URL(c.url).pathname.startsWith('/app') && 'focus' in c) { await c.focus(); if ('navigate' in c) { try { await c.navigate(target.href); } catch { } } return; }
+    }
+    await self.clients.openWindow(target.href);
   })());
 });
