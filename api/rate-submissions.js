@@ -4,6 +4,7 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
 import chatHandler from './_chat.js';
+import communityHandler from './_community.js';
 import cloudBackup from './_cloudbk.js';
 import profileHandler from './_profile.js';
 
@@ -106,6 +107,7 @@ function validate(body) {
 
 export default async function handler(req, res) {
   if (req.query?.chat) return chatHandler(req, res); // রেট চ্যাট (see api/_chat.js)
+  if (req.query?.cm) return communityHandler(req, res); // কমিউনিটি বোর্ড, ৭ দিন পর সব মুছে যায় (see api/_community.js)
   if (req.query?.pf) return profileHandler(req, res); // প্রোফাইল ও পিন (see api/_profile.js)
   if (req.query?.cb) return cloudBackup(req, res); // ক্লাউড ব্যাকআপ (see api/_cloudbk.js)
   noStore(res);

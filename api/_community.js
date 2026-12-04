@@ -1,0 +1,193 @@
+// Community board ("কমিউনিটি"): farmers, dealers and others post a question or a story (with one picture if they like), others
+// answer and say "ঠিক আছে / ভুল". EVERYTHING OLDER THAN 7 DAYS DISAPPEARS (owner, 5 Dec 2026): the lists never show older rows,
+// and the rows plus their pictures are really deleted by a clean-up (daily cron + now and then on a post). Only with
+// STORE=supabase (small rows + pictures in the Supabase Storage bucket `images`; Vercel Blob is never used, so no budget kind).
+// Reached as /api/rate-submissions?cm=1.
+//   GET  (public)         newest rows of the last 7 days (edge cached 15 s)
+//   POST (public)         {name, text, c, re, img (data URL), dev, website} -> one post, or an answer when `re` is a post id
+//                         {action:'vote', id, v:1|-1|0, dev} -> check an answer
+//   GET  (admin) &admin=1 same list with the hidden device marks     DELETE (admin) {ids:[...]}
+//   POST (admin) {action:'ban'|'unban', dev, ip} | {action:'admin_post', text, c, re}
+import { createHash, randomBytes } from 'node:crypto';
+import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
+import { noStore, parseBody, requireAdmin } from './_lib.js';
+import { devHash } from './_push.js';
+
+const PREFIX = 'community/';
+const BAN_PATH = 'community-ban.json';
+export const KEEP_DAYS = 7;
+const TOPICS = ['rate', 'dis', 'feed', 'sell', 'other'];
+const topicOf = (v) => (TOPICS.includes(v) ? v : 'other');
+const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
+const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|xyz|info|bd|me|top|click|link)\b)/i;
+const ID_RE = /^p-\d{13}-[a-f0-9]{6}$/;
+const MAX_POST = 600;
+const MAX_REPLY = 300;
+const MAX_IMG_BYTES = 450 * 1024; // the app shrinks a picture to ~100-200 KB before sending
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
+const clean = (v, max) => (typeof v === 'string' ? v.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : '');
+const hash = devHash;
+const ipHash = (s) => createHash('sha256').update(`fn-community:${s}`).digest('hex').slice(0, 8);
+const ipOf = (req) => String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown').split(',')[0].trim();
+const tsOf = (path) => Number(/p-(\d{13})-/.exec(path || '')?.[1]) || 0;
+const idOf = (path) => path.slice(PREFIX.length);
+const keyAt = (ms) => `${PREFIX}p-${String(Math.max(0, ms)).padStart(13, '0')}`;
+const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ...tally(row.data.voters) });
+
+function magicOk(buf, type) {
+  if (type === 'image/jpeg') return buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (type === 'image/png') return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  return buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
+}
+function decodeImage(d) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof d === 'string' ? d : '');
+  if (!m) return { error: 'শুধু JPG, PNG বা WebP ছবি দিন' };
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > MAX_IMG_BYTES) return { error: 'ছবি খুব বড়, ছোট ছবি দিন' };
+  if (!magicOk(buf, m[1])) return { error: 'ছবির ফাইলটি সঠিক নয়' };
+  return { buf, type: m[1] };
+}
+
+let banCache = { at: 0, devs: [], ips: [] };
+async function bans() {
+  if (Date.now() - banCache.at < 30000) return banCache;
+  const d = (await getDoc(BAN_PATH)) || {};
+  banCache = { at: Date.now(), devs: Array.isArray(d.devs) ? d.devs : [], ips: Array.isArray(d.ips) ? d.ips : [] };
+  return banCache;
+}
+
+/** Deletes every post/answer older than 7 days together with its picture. Safe to call often; returns how many rows went. Never throws. */
+export async function purgeCommunity(maxBatches = 5) {
+  if (!isSupabase()) return 0;
+  let gone = 0;
+  try {
+    const cutoff = keyAt(Date.now() - KEEP_DAYS * 864e5);
+    for (let i = 0; i < maxBatches; i += 1) {
+      const rows = await readDocsBefore(PREFIX, cutoff, 100);
+      if (!rows.length) break;
+      await delImages(rows.map((r) => r.data?.img).filter(Boolean));
+      await delDocs(rows.map((r) => r.path));
+      gone += rows.length;
+      if (rows.length < 100) break;
+    }
+  } catch (err) { console.error('community purge failed', err); }
+  return gone;
+}
+
+const voteHits = new Map();
+const voteTooMany = (k) => { const now = Date.now(); const a = (voteHits.get(k) || []).filter((t) => now - t < 60000); a.push(now); voteHits.set(k, a); if (voteHits.size > 3000) voteHits.clear(); return a.length > 20; };
+async function vote(req, res, body) {
+  const id = String(body.id || ''); const v = Number(body.v);
+  const devRaw = clean(body.dev, 40);
+  if (!ID_RE.test(id) || ![1, -1, 0].includes(v) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'মতামত নেওয়া যায়নি' });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  const b = await bans();
+  if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মতামত দিতে পারবেন না' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন, অনেক মতামত দেওয়া হয়ে গেছে' });
+  const key = `${PREFIX}${id}`;
+  const row = await getDoc(key);
+  if (!row || typeof row.text !== 'string' || tsOf(key) < Date.now() - KEEP_DAYS * 864e5) return res.status(404).json({ success: false, error: 'লেখাটি আর নেই' });
+  if (!row.re) return res.status(400).json({ success: false, error: 'শুধু উত্তরে ঠিক/ভুল বলা যায়' });
+  if (row.dev === dev) return res.status(400).json({ success: false, error: 'নিজের উত্তরে ঠিক/ভুল বলা যায় না' });
+  const voters = { ...(row.voters && typeof row.voters === 'object' ? row.voters : {}) };
+  if (v === 0) delete voters[dev]; else voters[dev] = v;
+  await putDoc(key, { ...row, voters });
+  return res.status(200).json({ success: true, ...tally(voters), mine: v, who: dev });
+}
+
+export default async function communityHandler(req, res) {
+  noStore(res);
+  if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
+  try {
+    if (req.method === 'GET') {
+      const admin = !!req.query?.admin;
+      if (admin && !(await requireAdmin(req, res))) return;
+      const oldest = Date.now() - KEEP_DAYS * 864e5;
+      const rows = (await readDocsRange(PREFIX, { limit: 200 })).filter((r) => r.data && typeof r.data.text === 'string' && tsOf(r.path) >= oldest);
+      if (!admin) res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=20');
+      if (Math.random() < 0.03) await purgeCommunity(1); // a cache miss now and then also tidies up
+      return res.status(200).json({ success: true, enabled: true, keepDays: KEEP_DAYS, items: rows.map((r) => (admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r))) });
+    }
+
+    if (req.method === 'POST') {
+      const body = parseBody(req) || {};
+      if (body.action === 'ban' || body.action === 'unban') {
+        if (!(await requireAdmin(req, res))) return;
+        const dev = String(body.dev || ''); const ip = String(body.ip || '');
+        if (!/^[a-f0-9]{8}$/.test(dev) && !/^[a-f0-9]{8}$/.test(ip)) return res.status(400).json({ success: false, error: 'dev or ip required' });
+        const cur = (await getDoc(BAN_PATH)) || {};
+        const set = (list, v) => (v ? (body.action === 'ban' ? [...new Set([...(list || []), v])] : (list || []).filter((x) => x !== v)) : list || []);
+        await putDoc(BAN_PATH, { devs: set(cur.devs, /^[a-f0-9]{8}$/.test(dev) ? dev : ''), ips: set(cur.ips, /^[a-f0-9]{8}$/.test(ip) ? ip : '') });
+        banCache.at = 0;
+        return res.status(200).json({ success: true });
+      }
+      if (body.action === 'vote') return vote(req, res, body);
+      if (body.action === 'admin_post') {
+        if (!(await requireAdmin(req, res))) return;
+        const text = clean(body.text, MAX_POST);
+        if (!text) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
+        const re = ID_RE.test(String(body.re || '')) ? String(body.re) : '';
+        const key = `${keyAt(Date.now())}-${randomBytes(3).toString('hex')}`;
+        await putDoc(key, { name: 'অ্যাডমিন', text, c: topicOf(body.c), re, img: '', dev: '', ip: '', mod: true });
+        return res.status(201).json({ success: true, id: idOf(key) });
+      }
+
+      if (body.website) return res.status(200).json({ success: true }); // honeypot
+      const re = ID_RE.test(String(body.re || '')) ? String(body.re) : '';
+      const text = clean(body.text, re ? MAX_REPLY : MAX_POST);
+      const name = clean(body.name, 30).replace(/\n/g, ' ');
+      const devRaw = clean(body.dev, 40);
+      if (text.length < 3) return res.status(400).json({ success: false, error: 'কিছু লিখুন (অন্তত ৩ অক্ষর)' });
+      if (!name) return res.status(400).json({ success: false, error: 'আপনার নাম লিখুন' });
+      if (!/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'অ্যাপটি নতুন করে খুলুন' });
+      if (RESERVED_NAME.test(name)) return res.status(400).json({ success: false, error: 'এই নামটি ব্যবহার করা যাবে না, অন্য নাম লিখুন' });
+      if (LINK_RE.test(text) || LINK_RE.test(name)) return res.status(400).json({ success: false, error: 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না' });
+      const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+      const b = await bans();
+      if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন লিখতে পারবেন না' });
+      const img = body.img ? decodeImage(body.img) : null;
+      if (img?.error) return res.status(400).json({ success: false, error: img.error });
+      const now = Date.now();
+      const recent = await readDocsRange(PREFIX, { limit: 200 });
+      const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
+      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 3) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক লেখা হয়ে গেছে' });
+      if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 12) return res.status(429).json({ success: false, error: 'অনেক লেখা হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
+      if (img && mine.filter((r) => r.data.img && now - tsOf(r.path) < 864e5).length >= 6) return res.status(429).json({ success: false, error: 'আজ অনেক ছবি দেওয়া হয়ে গেছে, কাল আবার দিন' });
+      if (mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই লেখা আপনি একটু আগেই পাঠিয়েছেন' });
+      if (re) {
+        const parent = await getDoc(`${PREFIX}${re}`);
+        if (!parent || typeof parent.text !== 'string' || parent.re || tsOf(`${PREFIX}${re}`) < now - KEEP_DAYS * 864e5) return res.status(404).json({ success: false, error: 'পোস্টটি আর নেই' });
+      }
+      let url = '';
+      if (img) {
+        try { url = await putImage(`community/c.${EXT[img.type]}`, img.buf, img.type, 'community'); }
+        catch (err) { console.error('community image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
+      }
+      const key = `${keyAt(now)}-${randomBytes(3).toString('hex')}`;
+      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip }); }
+      catch (err) { if (url) await delImages([url]); throw err; }
+      if (Math.random() < 0.1) await purgeCommunity(1);
+      return res.status(201).json({ success: true, id: idOf(key), who: dev });
+    }
+
+    if (req.method === 'DELETE') {
+      if (!(await requireAdmin(req, res))) return;
+      const body = parseBody(req) || {};
+      const ids = (Array.isArray(body.ids) ? body.ids : []).filter((i) => ID_RE.test(String(i))).slice(0, 100);
+      if (!ids.length) return res.status(400).json({ success: false, error: 'valid ids required' });
+      // a deleted post takes its answers with it
+      const all = await readDocsRange(PREFIX, { limit: 200 });
+      const gone = all.filter((r) => ids.includes(idOf(r.path)) || ids.includes(r.data?.re));
+      const paths = [...new Set([...ids.map((i) => `${PREFIX}${i}`), ...gone.map((r) => r.path)])];
+      await delImages(gone.map((r) => r.data?.img).filter(Boolean));
+      await delDocs(paths);
+      return res.status(200).json({ success: true, deleted: paths.length });
+    }
+    return res.status(405).json({ success: false, error: 'Method not allowed' });
+  } catch (err) {
+    console.error('Community error:', err);
+    return res.status(500).json({ success: false, error: 'Internal server error' });
+  }
+}

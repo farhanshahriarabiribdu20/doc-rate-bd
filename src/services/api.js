@@ -476,3 +476,27 @@ export async function chatAdminAction(key, { ids, action, dev, ip, text, c }) {
     return res.ok && body?.success === true;
   } catch { return false; }
 }
+
+
+/** Admin: the app's community board (posts + answers of the last 7 days, with hidden device marks). Null when it cannot be read. */
+export async function fetchCommunityAdmin(key) {
+  try {
+    const res = await fetch('/api/rate-submissions?cm=1&admin=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? body : null;
+  } catch { return null; }
+}
+
+/** Admin: delete community rows (ids; a post takes its answers and pictures with it) or ban / unban a sender ({ action, dev, ip }). */
+export async function communityAdminAction(key, { ids, action, dev, ip }) {
+  try {
+    const isDel = Array.isArray(ids);
+    const res = await fetch('/api/rate-submissions?cm=1', {
+      method: isDel ? 'DELETE' : 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': key },
+      body: JSON.stringify(isDel ? { ids } : { action, dev, ip })
+    });
+    const body = await json(res);
+    return res.ok && body?.success === true;
+  } catch { return false; }
+}
