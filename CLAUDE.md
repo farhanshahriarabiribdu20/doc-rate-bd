@@ -91,6 +91,9 @@ The app (`appPing` in `app-src/net.js` and `app-src/tools/main.jsx`) sends `POST
 ## "এখন N জন অ্যাপ ব্যবহার করছেন" (public, top of the app's Home screen)
 `GET /api/live-visitors?online=1` (public, edge cached `s-maxage=30`) returns `{now, apk}`: how many phones pinged in the last 5 minutes (the same `appuse/<id>.json` rows as the admin card, so no new writes, no ids returned). Supabase: one filtered read (`readDocsSince` in `api/_store.js`, only rows updated in the last 5 min); without Supabase it counts this instance's memory (approximate). A failed read answers 500, never "0". The app (`SRC.online` in `net.js`, `onlineBar()` in `rates.js`, `#onlineBar` on `V.home`) refreshes it about once a minute while Home is in front, shows at least 1 (this phone is online) and hides the line when the number is older than 10 minutes or cannot be read. APKs older than versionCode 16 do not ping, so they are not counted. Do not shorten the 30 s cache or the 60 s refresh without checking the free limits.
 
+## App Home: DOC rates card ("আজকের বাচ্চার (DOC) দর")
+`homeDoc()` in `app-src/rates.js` sits above the ready-bird card on the app Home (owner, 4 Dec 2026): for broiler, sonali/color and layer chicks the average rate (all zones, one decimal) with the lowest-highest range and the number of companies, from `liveDoc()` (the admin's report-date rows with visitor rates laid over them, the same list the DOC screen uses). "সব দেখুন" opens the DOC tab (`data-arg="doc"`). No new request or write; it appears when the site list is loaded and has rates. The old ready card on Home is now titled "রেডি মুরগি ও ডিমের দর".
+
 ## DOC / ready tab layout flags
 `src/App.jsx`: `DOC_IMAGE_ONLY` and `READY_IMAGE_ONLY` are both `false` (owner asked for the rate boxes/cards back, 30 Nov 2026): the tabs show the rate cards, table, charts and date picker together with the admin pictures. Set a flag to `true` to go back to "pictures only" for that tab.
 

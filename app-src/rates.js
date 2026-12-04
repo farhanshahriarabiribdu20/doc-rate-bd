@@ -23,11 +23,20 @@ const repNote='ভিজিটরদের পাঠানো রেট, সর�
 // ---------- the home screen's "আজকের বাজার দর" card, notice and channels ----------
 function noticeText(){const n=NET.site.data?.notice||'';if(/শীর্ষ কোম্পানিগুলোর অফিসিয়াল বাজারদর/.test(n))return '';
  return n.split(/(?<=[।.!])\s*|\s*•\s*/).filter(x=>x.trim()&&!x.includes('বাচ্চার বুকিং')).join(' ').trim()}
+// "আজকের বাচ্চার (DOC) দর" on the home screen: the average chick rate per kind (all zones) with the lowest-highest range, from today's list
+// (the admin's report-date rows with visitor rates laid over them, the same list the DOC screen draws from). Nothing is shown until the list is here.
+function homeDoc(){const s=NET.site.data;if(!s)return '';
+ const rows=liveDoc().map(r=>({r,v:pos(SITE.rateForRegion(r,'all'))})).filter(x=>x.v);if(!rows.length)return '';
+ const kinds=[['ব্রয়লার বাচ্চা',r=>r.category==='broiler'],['সোনালী ও কালার',r=>r.category==='sonali'],['লেয়ার বাচ্চা',r=>String(r.category).startsWith('layer')]];
+ const date=s.reportDate||'',sub=date&&date!==dhakaDay()?'তালিকার তারিখ '+dt(date):'আজকের তালিকা';
+ const line=([label,is])=>{const v=rows.filter(x=>is(x.r)).map(x=>x.v);if(!v.length)return '';
+  return `<button class="rrow" data-go="rates" data-arg="doc">${img('chick')}<span>${label}</span><small>${Math.min(...v)===Math.max(...v)?'':money(Math.min(...v))+' – '+money(Math.max(...v))+' · '}${bn(v.length)}টি কোম্পানি</small>${price(Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10)}</button>`};
+ return `<div class="card"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>${sub} · কোম্পানিগুলোর গড় দাম, প্রতি পিস</small></span><button class="see" data-go="rates" data-arg="doc">সব দেখুন ›</button></div>${kinds.map(line).join('')}</div>`}
 function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]),notice=noticeText();
  const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
  const homeVal=k=>useAvg?mean(hubs,homeKey[k],k==='eggBrown'):sum[k]&&sum[k].v;
- return `<div class="card"><div class="lrow cardhead"><span><b>আজকের বাজার দর</b><small>${d&&Object.keys(sum).length?esc(d)+' · ইউজারদের দেওয়া':avgDate?'মোকামের গড় · '+dt(avgDate):'আপনার জেলা বেছে নিলে এখানে দর দেখাবে'}</small></span><button class="see" data-go="rates">সব দেখুন ›</button></div>
+ return homeDoc()+`<div class="card"><div class="lrow cardhead"><span><b>রেডি মুরগি ও ডিমের দর</b><small>${d&&Object.keys(sum).length?esc(d)+' · ইউজারদের দেওয়া':avgDate?'মোকামের গড় · '+dt(avgDate):'আপনার জেলা বেছে নিলে এখানে দর দেখাবে'}</small></span><button class="see" data-go="rates">সব দেখুন ›</button></div>
 ${['broiler','sonali','eggBrown'].map(k=>`<button class="rrow" data-go="rates" ${isEgg(k)?'data-arg="egg"':''}>${img(FICON[k])}<span>${k==='eggBrown'?'ডিম (লাল)':FIELD[k]}</span><small>${per(k)}</small>${price(homeVal(k))}</button>`).join('')}
 ${NET.reports.state==='fail'?'<p class="mut">নতুন দর আনা যায়নি।</p>':''}</div>
 ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>`:''}
