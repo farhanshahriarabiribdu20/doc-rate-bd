@@ -32,10 +32,15 @@ const b64u=s=>Uint8Array.from([...atob((s+'='.repeat((4-s.length%4)%4)).replace(
 const swReg=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(0),6000))]);
 async function cpushState(){if(!CPUSH_OK())return;cpush.denied=Notification.permission==='denied';
  try{const reg=await swReg();cpush.on=!!(await reg.pushManager.getSubscription())&&localStorage.getItem('fn_chat_push')==='1'}catch(e){cpush.on=false}cpush.ready=true;paintPush()}
-function paintPush(){if(!CPUSH_OK()||!cpush.ready)return fill('#cpush','');
+// Android APK: no web push, the phone checks the room itself about every 20 minutes (NewsJob) once this is on
+const CNATIVE=()=>!!(window.FNApp&&FNApp.setChat&&FNApp.chatState);
+window.fnChatPaint=()=>{if(view==='rchat')paintPush()};
+function paintNative(){const on=FNApp.chatState()==='on';
+ fill('#cpush',`<button class="btn ${on?'line':'gold'}" data-act="chatPush">${on?'🔔 নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'🔔 নতুন প্রশ্ন ও উত্তরের নোটিফিকেশন চালু করুন'}</button><p class="mut" style="margin:6px 2px 0">অ্যাপ বন্ধ থাকলেও প্রায় ২০ মিনিটের মধ্যে জানাবে।</p>`)}
+function paintPush(){if(CNATIVE())return paintNative();if(!CPUSH_OK()||!cpush.ready)return fill('#cpush','');
  fill('#cpush',cpush.denied?'<div class="testbar">নোটিফিকেশন বন্ধ করা আছে। ফোনের ব্রাউজার সেটিংস থেকে এই সাইটের নোটিফিকেশন "Allow" করুন।</div>'
   :`<button class="btn ${cpush.on?'line':'gold'}" data-act="chatPush" ${cpush.busy?'disabled':''}>${cpush.busy?'অপেক্ষা করুন…':cpush.on?'🔔 নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'🔔 নতুন প্রশ্ন ও উত্তরের নোটিফিকেশন চালু করুন'}</button>`)}
-async function chatPushToggle(){if(cpush.busy)return;cpush.busy=true;paintPush();
+async function chatPushToggle(){if(CNATIVE()){const on=FNApp.chatState()==='on';FNApp.setChat(chatDev(),!on);paintNative();return}if(cpush.busy)return;cpush.busy=true;paintPush();
  try{const reg=await swReg();let sub=await reg.pushManager.getSubscription();
   if(cpush.on){if(sub){await postJSON('/api/gallery?push=1',{action:'unsubscribe',sub:{endpoint:sub.endpoint}});await sub.unsubscribe()}localStorage.removeItem('fn_chat_push');cpush.on=false}
   else{const cfg=await getJSON('/api/gallery?push=1').catch(()=>null);if(!cfg||!cfg.enabled||!cfg.publicKey)throw 'নোটিফিকেশন এখনো চালু করা হয়নি';
