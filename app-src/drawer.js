@@ -1,6 +1,6 @@
 // ---------- পাশের মেনু (ড্রয়ার): প্রোফাইল + ধরন অনুযায়ী তালিকা ----------
-// Opens from the "মেনু" button in the bottom bar. The header shows the profile (initial, name, type); the list depends on the profile
-// type (owner's table, 5 Dec 2026). Without a profile everybody sees the full list. The bottom bar never changes, so nothing is hidden.
+// Opens from the ☰ button at the top left (Home hero and the header of every bottom-bar tab; deeper screens keep their back arrow). The header shows the profile (initial, name, type); the list depends on the profile
+// type (owner's table, 5 Dec 2026). Without a profile everybody sees the full list. The bottom bar stays the five tabs for everybody, so nothing is hidden.
 const DR_ALL=['farmer','dealer','paikar','company'];
 const DR_ITEMS=[
  ['🏠','#fde7e3','হোম',{go:'home'},DR_ALL],
