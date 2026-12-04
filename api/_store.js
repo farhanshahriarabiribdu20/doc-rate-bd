@@ -140,6 +140,16 @@ export async function readDocsRange(prefix, { after = '', limit = 60 } = {}) {
   return after ? out : out.reverse();
 }
 
+/** Supabase only: the content of the documents under `prefix` changed since `sinceMs` (a small, filtered read: [{ data }]). THROWS when it cannot be read. */
+export async function readDocsSince(prefix, sinceMs, limit = 5000) {
+  if (!isSupabase()) return [];
+  const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
+  const since = enc(new Date(sinceMs).toISOString());
+  const rows = await rest('GET', `?and=(${like},updated_at.gte.${since})&select=data&limit=${Math.max(1, Math.min(10000, limit))}`);
+  if (!Array.isArray(rows)) throw new Error('recent read failed');
+  return rows.map((r) => ({ data: r.data }));
+}
+
 /** Supabase only: deletes the documents under `prefix` whose path sorts before `before` (old chat messages). */
 export async function delDocsBefore(prefix, before) {
   if (!isSupabase()) return;
