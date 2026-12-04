@@ -95,6 +95,10 @@ nav button.on svg{color:#ffd257}
 a.tile,a.item,.small.link{text-decoration:none;color:var(--ink)}
 .strip{background:linear-gradient(135deg,#0a3d19,#1b7a2f);color:#fff}.strip small{color:#dcf2d2}.strip>span{flex:1}.strip .chev{color:#fff}
 .cardhead{padding-bottom:4px}
+.chatTop{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:13px 14px;border:2px solid #ffd964;border-radius:18px;background:linear-gradient(135deg,#0f5223,#1b7a2f);color:#fff;text-align:left;box-shadow:0 8px 20px rgba(15,82,35,.35);animation:chatPulse 1.8s ease-in-out infinite}
+.chatTop img{width:44px;height:44px;flex:none;background:#fff;border-radius:14px;padding:5px}.chatTop>span{flex:1;min-width:0;overflow-wrap:anywhere}.chatTop b{display:block;font-size:16px;font-weight:700}.chatTop small{display:block;font-size:12px;color:#e3f5e6;margin-top:2px}
+.chatTop em{font-style:normal;font-size:11px;font-weight:700;background:#e5253b;color:#fff;border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}.chatTop .go{flex:none;background:var(--gold);color:#231600;font-weight:700;font-size:13px;border-radius:12px;padding:8px 12px}
+@keyframes chatPulse{0%,100%{box-shadow:0 8px 20px rgba(15,82,35,.35)}50%{box-shadow:0 8px 26px rgba(246,172,23,.75)}}@media (prefers-reduced-motion:reduce){.chatTop{animation:none}}
 .lrow{display:flex;align-items:center;gap:10px}.lrow>img{width:25px;height:25px;flex:none}.lrow>span{flex:1;min-width:0}
 .card>.row:first-child{border-top:0}
 .see{border:0;background:none;color:#13602a;font-weight:700;font-size:11.5px;padding:8px 2px}
@@ -1289,8 +1293,9 @@ PART.home=()=>fill('#homeDyn',homeDyn());
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
+const CHATTOP=()=>`<button class="chatTop" data-go="rchat">${img('rooster')}<span><b>রেট চ্যাট <em>নতুন</em></b><small>রেট জানতে চান? জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small></span><span class="go">খুলুন ›</span></button>`;
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
-V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>
+V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${CHATTOP()}
 <div class="grid3 seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],['egg','ডিম']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 ${t==='egg'?'':dayCard(t)}
 ${t==='doc'?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
@@ -1473,7 +1478,6 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  +(t==='doc'?listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'):'')
  +`<button class="btn gold" data-go="send" data-arg="${sendKind()}">${t==='doc'?'বাচ্চার রেট দিন':'আমার এলাকার রেট দিন'}</button>`
  +(t==='doc'?'':listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'))
- +listrow('rchat','rooster','রেট চ্যাট','রেট জানতে চান? এখানে জিজ্ঞাসা করুন, অন্যরা উত্তর দেবে')
  +listrow('givers','chick','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
