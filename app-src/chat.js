@@ -14,7 +14,6 @@ const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))|
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
 V.rchat=()=>head('রেট চ্যাট','rooster','rates','রেট, রোগ, ফিড: সবাই মিলে আলোচনা')+`<main>
-<div class="testbar"><b>নিয়ম:</b> শুধু খামার, রেট ও বাজারের কথা লিখুন। অন্যের রেট ভালো করে যাচাই করে সিদ্ধান্ত নিন। লিংক, গালি বা বিজ্ঞাপন দেওয়া যাবে না, এমন মেসেজ মুছে ফেলা হয় ও পাঠানো বন্ধ করা হয়।</div>
 <div id="cpush"></div><div id="cpin"></div><div id="ctabs" class="ctabs"></div><div id="cstat"></div><div id="clist" class="chat"></div><div id="cform"></div></main>`;
 const chatClock=t=>new Date(t).toLocaleTimeString('bn-BD',{timeZone:'Asia/Dhaka',hour:'numeric',minute:'2-digit'});
 const chatDayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'});
