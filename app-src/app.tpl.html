@@ -69,7 +69,10 @@ textarea{min-height:90px;padding:10px;font:12.2px monospace}
 .testbar{background:#fff7d6;border:1px solid #f0c64a;border-radius:14px;padding:8px 12px;font-size:11.5px}
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:flex;background:#fff;border-radius:22px 22px 0 0;padding:6px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(20,50,25,.15)}
 nav button{flex:1;min-height:50px;border:0;border-radius:13px;background:#fff;color:var(--sub);font-weight:700;font-size:11.5px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-nav button svg{width:19px;height:19px}
+nav button svg{width:19px;height:19px}nav button{position:relative}nav .ndot{position:absolute;top:3px;right:calc(50% - 22px);min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#e5253b;color:#fff;font-style:normal;font-size:10px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px #fff}
+.chatTop .unr{background:#ffd964;color:#3a2600}
+.ctabs{margin:0 0 8px}.pinned{background:#fff8dc;border:1.5px solid #f0c64a;border-radius:14px;padding:9px 12px;margin:0 0 8px;font-size:13px}.pinned b{color:#7a4b00}.pinned p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat .msg .modb{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;background:#0f5223;color:#ffd964;border-radius:99px;padding:1px 7px;margin-left:6px}.chat .msg.adm{border:1.5px solid #f0c64a;background:#fffaf0}.chat .msg .tp{font-style:normal;font-size:10.5px;color:var(--sub);margin-left:6px}.ctopic{max-width:48%;border:1px solid #b9dfae;background:#fff;border-radius:99px;padding:4px 8px;font-size:12px;font-weight:700;color:#0f5223}
 nav button.on{background:var(--g);color:#fff}
 nav button.on svg{color:#ffd257}
 .shot{display:flex;flex-direction:column;gap:8px}

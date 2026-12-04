@@ -60,6 +60,8 @@ const SRC={
  market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
  views:{u:'/api/live-visitors?views=1',pick:j=>j},
  // how many phones are using the app right now (a number only; CDN copy about 30 s)
+ // the newest chat message ids (one shared CDN copy, about 30 s): only to count unread messages
+ chatmeta:{u:'/api/rate-submissions?chat=1&meta=1',pick:j=>({list:arr(j.list).filter(e=>/^m-\d{13}-[a-f0-9]{6}$/.test(e.id)).map(e=>({id:e.id,w:txt(e.w,8)}))})},
  online:{u:'/api/live-visitors?online=1',pick:j=>{if(!Number.isFinite(Number(j.now)))throw 0;return {n:pos(j.now),at:Date.now()}}}
 };
 const NET={};
@@ -84,7 +86,7 @@ function softRedraw(){const el=document.activeElement;
  if(el&&el.closest&&el.closest('#dyn')&&(el.tagName==='SELECT'||el.type==='date')){redrawLater=true;return}
  redrawLater=false;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x}
 document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0)});
-function redraw(){if(PART[view]&&$('#app'))PART[view]()}
+function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread()}
 const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
 const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<p class="mut">${what} আনা হচ্ছে…</p>`:n.state==='fail'?`<div class="testbar"><b>${what} আনা যায়নি।</b> ${n.data?'আগে আনা তথ্য দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'} <button class="small" data-act="retry" data-key="${k}">আবার আনুন</button><small class="autonote">নিজে থেকেও আবার চেষ্টা হবে।</small></div>`:''};

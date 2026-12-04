@@ -37,12 +37,20 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
-LOAD.home=()=>{need('reports');need('site');need('live');need('online')};
+LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
 PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
-const CHATTOP=()=>`<button class="chatTop" data-go="rchat">${img('rooster')}<span><b>রেট চ্যাট <em>নতুন</em></b><small>রেট জানতে চান? জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small></span><span class="go">খুলুন ›</span></button>`;
+const CHATTOP=()=>`<button class="chatTop" data-go="rchat">${img('rooster')}<span><b>রেট চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b><small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small></span><span class="go">খুলুন ›</span></button>`;
+// unread chat messages: the newest ids come from one shared copy (chatmeta); the phone remembers the last id it showed (fn_chat_seen).
+// Own messages are not counted; a phone that never opened the chat counts only the last 24 hours. Nothing is shown when it cannot be read.
+function unreadCount(){const n=NET.chatmeta,d=n.data;if(!d||Date.now()-(n.got||0)>900000)return 0;
+ let seen='',me='';try{seen=localStorage.getItem('fn_chat_seen')||'';me=localStorage.getItem('fn_chat_who')||''}catch(e){}
+ const from=seen||'m-'+String(Date.now()-864e5).padStart(13,'0');return d.list.filter(e=>e.id>from&&(!me||e.w!==me)).length}
+function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
+ document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr'),w=b.querySelector('.nw');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}if(w)w.hidden=!!c});
+ document.querySelectorAll('nav [data-go="rates"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rates'||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c)})}
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
 V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${CHATTOP()}
 <div class="grid3 seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],['egg','ডিম']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
@@ -230,7 +238,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  +listrow('givers','chick','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
-LOAD.rates=()=>{shown=PAGE;need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
+LOAD.rates=()=>{shown=PAGE;need('chatmeta');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
  setTimeout(()=>{if(!document.hidden&&view==='rates'&&NET.site.data&&NET.site.data.reportDate<dhakaDay())need('site',{force:true,quiet:true})},20000)};
 
 // ---------- ইউজারদের দেওয়া দর ----------
@@ -247,7 +255,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['site','live','reports','online'],rates:()=>['site','live','reports',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -258,7 +266,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000}; // how old each may get
+const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;
