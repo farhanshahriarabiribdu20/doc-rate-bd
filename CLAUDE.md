@@ -200,3 +200,6 @@ Every "tap again to confirm" button in the app now opens a centred dialog (`askY
 
 ## Bottom bar height in the APK (owner, 5 Dec 2026: "the footer is too big")
 The APK (v25+) already pads the system bars with its own insets frame, and the WebView also reports `env(safe-area-inset-bottom)`, so the bottom bar got the space twice (a tall white strip under the tabs). All CSS now uses `var(--sab)` (`:root{--sab:env(safe-area-inset-bottom,0px)}`); `polish.js` adds class `apk` to `<html>` when `window.FNApp` exists and `:root.apk{--sab:0px}` removes it. Never write `env(safe-area-inset-bottom)` directly in the app CSS. Web side only.
+
+## "জেলায় খামারিদের দেওয়া দর" box removed (owner, 5 Dec 2026)
+The box under the ready and egg rate screens (`mine()` in `rates.js`: the visitor's district rates, always blank) is no longer shown. The function stays unused; the full list is still on the "ইউজারদের দেওয়া সব দর" screen (`V.urates`). Web side only.

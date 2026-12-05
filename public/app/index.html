@@ -1816,8 +1816,8 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  const typing=document.activeElement;if(typing&&(typing.id==='dq'||typing.id==='rq')&&$('#rlist')){const html=t==='doc'?(docView_(),docListHtml()):(readyView_(),readyListHtml());return fill('#rlist',html)}
  const mine=keys=>`<h2>${d?esc(d)+' জেলায় খামারিদের দেওয়া দর':'আপনার জেলার দর'}</h2>${status('reports','জেলার দর')}${d?keys.map(k=>rateRow(k,sum[k])).join(''):'<p class="mut">উপরে জেলা বেছে নিন।</p>'}<p class="mut">${repNote}</p>`;
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
- fill('#dyn',(t==='egg'?eggView()+mine(['eggBrown','eggWhite'])
-  :t==='ready'?pictures('ready')+readyView_()+trendView()+(old?'':mine(['broiler','sonali','colorBird']))
+ fill('#dyn',(t==='egg'?eggView()
+  :t==='ready'?pictures('ready')+readyView_()+trendView()
   :docView_()+pictures('doc'))
  +(old?`<button class="btn line" data-act="${t==='doc'?'setDocDay':'setReadyDay'}" data-id="">আজকের দরে ফিরুন</button>`:'')
  +listrow('urates','clip','ইউজারদের দেওয়া সব দর',t==='doc'?'আজকের বাচ্চার রেট':'আজকের রেডি মুরগি ও ডিম, সব জেলা',undefined,t==='doc'?'doc':'ready')
