@@ -22,7 +22,7 @@ const TIMEOUT_MS = 8000;
 // the busy, short-lived documents (default prefixes below, overridable with SUPABASE2_PREFIXES) and the community pictures live there,
 // everything else stays in the first project. Without the two variables nothing changes.
 const hasTwo = () => !!env('SUPABASE2_URL') && !!env('SUPABASE2_SERVICE_KEY');
-const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/').split(',').map((x) => x.trim()).filter(Boolean);
+const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/,books/').split(',').map((x) => x.trim()).filter(Boolean);
 const toB = (path) => hasTwo() && routed().some((x) => String(path || '').startsWith(x));
 const projOf = (path) => (toB(path)
   ? { base: env('SUPABASE2_URL').replace(/\/+$/, ''), key: env('SUPABASE2_SERVICE_KEY') }
@@ -298,9 +298,9 @@ export async function putImage(path, buf, contentType, kind = 'ad') {
 const BOOKS_BUCKET = 'books';
 const BOOKS_MARK = `/storage/v1/object/public/${BOOKS_BUCKET}/`;
 
-async function ensureBooksBucket() {
-  const r = await fetch(`${sbBase()}/storage/v1/bucket`, {
-    method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' },
+async function ensureBooksBucket(route = '') {
+  const r = await fetch(`${sbBase(route)}/storage/v1/bucket`, {
+    method: 'POST', headers: { ...sbAuth(route), 'Content-Type': 'application/json' },
     body: JSON.stringify({ id: BOOKS_BUCKET, name: BOOKS_BUCKET, public: true, file_size_limit: 52428800 }),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
@@ -311,19 +311,20 @@ async function ensureBooksBucket() {
 export async function signBookUpload() {
   if (!isSupabase()) throw new Error('NOT_SUPABASE');
   const key = `book-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}.pdf`;
+  const route = `books/${key}`; // lands in the second project when it is set up (see top of file)
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const r = await fetch(`${sbBase()}/storage/v1/object/upload/sign/${BOOKS_BUCKET}/${key}`, {
-      method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(TIMEOUT_MS)
+    const r = await fetch(`${sbBase(route)}/storage/v1/object/upload/sign/${BOOKS_BUCKET}/${key}`, {
+      method: 'POST', headers: { ...sbAuth(route), 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(TIMEOUT_MS)
     });
     const t = await r.text().catch(() => '');
     if (r.ok) {
       let rel = '';
       try { rel = JSON.parse(t).url || ''; } catch { /* ignore */ }
       if (!rel) throw new Error('Supabase sign: no url');
-      const uploadUrl = /^https?:/.test(rel) ? rel : `${sbBase()}/storage/v1${rel.startsWith('/') ? '' : '/'}${rel}`;
-      return { uploadUrl, publicUrl: `${sbBase()}${BOOKS_MARK}${key}` };
+      const uploadUrl = /^https?:/.test(rel) ? rel : `${sbBase(route)}/storage/v1${rel.startsWith('/') ? '' : '/'}${rel}`;
+      return { uploadUrl, publicUrl: `${sbBase(route)}${BOOKS_MARK}${key}` };
     }
-    if (attempt === 0 && /bucket not found/i.test(t)) { await ensureBooksBucket(); continue; }
+    if (attempt === 0 && /bucket not found/i.test(t)) { await ensureBooksBucket(route); continue; }
     throw new Error(`Supabase sign ${r.status}: ${t.slice(0, 160)}`);
   }
   throw new Error('Supabase sign failed');
@@ -333,8 +334,9 @@ export async function signBookUpload() {
 export async function delBookFile(url) {
   const i = typeof url === 'string' ? url.indexOf(BOOKS_MARK) : -1;
   if (i < 0 || !supabaseReady()) return;
+  const route = hasTwo() && url.startsWith(env('SUPABASE2_URL').replace(/\/+$/, '')) ? 'books/' : '';
   try {
-    await fetch(`${sbBase()}/storage/v1/object/${BOOKS_BUCKET}`, { method: 'DELETE', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [decodeURIComponent(url.slice(i + BOOKS_MARK.length).split('?')[0])] }), signal: AbortSignal.timeout(TIMEOUT_MS) });
+    await fetch(`${sbBase(route)}/storage/v1/object/${BOOKS_BUCKET}`, { method: 'DELETE', headers: { ...sbAuth(route), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [decodeURIComponent(url.slice(i + BOOKS_MARK.length).split('?')[0])] }), signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch { /* ignore */ }
 }
 
