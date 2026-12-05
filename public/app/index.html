@@ -339,6 +339,32 @@ main.pfbm{padding:0 0 28px;max-width:none}
 nav button .nmk{top:-4px;right:50%;transform:translateX(34px);font-size:9.5px;padding:3px 6px 4px}
 @keyframes nmglow{0%{box-shadow:0 0 0 0 rgba(229,57,53,.55),0 3px 8px -2px rgba(160,0,0,.6)}70%{box-shadow:0 0 0 8px rgba(229,57,53,0),0 3px 8px -2px rgba(160,0,0,.6)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0),0 3px 8px -2px rgba(160,0,0,.6)}}
 @media (prefers-reduced-motion:reduce){.nmk{animation:none}}
+
+/* ===== side menu, professional look (owner, 5 Dec 2026): farm-photo header, grouped white cards, chevrons, active row ===== */
+.dr-panel{width:min(86vw,352px);background:#f2f6f2;border-radius:26px 0 0 26px}
+.dr-top{position:relative;border-radius:0 0 30px 0;overflow:hidden;background-color:var(--g);background-size:cover;background-position:center;padding-bottom:4px}
+.dr-top:before,.dr-top:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08)}.dr-top:before{width:150px;height:150px;right:-40px;top:-50px}.dr-top:after{width:90px;height:90px;left:-30px;bottom:-30px}
+.dr-x{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 12px);right:12px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);color:#fff;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center}
+.dr-head{position:relative;z-index:1;background:transparent!important;padding:calc(env(safe-area-inset-top,0px) + 26px) 20px 22px!important;gap:0!important;align-items:flex-start}
+.dr-av{width:68px!important;height:68px!important;border:3px solid #f4b400;box-shadow:0 6px 16px rgba(0,0,0,.28);margin-bottom:12px!important;font-size:30px!important}
+.dr-nm{font-size:20px;font-weight:700;color:#fff;line-height:1.25;word-break:break-word}
+.dr-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.dr-meta i{font-style:normal;font-size:12px;font-weight:600;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);color:#fff}.dr-meta .dr-ver{background:rgba(244,180,0,.9);border-color:transparent;color:#3a2a00}
+.dr-cta{margin-top:10px;display:inline-block;background:#f4b400;color:#3a2a00;font-weight:700;font-size:13.5px;padding:7px 16px;border-radius:99px}
+.dr-list{padding:4px 12px 22px!important}
+.dr-sec{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:#6c8070;padding:14px 8px 6px}
+.dr-grp{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(15,60,30,.06),0 4px 14px rgba(15,60,30,.05);padding:4px;overflow:hidden}
+.dr-grp .dr-item{position:relative;min-height:52px!important;padding:8px 10px!important;gap:13px!important;border-radius:14px!important}
+.dr-grp .dr-item+.dr-item:before{content:"";position:absolute;top:0;left:62px;right:10px;height:1px;background:#edf2ed}
+.dr-grp .dr-item:after{content:"›";margin-left:auto;font-size:22px;line-height:1;color:#b3c2b5;font-weight:400}
+.dr-ic{width:38px!important;height:38px!important;border-radius:12px!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04)}
+.dr-tx{font-size:15px;font-weight:600;color:#1d2b20;line-height:1.3}
+.dr-item.on{background:#e4f2e6!important}.dr-item.on .dr-tx{color:var(--g);font-weight:700}.dr-item.on:after{color:var(--g)}.dr-item.on:before{display:none}
+.dr-item.on .dr-ic{box-shadow:0 0 0 2px var(--g)}
+.dr-gout{margin-top:16px}.dr-gout .dr-item:after{display:none}.dr-gout .dr-tx{color:#b3261e}
+.dr-foot{margin:18px 0 0;text-align:center;font-size:11.5px;color:#8a9a8c}
+#drawer.open .dr-grp,#drawer.open .dr-sec{animation:drIn .38s cubic-bezier(.2,.8,.2,1) both}
+#drawer.open .dr-list>:nth-child(2){animation-delay:.04s}#drawer.open .dr-list>:nth-child(3){animation-delay:.07s}#drawer.open .dr-list>:nth-child(4){animation-delay:.1s}#drawer.open .dr-list>:nth-child(5){animation-delay:.13s}#drawer.open .dr-list>:nth-child(n+6){animation-delay:.17s}
+@keyframes drIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -2072,10 +2098,14 @@ function channels(){const s=NET.site.data?.settings||{},tg=s.telegramChatUrl||s.
 const linkRow=(ic,t,sub,href)=>`<a class="card item" href="${esc(href)}" ${href.startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${img(ic)}<span><b>${t}</b><small>${sub}</small></span><b class="chev">›</b></a>`;
 const FB_KINDS=['পরামর্শ','তথ্য আপডেট','সমস্যা','সাধারণ'];
 const feedback={kind:'পরামর্শ',text:'',name:'',phone:'',sending:false};
+// name + mobile number are required (owner, 5 Dec 2026: so we can contact the person); remembered on this phone so it is typed once
+try{const c=JSON.parse(localStorage.getItem('fn_fb_contact')||'null');if(c){feedback.name=String(c.n||'').slice(0,80);feedback.phone=String(c.p||'').slice(0,20)}}catch(e){}
+const fbPhone=v=>{const m=en(v).replace(/\D/g,'').replace(/^88/,'');return /^01[3-9]\d{8}$/.test(m)?m:''};
+function fbCheck(){if(feedback.name.trim().length<2)throw 'আপনার নাম লিখুন';const ph=fbPhone(feedback.phone);if(!ph)throw 'ঠিক মোবাইল নম্বর লিখুন (১১ সংখ্যা, ০১ দিয়ে শুরু)';feedback.phone=ph;try{localStorage.setItem('fn_fb_contact',JSON.stringify({n:feedback.name.trim(),p:ph}))}catch(e){}}
 V.contact=()=>head('যোগাযোগ','phone','home','FosholNexa BD')+`<main>
 ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (সকাল ৮টা - রাত ১০টা)','tel:'+HOTLINE)}${linkRow('phone','হোয়াটসঅ্যাপে লিখুন','০১৭৯০-২২০৬৮৬','https://wa.me/88'+HOTLINE)}
 <div id="dyn" class="stack"></div>
-<div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="নাম (ইচ্ছা হলে)" aria-label="নাম"><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="ফোন (ইচ্ছা হলে)" aria-label="ফোন">${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
+<div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required>${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
 <button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
 ${listrow('backup','clip','সেটিংস ও ব্যাকআপ','খামারের হিসাব বাঁচিয়ে রাখুন')}</main>`;
 const CICON={'ইউটিউব চ্যানেল':'graph','ফেসবুক পেজ':'chick','ফেসবুক গ্রুপ':'rooster','ওয়েবসাইট':'tag'};
@@ -2085,7 +2115,7 @@ Object.assign(CHANGE,{fbk(el){feedback.kind=el.value}});
 Object.assign(INPUT,{fbt(el){feedback.text=el.value},fbn(el){feedback.name=el.value},fbp(el){feedback.phone=el.value}});
 Object.assign(A,{
  shareApp(){shareText('খামারিদের জন্য FosholNexa অ্যাপ: https://fosholnexa.com/app')},
- async sendFeedback(){if(feedback.sending)return;if(!feedback.text.trim())throw 'আপনার কথা লিখুন';feedback.sending=true;const btn=$('#go');btn.disabled=true;
+ async sendFeedback(){if(feedback.sending)return;if(!feedback.text.trim())throw 'আপনার কথা লিখুন';fbCheck();feedback.sending=true;const btn=$('#go');btn.disabled=true;
   const r=await postJSON('/api/feedback',{category:feedback.kind,name:feedback.name.trim(),phone:feedback.phone.trim(),feedback:feedback.text.trim(),website:$('#hp')?.value||''});
   feedback.sending=false;if(btn.isConnected)btn.disabled=false;
   if(!r.ok)return toast(r.error==='Feedback is too long'?'লেখাটি অনেক বড়':r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
@@ -2096,7 +2126,7 @@ Object.assign(A,{
 let ask=null;
 const askLayer=document.createElement('div');document.body.appendChild(askLayer);
 function paintAsk(){askLayer.innerHTML=ask?`<div class="sheet" role="dialog" aria-modal="true" aria-label="মতামত"><div class="card"><h2>অ্যাপে আর কী কী লাগবে?</h2><p class="mut" style="margin:0">কোনটা দরকার, কোথায় সমস্যা, লিখে পাঠান।</p>
-<textarea id="asktext" class="plain" data-input="askt" maxlength="1900" placeholder="যেমন: ওষুধের খরচের আলাদা হিসাব চাই" aria-label="আপনার কথা">${esc(ask.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="নাম (ইচ্ছা হলে)" aria-label="নাম"><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="ফোন (ইচ্ছা হলে)" aria-label="ফোন"><input id="askhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<textarea id="asktext" class="plain" data-input="askt" maxlength="1900" placeholder="যেমন: ওষুধের খরচের আলাদা হিসাব চাই" aria-label="আপনার কথা">${esc(ask.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required><input id="askhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div id="askerr" class="testbar warn" hidden role="alert"></div><button class="btn gold" data-act="askSend" id="askgo">পাঠান</button><button class="btn line" data-act="askClose">বন্ধ করুন</button></div></div>`:'';
  document.body.style.overflow=ask?'hidden':''}
 let askDraft=''; // kept if the sheet is closed before sending
@@ -2105,7 +2135,7 @@ function closeAsk(){ask=null;paintAsk()}
 Object.assign(INPUT,{askt(el){askDraft=el.value;if(ask)ask.text=el.value}});
 Object.assign(A,{
  askOpen:openAsk, askClose:closeAsk,
- async askSend(){const me=ask;if(!me||me.sending)return;if(!me.text.trim())throw 'আপনার কথা লিখুন';me.sending=true;const btn=$('#askgo');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';
+ async askSend(){const me=ask;if(!me||me.sending)return;if(!me.text.trim())throw 'আপনার কথা লিখুন';fbCheck();me.sending=true;const btn=$('#askgo');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';
   const r=await postJSON('/api/feedback',{category:'পরামর্শ',name:feedback.name.trim(),phone:feedback.phone.trim(),feedback:'[অ্যাপ থেকে] '+me.text.trim(),website:$('#askhp')?.value||''});
   me.sending=false;
   if(r.ok){askDraft='';if(ask===me)closeAsk();return toast('ধন্যবাদ, আপনার কথা পৌঁছেছে')}
@@ -2632,22 +2662,26 @@ function lgScreen(){
 // type (owner's table, 5 Dec 2026). Without a profile everybody sees the full list. The bottom bar stays the five tabs for everybody, so nothing is hidden.
 const DR_ALL=['farmer','dealer','paikar','company'];
 const DR_ITEMS=[
- ['🏠','#fde7e3','হোম',{go:'home'},DR_ALL],
- ['💬','#e1effa','রেট চ্যাট',{go:'rchat'},DR_ALL],
- ['👥','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL],
- ['👤','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL],
- ['🐔','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer']],
- ['📈','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company']],
- ['🍗','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar']],
- ['📒','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar']],
- ['🩺','#fbe3e3','রোগ ও চিকিৎসা',{go:'health'},['farmer']],
- ['🏪','#dff1ec','মুরগি কেনাবেচা',{go:'sell'},['farmer','dealer','paikar']],
- ['📚','#f3ecdf','বই',{go:'books'},DR_ALL],
- ['⚙️','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL]];
+ ['🏠','#fde7e3','হোম',{go:'home'},DR_ALL,0],
+ ['💬','#e1effa','রেট চ্যাট',{go:'rchat'},DR_ALL,0],
+ ['👥','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
+ ['👤','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
+ ['🐔','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
+ ['📈','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company'],2],
+ ['🍗','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar'],2],
+ ['📒','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
+ ['🩺','#fbe3e3','রোগ ও চিকিৎসা',{go:'health'},['farmer'],1],
+ ['🏪','#dff1ec','মুরগি কেনাবেচা',{go:'sell'},['farmer','dealer','paikar'],2],
+ ['📚','#f3ecdf','বই',{go:'books'},DR_ALL,3],
+ ['⚙️','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
 const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';
-function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'';
- const items=DR_ITEMS.filter(i=>!t||i[4].includes(t)).map(i=>`<button class="dr-item" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${i[0]}</span><span>${i[2]}</span></button>`).join('');
- return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?esc([...nm][0]||'?').toUpperCase():'?'}</span><b>${l?esc(nm):'প্রোফাইল খুলুন'}</b><small>${l?esc(lab):'নাম, নম্বর ও পিন দিয়ে ফোন বদলালেও হিসাব ফেরত পাবেন'}</small></button><div class="dr-list">${items}${l?`<div class="dr-sep"></div><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#f6e3e3">🚪</span><span>${confirmKey==='drOut'?'নিশ্চিত? আবার চাপুন':'লগআউট'}</span></button>`:''}</div></aside>`}
+const DR_SEC=['মূল','আমার খামার','বাজার','আরও'];
+function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'',g=!!(l&&/^g-/.test(l.id||''));
+ const vis=DR_ITEMS.filter(i=>!t||i[4].includes(t));
+ const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${i[0]}</span><span class="dr-tx">${i[2]}</span></button>`;
+ const secs=DR_SEC.map((n,k)=>{const a=vis.filter(i=>i[5]===k);return a.length?`<div class="dr-sec">${n}</div><div class="dr-grp">${a.map(it).join('')}</div>`:''}).join('');
+ const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">🚪</span><span class="dr-tx">${confirmKey==='drOut'?'নিশ্চিত? আবার চাপুন':'লগআউট'}</span></button></div>`:'';
+ return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><div class="dr-top" style="background-image:linear-gradient(165deg,rgba(5,45,20,.78),rgba(20,110,46,.9)),url(${IMG.farm})"><button class="dr-x" data-act="menuClose" aria-label="বন্ধ করুন">✕</button><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?esc([...nm][0]||'?').toUpperCase():'👤'}</span><span class="dr-nm">${l?esc(nm):'স্বাগতম'}</span>${l?`<span class="dr-meta"><i class="dr-role">${esc(lab)}</i>${g?'<i class="dr-ver">✓ Google যাচাইকৃত</i>':''}</span>`:'<span class="dr-cta">প্রোফাইল খুলুন ›</span>'}</button></div><div class="dr-list">${secs}${out}<p class="dr-foot">FosholNexa BD · fosholnexa.com</p></div></aside>`}
 function drawerEl(){let d=$('#drawer');if(!d){d=document.createElement('div');d.id='drawer';d.hidden=true;document.body.appendChild(d)}return d}
 function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml()}
 const drawerClose=()=>{const d=$('#drawer');if(d&&!d.hidden){d.classList.remove('open');document.body.classList.remove('dr-lock');setTimeout(()=>{if(!d.classList.contains('open'))d.hidden=true},220)}};
