@@ -1,3 +1,4 @@
+if(window.FNApp)document.documentElement.classList.add('apk'); // the APK already pads the system bars itself, so no extra safe-area inset
 // Pro polish: offline banner, pull-to-refresh, haptic tick, page transition, empty-state helper. Looks/behaviour only: no writes.
 const buzz=ms=>{try{if(window.FNApp&&typeof FNApp.vibrate==='function')FNApp.vibrate(ms);else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 window.empty=(ic,msg,btn)=>`<div class="emptyst">${img(ic||'inbox')}<p>${msg}</p>${btn||''}</div>`;
