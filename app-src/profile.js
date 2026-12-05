@@ -47,7 +47,7 @@ async function pfPush(force){const l=PF.local;if(!l||PF.busyPush||locked||!cbSup
 setTimeout(()=>{if(PF.local&&cbHasData())pfPush(false)},9000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>60000)pfPush(false)});
 const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec'};
-const pfInp=(id,l,ph,extra='')=>`<label for="${id}">${l}</label><input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?PF.v[PFV[id]]:'')}" ${extra}>`;
+const pfInp=(id,l,ph,extra='')=>{const i=`<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?PF.v[PFV[id]]:'')}" ${extra}>`;return `<label for="${id}">${l}</label>`+(/type="password"/.test(extra)?`<div class="pwrap">${i}<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button></div>`:i)};
 const pfKeep=()=>{for(const [id,k] of Object.entries(PFV)){const e=$('#'+id);if(e)PF.v[k]=e.value}};
 const pfNote=m=>`<div class="cbnote" role="alert">${m}</div>`;
 V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-act="pfMode" data-m="menu" style="margin-top:8px">← পেছনে</button>`;
@@ -70,6 +70,7 @@ Object.assign(A,{
  async pfGoogle(){if(PF.gb)return;PF.gb=1;let pw=null;if(!window.FNApp){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
   try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){if(pw)pw.close();PF.gb=0;PF.gcfg=false;render();return toast('এখন Google লগইন চালু নেই')}
    PF.gw=1;render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
+ pfEye(el){const i=document.getElementById(el.dataset.id);if(!i)return;const sh=i.type==='password';i.type=sh?'text':'password';el.textContent=sh?'🙈':'👁';el.setAttribute('aria-label',sh?'পিন লুকান':'পিন দেখুন')},
  pfGCancel(){PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
  pfPick(e){PF.type=e.dataset.t;document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type))},
