@@ -1570,7 +1570,9 @@ const longDay=d=>`${bn(Number(d.slice(8,10)))} ${MONTHS[Number(d.slice(5,7))-1]}
 // which day's list the screen shows, when the phone last got it from the server, and a way to ask again
 const fetchedText=()=>{const t=NET.site.got;if(!t)return '';const d=dhakaDay(t),h=new Date(t+6*36e5),m=h.getUTCHours()*60+h.getUTCMinutes();
  return `শেষবার সার্ভার থেকে আনা: ${d===dhakaDay()?'':shortDay(d)+', '}${bn((Math.floor(m/60)%12)||12)}:${bn(String(m%60).padStart(2,'0'))} ${m<720?'AM':'PM'}`};
-function listCard(date){if(!date)return '';const now=date===dhakaDay();
+// owner, 5 Dec 2026: no list-date / auto-update / "এখনই আনুন" card on the rate screens (the list refreshes by itself; the section title keeps the date)
+const SHOW_LIST_CARD=false;
+function listCard(date){if(!date||!SHOW_LIST_CARD)return '';const now=date===dhakaDay();
  return `<div class="card listinfo ${now?'':'old'}"><div><b>📅 তালিকার তারিখ: ${longDay(date)}${now?' (আজকের)':''}</b>${now?'':`<span>আজকের (${shortDay(dhakaDay())}) তালিকা অ্যাপে এখনো আসেনি।</span>`}<small>🔄 অটো আপডেট চালু: নিজে নিজে নতুন দর আনে</small><small class="fetched">${fetchedText()}</small></div>${now?'':'<button class="small" data-act="ratesAgain">🔄 এখনই আনুন</button>'}</div>`}
 const isOld=d=>!!d&&Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5)>=2;
 const statBox=(label,value,sub='')=>`<div class="card stat"><small>${label}</small><b>${value}</b>${sub?`<small>${sub}</small>`:''}</div>`;
