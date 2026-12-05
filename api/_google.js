@@ -62,6 +62,24 @@ async function callback(req, res) {
   }
 }
 
+// APK 24+: Google's own account sheet inside the app (Credential Manager) hands the phone an id_token for our web client id.
+// It did not come from our own token exchange, so Google's tokeninfo endpoint checks the signature and expiry for us.
+async function nativeLogin(body, ip, res) {
+  if (tooMany(`n${ip}`, 30)) return res.status(429).json({ success: false, error: 'too many' });
+  const tok = String(body.token || '');
+  if (tok.length < 100 || tok.length > 4000 || tok.split('.').length !== 3) return res.status(400).json({ success: false, error: 'bad data' });
+  const cid = cfg().id;
+  const r = await fetch((process.env.GOOGLE_TOKENINFO_URL || 'https://oauth2.googleapis.com/tokeninfo') + '?id_token=' + encodeURIComponent(tok));
+  const c = await r.json().catch(() => null);
+  const okIss = c && (c.iss === 'https://accounts.google.com' || c.iss === 'accounts.google.com');
+  if (!r.ok || !c || !okIss || c.aud !== cid || !(Number(c.exp) * 1000 > Date.now()) || !(c.email_verified === true || c.email_verified === 'true') || !c.email) return res.status(403).json({ success: false, error: 'google' });
+  const id = 'g-' + sha('fn-pf-g-v1:' + String(c.email).toLowerCase().trim()).slice(0, 32);
+  const name = String(c.given_name || c.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const ticket = randomBytes(12).toString('hex');
+  await putDoc(`gl/t-${ticket}.json`, { id, t: Date.now() });
+  return res.status(200).json({ success: true, enabled: true, id, name, ticket });
+}
+
 export default async function handler(req, res) {
   noStore(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -71,8 +89,9 @@ export default async function handler(req, res) {
   const body = parseBody(req) || {};
   const ip = ipOf(req);
   try {
-    if (body.action === 'cfg') return res.status(200).json({ success: true, enabled: googleReady() });
+    if (body.action === 'cfg') return res.status(200).json({ success: true, enabled: googleReady(), cid: googleReady() ? cfg().id : '' });
     if (!googleReady()) return res.status(200).json({ success: true, enabled: false });
+    if (body.action === 'native') return nativeLogin(body, ip, res);
     if (!V_RE.test(String(body.v || ''))) return res.status(400).json({ success: false, error: 'bad data' });
     const state = sha(body.v).slice(0, 32);
     if (body.action === 'start') {
