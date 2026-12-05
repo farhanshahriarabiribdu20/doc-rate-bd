@@ -47,7 +47,7 @@ function chart(id,{points,std=[],unit,bars=false,label}){
  const tip=p=>`data-act="tip" data-tip="${id}" data-text="${bn(p.x)} দিন বয়সে: ${fmt(p.y)} ${unit}"`;
  const marks=bars?points.map(p=>`<rect class="mark" x="${X(p.x)-bw/2}" y="${Y(p.y)}" width="${bw}" height="${Math.max(0,Y(0)-Y(p.y))}" rx="2"/><rect class="hit" x="${X(p.x)-Math.max(bw,14)/2}" y="${T}" width="${Math.max(bw,14)}" height="${H-T-B}" ${tip(p)}/>`).join('')
   :`<path class="line" d="${path(points)}"/>`+points.map(p=>`<circle class="dot" cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5"/><circle class="hit" cx="${X(p.x)}" cy="${Y(p.y)}" r="13" ${tip(p)}/>`).join('');
- return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}${std.length>1?`<path class="std" d="${path(std)}"/>`:''}${marks}</svg>${std.length>1?'<div class="legend"><span><i class="k1"></i>আপনার মুরগি</span><span><i class="k2"></i>প্রচলিত আদর্শ</span></div>':''}<p class="mut tip" id="tip-${id}">গ্রাফে চাপ দিলে সংখ্যা দেখাবে।</p>
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}${std.length>1?`<path class="std" d="${path(std)}"/>`:''}${marks}</svg>${std.length>1?'<div class="legend"><span><i class="k1"></i>আপনার মুরগি</span><span><i class="k2"></i>প্রচলিত আদর্শ</span></div>':''}
 <details><summary>সংখ্যায় দেখুন</summary>${points.map(p=>row(bn(p.x)+' দিন বয়স',fmt(p.y)+' '+unit)).join('')}</details>`
 }
 function byDate(b,key){const m=new Map();for(const l of b.logs)if(l[key]>0)m.set(l.date,(m.get(l.date)||0)+l[key]);return [...m].sort((a,c)=>a[0].localeCompare(c[0])).map(([d,y])=>({x:ageOn(b,d),y}))}
@@ -97,7 +97,7 @@ V.ledger=()=>{if(arg==='get'||arg==='pay')ledgerSide=arg;const side=ledgerSide,d
  return head('বাকির খাতা','money','batch','সব ব্যাচ মিলিয়ে')+`<main><div class="grid2">${['pay','get'].map(k=>`<button class="small two ${side===k?'on':''}" data-go="ledger" data-arg="${k}">${k==='pay'?'আমি দেব':'আমি পাব'}<b>${tk(other(k))}</b></button>`).join('')}</div>
 ${list.map(g=>`<div class="card"><div class="lrow">${img('money')}<span><b>${g.name?esc(g.name):'নাম লেখা হয়নি'}</b><small>${side==='pay'?'তাকে দিতে হবে':'তার কাছে পাবেন'}</small></span><b class="price">${tk(g.total)}</b></div>${g.items.map(i=>`<div class="row"><span>${esc(i.b.name)} · ${tk(i.p.due)}</span><button class="small done" data-act="settle" data-id="${i.b.id}" data-side="${side}" data-who="${esc(i.p.key)}">${d.verb}</button></div>`).join('')}</div>`).join('')||`<div class="card">${side==='pay'?'কাউকে কোনো বাকি নেই।':'কারো কাছে কোনো বাকি পাওনা নেই।'}</div>`}
 ${total?`<button class="btn" data-act="shareLedger">তালিকা পাঠান</button>`:''}
-<button class="btn gold" data-go="money" data-arg="${side==='pay'?'expense':'sale'}">${side==='pay'?'+ বাকিতে কেনা লিখুন':'+ বাকিতে বিক্রি লিখুন'}</button><p class="mut">একই মানুষের নাম প্রতিবার একইভাবে লিখলে সব বাকি এক জায়গায় দেখাবে।</p></main>`};
+<button class="btn gold" data-go="money" data-arg="${side==='pay'?'expense':'sale'}">${side==='pay'?'+ বাকিতে কেনা লিখুন':'+ বাকিতে বিক্রি লিখুন'}</button></main>`};
 let settling=null;
 A.settle=e=>{db.cur=e.dataset.id;save();settling={side:e.dataset.side,who:e.dataset.who};go('money',SIDE[e.dataset.side].settle)};
 A.shareLedger=()=>{const side=ledgerSide,g=new Map();for(const b of db.batches)for(const p of parties(b,side))if(p.due>0){const x=g.get(p.key)||{name:p.name,total:0};x.total+=p.due;g.set(p.key,x)}
@@ -122,7 +122,7 @@ A.addVaccines=()=>{const b=batch(),todo=vacTodo(b);for(const v of todo)db.remind
 // ---------- ফোনের নোটিফিকেশন (শুধু Android অ্যাপে) ----------
 const nativeNotes=()=>!!(window.FNApp&&FNApp.setReminders);
 function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,100).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')}))))}catch(e){console.error(e)}}
-function notifCard(){if(!nativeNotes())return '<p class="mut">এখানে ফোনে নোটিফিকেশন আসে না। অ্যাপ খুললে কাজের তালিকা দেখা যাবে।</p>';
+function notifCard(){if(!nativeNotes())return '';
  const on=FNApp.notifState()==='on';
  return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন DOC/রেডি রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে (প্রায় ২০ মিনিটের মধ্যে), আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
 A.enableNotif=()=>{FNApp.enableNotif()};
@@ -212,7 +212,7 @@ const lastKgPrice=b=>{const l=b.money.filter(m=>isBirdSale(m)&&m.kg>0&&m.amount>
 const mktPrice=b=>{const k=MKT_KEY[b.bird];if(!k||typeof liveReady!=='function')return 0;try{return mean(liveReady(),k)||0}catch(e){return 0}};
 function sellCalc(){const b=batch(),box=$('#sellRes');if(!b||!box)return;const s=stats(b),a=analyse(b);
  const n=Number(en($('#sn').value)),w=Number(en($('#sw').value)),p=Number(en($('#sp').value));
- if(!(n>0&&w>0&&p>0)){box.innerHTML='<p class="mut">তিনটি ঘর পূরণ করলেই হিসাব দেখাবে।</p>';return}
+ if(!(n>0&&w>0&&p>0)){box.innerHTML='';return}
  if(n>s.live){box.innerHTML=`<div class="cbnote">জীবিত আছে মাত্র ${bn(s.live)}টি। এর বেশি লেখা যাবে না।</div>`;return}
  if(w>9000||p>5000){box.innerHTML='<div class="cbnote">সংখ্যাটা অনেক বড় মনে হচ্ছে, গ্রাম আর কেজির দর আবার দেখুন।</div>';return}
  const kg=n*w/1000,get=kg*p,profit=s.income+get-s.cost,per=n>0?profit/(s.live>0?s.live:n):0,rest=s.live-n;
@@ -226,6 +226,6 @@ V.sellnow=()=>{const b=batch();if(!b)return V.new();const s=stats(b),a=analyse(b
  const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(v):''}"></div>`;
  return head('আজ বিক্রি করলে লাভ কত','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
 <div class="card"><h2>তিনটি ঘর দেখুন</h2>${f('sn','কয়টি মুরগি বিক্রি করবেন?','জীবিত আছে '+bn(s.live)+'টি',s.live)}${f('sw','একটির গড় ওজন','গ্রামে'+(w?' · '+bn(a.weighAge)+' দিন বয়সের মাপ':' · আজকের ওজন মেপে লিখুন'),w)}${f('sp','কেজিতে কত টাকা দর?','খামারে ব্যাপারী যে দাম বলছে'+(p?' · শেষ বিক্রির দর '+tk(p):''),p)}
-${m?`<button class="btn line" data-act="sellMkt" data-v="${m}" style="margin-top:6px">আজকের মোকামের গড় দর বসান (${tk(m)})</button><p class="mut">মোকামের দর সাধারণত খামারের দামের চেয়ে একটু বেশি হয়।</p>`:''}</div>
+${m?`<button class="btn line" data-act="sellMkt" data-v="${m}" style="margin-top:6px">আজকের মোকামের গড় দর বসান (${tk(m)})</button>`:''}</div>
 <div id="sellRes"></div></main>`};
 Object.assign(A,{sellMkt(e){const i=$('#sp');if(i){i.value=bn(e.dataset.v);sellCalc()}}});
