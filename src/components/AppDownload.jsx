@@ -5,8 +5,8 @@ import { updateTime } from '../data/siteUpdates';
 // The Android app is a static file in public/download/ (headers in vercel.json). No API call, no storage use.
 // Every new APK: raise APK_VERSION (= its versionCode) and rewrite APK_NEWS. The banner then blinks "নতুন আপডেট" for everybody
 // until this browser taps the download button (localStorage fn_apk_seen).
-export const APK_VERSION = 24;
-export const APK_NEWS = 'Google লগইন এখন অ্যাপের ভেতরেই Google-এর নিজের পপআপে হয়, অ্যাপ থেকে বের হতে হয় না।';
+export const APK_VERSION = 25;
+export const APK_NEWS = 'অ্যাপ এখন নতুন Android 16 লেভেলে চলে: স্ক্রিনের ওপর-নিচে ঠিকঠাক বসে, দ্রুত নোটিফিকেশনের নিয়ম মানা হয়েছে।';
 export const APK_URL = `/download/FosholNexa-1.0.apk?v=${APK_VERSION}`;
 const seenVersion = () => { try { return Number(localStorage.getItem('fn_apk_seen')) || 0; } catch { return 0; } };
 
