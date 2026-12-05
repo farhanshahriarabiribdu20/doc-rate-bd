@@ -2,6 +2,7 @@
   "rewrites": [
     { "source": "/app", "destination": "/app/index.html" },
     { "source": "/app/", "destination": "/app/index.html" },
+    { "source": "/auth/google", "destination": "/api/rate-submissions?gl=1" },
     {
       "source": "/rate/:slug",
       "destination": "/api/seo?slug=:slug"
