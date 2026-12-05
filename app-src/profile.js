@@ -137,5 +137,5 @@ function lgScreen(){
  <h2 class="lgh">আপনার অ্যাকাউন্টে লগইন করুন</h2>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
  :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${G_SVG}<span>Google দিয়ে লগইন</span></button><p class="lgnote">নতুন হলেও Google দিয়েই অ্যাকাউন্ট খোলা যায়। আলাদা পাসওয়ার্ড মনে রাখতে হবে না।</p>`}
- <div class="lgfeat"><span>📊 আজকের দর</span><span>🐔 খামারের হিসাব</span><span>💬 কমিউনিটি</span></div>
+ <div class="lgfeat"><span>📊 আজকের দর</span><span>🐔 খামারের হিসাব</span><span>💬 কমিউনিটি</span></div><p class="lgsafe">🔒 আপনার পাসওয়ার্ড আমরা দেখি না, শুধু Google যাচাই করে</p>
  <p class="lgfoot">লগইন করলে আপনি আমাদের <a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> ও <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p></div></div>`}
