@@ -26,9 +26,9 @@ function cmVoteBar(m){const mine=m.who&&m.who===cmWho(),mv=cmVotes()[m.id]||0;
  if(mine)return `<div class="votes"><small>${bn(m.up)} জন ঠিক · ${bn(m.down)} জন ভুল বলেছেন</small>${badge}</div>`;
  return `<div class="votes"><button class="small ${mv===1?'on':''}" data-act="cmVote" data-id="${m.id}" data-v="1" aria-pressed="${mv===1}">✅ ঠিক আছে ${m.up?bn(m.up):''}</button><button class="small ${mv===-1?'bad':''}" data-act="cmVote" data-id="${m.id}" data-v="-1" aria-pressed="${mv===-1}">❌ ভুল ${m.down?bn(m.down):''}</button>${badge}</div>`}
 function cmReply(r){const mine=r.who&&r.who===cmWho();
- return `<div class="cmrep ${mine?'me':''}"><b class="nm" style="color:hsl(${chatHue(r.name)} 55% 30%)">${esc(r.name)}</b>${r.mod?'<em class="modb">অ্যাডমিন</em>':''}<small> · ${cmAgo(r.t)}</small><p>${cmText(r.text)}</p>${r.img?`<img class="cmimg" loading="lazy" src="${esc(r.img)}" alt="ছবি">`:''}${cmVoteBar(r)}</div>`}
+ return `<div class="cmrep ${mine?'me':''}"><b class="nm" style="color:hsl(${chatHue(r.name)} 55% 30%)">${esc(r.name)}</b>${contactLine(r)}${r.mod?'<em class="modb">অ্যাডমিন</em>':''}<small> · ${cmAgo(r.t)}</small><p>${cmText(r.text)}</p>${r.img?`<img class="cmimg" loading="lazy" src="${esc(r.img)}" alt="ছবি">`:''}${cmVoteBar(r)}</div>`}
 function cmPost(p,reps){const open=CM.open===p.id,mine=p.who&&p.who===cmWho();
- return `<article class="card cmpost ${p.mod?'adm':''}" id="cm-${p.id}"><div class="cmh"><b class="nm" style="color:hsl(${chatHue(p.name)} 55% 30%)">${esc(p.name)}</b>${p.mod?'<em class="modb">অ্যাডমিন</em>':''}<em class="tp">${CM_LAB[p.c]||'অন্যান্য'}</em><small>${cmAgo(p.t)}</small></div>
+ return `<article class="card cmpost ${p.mod?'adm':''}" id="cm-${p.id}"><div class="cmh"><b class="nm" style="color:hsl(${chatHue(p.name)} 55% 30%)">${esc(p.name)}</b>${contactLine(p)}${p.mod?'<em class="modb">অ্যাডমিন</em>':''}<em class="tp">${CM_LAB[p.c]||'অন্যান্য'}</em><small>${cmAgo(p.t)}</small></div>
  <p class="cmtx">${cmText(p.text)}</p>${p.img?`<img class="cmimg" loading="lazy" src="${esc(p.img)}" alt="পোস্টের ছবি">`:''}
  <div class="cmf"><button class="small" data-act="cmOpen" data-id="${p.id}" aria-expanded="${open}">💬 ${reps.length?bn(reps.length)+' টি উত্তর':'উত্তর দিন'}</button><small class="cmleft">🗑 আর ${bn(cmLeft(p.t))} দিন থাকবে${mine?' · আপনার পোস্ট':''}</small></div>
  ${open?`<div class="cmreps">${reps.map(cmReply).join('')}${CM.re===p.id?cmComposer(p.id):`<button class="btn line" data-act="cmAnswer" data-id="${p.id}">↪ আপনিও উত্তর দিন</button>`}</div>`:''}</article>`}
@@ -44,7 +44,7 @@ async function cmLoad(){if(CM.busy||!CM.enabled)return;CM.busy=true;if(!CM.items
  try{const {r,j}=await request(CM_URL+(CM.bust?'&n='+Date.now():''),{},12000);CM.bust=false;if(!r.ok||!j||!j.success)throw 0;
   if(j.enabled===false){CM.enabled=false;CM.state='ok';return cmPaint()}
   CM.keep=pos(j.keepDays)||7;
-  CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
+  CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
   CM.state='ok'}catch(e){CM.state='fail'}finally{CM.busy=false;if(view==='comm')cmPaint()}}
 LOAD.comm=()=>{CM.items=[];CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;cmLoad()};
 Object.assign(INPUT,{cmname(el){CM.name=el.value},cmtext(el){CM.text=el.value},cmtopic(el){CM.topic=CM_LAB[el.value]?el.value:'other'}});
@@ -67,7 +67,7 @@ Object.assign(A,{
  async cmSend(){if(CM.sending)return;const text=CM.text.trim(),name=CM.name.trim(),re=CM.re;
   if(!name)throw 'আপনার নাম লিখুন';if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
   CM.sending=true;const b=$('#cmsend');if(b){b.disabled=true;b.textContent='পাঠানো হচ্ছে…'}
-  const r=await postJSON(CM_URL,{text,name,c:CM.topic,re,img:CM.photo||'',dev:cmDev(),website:$('#hp')?.value||''},40000);
+  const r=await postJSON(CM_URL,{text,name,c:CM.topic,re,img:CM.photo||'',dev:cmDev(),...myContact(),website:$('#hp')?.value||''},40000);
   CM.sending=false;
   if(!r.ok){cmPaint();return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
   try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}

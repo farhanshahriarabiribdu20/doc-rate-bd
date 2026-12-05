@@ -55,7 +55,12 @@ async function notify({ name, text, q, re, dev, key, recent, now }) {
 }
 
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, c: topicOf(row.data.c), ...tally(row.data.voters) });
+const contactOf = (body) => {
+  const ph = String(body.ph || '').replace(/\D/g, '');
+  const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
+};
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', c: topicOf(row.data.c), ...tally(row.data.voters) });
 
 // "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
 // also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
@@ -160,7 +165,7 @@ export default async function chatHandler(req, res) {
       if (mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই মেসেজ আপনি একটু আগেই পাঠিয়েছেন' });
       const re = /^m-\d{13}-[a-f0-9]{6}$/.test(String(body.re || '')) ? String(body.re) : '';
       const key = `${PREFIX}m-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
-      await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c) });
+      await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c), ...contactOf(body) });
       if (Math.random() < 0.05) { // now and then, forget messages older than two weeks
         delDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`).catch(() => {});
       }

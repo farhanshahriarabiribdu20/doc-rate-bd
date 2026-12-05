@@ -20,7 +20,7 @@ const chatDayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka
 const chatDay=t=>{const k=chatDayKey(t);return k===chatDayKey(Date.now())?'আজ':k===chatDayKey(Date.now()-864e5)?'গতকাল':new Date(t).toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'long'})};
 const chatHue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 function chatLine(m,byId){const mine=m.who&&m.who===chatWho(),par=m.re&&byId.get(m.re);
- return `<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?'':`<b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>`}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${CHAT.tab==='all'?`<em class="tp">${TLAB[m.c]}</em>`:''}${m.q?'<em class="newb ask">❓ প্রশ্ন</em>':''}
+ return `<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?'':`<b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${contactLine(m)}`}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${CHAT.tab==='all'?`<em class="tp">${TLAB[m.c]}</em>`:''}${m.q?'<em class="newb ask">❓ প্রশ্ন</em>':''}
  ${par?`<div class="quote">↪ ${esc(par.name)}: ${esc(par.text.slice(0,70))}${par.text.length>70?'…':''}</div>`:''}<p>${esc(m.text)}</p>
  <div class="mf"><button class="reply" data-act="chatReply" data-id="${m.id}">↪ জবাব</button><small>${chatClock(m.t)}</small></div>${voteBar(m,mine)}</div>`}
 function chatList(){const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='';
@@ -85,7 +85,7 @@ async function chatLoad(){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;cons
   if(raw.length)CHAT.cursor=raw[raw.length-1].id;
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote).map(m=>({c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote).map(m=>({c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   const first=!CHAT.items.length;CHAT.items=last?[...CHAT.items,...fresh].slice(-150):add.slice(-150);
   CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(first||fresh.length||!last||raw.some(e=>e.vote))PART.rchat()}
@@ -113,7 +113,7 @@ Object.assign(A,{
  async chatSend(){if(CHAT.sending)return;const text=CHAT.text.trim(),name=CHAT.name.trim();
   if(!name)throw 'আপনার নাম লিখুন';if(!text)throw 'কিছু লিখুন';
   CHAT.sending=true;$('#csend').disabled=true;$('#csend').textContent='…';
-  const r=await postJSON(CHAT_URL,{text,name,q:CHAT.q&&!CHAT.re,re:CHAT.re,c:CHAT.re?((CHAT.items.find(m=>m.id===CHAT.re)||{}).c||'rate'):curTopic(),dev:chatDev(),website:$('#hp')?.value||''},15000);
+  const r=await postJSON(CHAT_URL,{text,name,q:CHAT.q&&!CHAT.re,re:CHAT.re,c:CHAT.re?((CHAT.items.find(m=>m.id===CHAT.re)||{}).c||'rate'):curTopic(),dev:chatDev(),...myContact(),website:$('#hp')?.value||''},15000);
   CHAT.sending=false;
   if(!r.ok){if(view==='rchat'&&$('#csend')){$('#csend').disabled=false;$('#csend').textContent='➤'}return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
   try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
