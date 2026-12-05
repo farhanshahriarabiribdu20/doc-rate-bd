@@ -439,6 +439,12 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .askno{background:#1b8a3a;color:#fff;box-shadow:0 4px 12px rgba(27,138,58,.35)}.askyes{background:#fff;color:#1b8a3a;border:2px solid #1b8a3a!important}.askyes.dn{background:#d32f2f;color:#fff;border:0!important;box-shadow:0 4px 12px rgba(211,47,47,.35)}
 .askbtns button:active{transform:scale(.97)}
 :root{--sab:env(safe-area-inset-bottom,0px)}:root.apk{--sab:0px}
+
+/* logout row: red arrow so it is noticed (owner, 5 Dec 2026) */
+.dr-out{border:1.5px solid #e53935!important}
+.dr-out .dr-tx{color:#c62828;font-weight:700}
+.dr-out .dr-arrow{margin-left:auto;width:30px;height:30px;border-radius:50%;background:#e53935;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;line-height:1;box-shadow:0 2px 6px rgba(229,57,53,.4)}
+
 </style>
 </head>
 <body>
@@ -2762,7 +2768,7 @@ function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l
  const vis=DR_ITEMS.filter(i=>!t||i[4].includes(t));
  const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${img(i[0])}</span><span class="dr-tx">${i[2]}</span></button>`;
  const secs=DR_SEC.map((n,k)=>{const a=vis.filter(i=>i[5]===k);return a.length?`<div class="dr-sec">${n}</div><div class="dr-grp">${a.map(it).join('')}</div>`:''}).join('');
- const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">${img('logout')}</span><span class="dr-tx">লগআউট</span></button></div>`:'';
+ const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">${img('logout')}</span><span class="dr-tx">লগআউট</span><span class="dr-arrow">➜</span></button></div>`:'';
  return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><div class="dr-top" style="background-image:linear-gradient(165deg,rgba(5,45,20,.78),rgba(20,110,46,.9)),url(${IMG.farm})"><button class="dr-x" data-act="menuClose" aria-label="বন্ধ করুন">✕</button><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?esc([...nm][0]||'?').toUpperCase():'👤'}</span><span class="dr-nm">${l?esc(nm):'স্বাগতম'}</span>${l?`<span class="dr-meta"><i class="dr-role">${esc(lab)}</i>${g?'<i class="dr-ver">✓ Google যাচাইকৃত</i>':''}</span>`:'<span class="dr-cta">প্রোফাইল খুলুন ›</span>'}</button></div><div class="dr-list">${secs}${out}<p class="dr-foot">FosholNexa BD · fosholnexa.com</p></div></aside>`}
 function drawerEl(){let d=$('#drawer');if(!d){d=document.createElement('div');d.id='drawer';d.hidden=true;document.body.appendChild(d)}return d}
 function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml()}
