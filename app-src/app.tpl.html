@@ -264,6 +264,12 @@ nav button:active{transform:scale(.95)}
 .fab:active{transform:scale(.94)}
 .chip{transition:background-color .15s,border-color .15s}
 .dr-item:active{background:#e8f2e6}
+/* menu button + side menu on the RIGHT (owner, 5 Dec 2026); the bottom bar stays fixed */
+.head .back[data-act=menuOpen]{order:9}
+.hero .back[data-act=menuOpen]{order:9;margin-left:auto}
+.hero>div{padding-left:16px;padding-right:14px}
+.hero>div>div:last-child{flex:1;min-width:0}
+.dr-panel{left:auto;right:0;transform:translateX(100%);box-shadow:-8px 0 28px rgba(0,0,0,.28)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
