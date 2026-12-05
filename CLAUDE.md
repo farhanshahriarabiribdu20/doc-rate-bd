@@ -209,3 +209,6 @@ The drawer's logout row (`drawerHtml()`) has a red border, red text and a round 
 
 ## Logout button, calmer look (owner, 5 Dec 2026: "more professional")
 Drawer logout is now one slim white outlined button (`.dr-logout`, thin red-tinted border, red line sign-out SVG + "লগআউট", pressed tint) instead of the red-bordered row with the circle arrow. Looks only, web side, no new APK.
+
+## Bottom bar: "টুলস" replaces "রোগ" (owner, 5 Dec 2026)
+`NAV` in `app-src/app.js` is now হোম, হিসাব, বাজার দর, বিক্রি, টুলস. The last button (`data-act="openTools"`) opens `/app/tools.html`; the tools page's own bar (`NAV` in `app-src/tools/main.jsx`) matches, with টুলস highlighted. Disease help stays reachable from the Home tile and the drawer. Web side only, no new APK (`npm run build` for the tools page).
