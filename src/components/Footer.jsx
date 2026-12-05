@@ -156,6 +156,13 @@ export default function Footer({ lang, isStale = false, settings }) {
           © {new Date().getFullYear()} FosholNexa BD. সর্বস্বত্ব সংরক্ষিত।
         </p>
 
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px]">
+          <a href="/about.html" className="hover:text-emerald-400 py-1">আমাদের সম্পর্কে</a>
+          <a href="/contact.html" className="hover:text-emerald-400 py-1">যোগাযোগ</a>
+          <a href="/privacy.html" className="hover:text-emerald-400 py-1">গোপনীয়তা নীতি</a>
+          <a href="/terms.html" className="hover:text-emerald-400 py-1">শর্তাবলী</a>
+        </div>
+
         <div className="flex items-center gap-4">
           <span className="text-[11px] text-emerald-500 font-bold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" /> {isStale ? 'রেট হালনাগাদের অপেক্ষায়' : 'রেট শিট অনুযায়ী বাজার তথ্য'}
