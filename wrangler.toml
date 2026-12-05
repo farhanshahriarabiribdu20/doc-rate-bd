@@ -1,0 +1,9 @@
+name = "fosholnexa"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[vars]
+STORE = "supabase"
+SUPABASE_URL = "https://kqrpextezjydgykghgyk.supabase.co"
+SUPABASE2_URL = "https://vpxtzpvcnfhdxmbojsmm.supabase.co"
