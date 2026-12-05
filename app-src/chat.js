@@ -47,9 +47,9 @@ const CNATIVE=()=>!!(window.FNApp&&FNApp.setChat&&FNApp.chatState);
 const CFAST=()=>!!(window.FNApp&&typeof FNApp.setFast==='function'&&typeof FNApp.fastState==='function'); // APK 20+
 window.fnChatPaint=()=>{if(view==='rchat')paintPush()};
 function paintNative(){const on=FNApp.chatState()==='on';
- fill('#cpush',`<button class="btn ${on?'line':'gold'}" data-act="chatPush">${on?'🔔 নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'🔔 নতুন প্রশ্ন ও উত্তরের নোটিফিকেশন চালু করুন'}</button><p class="mut" style="margin:6px 2px 0">${CFAST()?'এভাবে প্রায় ২০ মিনিটে একবার চেক হয়।':'অ্যাপ বন্ধ থাকলেও প্রায় ২০ মিনিটের মধ্যে জানাবে।'}</p>${CFAST()?fastBtn():'<p class="mut" style="margin:6px 2px 0">১ মিনিটের মধ্যে জানার "দ্রুত নোটিফিকেশন" পেতে ওয়েবসাইটের ডাউনলোড বক্স থেকে নতুন APK নিন।</p>'}`)}
+ fill('#cpush',`<button class="btn ${on?'line':'gold'}" data-act="chatPush">${on?'🔔 নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'🔔 নতুন প্রশ্ন ও উত্তরের নোটিফিকেশন চালু করুন'}</button>${CFAST()?fastBtn():''}`)}
 function fastBtn(){const f=FNApp.fastState()==='on';
- return `<button class="btn ${f?'line':'gold'}" data-act="chatFast">⚡ ${f?'দ্রুত নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'দ্রুত নোটিফিকেশন চালু করুন (১ মিনিটের মধ্যে)'}</button><p class="mut" style="margin:6px 2px 0">${f?'ফোনে একটা ছোট স্থায়ী নোটিফিকেশন দেখাবে, এটাই দ্রুত খবর আনছে।':'চালালে ফোনে একটা ছোট স্থায়ী নোটিফিকেশন থাকবে আর ব্যাটারি একটু বেশি খরচ হবে। ফোন ব্যাটারির অনুমতি চাইলে "Allow" দিন, নইলে স্ক্রিন বন্ধ থাকলে দেরি হতে পারে।'}</p>`}
+ return `<button class="btn ${f?'line':'gold'}" data-act="chatFast">⚡ ${f?'দ্রুত নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'দ্রুত নোটিফিকেশন চালু করুন (১ মিনিটের মধ্যে)'}</button>`}
 function paintPush(){if(CNATIVE())return paintNative();if(!CPUSH_OK()||!cpush.ready)return fill('#cpush','');
  fill('#cpush',cpush.denied?'<div class="testbar">নোটিফিকেশন বন্ধ করা আছে। ফোনের ব্রাউজার সেটিংস থেকে এই সাইটের নোটিফিকেশন "Allow" করুন।</div>'
   :`<button class="btn ${cpush.on?'line':'gold'}" data-act="chatPush" ${cpush.busy?'disabled':''}>${cpush.busy?'অপেক্ষা করুন…':cpush.on?'🔔 নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'🔔 নতুন প্রশ্ন ও উত্তরের নোটিফিকেশন চালু করুন'}</button>`)}

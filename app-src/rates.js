@@ -153,7 +153,7 @@ ${r.notes?`<small class="rnote">${esc(r.notes)}</small>`:''}${z?`<small>📍 ${z
 function docTable(cols,list){const keys=new Set(list.map(x=>favKey(x.r))),order=list.map(x=>x.r),rows=order.map(r=>({r,c:cols.map(c=>{const m=c.rates.find(y=>favKey(y)===favKey(r));return m?zoneRate(m):0})}));
  if(!keys.size)return '';
  const cell=(row,i)=>{const v=row.c[i];if(!v)return '<td>—</td>';const prev=row.c[i+1],d=prev?v-prev:0;return `<td><b>৳${fmt(v)}</b>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲':'▼'}${fmt(Math.abs(d))}</small>`:''}</td>`};
- return `<div class="card dtable"><table><thead><tr><th scope="col">কোম্পানি</th>${cols.map(c=>`<th scope="col">${shortDay(c.date)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.r.company)}<small>${esc(row.r.breed)}</small></th>${cols.map((c,i)=>cell(row,i)).join('')}</tr>`).join('')}</tbody></table><p class="mut">প্রতি পিস বাচ্চার দর। ▲▼ = তার আগের তালিকার চেয়ে কম-বেশি।</p></div>`}
+ return `<div class="card dtable"><table><thead><tr><th scope="col">কোম্পানি</th>${cols.map(c=>`<th scope="col">${shortDay(c.date)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.r.company)}<small>${esc(row.r.breed)}</small></th>${cols.map((c,i)=>cell(row,i)).join('')}</tr>`).join('')}</tbody></table></div>`}
 const dayFail='<div class="testbar"><b>সব তারিখের দর আনা যায়নি।</b> ইন্টারনেট দেখে আবার চেষ্টা করুন। <button class="small" data-act="dayRetry">আবার আনুন</button></div>';
 let docCur=null; // what the list under the filters is drawn from
 function docListHtml(){if(!docCur)return '';const {cols,rows,isLive}=docCur,l=docFiltered(rows);
@@ -236,17 +236,17 @@ function eggView(){const l=liveReady(),date=NET.site.data?.readyDate||'';
 PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  // a redraw while the farmer is typing in a search box only redraws the list under it
  const typing=document.activeElement;if(typing&&(typing.id==='dq'||typing.id==='rq')&&$('#rlist')){const html=t==='doc'?(docView_(),docListHtml()):(readyView_(),readyListHtml());return fill('#rlist',html)}
- const mine=keys=>`<h2>${d?esc(d)+' জেলায় খামারিদের দেওয়া দর':'আপনার জেলার দর'}</h2>${status('reports','জেলার দর')}${d?keys.map(k=>rateRow(k,sum[k])).join(''):'<p class="mut">উপরে জেলা বেছে নিন।</p>'}<p class="mut">${repNote}</p>`;
+ const mine=keys=>`<h2>${d?esc(d)+' জেলায় খামারিদের দেওয়া দর':'আপনার জেলার দর'}</h2>${status('reports','জেলার দর')}${d?keys.map(k=>rateRow(k,sum[k])).join(''):''}<p class="mut">${repNote}</p>`;
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='egg'?eggView()
   :t==='ready'?pictures('ready')+readyView_()+trendView()
   :docView_()+pictures('doc'))
  +(old?`<button class="btn line" data-act="${t==='doc'?'setDocDay':'setReadyDay'}" data-id="">আজকের দরে ফিরুন</button>`:'')
  +listrow('urates','clip','ইউজারদের দেওয়া সব দর',t==='doc'?'আজকের বাচ্চার রেট':'আজকের রেডি মুরগি ও ডিম, সব জেলা',undefined,t==='doc'?'doc':'ready')
- +(t==='doc'?listrow('feed','feed','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'):'')
+ +(t==='doc'?listrow('feed','feed','ফিডের দাম'):'')
  +`<button class="btn gold" data-go="send" data-arg="${sendKind()}">${t==='doc'?'বাচ্চার রেট দিন':'আমার এলাকার রেট দিন'}</button>`
- +(t==='doc'?'':listrow('feed','feed','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'))
- +listrow('givers','users','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
+ +(t==='doc'?'':listrow('feed','feed','ফিডের দাম'))
+ +listrow('givers','users','সেরা রেটদাতা')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
 LOAD.rates=()=>{shown=PAGE;need('chatmeta');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
@@ -298,9 +298,9 @@ V.send=()=>{const k=kindOf();let p={};try{p=JSON.parse(localStorage.getItem('fn_
 <div class="grid3 seg">${[['district','জেলার দর'],['mokam','মোকাম'],['chick','বাচ্চা']].map(x=>`<button class="small ${k===x[0]?'on':''}" data-go="send" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 <div class="card">${k==='district'?`<label for="sd" style="margin:0">জেলা</label><select id="sd">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select><div class="grid2">${DFIELDS.map(f=>rnum(f,FIELD[f]+(isEgg(f)?' (পিস)':' (কেজি)'))).join('')}</div>`
  :`<label for="tg" style="margin:0">${k==='mokam'?'মোকাম':'কোম্পানি ও ব্রিড'}</label><select id="tg"><option value="">বেছে নিন</option></select><div id="tgNote"></div>${k==='mokam'?`<div class="grid2">${MFIELDS.map(f=>rnum(f,FIELD[f]+(isEgg(f)?' (পিস)':' (কেজি)'))).join('')}</div>`:`${rnum('rate','আপনি যে রেটে বাচ্চা পাচ্ছেন (৳)')}<label for="zone">কোন জোনের রেট?</label><select id="zone"><option value="">সারা দেশ</option>${ZONES.map(z=>`<option value="${z.id}">${z.bn}</option>`).join('')}</select>`}`}
-<p class="mut">যে রেট জানেন শুধু সেটুকু লিখুন।</p>
+
 ${field('sname','আপনার নাম (ইচ্ছা হলে)','text',p.name||'','maxlength="40"')}${k==='district'?'':field('sphone','ফোন (ইচ্ছা হলে, সাইটে দেখানো হয় না)','tel','','maxlength="20"')+field('snote','মন্তব্য (ইচ্ছা হলে)','text','','maxlength="300"')}${hp}</div>
-<div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="sendRate" id="go">রেট পাঠান</button><p class="mut">সঠিক রেট দিন। ভুল রেট অ্যাডমিন মুছে দিতে পারেন।</p></main>`};
+<div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="sendRate" id="go">রেট পাঠান</button></main>`};
 PART.send=()=>{const k=kindOf(),sel=$('#tg');if(k==='district'||!sel)return;const l=NET.site.data?.[k==='mokam'?'mokams':'chicks']||[],cur=sel.value;
  if(sel.options.length!==l.length+1){sel.innerHTML='<option value="">বেছে নিন</option>'+l.map(x=>`<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('');sel.value=cur}
  fill('#tgNote',status('site','তালিকা')+(!l.length&&NET.site.state==='ok'?'<p class="mut">সাইটে এখন তালিকা নেই। "জেলার দর" দিয়ে পাঠান।</p>':''))};
@@ -328,7 +328,7 @@ async function sendRate(){
  // district reports answer {success:true} with status 201
  if(r.ok){if(k==='district')setDistrict(target);try{const p=JSON.parse(localStorage.getItem('fn_rate_pref'))||{};localStorage.setItem('fn_rate_pref',JSON.stringify({...p,name}))}catch(e){}
   recordRate(r.who);NET.reports.at=NET.ufeed.at=0;need(k==='district'?'reports':'ufeed',{fresh:true});if(k!=='district')need('live',{fresh:true});
-  if(view==='send'){fill('main',`<div class="card thanks"><h2>✓ ধন্যবাদ! আপনার রেট প্রকাশ হয়েছে।</h2><p class="mut">তালিকায় আসতে একটু সময় লাগতে পারে।</p></div><button class="btn gold" data-go="urates" data-arg="${k==='chick'?'doc':'ready'}">ইউজারদের দেওয়া দর দেখুন</button><button class="btn line" data-go="send" data-arg="${k}">আরেকটি রেট দিন</button>`);scrollTo(0,0)}else toast('রেট পাঠানো হয়েছে');return}
+  if(view==='send'){fill('main',`<div class="card thanks"><h2>✓ ধন্যবাদ! আপনার রেট প্রকাশ হয়েছে।</h2></div><button class="btn gold" data-go="urates" data-arg="${k==='chick'?'doc':'ready'}">ইউজারদের দেওয়া দর দেখুন</button><button class="btn line" data-go="send" data-arg="${k}">আরেকটি রেট দিন</button>`);scrollTo(0,0)}else toast('রেট পাঠানো হয়েছে');return}
  if(view==='send'&&btn.isConnected){btn.disabled=false;btn.textContent='রেট পাঠান';showError(r.error||NETFAIL)}else toast(r.error||NETFAIL);
 }
 
@@ -343,7 +343,7 @@ LOAD.givers=()=>need('top');
 
 // ---------- ফিডের দাম ----------
 const feedFilter={q:'',company:'',type:''};
-V.feed=()=>head('পোল্ট্রি ফিডের দাম','feed','rates','বস্তা প্রতি পাইকারি দাম')+`<main><div class="card"><input id="fq" data-input="feedq" value="${esc(feedFilter.q)}" placeholder="কোম্পানি বা পণ্য খুঁজুন" aria-label="খুঁজুন" style="margin:0"><div class="grid2"><select id="fc" data-change="feedc" aria-label="কোম্পানি"></select><select id="ft" data-change="feedt" aria-label="ধরন"></select></div></div><div id="dyn" class="stack"></div><p class="mut">এলাকাভেদে দাম সামান্য ভিন্ন হতে পারে।</p></main>`;
+V.feed=()=>head('পোল্ট্রি ফিডের দাম','feed','rates','বস্তা প্রতি পাইকারি দাম')+`<main><div class="card"><input id="fq" data-input="feedq" value="${esc(feedFilter.q)}" placeholder="কোম্পানি বা পণ্য খুঁজুন" aria-label="খুঁজুন" style="margin:0"><div class="grid2"><select id="fc" data-change="feedc" aria-label="কোম্পানি"></select><select id="ft" data-change="feedt" aria-label="ধরন"></select></div></div><div id="dyn" class="stack"></div></main>`;
 function feedList(){const f=NET.feed.data,l=f?.list||[],q=feedFilter.q.trim().toLowerCase();
  const shown=l.filter(x=>(!feedFilter.company||x.company===feedFilter.company)&&(!feedFilter.type||x.type===feedFilter.type)&&(!q||(x.company+' '+x.product).toLowerCase().includes(q))).sort((a,b)=>a.company.localeCompare(b.company,'bn')||a.price-b.price);
  const last=l.reduce((m,x)=>x.changed>m?x.changed:m,'');

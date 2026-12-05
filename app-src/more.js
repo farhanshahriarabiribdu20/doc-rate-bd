@@ -65,7 +65,7 @@ ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (
 <div id="dyn" class="stack"></div>
 <div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required>${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
 <button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
-${listrow('backup','clip','সেটিংস ও ব্যাকআপ','খামারের হিসাব বাঁচিয়ে রাখুন')}</main>`;
+${listrow('backup','clip','সেটিংস ও ব্যাকআপ')}</main>`;
 const CICON={'ইউটিউব চ্যানেল':'yt','ফেসবুক পেজ':'fb','ফেসবুক গ্রুপ':'fb','ওয়েবসাইট':'web','হোয়াটসঅ্যাপ গ্রুপ':'wa','টেলিগ্রাম':'tg'};
 PART.contact=()=>fill('#dyn',channels().map(c=>linkRow(CICON[c[0]]||'phone',c[0],c[1],c[2])).join(''));
 LOAD.contact=()=>need('site');
@@ -83,7 +83,7 @@ Object.assign(A,{
 // ---------- always-there feedback button: farmers tell us what the app still needs ----------
 let ask=null;
 const askLayer=document.createElement('div');document.body.appendChild(askLayer);
-function paintAsk(){askLayer.innerHTML=ask?`<div class="sheet" role="dialog" aria-modal="true" aria-label="মতামত"><div class="card"><h2>অ্যাপে আর কী কী লাগবে?</h2><p class="mut" style="margin:0">কোনটা দরকার, কোথায় সমস্যা, লিখে পাঠান।</p>
+function paintAsk(){askLayer.innerHTML=ask?`<div class="sheet" role="dialog" aria-modal="true" aria-label="মতামত"><div class="card"><h2>অ্যাপে আর কী কী লাগবে?</h2>
 <textarea id="asktext" class="plain" data-input="askt" maxlength="1900" placeholder="যেমন: ওষুধের খরচের আলাদা হিসাব চাই" aria-label="আপনার কথা">${esc(ask.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required><input id="askhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div id="askerr" class="testbar warn" hidden role="alert"></div><button class="btn gold" data-act="askSend" id="askgo">পাঠান</button><button class="btn line" data-act="askClose">বন্ধ করুন</button></div></div>`:'';
  document.body.style.overflow=ask?'hidden':''}
