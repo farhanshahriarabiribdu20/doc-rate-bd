@@ -3,25 +3,25 @@
 // type (owner's table, 5 Dec 2026). Without a profile everybody sees the full list. The bottom bar stays the five tabs for everybody, so nothing is hidden.
 const DR_ALL=['farmer','dealer','paikar','company'];
 const DR_ITEMS=[
- ['🏠','#fde7e3','হোম',{go:'home'},DR_ALL,0],
- ['💬','#e1effa','রেট চ্যাট',{go:'rchat'},DR_ALL,0],
- ['👥','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
- ['👤','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
- ['🐔','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
- ['📈','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company'],2],
- ['🍗','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar'],2],
- ['📒','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
- ['🩺','#fbe3e3','রোগ ও চিকিৎসা',{go:'health'},['farmer'],1],
- ['🏪','#dff1ec','মুরগি কেনাবেচা',{go:'sell'},['farmer','dealer','paikar'],2],
- ['📚','#f3ecdf','বই',{go:'books'},DR_ALL,3],
- ['⚙️','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
+ ['home','#fde7e3','হোম',{go:'home'},DR_ALL,0],
+ ['chat','#e1effa','রেট চ্যাট',{go:'rchat'},DR_ALL,0],
+ ['users','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
+ ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
+ ['rooster','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
+ ['graph','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company'],2],
+ ['drumstick','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar'],2],
+ ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
+ ['steth','#fbe3e3','রোগ ও চিকিৎসা',{go:'health'},['farmer'],1],
+ ['cart','#dff1ec','মুরগি কেনাবেচা',{go:'sell'},['farmer','dealer','paikar'],2],
+ ['books','#f3ecdf','বই',{go:'books'},DR_ALL,3],
+ ['cog','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
 const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';
 const DR_SEC=['মূল','আমার খামার','বাজার','আরও'];
 function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'',g=!!(l&&/^g-/.test(l.id||''));
  const vis=DR_ITEMS.filter(i=>!t||i[4].includes(t));
- const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${i[0]}</span><span class="dr-tx">${i[2]}</span></button>`;
+ const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${img(i[0])}</span><span class="dr-tx">${i[2]}</span></button>`;
  const secs=DR_SEC.map((n,k)=>{const a=vis.filter(i=>i[5]===k);return a.length?`<div class="dr-sec">${n}</div><div class="dr-grp">${a.map(it).join('')}</div>`:''}).join('');
- const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">🚪</span><span class="dr-tx">${confirmKey==='drOut'?'নিশ্চিত? আবার চাপুন':'লগআউট'}</span></button></div>`:'';
+ const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">${img('logout')}</span><span class="dr-tx">${confirmKey==='drOut'?'নিশ্চিত? আবার চাপুন':'লগআউট'}</span></button></div>`:'';
  return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><div class="dr-top" style="background-image:linear-gradient(165deg,rgba(5,45,20,.78),rgba(20,110,46,.9)),url(${IMG.farm})"><button class="dr-x" data-act="menuClose" aria-label="বন্ধ করুন">✕</button><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?esc([...nm][0]||'?').toUpperCase():'👤'}</span><span class="dr-nm">${l?esc(nm):'স্বাগতম'}</span>${l?`<span class="dr-meta"><i class="dr-role">${esc(lab)}</i>${g?'<i class="dr-ver">✓ Google যাচাইকৃত</i>':''}</span>`:'<span class="dr-cta">প্রোফাইল খুলুন ›</span>'}</button></div><div class="dr-list">${secs}${out}<p class="dr-foot">FosholNexa BD · fosholnexa.com</p></div></aside>`}
 function drawerEl(){let d=$('#drawer');if(!d){d=document.createElement('div');d.id='drawer';d.hidden=true;document.body.appendChild(d)}return d}
 function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml()}
