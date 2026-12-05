@@ -270,6 +270,8 @@ nav button:active{transform:scale(.95)}
 .hero>div{padding-left:16px;padding-right:14px}
 .hero>div>div:last-child{flex:1;min-width:0}
 .dr-panel{left:auto;right:0;transform:translateX(100%);box-shadow:-8px 0 28px rgba(0,0,0,.28)}
+/* top bar stays fixed while scrolling (owner, 5 Dec 2026), like the bottom bar */
+.head,.hero{position:sticky;top:0;z-index:20}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
