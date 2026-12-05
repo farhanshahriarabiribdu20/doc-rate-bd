@@ -134,8 +134,7 @@ function lgScreen(){
  return `<div class="lgs"><div class="lgtop" style="background-image:url(${IMG.farm})"><i class="lgc c1"></i><i class="lgc c2"></i></div>
  <div class="lgbody"><img class="lglogo" src="${IMG.logo}" alt="FosholNexa BD লোগো">
  <h1 class="lgt">ফসল নেক্সা <b>BD</b></h1><p class="lgtag">সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি</p>
- <h2 class="lgh">আপনার অ্যাকাউন্টে লগইন করুন</h2>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
- :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${G_SVG}<span>Google দিয়ে লগইন</span></button><p class="lgnote">নতুন হলেও Google দিয়েই অ্যাকাউন্ট খোলা যায়। আলাদা পাসওয়ার্ড মনে রাখতে হবে না।</p>`}
- <div class="lgfeat"><span>📊 আজকের দর</span><span>🐔 খামারের হিসাব</span><span>💬 কমিউনিটি</span></div><p class="lgsafe">🔒 আপনার পাসওয়ার্ড আমরা দেখি না, শুধু Google যাচাই করে</p>
- <p class="lgfoot">লগইন করলে আপনি আমাদের <a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> ও <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p></div></div>`}
+ :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${G_SVG}<span>Google দিয়ে লগইন</span></button>`}
+
+ <p class="lgfoot">চালিয়ে গেলে <a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> ও <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p></div></div>`}

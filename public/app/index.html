@@ -291,7 +291,7 @@ body.gated #app{padding:0!important}
 .lgt{margin:14px 0 0;font-size:28px;line-height:1.2;color:var(--g);font-weight:800}.lgt b{color:#e6a010}
 .lgtag{margin:6px 0 0;color:var(--sub);font-size:14px}
 .lgh{margin:28px 0 16px;font-size:19px;color:var(--ink);font-weight:700}
-.lggbtn{width:100%;max-width:380px;height:56px;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f2a24;border:1.5px solid #dfe5e1;border-radius:28px;font:700 17px inherit;font-family:inherit;box-shadow:0 8px 22px -12px rgba(15,60,30,.45);cursor:pointer;transition:transform .12s,box-shadow .12s}
+.lggbtn{margin-top:44px;width:100%;max-width:380px;height:56px;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#1f2a24;border:1.5px solid #dfe5e1;border-radius:28px;font:700 17px inherit;font-family:inherit;box-shadow:0 8px 22px -12px rgba(15,60,30,.45);cursor:pointer;transition:transform .12s,box-shadow .12s}
 .lggbtn:active{transform:scale(.98);box-shadow:0 3px 10px -6px rgba(15,60,30,.4)}.lggbtn:disabled{opacity:.6}
 .lggbtn svg{width:24px;height:24px;flex:none}
 .lgnote{margin:14px 6px 0;color:var(--sub);font-size:13px;line-height:1.55;max-width:340px}
@@ -2553,11 +2553,10 @@ function lgScreen(){
  return `<div class="lgs"><div class="lgtop" style="background-image:url(${IMG.farm})"><i class="lgc c1"></i><i class="lgc c2"></i></div>
  <div class="lgbody"><img class="lglogo" src="${IMG.logo}" alt="FosholNexa BD লোগো">
  <h1 class="lgt">ফসল নেক্সা <b>BD</b></h1><p class="lgtag">সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি</p>
- <h2 class="lgh">আপনার অ্যাকাউন্টে লগইন করুন</h2>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
- :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${G_SVG}<span>Google দিয়ে লগইন</span></button><p class="lgnote">নতুন হলেও Google দিয়েই অ্যাকাউন্ট খোলা যায়। আলাদা পাসওয়ার্ড মনে রাখতে হবে না।</p>`}
- <div class="lgfeat"><span>📊 আজকের দর</span><span>🐔 খামারের হিসাব</span><span>💬 কমিউনিটি</span></div><p class="lgsafe">🔒 আপনার পাসওয়ার্ড আমরা দেখি না, শুধু Google যাচাই করে</p>
- <p class="lgfoot">লগইন করলে আপনি আমাদের <a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> ও <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p></div></div>`}
+ :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${G_SVG}<span>Google দিয়ে লগইন</span></button>`}
+
+ <p class="lgfoot">চালিয়ে গেলে <a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> ও <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p></div></div>`}
 
 // ---------- পাশের মেনু (ড্রয়ার): প্রোফাইল + ধরন অনুযায়ী তালিকা ----------
 // Opens from the ☰ button at the top left (Home hero and the header of every bottom-bar tab; deeper screens keep their back arrow). The header shows the profile (initial, name, type); the list depends on the profile
