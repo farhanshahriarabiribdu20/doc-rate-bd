@@ -1,3 +1,5 @@
+// Weather card on Home: switched off (owner, 5 Dec 2026: not needed). true brings the card and the Open-Meteo calls back.
+const SHOW_WX=false;
 // ---------- আজকের আবহাওয়া ও খামার পরামর্শ (হোমে) ----------
 // Free Open-Meteo forecast (no key, no account) asked straight from the phone for the farmer's district: nothing goes through our
 // server, nothing is stored on it. The answer is kept 45 minutes in the phone (fn_wx). The advice is plain farm care, no drug names.
@@ -31,7 +33,7 @@ function wxCard(){const dist=myDistrict();
  <div class="wxs"><span>সর্বোচ্চ ${n(d.max)}°</span><span>সর্বনিম্ন ${n(d.min)}°</span><span>বৃষ্টির সম্ভাবনা ${n(d.rain)}%</span><span>আর্দ্রতা ${n(d.hum)}%</span></div>
  <ul>${a.lines.map(x=>`<li>${x}</li>`).join('')}</ul></div>`}
 const paintWx=()=>{if(view==='home')fill('#wxBox',wxCard())};
-async function wxLoad(){const dist=myDistrict();if(!dist||!WX_GEO[dist]||WX.busy||wxFresh(dist,45*60000))return;WX.busy=true;WX.fail=false;
+async function wxLoad(){if(!SHOW_WX)return;const dist=myDistrict();if(!dist||!WX_GEO[dist]||WX.busy||wxFresh(dist,45*60000))return;WX.busy=true;WX.fail=false;
  try{const [la,lo]=WX_GEO[dist],u=`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,relative_humidity_2m,apparent_temperature&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=Asia%2FDhaka&forecast_days=1`;
   const r=await fetch(u,{signal:window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(10000):undefined});if(!r.ok)throw 0;const j=await r.json(),c=j.current,y=j.daily;
   if(!c||!y||!Number.isFinite(c.temperature_2m))throw 0;
