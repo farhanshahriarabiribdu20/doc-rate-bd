@@ -10,6 +10,10 @@
 //   {action:'rec2',  id,rauth,auth,wp}                      sets a new PIN        (forgot PIN: step 2)
 //   {action:'del',   id,auth}                               removes the profile
 //   {action:'exists',id,ticket}                             (Google profiles only) -> {exists}
+//   {action:'gin',   id,ticket}                             Google, no PIN (owner, 5 Dec 2026): -> {exists, name,type,auth,k,b} or {exists,pin:true}
+//   {action:'greg',  id,ticket,name,type}                   Google, no PIN: new profile -> {auth,k}
+// A no-PIN Google profile keeps its auth token (gauth) and data key (gk) on the server, so the Google login alone opens it on any
+// phone. The server can therefore read those accounts (unlike PIN profiles); the owner chose fewer steps over that.
 // Wrong PIN: 5 misses lock the profile for 15 minutes, doubling each further miss (at most one day).
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getDoc, putDoc, delDocs, isSupabase } from './_store.js';
@@ -53,8 +57,26 @@ export default async function handler(req, res) {
   const ip = ipOf(req);
   const act = body.action;
   try {
-    if (body.id.startsWith('g-') && ['reg', 'login', 'rec1', 'rec2', 'exists'].includes(act) && !(await ticketOk(body.id, body.ticket))) return res.status(403).json({ success: false, error: 'google' });
+    if (body.id.startsWith('g-') && ['reg', 'login', 'rec1', 'rec2', 'exists', 'gin', 'greg'].includes(act) && !(await ticketOk(body.id, body.ticket))) return res.status(403).json({ success: false, error: 'google' });
     if (act === 'exists') return res.status(200).json({ success: true, exists: !!(await getDoc(path)) });
+    if (act === 'gin' || act === 'greg') {
+      if (!body.id.startsWith('g-')) return res.status(400).json({ success: false, error: 'bad id' });
+      if (tooMany(`g${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });
+      const doc = await getDoc(path);
+      if (act === 'gin') {
+        if (!doc) return res.status(200).json({ success: true, exists: false });
+        if (!doc.gauth || !doc.gk) return res.status(200).json({ success: true, exists: true, pin: true });
+        await ticketDrop(body.ticket);
+        return res.status(200).json({ success: true, exists: true, name: doc.n, type: doc.k, auth: doc.gauth, k: doc.gk, b: doc.b || '', t: doc.t || 0 });
+      }
+      const name = clean(body.name, 40);
+      if (!name || !TYPES.includes(body.type)) return res.status(400).json({ success: false, error: 'bad data' });
+      if (doc) return res.status(409).json({ success: false, error: 'exists' });
+      const s = randomBytes(12).toString('hex'), gauth = randomBytes(32).toString('hex'), gk = randomBytes(32).toString('base64');
+      await putDoc(path, { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
+      await ticketDrop(body.ticket);
+      return res.status(200).json({ success: true, auth: gauth, k: gk });
+    }
     if (act === 'reg') {
       if (tooMany(`r${ip}`, 12)) return res.status(429).json({ success: false, error: 'too many' });
       const name = clean(body.name, 40);
