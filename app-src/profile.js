@@ -67,9 +67,9 @@ async function pfFinish(l,d,msg){PF.v={name:'',phone:'',rec:''}; // after a succ
  if(!db.name)db.name=l.name;const ok=save();toast(msg);if(ok&&d)go('home');else render();return ok}
 Object.assign(A,{
  pfOpen(){if(PF.mode!=='recshow'&&!PF.g){PF.mode='menu';PF.err=''}pfGLoad();go('profile')},
- async pfGoogle(){if(PF.gb)return;PF.gb=1;const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
-  try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){PF.gb=0;PF.gcfg=false;render();return toast('এখন Google লগইন চালু নেই')}
-   PF.gw=1;render();openExt(r.url);pfGPoll(v,Date.now())}catch(e){PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
+ async pfGoogle(){if(PF.gb)return;PF.gb=1;let pw=null;if(!window.FNApp){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
+  try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){if(pw)pw.close();PF.gb=0;PF.gcfg=false;render();return toast('এখন Google লগইন চালু নেই')}
+   PF.gw=1;render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
  pfGCancel(){PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
  pfPick(e){PF.type=e.dataset.t;document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type))},

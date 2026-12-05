@@ -31,7 +31,7 @@ export const ticketDrop = (ticket) => delDocs([`gl/t-${ticket}.json`]).catch(() 
 
 const page = (res, ok, msg) => {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.status(200).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FosholNexa</title><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f4f8f1"><div style="font-size:56px">${ok ? '✅' : '⚠️'}</div><h2 style="color:${ok ? '#1b5e20' : '#b71c1c'}">${msg}</h2><p>${ok ? 'এবার ফসল নেক্সা অ্যাপে ফিরে যান, সেখানে নিজে থেকেই এগোবে।' : 'অ্যাপে ফিরে আবার চেষ্টা করুন।'}</p></body>`);
+  res.status(200).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FosholNexa</title><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f4f8f1"><div style="font-size:56px">${ok ? '✅' : '⚠️'}</div><h2 style="color:${ok ? '#1b5e20' : '#b71c1c'}">${msg}</h2><p>${ok ? 'এবার ফসল নেক্সা অ্যাপে ফিরে যান, সেখানে নিজে থেকেই এগোবে।' : 'অ্যাপে ফিরে আবার চেষ্টা করুন।'}</p>${ok ? '<p><a href="fosholnexa://auth" style="display:inline-block;background:#0f5223;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:bold">অ্যাপে ফিরে যান</a></p><script>try{if(window.opener)window.close()}catch(e){}setTimeout(function(){try{location.href="fosholnexa://auth"}catch(e){}},900)</script>' : ''}</body>`);
 };
 
 async function callback(req, res) {
