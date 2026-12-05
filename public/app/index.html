@@ -306,6 +306,34 @@ body.gated #app{padding:0!important}
 .lgfoot{margin:auto 0 0;padding-top:22px;color:#7a8a80;font-size:11.5px;line-height:1.6;max-width:320px}
 @media (prefers-reduced-motion:reduce){.lgbody>*{animation:none}.lgspin{animation:none}.lggbtn{transition:none}}
 .pwrap{position:relative}.pwrap input{padding-right:52px}.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:transparent;font-size:20px;line-height:1;padding:0;box-shadow:none;color:inherit}
+
+/* ===== new-profile form (pfx) ===== */
+.pfx{padding:2px 2px 18px}
+.pfxid{display:flex;align-items:center;gap:14px;padding:18px 16px;border-radius:22px;background:linear-gradient(135deg,#0b3d1b,#1b6b32 60%,#2e8b45);color:#fff;box-shadow:0 14px 30px -18px rgba(8,50,20,.9);position:relative;overflow:hidden}
+.pfxid:after{content:"";position:absolute;right:-30px;top:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.07)}
+.pfxav{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:24px;line-height:1;background:#f5c542;color:#0b3d1b;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+.pfxwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pfxwho small{opacity:.8;font-size:12px}.pfxwho b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfxok,.pfxno{align-self:flex-start;margin-top:4px;font-size:11.5px;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.16)}.pfxno{background:#fff3cd;color:#6b4e00}
+.pfxchg{position:relative;z-index:1;flex:none;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:7px 13px;font-weight:600;font-size:13px;min-height:0;box-shadow:none;width:auto}
+.pfxsteps{display:flex;gap:6px;list-style:none;padding:0;margin:16px 4px 4px;counter-reset:s}
+.pfxsteps li{flex:1;counter-increment:s;font-size:12px;color:#6c7a71;display:flex;align-items:center;gap:6px}
+.pfxsteps li:before{content:counter(s);width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#e7ede9;color:#56635b}
+.pfxsteps li.now:before{background:#1b6b32;color:#fff}.pfxsteps li.done:before{content:"✓";background:#2e8b45;color:#fff}
+.pfxsec{margin-top:16px}.pfxsec h3{margin:0 0 10px 2px;font-size:15px;color:#13321c}
+.pfxgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pfxtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 12px 13px;margin:0;width:auto;min-height:0;border-radius:18px;background:#fff;border:1.5px solid #e1e8e3;color:#1d2a22;box-shadow:0 4px 14px -10px rgba(10,40,20,.45);transition:border-color .15s,transform .15s,background .15s}
+.pfxtile i{font-style:normal;font-size:22px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#eef5ef;margin-bottom:6px}
+.pfxtile b{font-size:14.5px;line-height:1.3}.pfxtile small{font-size:12px;color:#6c7a71;line-height:1.35}
+.pfxtick{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;background:#1b6b32;opacity:0;transform:scale(.6);transition:.15s}
+.pfxtile.on{border-color:#1b6b32;background:#f3faf4;transform:translateY(-1px)}.pfxtile.on .pfxtick{opacity:1;transform:none}.pfxtile.on i{background:#1b6b32}
+.pfxtile:active{transform:scale(.98)}
+.pfxpin{padding:14px;border-radius:18px;background:#f7faf8;border:1px dashed #cfdcd3}
+.pfxhint{margin:0 0 6px;font-size:12.5px;color:#56635b;line-height:1.55}
+.pfxgo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:18px;height:54px;border:0;border-radius:16px;font-weight:700;font-size:16px;color:#fff;background:linear-gradient(135deg,#145226,#2e8b45);box-shadow:0 12px 24px -14px rgba(10,60,25,.9)}
+.pfxgo span{font-size:18px}.pfxgo:disabled{opacity:.55}
+.pfxback{display:block;width:100%;margin-top:6px;background:none;border:0;box-shadow:none;color:#56635b;font-weight:600;font-size:14px;min-height:44px}
+@media (prefers-reduced-motion:reduce){.pfxtile,.pfxtick{transition:none}}
 </style>
 </head>
 <body>
@@ -2476,13 +2504,25 @@ const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec'};
 const pfInp=(id,l,ph,extra='')=>{const i=`<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?PF.v[PFV[id]]:'')}" ${extra}>`;return `<label for="${id}">${l}</label>`+(/type="password"/.test(extra)?`<div class="pwrap">${i}<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button></div>`:i)};
 const pfKeep=()=>{for(const [id,k] of Object.entries(PFV)){const e=$('#'+id);if(e)PF.v[k]=e.value}};
 const pfNote=m=>`<div class="cbnote" role="alert">${m}</div>`;
+// New-profile form (owner, 5 Dec 2026: its own look, not like other apps): identity banner, 2x2 role tiles, name, PIN, one main button.
+const PF_SHORT={farmer:'খামারের হিসাব',dealer:'DOC ও বিক্রি',paikar:'মুরগি ও ডিম কেনাবেচা',company:'রেট ও ডিলার'};
+function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim().charAt(0).toUpperCase()||'?');
+ return `<div class="pfx">
+ <div class="pfxid"><div class="pfxav">${ini}</div><div class="pfxwho"><small>স্বাগতম</small><b>${esc(nm||'নতুন প্রোফাইল')}</b>${g?'<span class="pfxok">✓ Google যাচাই করা</span>':'<span class="pfxno">প্রথমে Google দিয়ে ঢুকুন</span>'}</div>${g?'<button class="pfxchg" data-act="pfGCancel">বদলান</button>':''}</div>
+ <ol class="pfxsteps"><li class="${PF.type?'done':'now'}">ধরন</li><li>নাম</li><li>পিন</li></ol>
+ <section class="pfxsec"><h3>আপনার কাজের ধরন</h3><div id="pfTypes" class="pfxgrid">${PF_TYPES.map(x=>`<button class="pft pfxtile ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}"><i>${x[1]}</i><b>${x[2]}</b><small>${PF_SHORT[x[0]]||x[3]}</small><span class="pfxtick">✓</span></button>`).join('')}</div></section>
+ <section class="pfxsec">${pfInp('pfName','আপনার নাম','যেমন: রহিম মিয়া','maxlength="40"')}</section>
+ <section class="pfxsec pfxpin"><h3>নিরাপত্তা পিন</h3><p class="pfxhint">🔒 ৪–৬ সংখ্যার পিন আপনার হিসাব এই ফোনেই তালা দিয়ে রাখে। ১২৩৪ বা ০০০০-এর মতো সহজ পিন চলবে না।</p>${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}${pfInp('pfPin2','আবার পিন','••••','inputmode="numeric" type="password" maxlength="6"')}</section>
+ <div id="pfMsg">${PF.err?pfNote(PF.err):''}</div>
+ <button class="pfxgo" data-act="pfReg" ${PF.busy||!g?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'প্রোফাইল তৈরি করুন <span>→</span>'}</button>
+ <button class="pfxback" data-act="pfMode" data-m="menu">← পেছনে যান</button></div>`}
 V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-act="pfMode" data-m="menu" style="margin-top:8px">← পেছনে</button>`;
  let body='';
  if(!cbSupported())body='<div class="card"><p>এই ফোনের ব্রাউজারে প্রোফাইল চলছে না।</p></div>';
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
  else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p><p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ পিন বদলে গেছে, আবার ঢুকুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p><p class="mut">হিসাব বদলালে নিজে নিজে সংরক্ষণ হয়। ফোন বদলালে ${l.id.startsWith('g-')?'Google':'নম্বর'} আর পিন দিয়ে ঢুকলেই সব ফিরে আসবে।</p><button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">${confirmKey==='pfOut'?'নিশ্চিত? এই ফোন থেকে বের হবেন':'এই ফোন থেকে বের হন'}</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
- else if(m==='new')body=`<div class="card"><h2>আপনি কে?</h2><div id="pfTypes">${PF_TYPES.map(x=>`<button class="card item pft ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}"><span style="font-size:24px">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}</div>${pfInp('pfName','আপনার নাম','যেমন: রহিম মিয়া','maxlength="40"')}${pfPh()}${pfInp('pfPin','নিজের পছন্দের পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}${pfInp('pfPin2','পিনটি আবার লিখুন','••••','inputmode="numeric" type="password" maxlength="6"')}<p class="mut">পিন ফোনেই হিসাব এনক্রিপ্ট করতে লাগে। সহজ পিন (১২৩৪, ০০০০) চলবে না।</p><div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfReg" ${PF.busy?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'প্রোফাইল তৈরি করুন'}</button>${back}</div>`;
+ else if(m==='new')body=pfNewForm();
  else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfPh()}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
  else if(m==='forgot')body=`<div class="card"><h2>পিন ভুলে গেছেন?</h2><p class="mut">প্রোফাইল খোলার সময় যে রিকভারি কোড পেয়েছিলেন সেটা লিখুন, তারপর নতুন পিন দিন।</p>${pfPh()}${pfInp('pfRec','রিকভারি কোড','XXXXX-XXXXX','autocapitalize="characters" maxlength="12"')}${pfInp('pfPin','নতুন পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfForgot" ${PF.busy?'disabled':''}>${PF.busy?'দেখা হচ্ছে…':'নতুন পিন বসান'}</button>${back}</div>`;
  return head('আমার প্রোফাইল','clip','backup')+`<main>${body}</main>`};
@@ -2501,7 +2541,7 @@ Object.assign(A,{
  pfEye(el){const i=document.getElementById(el.dataset.id);if(!i)return;const sh=i.type==='password';i.type=sh?'text':'password';el.textContent=sh?'🙈':'👁';el.setAttribute('aria-label',sh?'পিন লুকান':'পিন দেখুন')},
  pfGCancel(){PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
- pfPick(e){PF.type=e.dataset.t;document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type))},
+ pfPick(e){PF.type=e.dataset.t;const st=document.querySelector('.pfxsteps li');if(st)st.className='done';document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type))},
  async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin($('#pfPin').value),pin2=pfPin($('#pfPin2').value);
   const bad=m=>fill('#pfMsg',pfNote(m));
   if(!PF.type)return bad('আগে বেছে নিন আপনি কে।');if(!name)return bad('নাম লিখুন।');if(!phone)return bad('মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।');

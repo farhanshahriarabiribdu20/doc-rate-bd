@@ -301,6 +301,34 @@ body.gated #app{padding:0!important}
 .lgfoot{margin:auto 0 0;padding-top:22px;color:#7a8a80;font-size:11.5px;line-height:1.6;max-width:320px}
 @media (prefers-reduced-motion:reduce){.lgbody>*{animation:none}.lgspin{animation:none}.lggbtn{transition:none}}
 .pwrap{position:relative}.pwrap input{padding-right:52px}.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;border:0;background:transparent;font-size:20px;line-height:1;padding:0;box-shadow:none;color:inherit}
+
+/* ===== new-profile form (pfx) ===== */
+.pfx{padding:2px 2px 18px}
+.pfxid{display:flex;align-items:center;gap:14px;padding:18px 16px;border-radius:22px;background:linear-gradient(135deg,#0b3d1b,#1b6b32 60%,#2e8b45);color:#fff;box-shadow:0 14px 30px -18px rgba(8,50,20,.9);position:relative;overflow:hidden}
+.pfxid:after{content:"";position:absolute;right:-30px;top:-40px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.07)}
+.pfxav{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:24px;line-height:1;background:#f5c542;color:#0b3d1b;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+.pfxwho{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pfxwho small{opacity:.8;font-size:12px}.pfxwho b{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfxok,.pfxno{align-self:flex-start;margin-top:4px;font-size:11.5px;padding:3px 9px;border-radius:20px;background:rgba(255,255,255,.16)}.pfxno{background:#fff3cd;color:#6b4e00}
+.pfxchg{position:relative;z-index:1;flex:none;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:7px 13px;font-weight:600;font-size:13px;min-height:0;box-shadow:none;width:auto}
+.pfxsteps{display:flex;gap:6px;list-style:none;padding:0;margin:16px 4px 4px;counter-reset:s}
+.pfxsteps li{flex:1;counter-increment:s;font-size:12px;color:#6c7a71;display:flex;align-items:center;gap:6px}
+.pfxsteps li:before{content:counter(s);width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#e7ede9;color:#56635b}
+.pfxsteps li.now:before{background:#1b6b32;color:#fff}.pfxsteps li.done:before{content:"✓";background:#2e8b45;color:#fff}
+.pfxsec{margin-top:16px}.pfxsec h3{margin:0 0 10px 2px;font-size:15px;color:#13321c}
+.pfxgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pfxtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:14px 12px 13px;margin:0;width:auto;min-height:0;border-radius:18px;background:#fff;border:1.5px solid #e1e8e3;color:#1d2a22;box-shadow:0 4px 14px -10px rgba(10,40,20,.45);transition:border-color .15s,transform .15s,background .15s}
+.pfxtile i{font-style:normal;font-size:22px;width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:#eef5ef;margin-bottom:6px}
+.pfxtile b{font-size:14.5px;line-height:1.3}.pfxtile small{font-size:12px;color:#6c7a71;line-height:1.35}
+.pfxtick{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;color:#fff;background:#1b6b32;opacity:0;transform:scale(.6);transition:.15s}
+.pfxtile.on{border-color:#1b6b32;background:#f3faf4;transform:translateY(-1px)}.pfxtile.on .pfxtick{opacity:1;transform:none}.pfxtile.on i{background:#1b6b32}
+.pfxtile:active{transform:scale(.98)}
+.pfxpin{padding:14px;border-radius:18px;background:#f7faf8;border:1px dashed #cfdcd3}
+.pfxhint{margin:0 0 6px;font-size:12.5px;color:#56635b;line-height:1.55}
+.pfxgo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:18px;height:54px;border:0;border-radius:16px;font-weight:700;font-size:16px;color:#fff;background:linear-gradient(135deg,#145226,#2e8b45);box-shadow:0 12px 24px -14px rgba(10,60,25,.9)}
+.pfxgo span{font-size:18px}.pfxgo:disabled{opacity:.55}
+.pfxback{display:block;width:100%;margin-top:6px;background:none;border:0;box-shadow:none;color:#56635b;font-weight:600;font-size:14px;min-height:44px}
+@media (prefers-reduced-motion:reduce){.pfxtile,.pfxtick{transition:none}}
 </style>
 </head>
 <body>
