@@ -35,7 +35,7 @@ const docClean=a=>arr(a).slice(0,500).map(r=>({id:txt(r.id,64),company:txt(r.com
 const READY_KEYS=['broilerGrill','broilerMedium','broilerBig','colorBird','sonali','sonaliSuper','eggBrown','eggWhite','psCull'];
 const readyClean=a=>arr(a).slice(0,100).filter(r=>txt(r.regionBn||r.regionEn)).map(r=>({id:txt(r.id,64),regionEn:txt(r.regionEn,80),regionBn:txt(r.regionBn||r.regionEn,80),...Object.fromEntries(READY_KEYS.map(k=>[k,pos(r[k])]))}));
 // one market ad, with every field made the type the screens expect
-const adClean=i=>({id:i.id,sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,40),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),verified:i.verified===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
+const adClean=i=>({id:i.id,sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,40),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),kind:i.kind==='buy'?'buy':'sell',verified:i.verified===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
 const list=(j,k)=>{if(!Array.isArray(j[k]))throw 0;return arr(j[k])};
 const SRC={
  site:{u:'/api/site-data',keep:'fn_app_site2',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
@@ -58,6 +58,7 @@ const SRC={
  ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t)}))},
  top:{u:'/api/rate-submissions?top=1',pick:j=>({days:pos(j.days),people:pos(j.people),top:list(j,'top').map(g=>({who:txt(g.who,10),name:txt(g.name,40),count:pos(g.count),today:pos(g.today)}))})},
  market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
+ wanted:{u:'/api/market?kind=buy',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
  views:{u:'/api/live-visitors?views=1',pick:j=>j},
  // how many phones are using the app right now (a number only; CDN copy about 30 s)
  // the newest chat message ids (one shared CDN copy, about 30 s): only to count unread messages

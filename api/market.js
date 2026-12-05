@@ -14,6 +14,8 @@ import { DISTRICTS } from '../src/data/districts.js';
 //   POST {action:'mine'}           (public) -> status of my listings, given [{id, key}] from this browser
 //   POST {action:'update'}         (public, needs the listing's editKey) -> sold, renew, delete
 //   POST {action:'rate'}           (public) -> buyer star rating
+//   POST {action:'report'}         (public) -> report an ad; 3 different devices hide it (admin can still see/delete it)
+//   GET  ?kind=buy                 (public) -> "কিনতে চাই" ads (the default list is sell ads only, so the website is unchanged)
 //   GET  ?admin=1                  (admin)  -> every listing
 //   POST {action:'admin'}          (admin)  -> delete, ban, verified tick, rating reset (no approval: ads go live at once)
 //
@@ -35,6 +37,7 @@ const MAX_ITEMS = 600;
 const MAX_RATED_SELLERS = 500;
 const MAX_VOTERS = 100; // per seller
 const MIN_FORM_MS = 2500;
+const REPORT_HIDE_AT = 3; // distinct devices that must report an ad before it is hidden (admin still sees it)
 
 const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'other'];
 const UNITS = ['kg', 'pcs', 'hali', 'dozen'];
@@ -103,6 +106,7 @@ const isLive = (it, now) => it.status === 'live' && it.expiresAt > now;
 /** Why a listing is NOT on the public site ('' = it is shown). Same rule as the public GET. */
 const hiddenReason = (it, now, store) => {
   if (store && store.banned.includes(it.userId)) return 'banned';
+  if (Array.isArray(it.rep) && it.rep.length >= REPORT_HIDE_AT) return 'reported';
   if (it.status === 'hidden') return 'hidden';
   if (it.status === 'sold') return 'sold';
   if (it.status !== 'live') return 'status';
@@ -145,7 +149,7 @@ function decodeImages(raw) {
 }
 
 const publicItem = (it) => ({
-  id: it.id, sellerName: it.sellerName, phone: it.phone, product: it.product, customName: it.customName || '', age: it.age || 0, ageUnit: it.ageUnit || 'day', quantity: it.quantity, unit: it.unit,
+  id: it.id, kind: it.kind === 'buy' ? 'buy' : 'sell', sellerName: it.sellerName, phone: it.phone, product: it.product, customName: it.customName || '', age: it.age || 0, ageUnit: it.ageUnit || 'day', quantity: it.quantity, unit: it.unit,
   price: it.price, location: it.location, district: it.district || '', details: it.details, imgs: it.imgs || [], createdAt: it.createdAt, expiresAt: it.expiresAt
 });
 
@@ -180,7 +184,8 @@ function validateListing(body) {
   if (!Number.isFinite(ageNum) || ageNum < 0 || ageNum > 3650) return { error: 'বয়স সঠিক দিন' };
   const ageUnit = ['day', 'week', 'month'].includes(body.ageUnit) ? body.ageUnit : 'day';
   const details = strMulti(body.details, 300);
-  return { value: { product, customName, age: ageNum, ageUnit, unit, quantity, price, location, district, details } };
+  const kind = body.kind === 'buy' ? 'buy' : 'sell';
+  return { value: { kind, product, customName, age: ageNum, ageUnit, unit, quantity, price, location, district, details } };
 }
 
 // ---------- posting (no account) ----------
@@ -251,6 +256,24 @@ const keyOk = (it, key) => {
   const b = Buffer.from(hashKey(key));
   return a.length === b.length && timingSafeEqual(a, b);
 };
+
+async function reportAd(body, req, res) {
+  const id = str(body.id, 40);
+  if (!id) return res.status(400).json({ success: false, error: 'অনুরোধ সঠিক নয়' });
+  const gate = await allow('adreport');
+  if (!gate.ok) return res.status(429).json({ success: false, error: gate.error });
+  const voter = hmac(`rep:${clientIp(req)}:${str(body.dev, 40)}`).toString('hex').slice(0, 16);
+  const outcome = await mutateStore((store) => {
+    const it = store.items.find((x) => x.id === id);
+    if (!it) return { error: 'বিজ্ঞাপনটি পাওয়া যায়নি', status: 404 };
+    const rep = Array.isArray(it.rep) ? it.rep : [];
+    if (rep.includes(voter)) return { already: true };
+    it.rep = [...rep, voter].slice(-10);
+    return {};
+  }, (check) => { const it = check.items.find((x) => x.id === id); return !it || (Array.isArray(it.rep) && it.rep.includes(voter)); }, 'adreport');
+  if (outcome.error) return res.status(outcome.status || 400).json({ success: false, error: outcome.error });
+  return res.status(200).json({ success: true });
+}
 
 async function mineAction(body, res) {
   const now = Date.now();
@@ -422,7 +445,8 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, latest });
       }
       const store = await readStore();
-      const items = store.items.filter((it) => !hiddenReason(it, now, store)).map((it) => ({ ...publicItem(it), ...trustOf(store, it.userId) }));
+      const wantKind = req.query?.kind === 'buy' ? 'buy' : 'sell';
+      const items = store.items.filter((it) => !hiddenReason(it, now, store) && (it.kind === 'buy' ? 'buy' : 'sell') === wantKind).map((it) => ({ ...publicItem(it), ...trustOf(store, it.userId) }));
       // a new ad must show quickly: short CDN life, no long stale period (reads are free on Supabase, a Blob read is a counted "simple" op)
       res.setHeader('Cache-Control', isSupabase() ? 'public, s-maxage=20, stale-while-revalidate=20' : 'public, s-maxage=90, stale-while-revalidate=60');
       return res.status(200).json({ success: true, items });
@@ -436,6 +460,7 @@ export default async function handler(req, res) {
     if (action === 'post') return await postListing(body, req, res);
     if (action === 'mine') return await mineAction(body, res);
     if (action === 'update') return await updateAction(body, res);
+    if (action === 'report') return await reportAd(body, req, res);
     if (action === 'rate') return await rateSeller(body, req, res);
     if (action === 'admin') {
       if (!(await requireAdmin(req, res))) return;
