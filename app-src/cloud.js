@@ -44,9 +44,9 @@ function cbCard(){
  if(!cbSupported())return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এই ফোনের ব্রাউজারে এটা চলছে না। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
  if(CB.off)return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এখন চালু নেই। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
  const rest=`<div class="cbrest"><label for="cbIn">নতুন ফোনে? আপনার কোডটি লিখুন</label><input id="cbIn" value="${esc(CB.rcode)}" placeholder="XXXX-XXXX-XXXX" maxlength="14" autocapitalize="characters" autocomplete="off" inputmode="text"><button class="btn line" data-act="cbRestore" ${CB.rbusy?'disabled':''} style="margin-top:8px">${CB.rbusy?'খোঁজা হচ্ছে…':'হিসাব ফিরিয়ে আনুন'}</button><div id="cbNote"></div></div>`;
- if(!CB.code)return `<div class="card cbcard"><h2>☁️ ক্লাউডে ব্যাকআপ রাখুন</h2><p>ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। লগইন লাগে না, বিনা পয়সায়।</p><button class="btn gold" data-act="cbOn">চালু করুন</button><p class="mut" style="margin-top:8px">আপনার হিসাব কোড দিয়ে তালাবন্ধ হয়ে যায়, আমরা কেউ পড়তে পারি না।</p>${rest}</div>`;
+ if(!CB.code)return `<div class="card cbcard"><h2>☁️ ক্লাউডে ব্যাকআপ রাখুন</h2><p>ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। লগইন লাগে না, বিনা পয়সায়।</p><button class="btn gold" data-act="cbOn">চালু করুন</button>${rest}</div>`;
  const st=CB.state==='busy'?'⏳ রাখা হচ্ছে…':CB.state==='fail'?'⚠️ এবার রাখা যায়নি, একটু পরে নিজে আবার চেষ্টা করবে':CB.at?`✅ শেষ ব্যাকআপ: ${cbWhen(CB.at)}`:'⏳ প্রথম ব্যাকআপ হচ্ছে…';
- return `<div class="card cbcard"><h2>☁️ ক্লাউড ব্যাকআপ চালু আছে</h2><p class="cbst">${st}</p><p class="mut">এখন থেকে হিসাব বদলালে নিজে নিজে রাখা হবে।</p>
+ return `<div class="card cbcard"><h2>☁️ ক্লাউড ব্যাকআপ চালু আছে</h2><p class="cbst">${st}</p>
  <div class="cbcode"><span>আপনার গোপন কোড</span><b id="cbCodeV">${CB.show?cbFmt(CB.code):'••••-••••-••••'}</b></div>
  <button class="btn gold" data-act="cbWa">কোডটা WhatsApp-এ নিজেকে পাঠান</button>
  <button class="btn line" data-act="cbShow" style="margin-top:8px">${CB.show?'কোড লুকান':'কোড দেখুন'}</button>
