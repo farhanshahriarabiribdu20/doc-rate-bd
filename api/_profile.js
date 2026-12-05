@@ -9,14 +9,16 @@
 //   {action:'rec1',  id,rauth}                              -> {name,type,wr,b}   (forgot PIN: step 1)
 //   {action:'rec2',  id,rauth,auth,wp}                      sets a new PIN        (forgot PIN: step 2)
 //   {action:'del',   id,auth}                               removes the profile
+//   {action:'exists',id,ticket}                             (Google profiles only) -> {exists}
 // Wrong PIN: 5 misses lock the profile for 15 minutes, doubling each further miss (at most one day).
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getDoc, putDoc, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
+import { ticketOk, ticketDrop } from './_google.js';
 
 const TYPES = ['farmer', 'dealer', 'paikar', 'company'];
 const MAX_B = 300000;
-const ID_RE = /^[a-f0-9]{32}$/;
+const ID_RE = /^(g-)?[a-f0-9]{32}$/; // "g-" = Google profile (api/_google.js): reg/login/recovery also need the Google ticket
 const TOK_RE = /^[a-f0-9]{64}$/;
 const WRAP_RE = /^[A-Za-z0-9+/=]{20,400}$/;
 const hits = new Map();
@@ -51,6 +53,8 @@ export default async function handler(req, res) {
   const ip = ipOf(req);
   const act = body.action;
   try {
+    if (body.id.startsWith('g-') && ['reg', 'login', 'rec1', 'rec2', 'exists'].includes(act) && !(await ticketOk(body.id, body.ticket))) return res.status(403).json({ success: false, error: 'google' });
+    if (act === 'exists') return res.status(200).json({ success: true, exists: !!(await getDoc(path)) });
     if (act === 'reg') {
       if (tooMany(`r${ip}`, 12)) return res.status(429).json({ success: false, error: 'too many' });
       const name = clean(body.name, 40);
@@ -58,6 +62,7 @@ export default async function handler(req, res) {
       if (await getDoc(path)) return res.status(409).json({ success: false, error: 'exists' });
       const s = randomBytes(12).toString('hex');
       await putDoc(path, { n: name, k: body.type, s, a: sha(body.auth + s), ra: sha(body.rauth + s), wp: body.wp, wr: body.wr, b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
+      if (body.ticket) await ticketDrop(body.ticket);
       return res.status(200).json({ success: true });
     }
     if (tooMany(`l${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });

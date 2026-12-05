@@ -2,7 +2,7 @@
 // api/_profile.js. The PIN and the data key never leave the phone in clear: the phone derives an auth token from phone+PIN and a
 // random data key K that encrypts the accounts (same AES-GCM packing as the code backup). K is stored wrapped by the PIN and by a
 // recovery code. The mobile number itself is not stored on the server, only a one-way id.
-const PF={v:{name:'',phone:'',rec:''},mode:'menu',type:'',busy:false,err:'',rec:'',local:null,at:0,state:'idle',timer:0,busyPush:false};
+const PF={v:{name:'',phone:'',rec:''},mode:'menu',type:'',busy:false,err:'',rec:'',g:null,gw:0,gb:0,gcfg:null,local:null,at:0,state:'idle',timer:0,busyPush:false};
 try{PF.local=JSON.parse(localStorage.getItem('fn_pf')||'null');PF.at=Number(localStorage.getItem('fn_pf_at'))||0}catch(e){}
 if(PF.local&&!(PF.local.id&&PF.local.auth&&PF.local.k))PF.local=null;
 const PF_TYPES=[['farmer','🧑‍🌾','খামারি','নিজের খামারের হিসাব'],['dealer','🏪','ডিলার / ব্যবসায়ী','DOC ও বিক্রির হিসাব'],['paikar','🚚','পাইকার','রেডি মুরগি ও ডিমের কেনাবেচা'],['company','🏢','কোম্পানির প্রতিনিধি','রেট ও ডিলার যোগাযোগ']];
@@ -22,8 +22,19 @@ const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
 const pfSave=l=>{PF.local=l;try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
-const pfErr=r=>r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
-const PFU='/api/rate-submissions?pf=1';
+const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
+const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
+// Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
+// A Google profile uses its id ("g-…") where a phone profile uses the number, so the salts below work unchanged.
+const pfPh=()=>PF.g?`<div class="cbnote" style="background:#e8f5e9;color:#1b5e20">✅ Google দিয়ে যাচাই হয়েছে${PF.g.name?': '+esc(PF.g.name):''}<br><button class="btn line" data-act="pfGCancel" style="margin-top:6px">অন্য উপায়ে করব</button></div>`:pfInp('pfPhone','মোবাইল নম্বর','০১৭XXXXXXXX','inputmode="numeric" maxlength="14"');
+const pfGBtn=()=>PF.gcfg!==true?'':PF.gw?`<div class="cbnote" style="background:#fff8e1;color:#5d4037;margin-top:10px">⏳ Google-এর পেজে লগইন শেষ করে এখানে ফিরে আসুন। নিজে নিজে এগোবে…<br><button class="btn line" data-act="pfGCancel" style="margin-top:6px">বাদ দিন</button></div>`:`<button class="btn" data-act="pfGoogle" style="margin-top:8px;background:#fff;color:#333;border:1px solid #ccc">🇬 Google দিয়ে খুলুন / ঢুকুন</button>`;
+function pfGLoad(){if(PF.gcfg!==null)return;PF.gcfg=false;postJSON(GLU,{action:'cfg'},8000).then(r=>{PF.gcfg=!!(r&&r.ok&&r.enabled);if(view==='profile')render()}).catch(()=>{})}
+async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){PF.gw=0;PF.gb=0;if(view==='profile')render();return toast('Google লগইন শেষ হয়নি, আবার চেষ্টা করুন')}
+ try{const r=await postJSON(GLU,{action:'poll',v},12000);
+  if(r.ok&&r.id&&r.ticket){const g={id:r.id,name:r.name||'',ticket:r.ticket},x=await postJSON(PFU,{action:'exists',id:g.id,ticket:g.ticket},15000);
+   if(!x.ok)throw 0;PF.g=g;PF.gw=0;PF.gb=0;PF.err='';PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render();return}
+ }catch(e){}
+ setTimeout(()=>pfGPoll(v,t0),2500)}
 // quiet upload of the accounts, same rules as the code backup (batched, only when changed)
 function pfDirty(){if(!PF.local||locked)return;clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),Math.max(25000,PF.at+CB_GAP-Date.now()))}
 async function pfPush(force){const l=PF.local;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force)return false;
@@ -43,54 +54,58 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  let body='';
  if(!cbSupported())body='<div class="card"><p>এই ফোনের ব্রাউজারে প্রোফাইল চলছে না।</p></div>';
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
- else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p><p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ পিন বদলে গেছে, আবার ঢুকুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p><p class="mut">হিসাব বদলালে নিজে নিজে সংরক্ষণ হয়। ফোন বদলালে নম্বর আর পিন দিয়ে ঢুকলেই সব ফিরে আসবে।</p><button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">${confirmKey==='pfOut'?'নিশ্চিত? এই ফোন থেকে বের হবেন':'এই ফোন থেকে বের হন'}</button></div>`;
- else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2><p>নাম, মোবাইল নম্বর আর নিজের পছন্দের পিন দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। লগইন, Gmail বা SMS লাগে না।</p><button class="btn gold" data-act="pfMode" data-m="new">নতুন প্রোফাইল খুলুন</button><button class="btn line" data-act="pfMode" data-m="login" style="margin-top:8px">আগের প্রোফাইলে ঢুকুন</button></div>`;
- else if(m==='new')body=`<div class="card"><h2>আপনি কে?</h2><div id="pfTypes">${PF_TYPES.map(x=>`<button class="card item pft ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}"><span style="font-size:24px">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}</div>${pfInp('pfName','আপনার নাম','যেমন: রহিম মিয়া','maxlength="40"')}${pfInp('pfPhone','মোবাইল নম্বর','০১৭XXXXXXXX','inputmode="numeric" maxlength="14"')}${pfInp('pfPin','নিজের পছন্দের পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}${pfInp('pfPin2','পিনটি আবার লিখুন','••••','inputmode="numeric" type="password" maxlength="6"')}<p class="mut">নম্বর যাচাই করা হয় না, শুধু আপনাকে চিনে নিতে লাগে। সার্ভারে নম্বর রাখা হয় না। সহজ পিন (১২৩৪, ০০০০) চলবে না।</p><div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfReg" ${PF.busy?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'প্রোফাইল তৈরি করুন'}</button>${back}</div>`;
- else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfInp('pfPhone','মোবাইল নম্বর','০১৭XXXXXXXX','inputmode="numeric" maxlength="14"')}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
- else if(m==='forgot')body=`<div class="card"><h2>পিন ভুলে গেছেন?</h2><p class="mut">প্রোফাইল খোলার সময় যে রিকভারি কোড পেয়েছিলেন সেটা লিখুন, তারপর নতুন পিন দিন।</p>${pfInp('pfPhone','মোবাইল নম্বর','০১৭XXXXXXXX','inputmode="numeric" maxlength="14"')}${pfInp('pfRec','রিকভারি কোড','XXXXX-XXXXX','autocapitalize="characters" maxlength="12"')}${pfInp('pfPin','নতুন পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfForgot" ${PF.busy?'disabled':''}>${PF.busy?'দেখা হচ্ছে…':'নতুন পিন বসান'}</button>${back}</div>`;
+ else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p><p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ পিন বদলে গেছে, আবার ঢুকুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p><p class="mut">হিসাব বদলালে নিজে নিজে সংরক্ষণ হয়। ফোন বদলালে ${l.id.startsWith('g-')?'Google':'নম্বর'} আর পিন দিয়ে ঢুকলেই সব ফিরে আসবে।</p><button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">${confirmKey==='pfOut'?'নিশ্চিত? এই ফোন থেকে বের হবেন':'এই ফোন থেকে বের হন'}</button></div>`;
+ else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2><p>নাম, মোবাইল নম্বর আর নিজের পছন্দের পিন দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। লগইন, Gmail বা SMS লাগে না।</p><button class="btn gold" data-act="pfMode" data-m="new">নতুন প্রোফাইল খুলুন</button><button class="btn line" data-act="pfMode" data-m="login" style="margin-top:8px">আগের প্রোফাইলে ঢুকুন</button>${pfGBtn()}</div>`;
+ else if(m==='new')body=`<div class="card"><h2>আপনি কে?</h2><div id="pfTypes">${PF_TYPES.map(x=>`<button class="card item pft ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}"><span style="font-size:24px">${x[1]}</span><span><b>${x[2]}</b><small>${x[3]}</small></span></button>`).join('')}</div>${pfInp('pfName','আপনার নাম','যেমন: রহিম মিয়া','maxlength="40"')}${pfPh()}${pfInp('pfPin','নিজের পছন্দের পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}${pfInp('pfPin2','পিনটি আবার লিখুন','••••','inputmode="numeric" type="password" maxlength="6"')}<p class="mut">নম্বর যাচাই করা হয় না, শুধু আপনাকে চিনে নিতে লাগে। সার্ভারে নম্বর রাখা হয় না। সহজ পিন (১২৩৪, ০০০০) চলবে না।</p><div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfReg" ${PF.busy?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'প্রোফাইল তৈরি করুন'}</button>${back}</div>`;
+ else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfPh()}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
+ else if(m==='forgot')body=`<div class="card"><h2>পিন ভুলে গেছেন?</h2><p class="mut">প্রোফাইল খোলার সময় যে রিকভারি কোড পেয়েছিলেন সেটা লিখুন, তারপর নতুন পিন দিন।</p>${pfPh()}${pfInp('pfRec','রিকভারি কোড','XXXXX-XXXXX','autocapitalize="characters" maxlength="12"')}${pfInp('pfPin','নতুন পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfForgot" ${PF.busy?'disabled':''}>${PF.busy?'দেখা হচ্ছে…':'নতুন পিন বসান'}</button>${back}</div>`;
  return head('আমার প্রোফাইল','clip','backup')+`<main>${body}</main>`};
 const pfSet=(m,e)=>{PF.err=e||'';PF.busy=false;if(view==='profile')render()};
 async function pfFinish(l,d,msg){PF.v={name:'',phone:'',rec:''}; // after a successful register / login / recovery: remember the profile, put the accounts back if any
- pfSave(l);PF.state='ok';PF.mode='menu';PF.err='';PF.busy=false;
+ pfSave(l);PF.g=null;PF.state='ok';PF.mode='menu';PF.err='';PF.busy=false;
  if(d){if(cbHasData())keepAside(JSON.stringify(db),'replaced');db=d}
  if(!db.name)db.name=l.name;const ok=save();toast(msg);if(ok&&d)go('home');else render();return ok}
 Object.assign(A,{
- pfOpen(){if(PF.mode!=='recshow'){PF.mode='menu';PF.err=''}go('profile')},
+ pfOpen(){if(PF.mode!=='recshow'&&!PF.g){PF.mode='menu';PF.err=''}pfGLoad();go('profile')},
+ async pfGoogle(){if(PF.gb)return;PF.gb=1;const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
+  try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){PF.gb=0;PF.gcfg=false;render();return toast('এখন Google লগইন চালু নেই')}
+   PF.gw=1;render();openExt(r.url);pfGPoll(v,Date.now())}catch(e){PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
+ pfGCancel(){PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
  pfPick(e){PF.type=e.dataset.t;document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type))},
- async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=pfPhone($('#pfPhone').value),pin=pfPin($('#pfPin').value),pin2=pfPin($('#pfPin2').value);
+ async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin($('#pfPin').value),pin2=pfPin($('#pfPin2').value);
   const bad=m=>fill('#pfMsg',pfNote(m));
   if(!PF.type)return bad('আগে বেছে নিন আপনি কে।');if(!name)return bad('নাম লিখুন।');if(!phone)return bad('মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।');
   if(pin.length<4||pin.length>6)return bad('পিন ৪ থেকে ৬ সংখ্যার হতে হবে।');if(pfWeak(pin))return bad('এটা খুব সহজ পিন, অন্য একটা দিন।');if(pin!==pin2)return bad('দুই জায়গায় পিন মেলেনি।');
   pfKeep();PF.busy=true;render();
-  try{const id=await pfId(phone),rec=pfRecNew(),K=crypto.getRandomValues(new Uint8Array(32));
+  try{const id=PF.g?PF.g.id:await pfId(phone),rec=pfRecNew(),K=crypto.getRandomValues(new Uint8Array(32));
    const [auth,rauth,pk,rk]=await Promise.all([pfBits(pin,'fn-pf-auth:'+phone),pfBits(rec,'fn-pf-rauth:'+phone),pfKey(pin,'fn-pf-pkey:'+phone),pfKey(rec,'fn-pf-rkey:'+phone)]);
    const [wp,wr]=await Promise.all([pfWrap(K,pk),pfWrap(K,rk)]);
-   const r=await postJSON(PFU,{action:'reg',id,name,type:PF.type,auth,rauth,wp,wr},25000);
+   const r=await postJSON(PFU,{action:'reg',id,name,type:PF.type,auth,rauth,wp,wr,ticket:PF.g?.ticket},25000);
    if(r.enabled===false)return pfSet('new','এখন প্রোফাইল চালু নেই।');
    if(r.status===409)return pfSet('new','এই নম্বরে আগেই প্রোফাইল আছে। "আগের প্রোফাইলে ঢুকুন" চাপুন।');
    if(!r.ok)return pfSet('new',pfErr(r));
-   PF.v={name:'',phone:'',rec:''};pfSave({id,name,type:PF.type,auth,k:cbB64(K)});PF.rec=rec;PF.mode='recshow';PF.busy=false;PF.err='';PF.state='busy';
+   PF.v={name:'',phone:'',rec:''};PF.g=null;pfSave({id,name,type:PF.type,auth,k:cbB64(K)});PF.rec=rec;PF.mode='recshow';PF.busy=false;PF.err='';PF.state='busy';
    if(!db.name)db.name=name;save();render();pfPush(true);
   }catch(e){pfSet('new','প্রোফাইল তৈরি করা গেল না, আবার চেষ্টা করুন।')}},
- async pfLogin(){if(PF.busy)return;const phone=pfPhone($('#pfPhone').value),pin=pfPin($('#pfPin').value),bad=m=>fill('#pfMsg',pfNote(m));
+ async pfLogin(){if(PF.busy)return;const phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin($('#pfPin').value),bad=m=>fill('#pfMsg',pfNote(m));
   if(!phone)return bad('মোবাইল নম্বর ঠিক নেই।');if(pin.length<4)return bad('পিন লিখুন।');
   if(confirmKey!=='pfLogin'&&cbHasData()){confirmKey='pfLogin';return bad('এই ফোনের হিসাব মুছে প্রোফাইলের হিসাব বসবে। ঠিক থাকলে আবার চাপুন।')}
   confirmKey=null;pfKeep();PF.busy=true;render();
-  try{const id=await pfId(phone),auth=await pfBits(pin,'fn-pf-auth:'+phone),r=await postJSON(PFU,{action:'login',id,auth},25000);
+  try{const id=PF.g?PF.g.id:await pfId(phone),auth=await pfBits(pin,'fn-pf-auth:'+phone),r=await postJSON(PFU,{action:'login',id,auth,ticket:PF.g?.ticket},25000);
    if(r.enabled===false)return pfSet('login','এখন প্রোফাইল চালু নেই।');if(!r.ok)return pfSet('login',pfErr(r));
    let K,d=null;try{K=await pfUnwrap(r.wp,await pfKey(pin,'fn-pf-pkey:'+phone));if(r.b){d=await cbUnpack(r.b,await pfData(K));repair(d);if(!valid(d))d=null}}catch(e){return pfSet('login','প্রোফাইল খোলা গেল না। পিন আবার দেখুন।')}
    try{localStorage.removeItem('fn_pf_hash')}catch(e){}
    await pfFinish({id,name:r.name,type:r.type,auth,k:cbB64(K)},d,d?'হিসাব ফিরে এসেছে ✅':'প্রোফাইলে ঢুকেছেন ✅');if(d)pfPush(true)
   }catch(e){pfSet('login','এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}},
- async pfForgot(){if(PF.busy)return;const phone=pfPhone($('#pfPhone').value),rec=cbClean($('#pfRec').value).slice(0,10),pin=pfPin($('#pfPin').value),bad=m=>fill('#pfMsg',pfNote(m));
+ async pfForgot(){if(PF.busy)return;const phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),rec=cbClean($('#pfRec').value).slice(0,10),pin=pfPin($('#pfPin').value),bad=m=>fill('#pfMsg',pfNote(m));
   if(!phone)return bad('মোবাইল নম্বর ঠিক নেই।');if(!/^[A-Z2-9]{10}$/.test(rec))return bad('রিকভারি কোড ১০টি অক্ষর/সংখ্যার, যেমন AB3K9-XQ2MN।');
   if(pin.length<4||pin.length>6)return bad('নতুন পিন ৪ থেকে ৬ সংখ্যার হতে হবে।');if(pfWeak(pin))return bad('এটা খুব সহজ পিন, অন্য একটা দিন।');
   pfKeep();PF.busy=true;render();
-  try{const id=await pfId(phone),rauth=await pfBits(rec,'fn-pf-rauth:'+phone),r=await postJSON(PFU,{action:'rec1',id,rauth},25000);
+  try{const id=PF.g?PF.g.id:await pfId(phone),rauth=await pfBits(rec,'fn-pf-rauth:'+phone),r=await postJSON(PFU,{action:'rec1',id,rauth,ticket:PF.g?.ticket},25000);
    if(!r.ok)return pfSet('forgot',pfErr(r));
    let K,d=null;try{K=await pfUnwrap(r.wr,await pfKey(rec,'fn-pf-rkey:'+phone));if(r.b){d=await cbUnpack(r.b,await pfData(K));repair(d);if(!valid(d))d=null}}catch(e){return pfSet('forgot','কোড দিয়ে প্রোফাইল খোলা গেল না।')}
-   const auth=await pfBits(pin,'fn-pf-auth:'+phone),wp=await pfWrap(K,await pfKey(pin,'fn-pf-pkey:'+phone)),r2=await postJSON(PFU,{action:'rec2',id,rauth,auth,wp},25000);
+   const auth=await pfBits(pin,'fn-pf-auth:'+phone),wp=await pfWrap(K,await pfKey(pin,'fn-pf-pkey:'+phone)),r2=await postJSON(PFU,{action:'rec2',id,rauth,auth,wp,ticket:PF.g?.ticket},25000);
    if(!r2.ok)return pfSet('forgot',pfErr(r2));
    try{localStorage.removeItem('fn_pf_hash')}catch(e){}
    await pfFinish({id,name:r.name,type:r.type,auth,k:cbB64(K)},d,'নতুন পিন বসেছে ✅')
