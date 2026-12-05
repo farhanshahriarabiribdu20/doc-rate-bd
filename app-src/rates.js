@@ -3,7 +3,7 @@
 const SHOW_RATE_PICTURES=false; // as on the website (owner, 30 Nov 2026). true shows the admin's rate pictures again.
 const FOLLOW_KEY='fn_follow_ok'; // same follow key as the website
 const FIELD={broiler:'ব্রয়লার',broilerGrill:'ব্রয়লার (গ্রিল)',broilerMedium:'ব্রয়লার (মিডিয়াম)',broilerBig:'ব্রয়লার (বড়)',colorBird:'কালার বার্ড',sonali:'সোনালী',sonaliSuper:'সোনালী সুপার',eggBrown:'লাল ডিম',eggWhite:'সাদা ডিম',psCull:'পিএস কাল',rate:'বাচ্চার রেট'};
-const FICON={broiler:'rooster',colorBird:'rooster',sonali:'chick',eggBrown:'egg',eggWhite:'egg'};
+const FICON={broiler:'broiler',colorBird:'colorbird',sonali:'sonali',eggBrown:'egg',eggWhite:'egg'};
 const DFIELDS=['broiler','sonali','colorBird','eggBrown','eggWhite'];
 const MFIELDS=['broilerGrill','broilerMedium','broilerBig','colorBird','sonali','eggBrown','eggWhite','psCull'];
 const isEgg=k=>/^egg/.test(k);
@@ -51,7 +51,7 @@ PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
-const CHATTOP=()=>`<button class="chatTop" data-go="rchat">${img('rooster')}<span><b>রেট চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b><small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small></span><span class="go">খুলুন ›</span></button>`;
+const CHATTOP=()=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>রেট চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b><small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small></span><span class="go">খুলুন ›</span></button>`;
 // unread chat messages: the newest ids come from one shared copy (chatmeta); the phone remembers the last id it showed (fn_chat_seen).
 // Own messages are not counted; a phone that never opened the chat counts only the last 24 hours. Nothing is shown when it cannot be read.
 function unreadCount(){const n=NET.chatmeta,d=n.data;if(!d||Date.now()-(n.got||0)>900000)return 0;
@@ -243,10 +243,10 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   :docView_()+pictures('doc'))
  +(old?`<button class="btn line" data-act="${t==='doc'?'setDocDay':'setReadyDay'}" data-id="">আজকের দরে ফিরুন</button>`:'')
  +listrow('urates','clip','ইউজারদের দেওয়া সব দর',t==='doc'?'আজকের বাচ্চার রেট':'আজকের রেডি মুরগি ও ডিম, সব জেলা',undefined,t==='doc'?'doc':'ready')
- +(t==='doc'?listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'):'')
+ +(t==='doc'?listrow('feed','feed','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'):'')
  +`<button class="btn gold" data-go="send" data-arg="${sendKind()}">${t==='doc'?'বাচ্চার রেট দিন':'আমার এলাকার রেট দিন'}</button>`
- +(t==='doc'?'':listrow('feed','grain','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'))
- +listrow('givers','chick','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
+ +(t==='doc'?'':listrow('feed','feed','ফিডের দাম','বস্তা প্রতি পাইকারি দাম'))
+ +listrow('givers','users','সেরা রেটদাতা','আমার অবস্থান ও ব্যাজ')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
 LOAD.rates=()=>{shown=PAGE;need('chatmeta');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
@@ -334,7 +334,7 @@ async function sendRate(){
 
 // ---------- সেরা রেটদাতা ----------
 function streak(days){const set=new Set(days),prev=d=>new Date(Date.parse(d)-864e5).toISOString().slice(0,10);let c=dhakaDay(),n=0;if(!set.has(c))c=prev(c);while(set.has(c)){n++;c=prev(c)}return n}
-V.givers=()=>head('সেরা রেটদাতা','chick','rates','আমার অবস্থান')+`<main><div id="dyn" class="stack"></div></main>`;
+V.givers=()=>head('সেরা রেটদাতা','users','rates','আমার অবস্থান')+`<main><div id="dyn" class="stack"></div></main>`;
 PART.givers=()=>{const s=contrib(),total=Number(s.total)||0,badge=[...BADGES].reverse().find(b=>total>=b[0]),next=BADGES.find(b=>total<b[0]),run=streak(Array.isArray(s.days)?s.days:[]),t=NET.top.data;
  fill('#dyn',`<div class="card"><h2>আমার অবস্থান</h2><p><b>${badge?badge[1]+' '+badge[2]:'এখনো রেট দেননি'}</b><br>এই ফোন থেকে মোট ${bn(total)}টি রেট${run>1?' · 🔥 টানা '+bn(run)+' দিন':''}</p>${next?`<p class="mut">আর ${bn(next[0]-total)}টি রেট দিলেই ${next[1]} ${next[2]} ব্যাজ।</p>`:''}</div>
 ${status('top','তালিকা')}${t?`<h2>গত ${bn(t.days)} দিনের সেরা রেটদাতা</h2>${t.top.map((g,i)=>`<div class="card item ${g.who&&g.who===s.who?'me':''}"><b class="rank">${bn(i+1)}</b><span><b>${g.name?esc(g.name):'একজন ভিজিটর'}${g.who&&g.who===s.who?' (আপনি)':''}</b><small>আজ ${bn(g.today)}টি</small></span><b class="price">${bn(g.count)}টি</b></div>`).join('')||'<div class="card">এখনো কেউ নেই।</div>'}`:''}
@@ -343,11 +343,11 @@ LOAD.givers=()=>need('top');
 
 // ---------- ফিডের দাম ----------
 const feedFilter={q:'',company:'',type:''};
-V.feed=()=>head('পোল্ট্রি ফিডের দাম','grain','rates','বস্তা প্রতি পাইকারি দাম')+`<main><div class="card"><input id="fq" data-input="feedq" value="${esc(feedFilter.q)}" placeholder="কোম্পানি বা পণ্য খুঁজুন" aria-label="খুঁজুন" style="margin:0"><div class="grid2"><select id="fc" data-change="feedc" aria-label="কোম্পানি"></select><select id="ft" data-change="feedt" aria-label="ধরন"></select></div></div><div id="dyn" class="stack"></div><p class="mut">এলাকাভেদে দাম সামান্য ভিন্ন হতে পারে।</p></main>`;
+V.feed=()=>head('পোল্ট্রি ফিডের দাম','feed','rates','বস্তা প্রতি পাইকারি দাম')+`<main><div class="card"><input id="fq" data-input="feedq" value="${esc(feedFilter.q)}" placeholder="কোম্পানি বা পণ্য খুঁজুন" aria-label="খুঁজুন" style="margin:0"><div class="grid2"><select id="fc" data-change="feedc" aria-label="কোম্পানি"></select><select id="ft" data-change="feedt" aria-label="ধরন"></select></div></div><div id="dyn" class="stack"></div><p class="mut">এলাকাভেদে দাম সামান্য ভিন্ন হতে পারে।</p></main>`;
 function feedList(){const f=NET.feed.data,l=f?.list||[],q=feedFilter.q.trim().toLowerCase();
  const shown=l.filter(x=>(!feedFilter.company||x.company===feedFilter.company)&&(!feedFilter.type||x.type===feedFilter.type)&&(!q||(x.company+' '+x.product).toLowerCase().includes(q))).sort((a,b)=>a.company.localeCompare(b.company,'bn')||a.price-b.price);
  const last=l.reduce((m,x)=>x.changed>m?x.changed:m,'');
- fill('#dyn',status('feed','ফিডের দাম')+(last?`<p class="mut">সর্বশেষ বদল: ${dt(last)}${nb(f.at)}</p>`:'')+(shown.map(x=>{const d=x.prev?x.price-x.prev:0;return `<div class="card item">${img('grain')}<span><b>${esc(x.product)}</b><small>${esc(x.company)} · ${esc(x.type)}${x.weight?' · '+esc(x.weight):''}</small>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲ বেড়েছে':'▼ কমেছে'} ৳${fmt(Math.abs(d))} (আগে ৳${fmt(x.prev)})</small>`:''}</span>${price(x.price)}</div>`}).join('')||(f&&NET.feed.state!=='loading'?`<div class="card">${l.length?'কিছু পাওয়া যায়নি':'ফিডের দাম এখনো দেওয়া হয়নি।'}</div>`:'')))}
+ fill('#dyn',status('feed','ফিডের দাম')+(last?`<p class="mut">সর্বশেষ বদল: ${dt(last)}${nb(f.at)}</p>`:'')+(shown.map(x=>{const d=x.prev?x.price-x.prev:0;return `<div class="card item">${img('feed')}<span><b>${esc(x.product)}</b><small>${esc(x.company)} · ${esc(x.type)}${x.weight?' · '+esc(x.weight):''}</small>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲ বেড়েছে':'▼ কমেছে'} ৳${fmt(Math.abs(d))} (আগে ৳${fmt(x.prev)})</small>`:''}</span>${price(x.price)}</div>`}).join('')||(f&&NET.feed.state!=='loading'?`<div class="card">${l.length?'কিছু পাওয়া যায়নি':'ফিডের দাম এখনো দেওয়া হয়নি।'}</div>`:'')))}
 PART.feed=()=>{const l=NET.feed.data?.list||[];for(const [id,key,all] of [['#fc','company','সব কোম্পানি'],['#ft','type','সব ধরন']]){const sel=$(id),opts=[...new Set(l.map(x=>x[key]).filter(Boolean))];if(sel&&sel.options.length!==opts.length+1){sel.innerHTML=`<option value="">${all}</option>`+opts.map(o=>`<option ${o===feedFilter[key]?'selected':''}>${esc(o)}</option>`).join('')}}feedList()};
 LOAD.feed=()=>need('feed');
 

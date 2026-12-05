@@ -1,6 +1,6 @@
 // মুরগি কেনাবেচা: the website's marketplace (same ads, same rules). No login; a poster keeps a private edit key
 // per ad on this phone (shared with the website, same keys).
-const PRODUCTS=[['broiler','ব্রয়লার','rooster','ব্রয়লার মুরগি'],['sonali','সোনালী','chick','সোনালী মুরগি'],['color','কালার','rooster','কালার বার্ড'],['layer_hen','লেয়ার','rooster','লেয়ার মুরগি (পুরনো/কাল)'],['egg','ডিম','egg','ডিম'],['duck','হাঁস','duck','হাঁস'],['other','অন্যান্য','cart','অন্যান্য']];
+const PRODUCTS=[['broiler','ব্রয়লার','broiler','ব্রয়লার মুরগি'],['sonali','সোনালী','sonali','সোনালী মুরগি'],['color','কালার','colorbird','কালার বার্ড'],['layer_hen','লেয়ার','layer','লেয়ার মুরগি (পুরনো/কাল)'],['egg','ডিম','egg','ডিম'],['duck','হাঁস','duck','হাঁস'],['other','অন্যান্য','cart','অন্যান্য']];
 const prodOf=it=>PRODUCTS.find(p=>p[0]===it.product)||PRODUCTS[6];
 const prodName=it=>it.customName?String(it.customName):prodOf(it)[3];
 const UNITS={kg:['কেজি','প্রতি কেজি'],pcs:['পিস','প্রতি পিস'],hali:['হালি','প্রতি হালি'],dozen:['ডজন','প্রতি ডজন']};
@@ -52,7 +52,7 @@ const blankDraft=()=>({name:'',phone:'',product:'broiler',customName:'',quantity
 const opt=(l,sel)=>l.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 const dfield=(k,label,extra='')=>`<label for="p-${k}">${label}</label><input id="p-${k}" data-input="draft" data-k="${k}" value="${esc(draft[k]||'')}" ${extra}>`;
 const dselect=(k,label,options)=>`<label for="p-${k}">${label}</label><select id="p-${k}" data-change="draft" data-k="${k}">${options}</select>`;
-V.post=()=>{draft=draft||blankDraft();return head('বিজ্ঞাপন দিন','rooster','sell','লগইন লাগবে না')+`<main>
+V.post=()=>{draft=draft||blankDraft();return head('বিজ্ঞাপন দিন','tag','sell','লগইন লাগবে না')+`<main>
 <div class="card">${dfield('name','আপনার নাম বা ফার্মের নাম *','maxlength="60" autocomplete="name"')}${dfield('phone','মোবাইল নম্বর * (ক্রেতারা এই নম্বরে ফোন করবেন)','type="tel" maxlength="20" placeholder="01XXXXXXXXX"')}
 ${dselect('product','কী বিক্রি করবেন? *',opt(PRODUCTS.map(p=>[p[0],p[3]]),draft.product))}<div id="custom" ${draft.product==='other'?'':'hidden'}>${dfield('customName','পণ্যের নাম','maxlength="40" placeholder="যেমন: কবুতর, কোয়েল"')}</div>
 <div class="grid2"><div>${dfield('quantity','পরিমাণ *','inputmode="decimal"')}</div><div>${dselect('unit','একক *',opt(Object.entries(UNITS).map(([k,u])=>[k,u[0]]),draft.unit))}</div></div>
