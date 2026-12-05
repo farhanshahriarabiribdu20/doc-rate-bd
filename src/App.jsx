@@ -37,6 +37,7 @@ import DistrictReports, { ReportBanner } from './components/DistrictReports';
 import UserRatesPanel from './components/UserRatesPanel';
 import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
+import AdSlot from './components/AdSlot';
 import { fetchSiteData, fetchRateDates, fetchRateDay, fetchGallery, fetchLiveUserRates } from './services/api';
 import { applyUserDocRates, applyUserReadyRates } from './utils/userRates';
 import { ageInDays, formatBn, formatEn, toBnDigits } from './utils/date';
@@ -911,6 +912,9 @@ export default function App() {
         lang={lang}
         whatsappNumber={settings.whatsapp?.replace(/[^0-9]/g, '') || "8801790220686"}
       />
+
+      {/* AdSense (empty until src/data/ads.js is filled); only on rate/home tabs */}
+      {['home', 'doc', 'ready'].includes(activeTab) && <AdSlot />}
 
       {/* Footer */}
       <Footer lang={lang} isStale={isStale} settings={settings} />
