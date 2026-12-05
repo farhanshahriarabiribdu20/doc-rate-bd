@@ -21,7 +21,7 @@ function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l
  const vis=DR_ITEMS.filter(i=>!t||i[4].includes(t));
  const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${img(i[0])}</span><span class="dr-tx">${i[2]}</span></button>`;
  const secs=DR_SEC.map((n,k)=>{const a=vis.filter(i=>i[5]===k);return a.length?`<div class="dr-sec">${n}</div><div class="dr-grp">${a.map(it).join('')}</div>`:''}).join('');
- const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">${img('logout')}</span><span class="dr-tx">${confirmKey==='drOut'?'নিশ্চিত? আবার চাপুন':'লগআউট'}</span></button></div>`:'';
+ const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">${img('logout')}</span><span class="dr-tx">লগআউট</span></button></div>`:'';
  return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><div class="dr-top" style="background-image:linear-gradient(165deg,rgba(5,45,20,.78),rgba(20,110,46,.9)),url(${IMG.farm})"><button class="dr-x" data-act="menuClose" aria-label="বন্ধ করুন">✕</button><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?esc([...nm][0]||'?').toUpperCase():'👤'}</span><span class="dr-nm">${l?esc(nm):'স্বাগতম'}</span>${l?`<span class="dr-meta"><i class="dr-role">${esc(lab)}</i>${g?'<i class="dr-ver">✓ Google যাচাইকৃত</i>':''}</span>`:'<span class="dr-cta">প্রোফাইল খুলুন ›</span>'}</button></div><div class="dr-list">${secs}${out}<p class="dr-foot">FosholNexa BD · fosholnexa.com</p></div></aside>`}
 function drawerEl(){let d=$('#drawer');if(!d){d=document.createElement('div');d.id='drawer';d.hidden=true;document.body.appendChild(d)}return d}
 function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml()}
@@ -31,7 +31,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')drawerClose()});
 Object.assign(A,{
  menuOpen(){confirmKey=null;drawerPaint();const d=drawerEl();d.hidden=false;document.body.classList.add('dr-lock');requestAnimationFrame(()=>d.classList.add('open'))},
  menuClose(){drawerClose()},
- menuLogout(){if(confirmKey!=='drOut'){confirmKey='drOut';drawerPaint();return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';drawerClose();render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')}
+ menuLogout(){if(confirmKey!=='drOut'){askYesNo('drOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.menuLogout());return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';drawerClose();render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')}
 });
 
 // one small round help button instead of two labelled buttons that sat on top of the content (owner, 5 Dec 2026: professional look)

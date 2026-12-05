@@ -65,7 +65,7 @@ const listrow=(go,ic,t,sub,right='<b class="chev">›</b>',a='')=>`<button class
 const row=(a,b,st='')=>`<div class="row"><span>${a}</span><b style="${st}">${b}</b></div>`;
 const field=(id,label,type='text',val='',extra='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}>`;
 const numf=(id,label)=>field(id,label,'text','','inputmode="decimal" placeholder="০"');
-const del=(key,label='মুছুন')=>`<button class="small" data-act="del" data-key="${key}" style="color:#a61b1b">${confirmKey===key?'নিশ্চিত? আবার চাপুন':label}</button>`;
+const del=(key,label='মুছুন')=>`<button class="small" data-act="del" data-key="${key}" style="color:#a61b1b">${label}</button>`;
 function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
 function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
 const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','broiler','মুরগি বিক্রি'],['health','steth','রোগে সাহায্য'],['guide','book','পালন গাইড'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
@@ -149,7 +149,7 @@ const A={
   if(type==='sale'){m.birds=num('birds',{int:true});const kg=num('kg');if(m.cat==='মুরগি/পাখি'&&!m.birds)throw 'কয়টা পাখি বিক্রি করলেন লিখুন';if(m.cat!=='মুরগি/পাখি')m.birds=0;else if(kg)m.kg=kg;if(m.birds>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি বিক্রি লেখা যাবে না'}
   if(type==='payment'||type==='receive'){const p=parties(b,type==='payment'?'pay':'get').find(p=>p.key===$('#party').value);if(!p||m.amount>p.due+0.001)throw 'বাকির চেয়ে বেশি লেখা যাবে না';if(p.name)m.who=p.name}
   b.money.push(m);const ok=save();settling=null;if(type==='payment'||type==='receive')go('ledger',type==='payment'?'pay':'get');else go('report');if(ok)toast('সেভ হয়েছে')},
- del(e){const key=e.dataset.key;if(confirmKey!==key){confirmKey=key;const y=scrollY;render();scrollTo(0,y);return}confirmKey=null;const [k,id]=key.split(':');const b=batch();
+ del(e){const key=e.dataset.key;if(confirmKey!==key){askYesNo(key,{title:'মুছে ফেলবেন?',text:'মুছলে এটি আর ফিরে পাবেন না।',yes:'হ্যাঁ, মুছুন',danger:1},()=>A.del(e));return}confirmKey=null;const [k,id]=key.split(':');const b=batch();
   if(k==='rem')db.reminders=db.reminders.filter(r=>r.id!==id);
   if(k==='log')b.logs=b.logs.filter(x=>x.id!==id);
   if(k==='money'){const rest=b.money.filter(x=>x.id!==id);if(!ledgerOk({...b,money:rest})){render();return toast('আগে এই বাকির "শোধ" বা "আদায়" লেখাটি মুছুন')}b.money=rest}
@@ -160,7 +160,7 @@ const A={
  speak, stop:stopSpeak,
  copyKept(){copyText($('#kept'))},
  copy(){copyText($('#out'))},
- restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw);repair(d)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){confirmKey='restore';const b=document.querySelector('[data-act=restore]');b.textContent='নিশ্চিত? আবার চাপুন';b.className='btn red';return}confirmKey=null;db=d;const ok=save();go('home');if(ok)toast('তথ্য ফিরে এসেছে')}
+ restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw);repair(d)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){askYesNo('restore',{title:'হিসাব ফিরিয়ে আনবেন?',text:'এই ফোনের এখনকার হিসাব মুছে ব্যাকআপের হিসাব বসবে।',yes:'হ্যাঁ, ফিরিয়ে আনুন',danger:1},()=>A.restore());return}confirmKey=null;db=d;const ok=save();go('home');if(ok)toast('তথ্য ফিরে এসেছে')}
 };
 // ids and bird names come from restored backups too, so keep them to safe characters
 const baseValid=valid;

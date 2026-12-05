@@ -106,7 +106,7 @@ async function loadMine(){
 LOAD.myads=loadMine;
 PART.myads=()=>{const l=mine.items;
  fill('#dyn',(mine.state==='loading'?'<p class="mut">আনা হচ্ছে…</p>':mine.state==='fail'?'<div class="testbar"><b>আপনার বিজ্ঞাপন আনা যায়নি।</b> <button class="small" data-act="mineAgain">আবার আনুন</button></div>':'')
- +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${confirmKey===op+':'+it.id?'নিশ্চিত? আবার চাপুন':label}</button>`;
+ +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${label}</button>`;
   return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><small>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'} · ${esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew','আরও ১০ দিন'):''}${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
 let adBusy=false;
 Object.assign(A,{
@@ -125,7 +125,7 @@ Object.assign(A,{
  dropPhoto(){draft.photo='';fill('#preview','')},
  mineAgain:loadMine,
  async adOp(e){if(adBusy)return;const {id,op}=e.dataset,key=op+':'+id;
-  if(op!=='renew'&&confirmKey!==key){confirmKey=key;redraw();return}confirmKey=null;
+  if(op!=='renew'&&confirmKey!==key){askYesNo(key,{title:op==='delete'?'বিজ্ঞাপন মুছবেন?':'নিশ্চিত করুন',text:op==='delete'?'মুছলে বিজ্ঞাপনটি আর ফিরে পাবেন না।':'কাজটি করা হবে।',yes:op==='delete'?'হ্যাঁ, মুছুন':'হ্যাঁ, করুন',danger:op==='delete'?1:0},()=>A.adOp(e));return}confirmKey=null;
   const ref=myAds().find(x=>x.id===id);if(!ref)return toast('এই ফোনে বিজ্ঞাপনটির চাবি নেই');
   adBusy=true;const r=await postJSON('/api/market',{action:'update',id,key:ref.key,op});adBusy=false;
   if(!r.ok)return toast(r.error||'করা যায়নি, ইন্টারনেট দেখুন');

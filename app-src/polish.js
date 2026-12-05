@@ -15,3 +15,16 @@ window.empty=(ic,msg,btn)=>`<div class="emptyst">${img(ic||'inbox')}<p>${msg}</p
  addEventListener('touchmove',e=>{if(y0===null)return;pull=Math.max(0,e.touches[0].clientY-y0);if(pull>0&&scrollY<=0){const p=Math.min(pull,90);ptr.style.transform=`translate(-50%,${p-40}px) rotate(${p*4}deg)`;ptr.style.opacity=Math.min(1,p/70)}},{passive:true});
  addEventListener('touchend',()=>{if(y0!==null&&pull>80){buzz(15);try{if(typeof fnResume==='function')fnResume()}catch(e){}ptr.classList.add('spin');setTimeout(()=>ptr.classList.remove('spin'),900)}ptr.style.opacity=0;ptr.style.transform='translate(-50%,-40px)';y0=null;pull=0});
 })();
+
+// Yes / No confirm dialog (red = dangerous yes, green = stay). askYesNo(key, {title,text,yes,no,danger}, retry): "yes" sets confirmKey=key and runs retry().
+window.askYesNo=(key,o,retry)=>{
+ const old=document.getElementById('askbox');if(old)old.remove();
+ const d=document.createElement('div');d.id='askbox';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+ const esc2=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ d.innerHTML=`<div class="askcard"><div class="askic ${o.danger?'dn':''}">${img(o.danger?'alert':'check')}</div><h3>${esc2(o.title)}</h3><p>${esc2(o.text)}</p><div class="askbtns"><button class="askno" data-ask="no">${esc2(o.no||'না, থাক')}</button><button class="askyes ${o.danger?'dn':''}" data-ask="yes">${esc2(o.yes||'হ্যাঁ')}</button></div></div>`;
+ document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('on'));
+ const close=()=>{d.classList.remove('on');setTimeout(()=>d.remove(),180)};
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(!b&&e.target!==d)return;e.stopPropagation();close();if(b&&b.dataset.ask==='yes'){confirmKey=key;try{const r=retry();if(r&&r.catch)r.catch(()=>{})}catch(err){console.error(err)}}else confirmKey=null},true);
+ const nob=d.querySelector('.askno');if(nob)nob.focus();
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.getElementById('askbox');if(d){d.remove();confirmKey=null}}});
