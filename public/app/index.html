@@ -2098,10 +2098,14 @@ function channels(){const s=NET.site.data?.settings||{},tg=s.telegramChatUrl||s.
 const linkRow=(ic,t,sub,href)=>`<a class="card item" href="${esc(href)}" ${href.startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${img(ic)}<span><b>${t}</b><small>${sub}</small></span><b class="chev">›</b></a>`;
 const FB_KINDS=['পরামর্শ','তথ্য আপডেট','সমস্যা','সাধারণ'];
 const feedback={kind:'পরামর্শ',text:'',name:'',phone:'',sending:false};
+// name + mobile number are required (owner, 5 Dec 2026: so we can contact the person); remembered on this phone so it is typed once
+try{const c=JSON.parse(localStorage.getItem('fn_fb_contact')||'null');if(c){feedback.name=String(c.n||'').slice(0,80);feedback.phone=String(c.p||'').slice(0,20)}}catch(e){}
+const fbPhone=v=>{const m=en(v).replace(/\D/g,'').replace(/^88/,'');return /^01[3-9]\d{8}$/.test(m)?m:''};
+function fbCheck(){if(feedback.name.trim().length<2)throw 'আপনার নাম লিখুন';const ph=fbPhone(feedback.phone);if(!ph)throw 'ঠিক মোবাইল নম্বর লিখুন (১১ সংখ্যা, ০১ দিয়ে শুরু)';feedback.phone=ph;try{localStorage.setItem('fn_fb_contact',JSON.stringify({n:feedback.name.trim(),p:ph}))}catch(e){}}
 V.contact=()=>head('যোগাযোগ','phone','home','FosholNexa BD')+`<main>
 ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (সকাল ৮টা - রাত ১০টা)','tel:'+HOTLINE)}${linkRow('phone','হোয়াটসঅ্যাপে লিখুন','০১৭৯০-২২০৬৮৬','https://wa.me/88'+HOTLINE)}
 <div id="dyn" class="stack"></div>
-<div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="নাম (ইচ্ছা হলে)" aria-label="নাম"><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="ফোন (ইচ্ছা হলে)" aria-label="ফোন">${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
+<div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required>${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
 <button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
 ${listrow('backup','clip','সেটিংস ও ব্যাকআপ','খামারের হিসাব বাঁচিয়ে রাখুন')}</main>`;
 const CICON={'ইউটিউব চ্যানেল':'graph','ফেসবুক পেজ':'chick','ফেসবুক গ্রুপ':'rooster','ওয়েবসাইট':'tag'};
@@ -2111,7 +2115,7 @@ Object.assign(CHANGE,{fbk(el){feedback.kind=el.value}});
 Object.assign(INPUT,{fbt(el){feedback.text=el.value},fbn(el){feedback.name=el.value},fbp(el){feedback.phone=el.value}});
 Object.assign(A,{
  shareApp(){shareText('খামারিদের জন্য FosholNexa অ্যাপ: https://fosholnexa.com/app')},
- async sendFeedback(){if(feedback.sending)return;if(!feedback.text.trim())throw 'আপনার কথা লিখুন';feedback.sending=true;const btn=$('#go');btn.disabled=true;
+ async sendFeedback(){if(feedback.sending)return;if(!feedback.text.trim())throw 'আপনার কথা লিখুন';fbCheck();feedback.sending=true;const btn=$('#go');btn.disabled=true;
   const r=await postJSON('/api/feedback',{category:feedback.kind,name:feedback.name.trim(),phone:feedback.phone.trim(),feedback:feedback.text.trim(),website:$('#hp')?.value||''});
   feedback.sending=false;if(btn.isConnected)btn.disabled=false;
   if(!r.ok)return toast(r.error==='Feedback is too long'?'লেখাটি অনেক বড়':r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
@@ -2122,7 +2126,7 @@ Object.assign(A,{
 let ask=null;
 const askLayer=document.createElement('div');document.body.appendChild(askLayer);
 function paintAsk(){askLayer.innerHTML=ask?`<div class="sheet" role="dialog" aria-modal="true" aria-label="মতামত"><div class="card"><h2>অ্যাপে আর কী কী লাগবে?</h2><p class="mut" style="margin:0">কোনটা দরকার, কোথায় সমস্যা, লিখে পাঠান।</p>
-<textarea id="asktext" class="plain" data-input="askt" maxlength="1900" placeholder="যেমন: ওষুধের খরচের আলাদা হিসাব চাই" aria-label="আপনার কথা">${esc(ask.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="নাম (ইচ্ছা হলে)" aria-label="নাম"><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="ফোন (ইচ্ছা হলে)" aria-label="ফোন"><input id="askhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<textarea id="asktext" class="plain" data-input="askt" maxlength="1900" placeholder="যেমন: ওষুধের খরচের আলাদা হিসাব চাই" aria-label="আপনার কথা">${esc(ask.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required><input id="askhp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 <div id="askerr" class="testbar warn" hidden role="alert"></div><button class="btn gold" data-act="askSend" id="askgo">পাঠান</button><button class="btn line" data-act="askClose">বন্ধ করুন</button></div></div>`:'';
  document.body.style.overflow=ask?'hidden':''}
 let askDraft=''; // kept if the sheet is closed before sending
@@ -2131,7 +2135,7 @@ function closeAsk(){ask=null;paintAsk()}
 Object.assign(INPUT,{askt(el){askDraft=el.value;if(ask)ask.text=el.value}});
 Object.assign(A,{
  askOpen:openAsk, askClose:closeAsk,
- async askSend(){const me=ask;if(!me||me.sending)return;if(!me.text.trim())throw 'আপনার কথা লিখুন';me.sending=true;const btn=$('#askgo');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';
+ async askSend(){const me=ask;if(!me||me.sending)return;if(!me.text.trim())throw 'আপনার কথা লিখুন';fbCheck();me.sending=true;const btn=$('#askgo');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';
   const r=await postJSON('/api/feedback',{category:'পরামর্শ',name:feedback.name.trim(),phone:feedback.phone.trim(),feedback:'[অ্যাপ থেকে] '+me.text.trim(),website:$('#askhp')?.value||''});
   me.sending=false;
   if(r.ok){askDraft='';if(ask===me)closeAsk();return toast('ধন্যবাদ, আপনার কথা পৌঁছেছে')}
