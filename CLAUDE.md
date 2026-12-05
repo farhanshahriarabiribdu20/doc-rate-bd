@@ -212,3 +212,6 @@ Drawer logout is now one slim white outlined button (`.dr-logout`, thin red-tint
 
 ## Bottom bar: "টুলস" replaces "রোগ" (owner, 5 Dec 2026)
 `NAV` in `app-src/app.js` is now হোম, হিসাব, বাজার দর, বিক্রি, টুলস. The last button (`data-act="openTools"`) opens `/app/tools.html`; the tools page's own bar (`NAV` in `app-src/tools/main.jsx`) matches, with টুলস highlighted. Disease help stays reachable from the Home tile and the drawer. Web side only, no new APK (`npm run build` for the tools page).
+
+## Sign-in title look (owner, 5 Dec 2026)
+`.lgt` on the sign-in screen: "ফসল নেক্সা" in a dark-to-light green gradient at 34 px, "BD" as a gold pill badge, and a short gold divider above the tagline (CSS in the last block of `app.tpl.html`). Looks only, web side, no new APK.
