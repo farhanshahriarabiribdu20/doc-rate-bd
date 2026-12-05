@@ -34,7 +34,12 @@ const tsOf = (path) => Number(/p-(\d{13})-/.exec(path || '')?.[1]) || 0;
 const idOf = (path) => path.slice(PREFIX.length);
 const keyAt = (ms) => `${PREFIX}p-${String(Math.max(0, ms)).padStart(13, '0')}`;
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ...tally(row.data.voters) });
+const contactOf = (body) => {
+  const ph = String(body.ph || '').replace(/\D/g, '');
+  const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
+};
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', ...tally(row.data.voters) });
 
 function magicOk(buf, type) {
   if (type === 'image/jpeg') return buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
@@ -166,7 +171,7 @@ export default async function communityHandler(req, res) {
         catch (err) { console.error('community image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
       }
       const key = `${keyAt(now)}-${randomBytes(3).toString('hex')}`;
-      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip }); }
+      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
       if (Math.random() < 0.1) await purgeCommunity(1);
       return res.status(201).json({ success: true, id: idOf(key), who: dev });

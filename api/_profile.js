@@ -20,6 +20,12 @@ import { getDoc, putDoc, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
 import { ticketOk, ticketDrop } from './_google.js';
 
+const contactOf = (body) => {
+  const ph = String(body.ph || '').replace(/\D/g, '');
+  const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
+};
+
 const TYPES = ['farmer', 'dealer', 'paikar', 'company'];
 const MAX_B = 300000;
 const ID_RE = /^(g-)?[a-f0-9]{32}$/; // "g-" = Google profile (api/_google.js): reg/login/recovery also need the Google ticket
@@ -74,13 +80,15 @@ export default async function handler(req, res) {
           await putDoc(path, d);
         }
         await ticketDrop(body.ticket);
-        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
+        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
       }
       const name = clean(body.name, 40);
       if (!name || !TYPES.includes(body.type)) return res.status(400).json({ success: false, error: 'bad data' });
       if (doc) return res.status(409).json({ success: false, error: 'exists' });
+      const c = contactOf(body);
+      if (!c.ph || !c.dt) return res.status(400).json({ success: false, error: 'bad data' });
       const s = randomBytes(12).toString('hex'), gauth = randomBytes(32).toString('hex'), gk = randomBytes(32).toString('base64');
-      await putDoc(path, { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
+      await putDoc(path, { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
       await ticketDrop(body.ticket);
       return res.status(200).json({ success: true, auth: gauth, k: gk });
     }
@@ -97,6 +105,14 @@ export default async function handler(req, res) {
     if (tooMany(`l${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });
     const doc = await getDoc(path);
     if (!doc) return res.status(404).json({ success: false, error: 'not found' });
+    if (act === 'setc') {
+      const c = contactOf(body);
+      if (!c.ph || !c.dt) return res.status(400).json({ success: false, error: 'bad data' });
+      const ck = await check(path, doc, 'a', body.auth);
+      if (ck.r !== 'ok') return res.status(ck.r === 'locked' ? 423 : 401).json({ success: false, error: ck.r, wait: ck.wait || 0, left: ck.left ?? 0 });
+      await putDoc(path, { ...doc, ph: c.ph, dt: c.dt });
+      return res.status(200).json({ success: true });
+    }
     if (act === 'login' || act === 'put' || act === 'del') {
       const c = await check(path, doc, 'a', body.auth);
       if (c.r !== 'ok') return res.status(c.r === 'locked' ? 423 : 401).json({ success: false, error: c.r, wait: c.wait || 0, left: c.left ?? 0 });
