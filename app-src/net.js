@@ -91,6 +91,8 @@ const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
 const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<p class="mut">${what} আনা হচ্ছে…</p>`:n.state==='fail'?`<div class="testbar"><b>${what} আনা যায়নি।</b> ${n.data?'আগে আনা তথ্য দেখানো হচ্ছে।':'ইন্টারনেট দেখে আবার চেষ্টা করুন।'} <button class="small" data-act="retry" data-key="${k}">আবার আনুন</button><small class="autonote">নিজে থেকেও আবার চেষ্টা হবে।</small></div>`:''};
 const follows=()=>{const s=NET.site.data?.settings||{};return {yt:s.youtubeUrl||YT,fb:s.followFbUrl||FB}};
+// Google sign-in: inside the app (APK >= 22) a Custom Tab opens over the app; in a browser a small popup window
+function openAuth(u,w){if(window.FNApp&&typeof FNApp.openAuth==='function'){try{FNApp.openAuth(u);return}catch(e){}}if(w&&!w.closed){try{w.location.href=u;w.focus();return}catch(e){}}openExt(u)}
 function openExt(u){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
 async function shareText(text){
  try{if(navigator.share){await navigator.share({text});return}}catch(e){return}
