@@ -65,9 +65,16 @@ export default async function handler(req, res) {
       const doc = await getDoc(path);
       if (act === 'gin') {
         if (!doc) return res.status(200).json({ success: true, exists: false });
-        if (!doc.gauth || !doc.gk) return res.status(200).json({ success: true, exists: true, pin: true });
+        let d = doc;
+        if (!doc.gauth || !doc.gk) {
+          // Old Google profile made with a PIN: Google already proved who this is, so drop the PIN (owner, 5 Dec 2026).
+          // The PIN-encrypted copy cannot be read without the PIN; it is kept aside (ob/wp), the phone's own accounts are uploaded afresh.
+          const gauth = randomBytes(32).toString('hex'), gk = randomBytes(32).toString('base64');
+          d = { ...doc, gauth, gk, a: sha(gauth + doc.s), ob: doc.b || doc.ob || '', b: '', f: 0, lu: 0, t: Date.now() };
+          await putDoc(path, d);
+        }
         await ticketDrop(body.ticket);
-        return res.status(200).json({ success: true, exists: true, name: doc.n, type: doc.k, auth: doc.gauth, k: doc.gk, b: doc.b || '', t: doc.t || 0 });
+        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
       }
       const name = clean(body.name, 40);
       if (!name || !TYPES.includes(body.type)) return res.status(400).json({ success: false, error: 'bad data' });

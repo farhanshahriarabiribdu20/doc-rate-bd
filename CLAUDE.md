@@ -203,3 +203,6 @@ The APK (v25+) already pads the system bars with its own insets frame, and the W
 
 ## "জেলায় খামারিদের দেওয়া দর" box removed (owner, 5 Dec 2026)
 The box under the ready and egg rate screens (`mine()` in `rates.js`: the visitor's district rates, always blank) is no longer shown. The function stays unused; the full list is still on the "ইউজারদের দেওয়া সব দর" screen (`V.urates`). Web side only.
+
+## Logout arrow + no PIN at Google login (owner, 5 Dec 2026: "fewer hassles for farmers")
+The drawer's logout row (`drawerHtml()`) has a red border, red text and a round red ➜ (`.dr-arrow`, CSS in the last block of `app.tpl.html`). `api/_profile.js` `gin`: an old Google profile that still had a PIN (no `gauth`/`gk`) is converted to a PIN-less one on the spot (Google's ticket already proved the person): new `gauth`/`gk`, the old PIN-encrypted copy is kept aside in `ob` (unreadable without the PIN), `b` is emptied and the app uploads the phone's own accounts (`pfGDone` already does this when `cbHasData()`). So the PIN screen no longer appears for Google users. A brand-new phone with only an old PIN-encrypted cloud copy starts empty (the code backup `cb` remains the other way back). Web side only, no new APK.
