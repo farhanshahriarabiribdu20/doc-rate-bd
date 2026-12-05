@@ -40,7 +40,7 @@ function adsHtml(l){if(sellLayout==='card'||!l.length)return l.map(adCard).join(
  return sellLayout==='grid'?`<div class="mgrid">${items}</div>`:items}
 function sellList(){const all=NET.market.data,q=sell.q.trim().toLowerCase();
  const shown=(all||[]).filter(i=>(sell.filter==='all'||i.product===sell.filter)&&(!sell.district||i.district===sell.district)&&(!q||`${i.location} ${i.sellerName} ${i.details}`.toLowerCase().includes(q)));
- fill('#dyn',status('market','বিজ্ঞাপন')+(adsHtml(shown)||(all&&NET.market.state!=='loading'?`<div class="card">${all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'}</div>`:'')))}
+ fill('#dyn',status('market','বিজ্ঞাপন')+(adsHtml(shown)||(all&&NET.market.state!=='loading'?empty('cart',all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'):'')))}
 PART.sell=sellList;
 LOAD.sell=()=>need('market');
 Object.assign(CHANGE,{sdist(el){sell.district=el.value;sellList()}});

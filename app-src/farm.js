@@ -172,7 +172,7 @@ A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}
 // One quick look at a running batch from what the farmer wrote: missing days, deaths, weight and feed conversion against the
 // usual standard. Only words and colours, no drug names: a red batch always says "call a vet".
 const pc=x=>bn(Math.round(x*10)/10);
-const HLV=[['g','✅','সব ঠিক আছে'],['y','⚠️','নজর দিন'],['r','🔴','বিপদ, এখনই দেখুন']];
+const HLV=[['g',img('check'),'সব ঠিক আছে'],['y',img('alert'),'নজর দিন'],['r',img('danger'),'বিপদ, এখনই দেখুন']];
 function batchHealth(b){
  if(b.closed)return null;const s=stats(b);if(s.live<=0)return null;
  const r=[];let lv=0;const add=(l,t)=>{r.push({l,t});if(l>lv)lv=l};

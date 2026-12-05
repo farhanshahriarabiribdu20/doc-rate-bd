@@ -7,6 +7,42 @@ logo=Image.open(HERE+'assets/logo.jpg').convert('RGB')
 b=io.BytesIO();logo.resize((256,256),Image.LANCZOS).save(b,'JPEG',quality=88)
 IC=HERE+'assets/'
 imgs={k:uri(IC+k+'.webp','webp') for k in ['rooster','clip','money','tag','cart','steth','book','alarm','chick','graph','grain','books','phone','tool','egg','duck']}
+# one family of line icons (24px grid, round caps) replaces the old clip-art; colour per icon, same stroke weight
+from urllib.parse import quote
+LINE={
+ 'rooster':('#b45309','<path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/>'),
+ 'clip':('#1b6b2f','<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/>'),
+ 'money':('#a16207','<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>'),
+ 'tag':('#c2410c','<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.41l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1"/>'),
+ 'cart':('#0f766e','<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>'),
+ 'steth':('#be123c','<path d="M11 2v2M5 2v2M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/>'),
+ 'book':('#1d4ed8','<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
+ 'books':('#7c3aed','<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>'),
+ 'alarm':('#c2410c','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3M6.38 18.7 4 21M17.64 18.67 20 21"/>'),
+ 'chick':('#b45309','<path d="M12 22c4.4 0 8-3.6 8-8 0-5.5-4-12-8-12S4 8.5 4 14c0 4.4 3.6 8 8 8z"/>'),
+ 'egg':('#b45309','<path d="M12 22c4.4 0 8-3.6 8-8 0-5.5-4-12-8-12S4 8.5 4 14c0 4.4 3.6 8 8 8z"/>'),
+ 'graph':('#1b6b2f','<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>'),
+ 'grain':('#a16207','<path d="M12 22V9"/><path d="M12 9c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4z"/><path d="M12 9c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4z"/><path d="M12 15c-2.5 0-4-1.5-4-4 2.5 0 4 1.5 4 4z"/><path d="M12 15c2.5 0 4-1.5 4-4-2.5 0-4 1.5-4 4z"/>'),
+ 'phone':('#1b6b2f','<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>'),
+ 'tool':('#475569','<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>'),
+ 'duck':('#b45309','<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22M17.5 15H9"/>'),
+ 'home':('#1b6b2f','<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>'),
+ 'chat':('#1d4ed8','<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/>'),
+ 'users':('#15803d','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.8.2 4.5 2.1 4.5 5.3"/>'),
+ 'user':('#6d28d9','<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
+ 'cog':('#475569','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+ 'logout':('#b3261e','<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>'),
+ 'drumstick':('#c2410c','<ellipse cx="15" cy="9" rx="6.5" ry="5" transform="rotate(45 15 9)"/><path d="M11 13 5 19M4 17.5 5.5 19M6.5 20 5 18.5"/>'),
+ 'check':('#15803d','<circle cx="12" cy="12" r="9.5"/><path d="m8 12.5 3 3 5-6"/>'),
+ 'alert':('#b45309','<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
+ 'danger':('#b3261e','<circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5M12 16h.01"/>'),
+ 'inbox':('#94a3b8','<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
+ 'wifioff':('#b45309','<path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.3-1.6M12 20h.01"/>'),
+ 'cloud':('#0e7490','<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>'),
+}
+for k,(c,body) in LINE.items():
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{body}</svg>'
+    imgs[k]='data:image/svg+xml,'+quote(svg,safe="/:=' ")
 imgs['logo']='data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
 imgs['farm']=uri(IC+'farm.jpg','jpeg')
 rd=lambda f:open(HERE+f,encoding='utf-8').read()
@@ -36,7 +72,7 @@ def rate_rules():
         out+='Object.assign(SITE,(()=>{\n'+use+re.sub(r'^export ','',c,flags=re.M)+f"\nreturn {{{','.join(names)}}}}})());\n"
         have+=names
     return out
-modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js','chat.js','community.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js'])
+modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js','chat.js','community.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)

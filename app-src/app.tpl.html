@@ -402,6 +402,26 @@ button,[data-go],[data-act]{-webkit-tap-highlight-color:transparent}
 /* home tiles: icon on a soft tinted square so the clip-art looks like one family */
 .tile img{width:30px;height:30px;padding:7px;box-sizing:content-box;border-radius:14px;background:#f1f6f1}
 .tile{gap:7px;min-height:84px;border:1px solid #edf3ee}
+.dr-ic img{width:22px;height:22px}.tile img{width:28px;height:28px}
+
+/* health icons */
+.hcard .hh>span:first-child img{display:block!important;width:26px!important;height:26px!important;max-width:none;margin:0}.hcard li img{display:inline-block!important;width:14px!important;height:14px!important;vertical-align:-2px;margin:0 2px 0 0}
+/* ===== pro pass 2: skeleton, empty state, offline bar, motion, a11y ===== */
+:root{--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--fs-s:13px;--fs-b:15px;--fs-h:18px}
+.skel{display:grid;gap:10px;margin:10px 0}.skel i{display:block;height:64px;border-radius:var(--r-card,18px);background:linear-gradient(90deg,#e8efe9 25%,#f5f9f5 50%,#e8efe9 75%);background-size:200% 100%;animation:shim 1.3s infinite linear}
+@keyframes shim{to{background-position:-200% 0}}
+.emptyst{text-align:center;padding:28px 16px;color:#5b6b60}.emptyst img{width:56px;height:56px;opacity:.9;margin-bottom:8px}.emptyst p{margin:0 0 12px;font-size:var(--fs-b);line-height:1.5}
+#offbar{position:fixed;left:12px;right:12px;top:-60px;z-index:9998;display:flex;gap:10px;align-items:center;background:#fff8e6;border:1px solid #f1d58a;border-left:4px solid #b45309;color:#5b3a05;border-radius:14px;padding:10px 12px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.14);transition:top .25s ease}
+#offbar img{width:20px;height:20px}body.offline #offbar{top:max(10px,env(safe-area-inset-top))}
+#ptr{position:fixed;left:50%;top:0;width:38px;height:38px;border-radius:50%;background:#fff;color:#1b6b2f;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 4px 14px rgba(0,0,0,.18);z-index:9997;opacity:0;transform:translate(-50%,-40px);pointer-events:none}
+#ptr.spin{animation:spin .8s linear}@keyframes spin{to{rotate:360deg}}
+main{animation:pgIn .22s ease both}@keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.btn:active,.tile:active{transform:scale(.97)}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
+.mut,small{color:#4f5f54}
+@media (max-width:340px){.tiles,.grid3{grid-template-columns:repeat(2,1fr)!important}body{font-size:14px}}
+@media (prefers-reduced-motion:reduce){main,.skel i,#offbar,#ptr{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
