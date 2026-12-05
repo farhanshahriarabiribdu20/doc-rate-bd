@@ -18,9 +18,18 @@ export const storeName = () => (isSupabase() ? 'supabase' : 'blob');
 
 const TIMEOUT_MS = 8000;
 
-async function rest(method, query, body, extra = {}) {
-  const base = env('SUPABASE_URL').replace(/\/+$/, '');
-  const key = env('SUPABASE_SERVICE_KEY');
+// Optional SECOND Supabase project (free plan = 2 active projects of 500 MB each). When SUPABASE2_URL + SUPABASE2_SERVICE_KEY are set,
+// the busy, short-lived documents (default prefixes below, overridable with SUPABASE2_PREFIXES) and the community pictures live there,
+// everything else stays in the first project. Without the two variables nothing changes.
+const hasTwo = () => !!env('SUPABASE2_URL') && !!env('SUPABASE2_SERVICE_KEY');
+const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/').split(',').map((x) => x.trim()).filter(Boolean);
+const toB = (path) => hasTwo() && routed().some((x) => String(path || '').startsWith(x));
+const projOf = (path) => (toB(path)
+  ? { base: env('SUPABASE2_URL').replace(/\/+$/, ''), key: env('SUPABASE2_SERVICE_KEY') }
+  : { base: env('SUPABASE_URL').replace(/\/+$/, ''), key: env('SUPABASE_SERVICE_KEY') });
+
+async function rest(method, query, body, extra = {}, route = '') {
+  const { base, key } = projOf(route);
   const res = await fetch(`${base}/rest/v1/docs${query}`, {
     method,
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...extra },
@@ -43,7 +52,7 @@ const likePrefix = (p) => enc(`${String(p).replace(/[*%_]/g, '')}*`);
 /** The JSON document at `path`, or null when it does not exist. THROWS when the store cannot be read (never "null" for an error). */
 export async function getDoc(path) {
   if (isSupabase()) {
-    const rows = await rest('GET', `?key=eq.${enc(path)}&select=data`);
+    const rows = await rest('GET', `?key=eq.${enc(path)}&select=data`, undefined, {}, path);
     return Array.isArray(rows) && rows[0] ? rows[0].data : null;
   }
   try {
@@ -60,7 +69,7 @@ export async function getDoc(path) {
 export async function putDoc(path, data, { suffix = false } = {}) {
   if (isSupabase()) {
     const key = suffix ? path.replace(/(\.json)?$/, `-${randomBytes(3).toString('hex')}$1`) : path;
-    await rest('POST', '?on_conflict=key', { key, data, updated_at: new Date().toISOString() }, { Prefer: 'resolution=merge-duplicates,return=minimal' });
+    await rest('POST', '?on_conflict=key', { key, data, updated_at: new Date().toISOString() }, { Prefer: 'resolution=merge-duplicates,return=minimal' }, path);
     return key;
   }
   const blob = await put(path, JSON.stringify(data), {
@@ -74,7 +83,7 @@ export async function listDocs(prefix) {
   if (isSupabase()) {
     const out = [];
     for (let from = 0; from < 20000; from += 1000) {
-      const rows = await rest('GET', `?key=like.${likePrefix(prefix)}&select=key,updated_at&order=updated_at.desc&limit=1000&offset=${from}`);
+      const rows = await rest('GET', `?key=like.${likePrefix(prefix)}&select=key,updated_at&order=updated_at.desc&limit=1000&offset=${from}`, undefined, {}, prefix);
       if (!Array.isArray(rows)) break;
       out.push(...rows.map((r) => ({ path: r.key, updatedAt: r.updated_at })));
       if (rows.length < 1000) break;
@@ -97,9 +106,12 @@ export async function delDocs(items) {
   if (!arr.length) return;
   if (isSupabase()) {
     const keys = arr.map((i) => (typeof i === 'string' ? i : i.path));
-    for (let i = 0; i < keys.length; i += 50) {
-      const inList = keys.slice(i, i + 50).map((k) => `"${k.replace(/"/g, '')}"`).join(',');
-      await rest('DELETE', `?key=in.(${enc(inList)})`, undefined, { Prefer: 'return=minimal' });
+    for (const second of [false, true]) {
+      const mine = keys.filter((k) => toB(k) === second);
+      for (let i = 0; i < mine.length; i += 50) {
+        const inList = mine.slice(i, i + 50).map((k) => `"${k.replace(/"/g, '')}"`).join(',');
+        await rest('DELETE', `?key=in.(${enc(inList)})`, undefined, { Prefer: 'return=minimal' }, second ? mine[i] : '');
+      }
     }
     return;
   }
@@ -114,7 +126,7 @@ export async function readDocs(prefix, limit = 500, { skip = '' } = {}) { // ski
     const out = [];
     for (let from = 0; from < limit; from += 1000) {
       const n = Math.min(1000, limit - from);
-      const rows = await rest('GET', `?key=like.${likePrefix(prefix)}${without}&select=key,data,updated_at&order=updated_at.desc&limit=${n}&offset=${from}`);
+      const rows = await rest('GET', `?key=like.${likePrefix(prefix)}${without}&select=key,data,updated_at&order=updated_at.desc&limit=${n}&offset=${from}`, undefined, {}, prefix);
       if (!Array.isArray(rows)) break;
       out.push(...rows.map((r) => ({ path: r.key, updatedAt: r.updated_at, data: r.data })));
       if (rows.length < n) break;
@@ -134,7 +146,7 @@ export async function readDocsRange(prefix, { after = '', limit = 60 } = {}) {
   const q = after
     ? `?and=(${like},key.gt.${enc(after)})&select=key,data&order=key.asc&limit=${n}`
     : `?and=(${like})&select=key,data&order=key.desc&limit=${n}`;
-  const rows = await rest('GET', q);
+  const rows = await rest('GET', q, undefined, {}, prefix);
   if (!Array.isArray(rows)) throw new Error('chat read failed');
   const out = rows.map((r) => ({ path: r.key, data: r.data }));
   return after ? out : out.reverse();
@@ -144,7 +156,7 @@ export async function readDocsRange(prefix, { after = '', limit = 60 } = {}) {
 export async function readDocsBefore(prefix, before, limit = 100) {
   if (!isSupabase()) return [];
   const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
-  const rows = await rest('GET', `?and=(${like},key.lt.${enc(before)})&select=key,data&order=key.asc&limit=${Math.max(1, Math.min(200, limit))}`);
+  const rows = await rest('GET', `?and=(${like},key.lt.${enc(before)})&select=key,data&order=key.asc&limit=${Math.max(1, Math.min(200, limit))}`, undefined, {}, prefix);
   if (!Array.isArray(rows)) throw new Error('old rows read failed');
   return rows.map((r) => ({ path: r.key, data: r.data }));
 }
@@ -154,7 +166,7 @@ export async function readDocsSince(prefix, sinceMs, limit = 5000) {
   if (!isSupabase()) return [];
   const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
   const since = enc(new Date(sinceMs).toISOString());
-  const rows = await rest('GET', `?and=(${like},updated_at.gte.${since})&select=data&limit=${Math.max(1, Math.min(10000, limit))}`);
+  const rows = await rest('GET', `?and=(${like},updated_at.gte.${since})&select=data&limit=${Math.max(1, Math.min(10000, limit))}`, undefined, {}, prefix);
   if (!Array.isArray(rows)) throw new Error('recent read failed');
   return rows.map((r) => ({ data: r.data }));
 }
@@ -163,7 +175,7 @@ export async function readDocsSince(prefix, sinceMs, limit = 5000) {
 export async function delDocsBefore(prefix, before) {
   if (!isSupabase()) return;
   const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
-  await rest('DELETE', `?and=(${like},key.lt.${enc(before)})`, undefined, { Prefer: 'return=minimal' });
+  await rest('DELETE', `?and=(${like},key.lt.${enc(before)})`, undefined, { Prefer: 'return=minimal' }, prefix);
 }
 
 // Paths that are not site data: the undo history, daily backups and the write meter are rebuilt on their own.
@@ -235,7 +247,8 @@ export async function migrateFromBlob() {
 
 /** A quick health check for the admin card: can we read the main document from the active store? */
 export async function storeStatus() {
-  const out = { store: storeName(), supabaseKeys: supabaseReady(), switchOn: env('STORE') === 'supabase' };
+  const out = { store: storeName(), supabaseKeys: supabaseReady(), switchOn: env('STORE') === 'supabase', second: hasTwo() };
+  if (hasTwo()) { try { await rest('GET', '?select=key&limit=1', undefined, {}, routed()[0]); out.secondOk = true; } catch (err) { out.secondOk = false; out.secondError = String(err?.message || err).slice(0, 160); } }
   try { out.siteData = !!(await getDoc('site-data.json')); out.readOk = true; } catch (err) { out.readOk = false; out.error = String(err?.message || err).slice(0, 160); }
   return out;
 }
@@ -246,12 +259,12 @@ export async function storeStatus() {
 // Old pictures keep working: delImages() understands both kinds of address.
 const BUCKET = 'images';
 const PUBLIC_MARK = `/storage/v1/object/public/${BUCKET}/`;
-const sbBase = () => env('SUPABASE_URL').replace(/\/+$/, '');
-const sbAuth = () => ({ apikey: env('SUPABASE_SERVICE_KEY'), Authorization: `Bearer ${env('SUPABASE_SERVICE_KEY')}` });
+const sbBase = (route = '') => projOf(route).base;
+const sbAuth = (route = '') => ({ apikey: projOf(route).key, Authorization: `Bearer ${projOf(route).key}` });
 
-async function ensureBucket() {
-  const r = await fetch(`${sbBase()}/storage/v1/bucket`, {
-    method: 'POST', headers: { ...sbAuth(), 'Content-Type': 'application/json' },
+async function ensureBucket(route = '') {
+  const r = await fetch(`${sbBase(route)}/storage/v1/bucket`, {
+    method: 'POST', headers: { ...sbAuth(route), 'Content-Type': 'application/json' },
     body: JSON.stringify({ id: BUCKET, name: BUCKET, public: true, file_size_limit: 3145728, allowed_mime_types: ['image/jpeg', 'image/png', 'image/webp'] }),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });
@@ -267,13 +280,13 @@ export async function putImage(path, buf, contentType, kind = 'ad') {
   }
   const key = path.replace(/(\.\w+)?$/, `-${randomBytes(4).toString('hex')}$1`);
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const r = await fetch(`${sbBase()}/storage/v1/object/${BUCKET}/${key}`, {
-      method: 'POST', headers: { ...sbAuth(), 'Content-Type': contentType, 'cache-control': 'max-age=31536000', 'x-upsert': 'false' },
+    const r = await fetch(`${sbBase(path)}/storage/v1/object/${BUCKET}/${key}`, {
+      method: 'POST', headers: { ...sbAuth(path), 'Content-Type': contentType, 'cache-control': 'max-age=31536000', 'x-upsert': 'false' },
       body: buf, signal: AbortSignal.timeout(20000)
     });
-    if (r.ok) return `${sbBase()}${PUBLIC_MARK}${key}`;
+    if (r.ok) return `${sbBase(path)}${PUBLIC_MARK}${key}`;
     const t = await r.text().catch(() => '');
-    if (attempt === 0 && /bucket not found/i.test(t)) { await ensureBucket(); continue; }
+    if (attempt === 0 && /bucket not found/i.test(t)) { await ensureBucket(path); continue; }
     throw new Error(`Supabase upload ${r.status}: ${t.slice(0, 160)}`);
   }
   throw new Error('Supabase upload failed');
@@ -329,11 +342,24 @@ export async function delBookFile(url) {
 export async function delImages(urls) {
   const list_ = (urls || []).filter((u) => typeof u === 'string' && /^https?:\/\//.test(u));
   const sbPaths = [];
+  const secondPaths = [];
   const blobUrls = [];
-  list_.forEach((u) => { const i = u.indexOf(PUBLIC_MARK); if (i >= 0) sbPaths.push(decodeURIComponent(u.slice(i + PUBLIC_MARK.length).split('?')[0])); else blobUrls.push(u); });
+  const secondBase = hasTwo() ? env('SUPABASE2_URL').replace(/\/+$/, '') : '\u0000';
+  list_.forEach((u) => {
+    const i = u.indexOf(PUBLIC_MARK);
+    if (i < 0) { blobUrls.push(u); return; }
+    const rel = decodeURIComponent(u.slice(i + PUBLIC_MARK.length).split('?')[0]);
+    (u.startsWith(secondBase) ? secondPaths : sbPaths).push(rel);
+  });
   if (sbPaths.length && supabaseReady()) {
     try {
       await fetch(`${sbBase()}/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: { ...sbAuth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: sbPaths }), signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch { /* ignore */ }
+  }
+  if (secondPaths.length && hasTwo()) {
+    const r2 = routed()[0] || '';
+    try {
+      await fetch(`${sbBase(r2)}/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: { ...sbAuth(r2), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: secondPaths }), signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch { /* ignore */ }
   }
   await Promise.all(blobUrls.map((u) => del(u).catch(() => {})));
