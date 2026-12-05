@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { HardDriveDownload, Loader2, RefreshCw, Server } from 'lucide-react';
-import { exportEverything, fetchStoreStatus, migrateBlobToSupabase } from '../services/api';
+import { exportEverything, fetchStoreStatus, fetchStoreUsage, migrateBlobToSupabase } from '../services/api';
 
 /** Admin settings card: where the site data lives (Vercel Blob or Supabase), a full backup download and the Blob → Supabase copy. */
 export default function DataStoreCard({ adminKey }) {
   const [st, setSt] = useState(undefined); // undefined = loading, null = failed
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+  const [usage, setUsage] = useState(null);
+  const loadUsage = async () => { setBusy('usage'); const u = await fetchStoreUsage(adminKey); setUsage(u || 'fail'); setBusy(''); };
 
   const load = useCallback(async () => { setBusy('status'); setSt(await fetchStoreStatus(adminKey)); setBusy(''); }, [adminKey]);
   useEffect(() => { load(); }, [load]);
@@ -49,6 +51,7 @@ export default function DataStoreCard({ adminKey }) {
         <div className="text-xs text-slate-700 space-y-1">
           <p>বর্তমান স্টোর: <b>{isSb ? 'Supabase' : 'Vercel Blob'}</b> · পড়া: <b className={st.readOk ? 'text-emerald-700' : 'text-red-600'}>{st.readOk ? 'ঠিক আছে' : 'ব্যর্থ'}</b></p>
           {!st.readOk && st.error && <p className="text-red-600 break-all">{st.error}</p>}
+          {st.second && <p>দ্বিতীয় প্রজেক্ট: <b className={st.secondOk ? 'text-emerald-700' : 'text-red-600'}>{st.secondOk ? 'ঠিক আছে' : 'ব্যর্থ'}</b>{!st.secondOk && st.secondError ? ` · ${st.secondError}` : ''}</p>}
           {!isSb && <p>Supabase চালু করতে: Vercel-এ <code className="bg-slate-100 px-1 rounded">SUPABASE_URL</code>, <code className="bg-slate-100 px-1 rounded">SUPABASE_SERVICE_KEY</code> দিন → এখানে “কপি” চাপুন → <code className="bg-slate-100 px-1 rounded">STORE=supabase</code> দিয়ে Redeploy।{st.supabaseKeys ? ' (কী পাওয়া গেছে ✔)' : ''}</p>}
         </div>
       )}
@@ -56,12 +59,25 @@ export default function DataStoreCard({ adminKey }) {
         <button onClick={backup} disabled={!!busy} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold disabled:opacity-60 cursor-pointer">
           {busy === 'export' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <HardDriveDownload className="w-3.5 h-3.5" />} সব ডেটার ব্যাকআপ নামান
         </button>
+        {isSb && (
+          <button onClick={loadUsage} disabled={!!busy} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 disabled:opacity-60 cursor-pointer">
+            {busy === 'usage' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Server className="w-3.5 h-3.5" />} কত জায়গা লেগেছে
+          </button>
+        )}
         {st && st.supabaseKeys && (
           <button onClick={migrate} disabled={!!busy} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 text-slate-800 text-xs font-bold hover:bg-slate-50 disabled:opacity-60 cursor-pointer">
             {busy === 'migrate' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Server className="w-3.5 h-3.5" />} Blob → Supabase কপি
           </button>
         )}
       </div>
+      {usage === 'fail' && <p className="text-xs text-red-600 font-bold">হিসাব আনা যায়নি।</p>}
+      {Array.isArray(usage) && (
+        <div className="text-xs text-slate-700 space-y-1">
+          {usage.map((u) => (
+            <p key={u.name}>প্রজেক্ট {u.name}: ডেটা <b>{u.docs ?? '?'}</b>টি · ফাইল <b>{u.files}</b>টি, <b>{(u.bytes / 1048576).toFixed(1)} MB</b> (ফ্রি সীমা: ফাইল ১ GB, ডাটাবেস ৫০০ MB){!u.ok ? <span className="text-red-600"> · পুরো গোনা যায়নি</span> : ''}</p>
+          ))}
+        </div>
+      )}
       {msg && <p className="text-xs font-bold text-slate-800">{msg}</p>}
     </div>
   );

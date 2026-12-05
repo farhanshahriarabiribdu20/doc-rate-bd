@@ -253,6 +253,43 @@ export async function storeStatus() {
   return out;
 }
 
+/** Admin meter (only when asked): documents and file sizes in each Supabase project, so the free 500 MB / 1 GB limits can be watched. */
+export async function storeUsage() {
+  const projects = hasTwo() ? [['A', ''], ['B', routed()[0]]] : [['A', '']];
+  const out = [];
+  for (const [name, route] of projects) {
+    const o = { name };
+    try {
+      const { base, key } = projOf(route);
+      const r = await fetch(`${base}/rest/v1/docs?select=key&limit=1`, { headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: 'count=exact' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
+      o.docs = m ? Number(m[1]) : null;
+    } catch { o.docs = null; }
+    o.files = 0; o.bytes = 0; o.ok = true;
+    let calls = 0;
+    const walk = async (bucket, prefix, depth) => {
+      for (let offset = 0; calls < 60; offset += 1000) {
+        calls += 1;
+        const r = await fetch(`${sbBase(route)}/storage/v1/object/list/${bucket}`, {
+          method: 'POST', headers: { ...sbAuth(route), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prefix, limit: 1000, offset }), signal: AbortSignal.timeout(TIMEOUT_MS)
+        });
+        if (r.status === 404 || r.status === 400) return; // bucket not made yet
+        if (!r.ok) throw new Error(`list ${r.status}`);
+        const items = await r.json();
+        for (const it of items) {
+          if (it.id) { o.files += 1; o.bytes += Number(it.metadata?.size) || 0; }
+          else if (depth < 3 && calls < 60) await walk(bucket, `${prefix}${it.name}/`, depth + 1);
+        }
+        if (items.length < 1000) return;
+      }
+    };
+    try { await walk(BUCKET, '', 0); await walk(BOOKS_BUCKET, '', 0); } catch (err) { o.ok = false; o.error = String(err?.message || err).slice(0, 100); }
+    out.push(o);
+  }
+  return out;
+}
+
 
 // ---------- pictures ----------
 // STORE=supabase: Supabase Storage, public bucket `images` (made on first use). Otherwise Vercel Blob.

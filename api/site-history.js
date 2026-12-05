@@ -1,5 +1,5 @@
 import { purgeCommunity } from './_community.js';
-import { getDoc, putDoc, listDocs, delDocs, exportAll, migrateFromBlob, storeStatus } from './_store.js';
+import { getDoc, putDoc, listDocs, delDocs, exportAll, migrateFromBlob, storeStatus, storeUsage } from './_store.js';
 import { count, getMeter } from './_budget.js';
 import { timingSafeEqual } from 'node:crypto';
 import { requireAdmin, snapshotTime } from './_lib.js';
@@ -106,6 +106,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') return res.status(200).json({ success: true, ...(await runBackup(true)) });
 
+    if (q.store && q.usage) return res.status(200).json({ success: true, usage: await storeUsage() });
     if (q.store) return res.status(200).json({ success: true, ...(await storeStatus()) });
     if (q.export) {
       const files = await exportAll();

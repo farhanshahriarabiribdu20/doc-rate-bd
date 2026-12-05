@@ -37,6 +37,15 @@ export async function fetchStoreStatus(key) {
   } catch { return null; }
 }
 
+/** Admin: documents and file sizes per Supabase project. Null on failure. */
+export async function fetchStoreUsage(key) {
+  try {
+    const res = await fetch('/api/site-history?store=1&usage=1', { headers: adminHeaders(key), cache: 'no-store' });
+    const b = await json(res);
+    return res.ok && b?.success ? b.usage : null;
+  } catch { return null; }
+}
+
 /** Admin: copy the JSON data from Vercel Blob into Supabase. Returns { ok, found, copied, failed } or { ok:false, error }. */
 export async function migrateBlobToSupabase(key) {
   try {
