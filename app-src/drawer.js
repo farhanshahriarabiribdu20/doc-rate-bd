@@ -33,3 +33,7 @@ Object.assign(A,{
  menuClose(){drawerClose()},
  menuLogout(){if(confirmKey!=='drOut'){confirmKey='drOut';drawerPaint();return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';drawerClose();render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')}
 });
+
+// one small round help button instead of two labelled buttons that sat on top of the content (owner, 5 Dec 2026: professional look)
+Object.assign(A,{fabToggle(){const f=$('#fabs');if(!f)return;const o=f.classList.toggle('open');const b=f.querySelector('.fab-main');if(b)b.setAttribute('aria-expanded',o?'true':'false')}});
+document.addEventListener('click',e=>{const f=$('#fabs');if(f&&f.classList.contains('open')&&!e.target.closest('[data-act="fabToggle"]'))f.classList.remove('open')},true);
