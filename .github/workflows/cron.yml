@@ -1,0 +1,19 @@
+# Replaces Vercel cron after the move to Cloudflare Pages (Pages has no cron). Free for this repo's usage.
+# Needs repo secret CRON_SECRET (same value as the CRON_SECRET variable on Cloudflare).
+name: scheduled jobs
+on:
+  schedule:
+    - cron: '0 21 * * *'   # daily backup + cleanup (also keeps both Supabase projects awake)
+    - cron: '0 14 * * 5'   # weekly Telegram summary (Fridays)
+  workflow_dispatch: {}
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the site
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "$SCHEDULE" = "0 14 * * 5" ]; then P="/api/telegram?cron=weekly"; else P="/api/site-history?cron=1"; fi
+          curl -fsS --retry 3 -H "Authorization: Bearer $CRON_SECRET" "https://fosholnexa.com$P"
