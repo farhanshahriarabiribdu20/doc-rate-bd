@@ -91,6 +91,9 @@ The app (`appPing` in `app-src/net.js` and `app-src/tools/main.jsx`) sends `POST
 ## "এখন N জন অ্যাপ ব্যবহার করছেন" (public, top of the app's Home screen)
 `GET /api/live-visitors?online=1` (public, edge cached `s-maxage=30`) returns `{now, apk}`: how many phones pinged in the last 5 minutes (the same `appuse/<id>.json` rows as the admin card, so no new writes, no ids returned). Supabase: one filtered read (`readDocsSince` in `api/_store.js`, only rows updated in the last 5 min); without Supabase it counts this instance's memory (approximate). A failed read answers 500, never "0". The app (`SRC.online` in `net.js`, `onlineBar()` in `rates.js`, `#onlineBar` at the bottom of `V.home`, under the rate cards; owner 5 Dec 2026) refreshes it about once a minute while Home is in front, shows at least 1 (this phone is online) and hides the line when the number is older than 10 minutes or cannot be read. APKs older than versionCode 16 do not ping, so they are not counted. Do not shorten the 30 s cache or the 60 s refresh without checking the free limits.
 
+## App Home: nothing below the online count (owner, 5 Dec 2026)
+The "টেস্ট ভার্সন…" footer line and the "ফোনে অ্যাপ হিসেবে রাখুন" card (`pwa.js`) were removed; the footer only appears when the phone cannot save (with a settings link). Settings are reached from the drawer.
+
 ## App Home: tasks card
 The "আজকের কাজ" card (reminders due, batches without today's entry) shows only when something is due; the empty "আজ কোনো কাজ বাকি নেই" card was removed (owner, 5 Dec 2026).
 

@@ -78,7 +78,7 @@ ${typeof healthCards==='function'?healthCards():''}${typeof cmHomeCard==='functi
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div>
 <div id="onlineBar">${onlineBar()}</div>
-<p class="mut foot">${storageOk?'টেস্ট ভার্সন: খামারের হিসাব শুধু এই ফোনে থাকে।':'<b>এখানে সেভ করা যাচ্ছে না।</b>'} <a href="#" data-go="backup">সেটিংস ও ব্যাকআপ</a></p></main>`};
+${storageOk?'':'<p class="mut foot"><b>এখানে সেভ করা যাচ্ছে না।</b> <a href="#" data-go="backup">সেটিংস ও ব্যাকআপ</a></p>'}</main>`};
 V.new=()=>head('নতুন ব্যাচ','chick')+`<main><div class="card">${field('bname','ব্যাচের নাম','text','ব্যাচ '+bn(db.batches.length+1),'maxlength="30"')}
 <label for="bird">কোন পাখি?</label><select id="bird">${BIRDS.map(x=>`<option>${x}</option>`).join('')}</select>
 ${numf('count','কয়টা বাচ্চা বা পাখি?')}${field('start','খামারে আনার তারিখ','date',today(),`max="${today()}"`)}${numf('sage','আনার দিন বয়স কত দিন ছিল? (একদিনের বাচ্চা হলে ১)')}</div><button class="btn" data-act="newBatch">ব্যাচ সেভ করুন</button></main>`;
