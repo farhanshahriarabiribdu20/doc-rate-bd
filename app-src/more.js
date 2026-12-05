@@ -45,7 +45,15 @@ A.getBook=e=>{const b=(NET.books.data||[]).find(x=>x.id===e.dataset.id);if(b)gat
 const HOTLINE='01790220686';
 function channels(){const s=NET.site.data?.settings||{},tg=s.telegramChatUrl||s.telegramUrl;
  return [['ইউটিউব চ্যানেল','খামারের ভিডিও, বাজার বিশ্লেষণ',follows().yt],['ফেসবুক পেজ','অফিসিয়াল পেজ',follows().fb],['ফেসবুক গ্রুপ','খামারিদের আলোচনা','https://www.facebook.com/share/g/18vu9Y5cja/'],['হোয়াটসঅ্যাপ গ্রুপ','রেট ও বাজারের খবর',WA_GROUP],...(tg?[['টেলিগ্রাম','রেট ও খামারিদের কথা',tg]]:[]),['ওয়েবসাইট','fosholnexa.com','https://fosholnexa.com']]}
-const linkRow=(ic,t,sub,href)=>`<a class="card item" href="${esc(href)}" ${href.startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${img(ic)}<span><b>${t}</b><small>${sub}</small></span><b class="chev">›</b></a>`;
+const CSV={
+ phone:['#1b7a35','<path d="M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.6 3.6a1 1 0 01-.25 1z"/>'],
+ wa:['#25a244','<path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.15l-.3-.18-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.25-.12-1.45-.72-1.7-.8-.22-.08-.4-.12-.56.12-.17.25-.64.8-.78.96-.15.17-.3.18-.54.06a6.7 6.7 0 01-3.3-2.9c-.25-.42.25-.4.72-1.34.08-.17.04-.3-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.4-.42-.56-.43h-.48c-.17 0-.43.06-.66.3-.22.25-.86.84-.86 2.05s.88 2.38 1 2.55c.12.16 1.74 2.66 4.2 3.73 1.56.67 2.17.73 2.95.62.48-.07 1.45-.6 1.66-1.17.2-.58.2-1.07.14-1.17-.06-.1-.22-.17-.47-.3z"/>'],
+ yt:['#e02424','<path d="M21.6 7.2a2.5 2.5 0 00-1.75-1.77C18.3 5 12 5 12 5s-6.3 0-7.85.43A2.5 2.5 0 002.4 7.2C2 8.76 2 12 2 12s0 3.24.4 4.8a2.5 2.5 0 001.75 1.77C5.7 19 12 19 12 19s6.3 0 7.85-.43a2.5 2.5 0 001.75-1.77C22 15.24 22 12 22 12s0-3.24-.4-4.8zM10 15V9l5.2 3z"/>'],
+ fb:['#1877f2','<path d="M13.5 22v-8.2h2.8l.5-3.3h-3.3V8.4c0-.95.45-1.7 1.8-1.7h1.6V3.8A19 19 0 0014.6 3.7c-2.6 0-4.3 1.6-4.3 4.4v2.4H7.5v3.3h2.8V22z"/>'],
+ web:['#0e7490','<path d="M12 2a10 10 0 100 20 10 10 0 000-20zm6.9 9h-3a15.7 15.7 0 00-1.2-5.2A8 8 0 0118.9 11zM12 4c.8 1 1.6 3.1 1.9 7h-3.8C10.4 7.1 11.2 5 12 4zM4.6 13h3a15.700 15.700 0 001.2 5.2A8 8 0 014.6 13zm3-2h-3a8 8 0 014.2-5.2A15.700 15.700 0 007.6 11zM12 20c-.8-1-1.6-3.1-1.9-7h3.8c-.3 3.9-1.100 6-1.900 7zm2.200-1.800c.7-1.500 1.100-3.300 1.200-5.200h3a8 8 0 01-4.200 5.200z"/>'],
+ tg:['#229ed9','<path d="M21.8 4.1L2.9 11.4c-1.300.5-1.300 1.300-.2 1.600l4.800 1.500 1.800 5.500c.2.6.4.8.9.8s.7-.2 1-.5l2.300-2.200 4.800 3.500c.9.5 1.500.2 1.800-.8l3.100-14.600c.3-1.200-.5-1.800-1.400-1.400zM9 14l8.700-5.500c.4-.3.8-.1.5.2L11 15.300z"/>']};
+const cico=k=>{const c=CSV[k]||CSV.phone;return `<span class="cico" style="background:${c[0]}1a;color:${c[0]}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${c[1]}</svg></span>`};
+const linkRow=(ic,t,sub,href)=>`<a class="card item" href="${esc(href)}" ${href.startsWith('tel:')?'':'target="_blank" rel="noopener"'}>${CSV[ic]?cico(ic):img(ic)}<span><b>${t}</b><small>${sub}</small></span><b class="chev">›</b></a>`;
 const FB_KINDS=['পরামর্শ','তথ্য আপডেট','সমস্যা','সাধারণ'];
 const feedback={kind:'পরামর্শ',text:'',name:'',phone:'',sending:false};
 // name + mobile number are required (owner, 5 Dec 2026: so we can contact the person); remembered on this phone so it is typed once
@@ -53,12 +61,12 @@ try{const c=JSON.parse(localStorage.getItem('fn_fb_contact')||'null');if(c){feed
 const fbPhone=v=>{const m=en(v).replace(/\D/g,'').replace(/^88/,'');return /^01[3-9]\d{8}$/.test(m)?m:''};
 function fbCheck(){if(feedback.name.trim().length<2)throw 'আপনার নাম লিখুন';const ph=fbPhone(feedback.phone);if(!ph)throw 'ঠিক মোবাইল নম্বর লিখুন (১১ সংখ্যা, ০১ দিয়ে শুরু)';feedback.phone=ph;try{localStorage.setItem('fn_fb_contact',JSON.stringify({n:feedback.name.trim(),p:ph}))}catch(e){}}
 V.contact=()=>head('যোগাযোগ','phone','home','FosholNexa BD')+`<main>
-${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (সকাল ৮টা - রাত ১০টা)','tel:'+HOTLINE)}${linkRow('phone','হোয়াটসঅ্যাপে লিখুন','০১৭৯০-২২০৬৮৬','https://wa.me/88'+HOTLINE)}
+${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (সকাল ৮টা - রাত ১০টা)','tel:'+HOTLINE)}${linkRow('wa','হোয়াটসঅ্যাপে লিখুন','০১৭৯০-২২০৬৮৬','https://wa.me/88'+HOTLINE)}
 <div id="dyn" class="stack"></div>
 <div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required>${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
 <button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
 ${listrow('backup','clip','সেটিংস ও ব্যাকআপ','খামারের হিসাব বাঁচিয়ে রাখুন')}</main>`;
-const CICON={'ইউটিউব চ্যানেল':'graph','ফেসবুক পেজ':'chick','ফেসবুক গ্রুপ':'rooster','ওয়েবসাইট':'tag'};
+const CICON={'ইউটিউব চ্যানেল':'yt','ফেসবুক পেজ':'fb','ফেসবুক গ্রুপ':'fb','ওয়েবসাইট':'web','হোয়াটসঅ্যাপ গ্রুপ':'wa','টেলিগ্রাম':'tg'};
 PART.contact=()=>fill('#dyn',channels().map(c=>linkRow(CICON[c[0]]||'phone',c[0],c[1],c[2])).join(''));
 LOAD.contact=()=>need('site');
 Object.assign(CHANGE,{fbk(el){feedback.kind=el.value}});
