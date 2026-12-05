@@ -94,6 +94,9 @@ The app (`appPing` in `app-src/net.js` and `app-src/tools/main.jsx`) sends `POST
 ## App Home: nothing below the online count (owner, 5 Dec 2026)
 The "টেস্ট ভার্সন…" footer line and the "ফোনে অ্যাপ হিসেবে রাখুন" card (`pwa.js`) were removed; the footer only appears when the phone cannot save (with a settings link). Settings are reached from the drawer.
 
+## Red "নতুন" mark on app tiles and tabs (owner, 5 Dec 2026)
+`app-src/newmark.js` (last module in `build.py`): a red, softly glowing "নতুন" chip on top of a Home tile / bottom tab when its section has something newer than this phone last opened it (`fn_app_seen`; first run counts only the last 24 h). Sources, reads only: rates = site-data `updatedAt` and the feed list time, books = newest book `createdAt`, sell = `GET /api/market?latest=1` (`SRC.mkt`, edge cached); Home loads them quietly. Opening the section clears its mark. New app features: add `{k:<tile/tab key>, t:'YYYY-MM-DD'}` to `APP_NEW` (shown 7 days or until opened). On the bottom "বাজার দর" tab the chat unread number wins over the mark. No writes.
+
 ## App Home: tasks card
 The "আজকের কাজ" card (reminders due, batches without today's entry) shows only when something is due; the empty "আজ কোনো কাজ বাকি নেই" card was removed (owner, 5 Dec 2026).
 

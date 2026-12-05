@@ -59,7 +59,7 @@ function unreadCount(){const n=NET.chatmeta,d=n.data;if(!d||Date.now()-(n.got||0
  const from=seen||'m-'+String(Date.now()-864e5).padStart(13,'0');return d.list.filter(e=>e.id>from&&(!me||e.w!==me)).length}
 function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
  document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr'),w=b.querySelector('.nw');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}if(w)w.hidden=!!c});
- document.querySelectorAll('nav [data-go="rates"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rates'||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c)})}
+ document.querySelectorAll('nav [data-go="rates"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rates'||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);const m=b.querySelector('.nmk');if(m)m.remove()})}
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
 V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${CHATTOP()}
 <div class="grid3 seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],['egg','ডিম']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>

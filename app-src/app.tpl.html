@@ -327,6 +327,13 @@ main.pfbm{padding:0 0 28px;max-width:none}
 .pfbgo:disabled{opacity:.55}
 .pfbft{text-align:center;color:#7a857e;font-size:12px;line-height:1.6;margin:14px 6px 0}
 @media (prefers-reduced-motion:reduce){.pfbch{transition:none}}
+
+/* ===== red "নতুন" mark on tiles and tabs (newmark.js) ===== */
+.grid3 .tile,nav button{position:relative}
+.nmk{position:absolute;top:-8px;right:6px;z-index:2;background:linear-gradient(135deg,#ff3b30,#d50000);color:#fff;font-size:10.5px;font-weight:700;line-height:1;padding:4px 8px 5px;border-radius:12px;border:2px solid #fff;box-shadow:0 0 0 0 rgba(229,57,53,.6),0 3px 8px -2px rgba(160,0,0,.6);animation:nmglow 1.8s infinite;pointer-events:none}
+nav button .nmk{top:-4px;right:50%;transform:translateX(34px);font-size:9.5px;padding:3px 6px 4px}
+@keyframes nmglow{0%{box-shadow:0 0 0 0 rgba(229,57,53,.55),0 3px 8px -2px rgba(160,0,0,.6)}70%{box-shadow:0 0 0 8px rgba(229,57,53,0),0 3px 8px -2px rgba(160,0,0,.6)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0),0 3px 8px -2px rgba(160,0,0,.6)}}
+@media (prefers-reduced-motion:reduce){.nmk{animation:none}}
 </style>
 </head>
 <body>
