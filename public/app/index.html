@@ -429,6 +429,15 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .mut,small{color:#4f5f54}
 @media (max-width:340px){.tiles,.grid3{grid-template-columns:repeat(2,1fr)!important}body{font-size:14px}}
 @media (prefers-reduced-motion:reduce){main,.skel i,#offbar,#ptr{animation:none!important;transition:none!important}}
+
+/* ===== confirm dialog (yes/no) ===== */
+#askbox{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,24,14,.55);opacity:0;transition:opacity .18s}#askbox.on{opacity:1}
+.askcard{width:100%;max-width:340px;background:#fff;border-radius:22px;padding:22px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);transform:scale(.94);transition:transform .18s}#askbox.on .askcard{transform:none}
+.askic{width:60px;height:60px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;background:#e7f5e9}.askic.dn{background:#fde8e6}.askic img{width:34px;height:34px}
+.askcard h3{margin:0 0 6px;font-size:18px;color:#14231a}.askcard p{margin:0 0 18px;font-size:14px;line-height:1.5;color:#4f5f54}
+.askbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.askbtns button{min-height:50px;border-radius:14px;font-size:15px;font-weight:700;border:0;cursor:pointer}
+.askno{background:#1b8a3a;color:#fff;box-shadow:0 4px 12px rgba(27,138,58,.35)}.askyes{background:#fff;color:#1b8a3a;border:2px solid #1b8a3a!important}.askyes.dn{background:#d32f2f;color:#fff;border:0!important;box-shadow:0 4px 12px rgba(211,47,47,.35)}
+.askbtns button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -502,7 +511,7 @@ const listrow=(go,ic,t,sub,right='<b class="chev">›</b>',a='')=>`<button class
 const row=(a,b,st='')=>`<div class="row"><span>${a}</span><b style="${st}">${b}</b></div>`;
 const field=(id,label,type='text',val='',extra='')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" value="${esc(val)}" ${extra}>`;
 const numf=(id,label)=>field(id,label,'text','','inputmode="decimal" placeholder="০"');
-const del=(key,label='মুছুন')=>`<button class="small" data-act="del" data-key="${key}" style="color:#a61b1b">${confirmKey===key?'নিশ্চিত? আবার চাপুন':label}</button>`;
+const del=(key,label='মুছুন')=>`<button class="small" data-act="del" data-key="${key}" style="color:#a61b1b">${label}</button>`;
 function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
 function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
 const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','broiler','মুরগি বিক্রি'],['health','steth','রোগে সাহায্য'],['guide','book','পালন গাইড'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
@@ -586,7 +595,7 @@ const A={
   if(type==='sale'){m.birds=num('birds',{int:true});const kg=num('kg');if(m.cat==='মুরগি/পাখি'&&!m.birds)throw 'কয়টা পাখি বিক্রি করলেন লিখুন';if(m.cat!=='মুরগি/পাখি')m.birds=0;else if(kg)m.kg=kg;if(m.birds>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি বিক্রি লেখা যাবে না'}
   if(type==='payment'||type==='receive'){const p=parties(b,type==='payment'?'pay':'get').find(p=>p.key===$('#party').value);if(!p||m.amount>p.due+0.001)throw 'বাকির চেয়ে বেশি লেখা যাবে না';if(p.name)m.who=p.name}
   b.money.push(m);const ok=save();settling=null;if(type==='payment'||type==='receive')go('ledger',type==='payment'?'pay':'get');else go('report');if(ok)toast('সেভ হয়েছে')},
- del(e){const key=e.dataset.key;if(confirmKey!==key){confirmKey=key;const y=scrollY;render();scrollTo(0,y);return}confirmKey=null;const [k,id]=key.split(':');const b=batch();
+ del(e){const key=e.dataset.key;if(confirmKey!==key){askYesNo(key,{title:'মুছে ফেলবেন?',text:'মুছলে এটি আর ফিরে পাবেন না।',yes:'হ্যাঁ, মুছুন',danger:1},()=>A.del(e));return}confirmKey=null;const [k,id]=key.split(':');const b=batch();
   if(k==='rem')db.reminders=db.reminders.filter(r=>r.id!==id);
   if(k==='log')b.logs=b.logs.filter(x=>x.id!==id);
   if(k==='money'){const rest=b.money.filter(x=>x.id!==id);if(!ledgerOk({...b,money:rest})){render();return toast('আগে এই বাকির "শোধ" বা "আদায়" লেখাটি মুছুন')}b.money=rest}
@@ -597,7 +606,7 @@ const A={
  speak, stop:stopSpeak,
  copyKept(){copyText($('#kept'))},
  copy(){copyText($('#out'))},
- restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw);repair(d)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){confirmKey='restore';const b=document.querySelector('[data-act=restore]');b.textContent='নিশ্চিত? আবার চাপুন';b.className='btn red';return}confirmKey=null;db=d;const ok=save();go('home');if(ok)toast('তথ্য ফিরে এসেছে')}
+ restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw);repair(d)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){askYesNo('restore',{title:'হিসাব ফিরিয়ে আনবেন?',text:'এই ফোনের এখনকার হিসাব মুছে ব্যাকআপের হিসাব বসবে।',yes:'হ্যাঁ, ফিরিয়ে আনুন',danger:1},()=>A.restore());return}confirmKey=null;db=d;const ok=save();go('home');if(ok)toast('তথ্য ফিরে এসেছে')}
 };
 // ids and bird names come from restored backups too, so keep them to safe characters
 const baseValid=valid;
@@ -2083,7 +2092,7 @@ async function loadMine(){
 LOAD.myads=loadMine;
 PART.myads=()=>{const l=mine.items;
  fill('#dyn',(mine.state==='loading'?'<p class="mut">আনা হচ্ছে…</p>':mine.state==='fail'?'<div class="testbar"><b>আপনার বিজ্ঞাপন আনা যায়নি।</b> <button class="small" data-act="mineAgain">আবার আনুন</button></div>':'')
- +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${confirmKey===op+':'+it.id?'নিশ্চিত? আবার চাপুন':label}</button>`;
+ +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${label}</button>`;
   return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><small>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'} · ${esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew','আরও ১০ দিন'):''}${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
 let adBusy=false;
 Object.assign(A,{
@@ -2102,7 +2111,7 @@ Object.assign(A,{
  dropPhoto(){draft.photo='';fill('#preview','')},
  mineAgain:loadMine,
  async adOp(e){if(adBusy)return;const {id,op}=e.dataset,key=op+':'+id;
-  if(op!=='renew'&&confirmKey!==key){confirmKey=key;redraw();return}confirmKey=null;
+  if(op!=='renew'&&confirmKey!==key){askYesNo(key,{title:op==='delete'?'বিজ্ঞাপন মুছবেন?':'নিশ্চিত করুন',text:op==='delete'?'মুছলে বিজ্ঞাপনটি আর ফিরে পাবেন না।':'কাজটি করা হবে।',yes:op==='delete'?'হ্যাঁ, মুছুন':'হ্যাঁ, করুন',danger:op==='delete'?1:0},()=>A.adOp(e));return}confirmKey=null;
   const ref=myAds().find(x=>x.id===id);if(!ref)return toast('এই ফোনে বিজ্ঞাপনটির চাবি নেই');
   adBusy=true;const r=await postJSON('/api/market',{action:'update',id,key:ref.key,op});adBusy=false;
   if(!r.ok)return toast(r.error||'করা যায়নি, ইন্টারনেট দেখুন');
@@ -2524,7 +2533,7 @@ function cbCard(){
  <button class="btn line" data-act="cbShow" style="margin-top:8px">${CB.show?'কোড লুকান':'কোড দেখুন'}</button>
  <p class="mut" style="margin-top:8px"><b>কোডটা হারাবেন না।</b> কোড ছাড়া হিসাব ফেরানো যায় না। কাউকে দেবেন না।</p>
  <button class="btn line" data-act="cbNow" style="margin-top:8px" ${CB.busy?'disabled':''}>এখনই ব্যাকআপ রাখুন</button>${rest}
- <button class="btn line" data-act="cbOff" style="margin-top:12px">${confirmKey==='cbOff'?'নিশ্চিত? ক্লাউড থেকে মুছে বন্ধ হবে':'ক্লাউড ব্যাকআপ বন্ধ করুন'}</button></div>`}
+ <button class="btn line" data-act="cbOff" style="margin-top:12px">ক্লাউড ব্যাকআপ বন্ধ করুন</button></div>`}
 const cbRedraw=()=>fill('#cbBox',cbCard());
 // a small nudge on Home for people who have accounts but no cloud copy
 function cloudNudge(){if(CB.code||CB.off||!cbSupported()||!db.batches.length)return '';let t=0;try{t=Number(localStorage.getItem('fn_cb_nudge'))||0}catch(e){}
@@ -2537,7 +2546,7 @@ Object.assign(A,{
  cbWa(){const m=`আমার FosholNexa খামারি অ্যাপের ব্যাকআপ কোড: ${cbFmt(CB.code)}\nনতুন ফোনে অ্যাপ খুলে সেটিংস > ক্লাউড ব্যাকআপে এই কোড লিখলে হিসাব ফিরে আসবে। কাউকে দেবেন না।`;
   openExt('https://wa.me/?text='+encodeURIComponent(m))},
  cbLater(){try{localStorage.setItem('fn_cb_nudge',String(Date.now()))}catch(e){}render()},
- async cbOff(){if(confirmKey!=='cbOff'){confirmKey='cbOff';cbRedraw();return}confirmKey=null;
+ async cbOff(){if(confirmKey!=='cbOff'){askYesNo('cbOff',{title:'ক্লাউড ব্যাকআপ বন্ধ করবেন?',text:'ক্লাউড থেকে আপনার ব্যাকআপ মুছে যাবে। ফোনের হিসাব থাকবে।',yes:'হ্যাঁ, বন্ধ করুন',danger:1},()=>A.cbOff());return}confirmKey=null;
   try{const {id}=await cbKeys(CB.code);await postJSON('/api/rate-submissions?cb=1',{action:'del',id},15000)}catch(e){}
   CB.code='';CB.at=0;CB.hash='';CB.show=false;CB.state='idle';try{['fn_cb_code','fn_cb_at','fn_cb_hash'].forEach(k=>localStorage.removeItem(k))}catch(e){}cbRedraw();toast('ক্লাউড ব্যাকআপ বন্ধ করা হয়েছে')},
  async cbRestore(){if(CB.rbusy)return;const inp=$('#cbIn'),code=cbClean(inp&&inp.value);CB.rcode=inp?inp.value:'';
@@ -2634,7 +2643,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  let body='';
  if(!cbSupported())body='<div class="card"><p>এই ফোনের ব্রাউজারে প্রোফাইল চলছে না।</p></div>';
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
- else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p><p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ আবার লগইন করুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p><p class="mut">হিসাব বদলালে নিজে নিজে সংরক্ষণ হয়। ফোন বদলালে ${l.id.startsWith('g-')?'শুধু Google দিয়ে ঢুকলেই':'নম্বর আর পিন দিয়ে ঢুকলেই'} সব ফিরে আসবে।</p><button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">${confirmKey==='pfOut'?'নিশ্চিত? এই ফোন থেকে বের হবেন':'এই ফোন থেকে বের হন'}</button></div>`;
+ else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p><p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ আবার লগইন করুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p><p class="mut">হিসাব বদলালে নিজে নিজে সংরক্ষণ হয়। ফোন বদলালে ${l.id.startsWith('g-')?'শুধু Google দিয়ে ঢুকলেই':'নম্বর আর পিন দিয়ে ঢুকলেই'} সব ফিরে আসবে।</p><button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">এই ফোন থেকে বের হন</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
  else if(m==='new')body=pfNewForm();
  else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfPh()}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
@@ -2701,7 +2710,7 @@ Object.assign(A,{
    await pfFinish({id,name:r.name,type:r.type,auth,k:cbB64(K)},d,'নতুন পিন বসেছে ✅')
   }catch(e){pfSet('forgot','এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}},
  pfNow(){pfPush(true).then(ok=>toast(ok?'ব্যাকআপ রাখা হয়েছে':'এখন রাখা গেল না, পরে আবার চেষ্টা করুন'))},
- pfOut(){if(confirmKey!=='pfOut'){confirmKey='pfOut';render();return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
+ pfOut(){if(confirmKey!=='pfOut'){askYesNo('pfOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.pfOut());return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
  pfRecWa(){openExt('https://wa.me/?text='+encodeURIComponent(`আমার FosholNexa প্রোফাইলের রিকভারি কোড: ${pfRecFmt(PF.rec)}\nপিন ভুলে গেলে এই কোড দিয়ে নতুন পিন দিতে পারব। কাউকে দেবেন না।`))}
 });
 
@@ -2752,7 +2761,7 @@ function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l
  const vis=DR_ITEMS.filter(i=>!t||i[4].includes(t));
  const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${img(i[0])}</span><span class="dr-tx">${i[2]}</span></button>`;
  const secs=DR_SEC.map((n,k)=>{const a=vis.filter(i=>i[5]===k);return a.length?`<div class="dr-sec">${n}</div><div class="dr-grp">${a.map(it).join('')}</div>`:''}).join('');
- const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">${img('logout')}</span><span class="dr-tx">${confirmKey==='drOut'?'নিশ্চিত? আবার চাপুন':'লগআউট'}</span></button></div>`:'';
+ const out=l?`<div class="dr-grp dr-gout"><button class="dr-item dr-out" data-act="menuLogout"><span class="dr-ic" style="background:#fbe4e2">${img('logout')}</span><span class="dr-tx">লগআউট</span></button></div>`:'';
  return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><div class="dr-top" style="background-image:linear-gradient(165deg,rgba(5,45,20,.78),rgba(20,110,46,.9)),url(${IMG.farm})"><button class="dr-x" data-act="menuClose" aria-label="বন্ধ করুন">✕</button><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?esc([...nm][0]||'?').toUpperCase():'👤'}</span><span class="dr-nm">${l?esc(nm):'স্বাগতম'}</span>${l?`<span class="dr-meta"><i class="dr-role">${esc(lab)}</i>${g?'<i class="dr-ver">✓ Google যাচাইকৃত</i>':''}</span>`:'<span class="dr-cta">প্রোফাইল খুলুন ›</span>'}</button></div><div class="dr-list">${secs}${out}<p class="dr-foot">FosholNexa BD · fosholnexa.com</p></div></aside>`}
 function drawerEl(){let d=$('#drawer');if(!d){d=document.createElement('div');d.id='drawer';d.hidden=true;document.body.appendChild(d)}return d}
 function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml()}
@@ -2762,7 +2771,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')drawerClose()});
 Object.assign(A,{
  menuOpen(){confirmKey=null;drawerPaint();const d=drawerEl();d.hidden=false;document.body.classList.add('dr-lock');requestAnimationFrame(()=>d.classList.add('open'))},
  menuClose(){drawerClose()},
- menuLogout(){if(confirmKey!=='drOut'){confirmKey='drOut';drawerPaint();return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';drawerClose();render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')}
+ menuLogout(){if(confirmKey!=='drOut'){askYesNo('drOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.menuLogout());return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';drawerClose();render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')}
 });
 
 // one small round help button instead of two labelled buttons that sat on top of the content (owner, 5 Dec 2026: professional look)
@@ -2812,6 +2821,19 @@ window.empty=(ic,msg,btn)=>`<div class="emptyst">${img(ic||'inbox')}<p>${msg}</p
  addEventListener('touchmove',e=>{if(y0===null)return;pull=Math.max(0,e.touches[0].clientY-y0);if(pull>0&&scrollY<=0){const p=Math.min(pull,90);ptr.style.transform=`translate(-50%,${p-40}px) rotate(${p*4}deg)`;ptr.style.opacity=Math.min(1,p/70)}},{passive:true});
  addEventListener('touchend',()=>{if(y0!==null&&pull>80){buzz(15);try{if(typeof fnResume==='function')fnResume()}catch(e){}ptr.classList.add('spin');setTimeout(()=>ptr.classList.remove('spin'),900)}ptr.style.opacity=0;ptr.style.transform='translate(-50%,-40px)';y0=null;pull=0});
 })();
+
+// Yes / No confirm dialog (red = dangerous yes, green = stay). askYesNo(key, {title,text,yes,no,danger}, retry): "yes" sets confirmKey=key and runs retry().
+window.askYesNo=(key,o,retry)=>{
+ const old=document.getElementById('askbox');if(old)old.remove();
+ const d=document.createElement('div');d.id='askbox';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+ const esc2=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ d.innerHTML=`<div class="askcard"><div class="askic ${o.danger?'dn':''}">${img(o.danger?'alert':'check')}</div><h3>${esc2(o.title)}</h3><p>${esc2(o.text)}</p><div class="askbtns"><button class="askno" data-ask="no">${esc2(o.no||'না, থাক')}</button><button class="askyes ${o.danger?'dn':''}" data-ask="yes">${esc2(o.yes||'হ্যাঁ')}</button></div></div>`;
+ document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('on'));
+ const close=()=>{d.classList.remove('on');setTimeout(()=>d.remove(),180)};
+ d.addEventListener('click',e=>{const b=e.target.closest('[data-ask]');if(!b&&e.target!==d)return;e.stopPropagation();close();if(b&&b.dataset.ask==='yes'){confirmKey=key;try{const r=retry();if(r&&r.catch)r.catch(()=>{})}catch(err){console.error(err)}}else confirmKey=null},true);
+ const nob=d.querySelector('.askno');if(nob)nob.focus();
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.getElementById('askbox');if(d){d.remove();confirmKey=null}}});
 
 // installable web app (only in the /app build)
 let installEvt=null;

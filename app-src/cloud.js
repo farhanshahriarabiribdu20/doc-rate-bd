@@ -52,7 +52,7 @@ function cbCard(){
  <button class="btn line" data-act="cbShow" style="margin-top:8px">${CB.show?'কোড লুকান':'কোড দেখুন'}</button>
  <p class="mut" style="margin-top:8px"><b>কোডটা হারাবেন না।</b> কোড ছাড়া হিসাব ফেরানো যায় না। কাউকে দেবেন না।</p>
  <button class="btn line" data-act="cbNow" style="margin-top:8px" ${CB.busy?'disabled':''}>এখনই ব্যাকআপ রাখুন</button>${rest}
- <button class="btn line" data-act="cbOff" style="margin-top:12px">${confirmKey==='cbOff'?'নিশ্চিত? ক্লাউড থেকে মুছে বন্ধ হবে':'ক্লাউড ব্যাকআপ বন্ধ করুন'}</button></div>`}
+ <button class="btn line" data-act="cbOff" style="margin-top:12px">ক্লাউড ব্যাকআপ বন্ধ করুন</button></div>`}
 const cbRedraw=()=>fill('#cbBox',cbCard());
 // a small nudge on Home for people who have accounts but no cloud copy
 function cloudNudge(){if(CB.code||CB.off||!cbSupported()||!db.batches.length)return '';let t=0;try{t=Number(localStorage.getItem('fn_cb_nudge'))||0}catch(e){}
@@ -65,7 +65,7 @@ Object.assign(A,{
  cbWa(){const m=`আমার FosholNexa খামারি অ্যাপের ব্যাকআপ কোড: ${cbFmt(CB.code)}\nনতুন ফোনে অ্যাপ খুলে সেটিংস > ক্লাউড ব্যাকআপে এই কোড লিখলে হিসাব ফিরে আসবে। কাউকে দেবেন না।`;
   openExt('https://wa.me/?text='+encodeURIComponent(m))},
  cbLater(){try{localStorage.setItem('fn_cb_nudge',String(Date.now()))}catch(e){}render()},
- async cbOff(){if(confirmKey!=='cbOff'){confirmKey='cbOff';cbRedraw();return}confirmKey=null;
+ async cbOff(){if(confirmKey!=='cbOff'){askYesNo('cbOff',{title:'ক্লাউড ব্যাকআপ বন্ধ করবেন?',text:'ক্লাউড থেকে আপনার ব্যাকআপ মুছে যাবে। ফোনের হিসাব থাকবে।',yes:'হ্যাঁ, বন্ধ করুন',danger:1},()=>A.cbOff());return}confirmKey=null;
   try{const {id}=await cbKeys(CB.code);await postJSON('/api/rate-submissions?cb=1',{action:'del',id},15000)}catch(e){}
   CB.code='';CB.at=0;CB.hash='';CB.show=false;CB.state='idle';try{['fn_cb_code','fn_cb_at','fn_cb_hash'].forEach(k=>localStorage.removeItem(k))}catch(e){}cbRedraw();toast('ক্লাউড ব্যাকআপ বন্ধ করা হয়েছে')},
  async cbRestore(){if(CB.rbusy)return;const inp=$('#cbIn'),code=cbClean(inp&&inp.value);CB.rcode=inp?inp.value:'';

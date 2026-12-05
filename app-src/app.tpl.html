@@ -424,6 +424,15 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .mut,small{color:#4f5f54}
 @media (max-width:340px){.tiles,.grid3{grid-template-columns:repeat(2,1fr)!important}body{font-size:14px}}
 @media (prefers-reduced-motion:reduce){main,.skel i,#offbar,#ptr{animation:none!important;transition:none!important}}
+
+/* ===== confirm dialog (yes/no) ===== */
+#askbox{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(8,24,14,.55);opacity:0;transition:opacity .18s}#askbox.on{opacity:1}
+.askcard{width:100%;max-width:340px;background:#fff;border-radius:22px;padding:22px 20px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.35);transform:scale(.94);transition:transform .18s}#askbox.on .askcard{transform:none}
+.askic{width:60px;height:60px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;background:#e7f5e9}.askic.dn{background:#fde8e6}.askic img{width:34px;height:34px}
+.askcard h3{margin:0 0 6px;font-size:18px;color:#14231a}.askcard p{margin:0 0 18px;font-size:14px;line-height:1.5;color:#4f5f54}
+.askbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.askbtns button{min-height:50px;border-radius:14px;font-size:15px;font-weight:700;border:0;cursor:pointer}
+.askno{background:#1b8a3a;color:#fff;box-shadow:0 4px 12px rgba(27,138,58,.35)}.askyes{background:#fff;color:#1b8a3a;border:2px solid #1b8a3a!important}.askyes.dn{background:#d32f2f;color:#fff;border:0!important;box-shadow:0 4px 12px rgba(211,47,47,.35)}
+.askbtns button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
