@@ -206,3 +206,6 @@ The box under the ready and egg rate screens (`mine()` in `rates.js`: the visito
 
 ## Logout arrow + no PIN at Google login (owner, 5 Dec 2026: "fewer hassles for farmers")
 The drawer's logout row (`drawerHtml()`) has a red border, red text and a round red ➜ (`.dr-arrow`, CSS in the last block of `app.tpl.html`). `api/_profile.js` `gin`: an old Google profile that still had a PIN (no `gauth`/`gk`) is converted to a PIN-less one on the spot (Google's ticket already proved the person): new `gauth`/`gk`, the old PIN-encrypted copy is kept aside in `ob` (unreadable without the PIN), `b` is emptied and the app uploads the phone's own accounts (`pfGDone` already does this when `cbHasData()`). So the PIN screen no longer appears for Google users. A brand-new phone with only an old PIN-encrypted cloud copy starts empty (the code backup `cb` remains the other way back). Web side only, no new APK.
+
+## Logout button, calmer look (owner, 5 Dec 2026: "more professional")
+Drawer logout is now one slim white outlined button (`.dr-logout`, thin red-tinted border, red line sign-out SVG + "লগআউট", pressed tint) instead of the red-bordered row with the circle arrow. Looks only, web side, no new APK.
