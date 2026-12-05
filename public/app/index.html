@@ -332,6 +332,13 @@ main.pfbm{padding:0 0 28px;max-width:none}
 .pfbgo:disabled{opacity:.55}
 .pfbft{text-align:center;color:#7a857e;font-size:12px;line-height:1.6;margin:14px 6px 0}
 @media (prefers-reduced-motion:reduce){.pfbch{transition:none}}
+
+/* ===== red "নতুন" mark on tiles and tabs (newmark.js) ===== */
+.grid3 .tile,nav button{position:relative}
+.nmk{position:absolute;top:-8px;right:6px;z-index:2;background:linear-gradient(135deg,#ff3b30,#d50000);color:#fff;font-size:10.5px;font-weight:700;line-height:1;padding:4px 8px 5px;border-radius:12px;border:2px solid #fff;box-shadow:0 0 0 0 rgba(229,57,53,.6),0 3px 8px -2px rgba(160,0,0,.6);animation:nmglow 1.8s infinite;pointer-events:none}
+nav button .nmk{top:-4px;right:50%;transform:translateX(34px);font-size:9.5px;padding:3px 6px 4px}
+@keyframes nmglow{0%{box-shadow:0 0 0 0 rgba(229,57,53,.55),0 3px 8px -2px rgba(160,0,0,.6)}70%{box-shadow:0 0 0 8px rgba(229,57,53,0),0 3px 8px -2px rgba(160,0,0,.6)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0),0 3px 8px -2px rgba(160,0,0,.6)}}
+@media (prefers-reduced-motion:reduce){.nmk{animation:none}}
 </style>
 </head>
 <body>
@@ -472,7 +479,7 @@ const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2
 const fabs=()=>`<div id="fabs"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}WhatsApp</a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}মতামত</button></div>`;
 function render(){if(typeof lgRender==='function'&&lgRender())return;const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
 $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" data-go="${n[0]}">${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat');
-if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread()}
+if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
@@ -1530,7 +1537,7 @@ function unreadCount(){const n=NET.chatmeta,d=n.data;if(!d||Date.now()-(n.got||0
  const from=seen||'m-'+String(Date.now()-864e5).padStart(13,'0');return d.list.filter(e=>e.id>from&&(!me||e.w!==me)).length}
 function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
  document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr'),w=b.querySelector('.nw');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}if(w)w.hidden=!!c});
- document.querySelectorAll('nav [data-go="rates"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rates'||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c)})}
+ document.querySelectorAll('nav [data-go="rates"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rates'||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);const m=b.querySelector('.nmk');if(m)m.remove()})}
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
 V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${CHATTOP()}
 <div class="grid3 seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],['egg','ডিম']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
@@ -2649,6 +2656,32 @@ Object.assign(A,{
  menuClose(){drawerClose()},
  menuLogout(){if(confirmKey!=='drOut'){confirmKey='drOut';drawerPaint();return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';drawerClose();render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')}
 });
+
+// ---------- red "নতুন" mark on top of Home tiles and bottom tabs (owner, 5 Dec 2026) ----------
+// A tile/tab shows the mark when its section has something newer than this phone last opened it (localStorage fn_app_seen).
+// Content: rates = the admin's last save (site-data updatedAt), books = newest book, sell = newest ad (GET /api/market?latest=1,
+// one shared CDN copy). New app features: add {k:<tile/tab key>, t:'YYYY-MM-DD'} to APP_NEW; shown for 7 days or until opened.
+// Reads only, no writes. First run: only things from the last 24 h count as new.
+const APP_NEW=[];
+SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0})};NET.mkt={data:null,state:'idle',at:0};
+const NM={seen:{}};
+try{NM.seen=JSON.parse(localStorage.getItem('fn_app_seen')||'{}')||{};if(!NM.seen._0){NM.seen._0=Date.now()-86400000;localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}}catch(e){NM.seen={_0:Date.now()-86400000}}
+const nmSeen=k=>NM.seen[k]||NM.seen._0||0;
+function nmNewest(k){let t=0;
+ if(k==='rates'){const d=NET.site.data;t=d&&d.updatedAt?Date.parse(d.updatedAt)||0:0;const f=NET.feed.data;if(f&&f.at)t=Math.max(t,f.at)}
+ else if(k==='books'){const b=NET.books.data;if(Array.isArray(b))t=Math.max(0,...b.map(x=>x.createdAt||0))}
+ else if(k==='sell'){const m=NET.mkt.data;t=m&&m.latest||0}
+ for(const u of APP_NEW)if(u.k===k){const d=Date.parse(u.t);if(d&&Date.now()-d<7*86400000)t=Math.max(t,d)}
+ return t>Date.now()+86400000?0:t}
+const nmIs=k=>{const t=nmNewest(k);return t>0&&t>nmSeen(k)};
+function nmMark(k){NM.seen[k]=Date.now();try{localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}catch(e){}}
+const NM_PAR={batch:'batch',rates:'rates',rchat:'rates',sell:'sell',books:'books',health:'health',home:'home'};
+function paintNew(){const here=NM_PAR[view]||(typeof PARENT==='object'&&PARENT[view])||view;if(['rates','books','sell','home','batch','health'].includes(here)&&nmIs(here))nmMark(here);
+ document.querySelectorAll('.grid3 .tile,nav button').forEach(b=>{const k=b.dataset.go||(b.getAttribute('href')||'').includes('tools')&&'tools';let m=b.querySelector('.nmk');
+  const show=k&&k!==here&&nmIs(k)&&!(k==='rates'&&b.closest('nav')&&b.querySelector('.ndot'));
+  if(!show){if(m)m.remove();return}if(!m){m=document.createElement('span');m.className='nmk';m.textContent='নতুন';b.appendChild(m)}})}
+{const prev=LOAD.home;LOAD.home=()=>{prev&&prev();need('books',{quiet:true});need('mkt',{quiet:true});need('feed',{quiet:true})}}
+{const prev=PART.home;PART.home=()=>{prev&&prev();paintNew()}}
 
 // installable web app (only in the /app build)
 let installEvt=null;
