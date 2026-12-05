@@ -14,3 +14,6 @@ alter table public.docs enable row level security;
 -- Newer Supabase projects do not give the server role access to tables made in the SQL editor automatically.
 grant usage on schema public to service_role;
 grant all on public.docs to service_role;
+
+-- SECOND project (optional): run THIS SAME file in the second Supabase project too, then set SUPABASE2_URL and
+-- SUPABASE2_SERVICE_KEY in Vercel (see CLAUDE.md "Two Supabase projects").
