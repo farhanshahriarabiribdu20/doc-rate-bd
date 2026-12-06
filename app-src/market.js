@@ -1,4 +1,4 @@
-// মুরগি কেনাবেচা: the website's marketplace (same ads, same rules). No login; a poster keeps a private edit key
+// কেনা-বেচা: the website's marketplace (same ads, same rules). No login; a poster keeps a private edit key
 // per ad on this phone (shared with the website, same keys).
 const PRODUCTS=[['broiler','ব্রয়লার','broiler','ব্রয়লার মুরগি'],['sonali','সোনালী','sonali','সোনালী মুরগি'],['color','কালার','colorbird','কালার বার্ড'],['layer_hen','লেয়ার','layer','লেয়ার মুরগি (পুরনো/কাল)'],['egg','ডিম','egg','ডিম'],['duck','হাঁস','duck','হাঁস'],['other','অন্যান্য','cart','অন্যান্য']];
 const prodOf=it=>PRODUCTS.find(p=>p[0]===it.product)||PRODUCTS[6];
@@ -20,7 +20,7 @@ const LAYOUTS=[['card','বড় কার্ড'],['grid','দুই কলা
 let sellLayout=store('fn_app_sell_layout','card');if(!LAYOUTS.some(l=>l[0]===sellLayout))sellLayout='card';
 const safetyNote='বিজ্ঞাপন বিক্রেতারা নিজেরা দেন। লেনদেনের আগে পণ্য ও বিক্রেতা যাচাই করুন। দাম, ডেলিভারি ও টাকা ক্রেতা-বিক্রেতার নিজেদের বিষয়, ফসলনেক্সা এর দায় নেয় না।';
 
-V.sell=()=>head('মুরগি কেনাবেচা','cart','home')+`<main>
+V.sell=()=>head('কেনা-বেচা','cart','home')+`<main>
 <div class="grid2">${[['sell','বিক্রি হবে'],['buy','কিনতে চাই']].map(t=>`<button class="small ${sell.tab===t[0]?'on':''}" data-act="stab" data-id="${t[0]}">${t[1]}</button>`).join('')}</div>
 <div class="grid4">${[['all','সব'],...PRODUCTS].map(p=>`<button class="small ${sell.filter===p[0]?'on':''}" data-act="sfilter" data-id="${p[0]}">${p[1]}</button>`).join('')}</div>
 <div class="grid2"><select id="sdist" data-change="sdist" aria-label="জেলা">${districtOptions(sell.district,'সব জেলা')}</select><input data-input="sq" value="${esc(sell.q)}" placeholder="এলাকা বা বিক্রেতা" aria-label="খুঁজুন"></div>
