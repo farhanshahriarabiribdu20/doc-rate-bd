@@ -567,6 +567,7 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .tmore .tmi{width:44px;height:44px;border-radius:50%;background:#eef4ef;color:#13602a;font-size:22px;line-height:44px;font-weight:700}
 .strip small.lg-ok{color:#16723a;font-weight:600}.strip small.lg-todo{color:#b26a00;font-weight:700}
 .tmore{grid-column:1/-1;flex-direction:row;min-height:48px;gap:10px}.tmore .tmi{width:32px;height:32px;font-size:18px;line-height:32px}
+.chat .msg .nm .you{font-weight:500;color:#5d6a62;font-size:11px}
 </style>
 </head>
 <body>
@@ -2460,7 +2461,7 @@ const chatDayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka
 const chatDay=t=>{const k=chatDayKey(t);return k===chatDayKey(Date.now())?'আজ':k===chatDayKey(Date.now()-864e5)?'গতকাল':new Date(t).toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'long'})};
 const chatHue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 function chatLine(m,byId){const mine=m.who&&m.who===chatWho(),par=m.re&&byId.get(m.re);
- return `<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?'':`<b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${contactLine(m)}`}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${CHAT.tab==='all'?`<em class="tp">${TLAB[m.c]}</em>`:''}${m.q?'<em class="newb ask">❓ প্রশ্ন</em>':''}
+ return `<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}${mine?' <small class="you">(আপনি)</small>':''}</b>${contactLine(m)}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${CHAT.tab==='all'?`<em class="tp">${TLAB[m.c]}</em>`:''}${m.q?'<em class="newb ask">❓ প্রশ্ন</em>':''}
  ${par?`<div class="quote">↪ ${esc(par.name)}: ${esc(par.text.slice(0,70))}${par.text.length>70?'…':''}</div>`:''}<p>${esc(m.text)}</p>
  <div class="mf"><button class="reply" data-act="chatReply" data-id="${m.id}">↪ জবাব</button><small>${chatClock(m.t)}</small></div>${voteBar(m,mine)}</div>`}
 function chatList(){const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='';
