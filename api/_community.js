@@ -24,7 +24,7 @@ const ID_RE = /^p-\d{13}-[a-f0-9]{6}$/;
 const MAX_POST = 600;
 const MAX_REPLY = 300;
 const MAX_IMG_BYTES = 450 * 1024; // the app shrinks a picture to ~100-200 KB before sending
-const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+export const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : '');
 const hash = devHash;
@@ -41,12 +41,12 @@ const contactOf = (body) => {
 };
 const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', ...tally(row.data.voters) });
 
-function magicOk(buf, type) {
+export function magicOk(buf, type) {
   if (type === 'image/jpeg') return buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
   if (type === 'image/png') return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
   return buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP';
 }
-function decodeImage(d) {
+export function decodeImage(d) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof d === 'string' ? d : '');
   if (!m) return { error: 'শুধু JPG, PNG বা WebP ছবি দিন' };
   const buf = Buffer.from(m[2], 'base64');

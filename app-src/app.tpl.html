@@ -572,6 +572,19 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .rtdot{display:block;margin:10px auto;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;border:1.5px solid #cfe3d3;background:#fff;color:#16723a;font-size:20px;box-shadow:none}
 .dr-bell{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 12px);right:54px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.16);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:none}
 .dr-bell.on{background:#f6ac17;border-color:#fff}
+
+/* ===== chat: photos, reactions, press-and-hold menu, tappable numbers ===== */
+.chat .cimg{display:block;max-width:100%;max-height:260px;border-radius:12px;margin:4px 0;object-fit:cover}
+.chat a.tel{color:#13602a;font-weight:700;text-decoration:underline}
+.rxs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.rx{min-height:0;height:28px;padding:0 10px;border-radius:99px;border:1.5px solid #dcebdf;background:#fff;font-size:13px;box-shadow:none;color:#33413a}.rx.on{background:#e8f5ec;border-color:#1e8a45}
+.cam{display:flex;align-items:center;justify-content:center;font-size:18px;margin:0;cursor:pointer}
+.cph{position:relative;display:inline-block;margin:0 0 6px}.cph img{height:84px;border-radius:12px;display:block}.cph .x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;background:#c0392b;color:#fff;border:2px solid #fff;font-size:12px;line-height:1;box-shadow:none}
+.pview{position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center}.pview img{max-width:96vw;max-height:92vh;border-radius:8px}
+.cmenu{position:fixed;inset:0;z-index:1050}.cm-back{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.cm-box{position:absolute;left:12px;right:12px;bottom:calc(20px + var(--sab));background:#fff;border-radius:20px;padding:10px;box-shadow:0 20px 40px rgba(0,0,0,.3);max-width:420px;margin:0 auto}
+.cm-rx{display:flex;justify-content:space-around;padding:4px 0 8px;border-bottom:1px solid #eef2ee}.cm-rx button{min-height:0;width:48px;height:48px;border-radius:50%;border:0;background:#f3f8f3;font-size:26px;box-shadow:none;padding:0}
+.cm-i{display:block;width:100%;min-height:48px;border:0;background:none;text-align:left;padding:0 12px;font-size:15px;font-weight:600;color:#14231a;box-shadow:none}
+.rxs .rx{min-height:0!important;height:28px!important;width:auto!important;padding:0 10px!important}.cm-rx button,.cph .x{min-height:0!important}
 </style>
 </head>
 <body>
