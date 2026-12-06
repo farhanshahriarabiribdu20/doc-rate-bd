@@ -65,7 +65,7 @@ Object.assign(A,{
   try{const all=cmVotes();if(send)all[id]=send;else delete all[id];const ks=Object.keys(all);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete all[k]);localStorage.setItem('fn_cm_votes',JSON.stringify(all));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   const m=CM.items.find(x=>x.id===id);if(m){m.up=pos(r.up);m.down=pos(r.down)}cmPaint()},
  async cmSend(){if(CM.sending)return;const text=CM.text.trim(),name=CM.name.trim(),re=CM.re;
-  if(!name)throw 'আপনার নাম লিখুন';if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
+  if(!name)throw 'আপনার নাম লিখুন';if(badName(name)){CM.editName=true;cmPaint();const n=$('.cmform .cnamein');if(n)n.focus();throw 'নামে "এডমিন" বা "admin" চলবে না। শুধু আপনার নাম লিখুন'}if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
   CM.sending=true;const b=$('#cmsend');if(b){b.disabled=true;b.textContent='পাঠানো হচ্ছে…'}
   const r=await postJSON(CM_URL,{text,name,c:CM.topic,re,img:CM.photo||'',dev:cmDev(),...myContact(),website:$('#hp')?.value||''},40000);
   CM.sending=false;

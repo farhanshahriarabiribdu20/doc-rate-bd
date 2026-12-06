@@ -104,3 +104,6 @@ A.retry=e=>need(e.dataset.key,{force:true});
 // profile contact (owner, 5 Dec 2026): mobile number + district of the signed-in profile, shown next to the name everywhere
 const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&/^01[3-9]\d{8}$/.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,20):''}}catch(e){return{ph:'',dt:''}}};
 const contactLine=m=>{const ph=/^01[3-9]\d{8}$/.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,20)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<a href="tel:${ph}" data-nolink="1">📞 ${ph}</a>`:''}</span>`:''};
+
+// names the chat/community servers refuse (same list as api/_chat.js RESERVED_NAME): checked here first so the name box opens at once
+const badName=n=>/admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i.test(String(n||""));
