@@ -68,7 +68,7 @@ const numf=(id,label)=>field(id,label,'text','','inputmode="decimal" placeholder
 const del=(key,label='মুছুন')=>`<button class="small" data-act="del" data-key="${key}" style="color:#a61b1b">${label}</button>`;
 function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
 function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
-const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','broiler','কেনা-বেচা'],['health','steth','রোগে সাহায্য'],['guide','book','পালন গাইড'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
+const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','market','কেনা-বেচা'],['health','steth','রোগে সাহায্য'],['guide','book','পালন গাইড'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(db.name)||'খামারি ভাই'}</strong></div></div></header><main>
