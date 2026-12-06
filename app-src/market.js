@@ -12,6 +12,9 @@ const myAds=()=>{const l=store('fn_my_ads',[]);return Array.isArray(l)?l.filter(
 const sell={tab:'sell',sort:'new',filter:'all',district:'',q:'',rate:'',open:''};
 const SORTS=[['new','নতুন আগে'],['dist','আমার জেলা আগে'],['low','কম দাম আগে'],['qty','বেশি পরিমাণ আগে']];
 const reported=()=>store('fn_ad_reported',[]);
+const savedAds=()=>{const l=store('fn_ad_saved',[]);return Array.isArray(l)?l.filter(x=>typeof x==='string').slice(0,60):[]};
+const heart=id=>`<button class="heart ${savedAds().includes(id)?'on':''}" data-act="saveAd" data-id="${esc(id)}" aria-label="সেভ করে রাখুন" aria-pressed="${savedAds().includes(id)}">${svg('fav')}</button>`;
+const savedLabel=()=>'❤ সেভ'+(savedAds().length?' ('+bn(savedAds().length)+')':'');
 // today's market average for the ad's bird (per kg), only to give the buyer a reference
 const REFKEY={broiler:'broilerGrill',sonali:'sonali',color:'colorBird'};
 const refPrice=it=>{const k=REFKEY[it.product];if(!k||it.unit!=='kg'||typeof liveReady!=='function')return 0;try{return Math.round(mean(liveReady(),k)||0)}catch(e){return 0}};
@@ -21,7 +24,7 @@ let sellLayout=store('fn_app_sell_layout','card');if(!LAYOUTS.some(l=>l[0]===sel
 const safetyNote='বিজ্ঞাপন বিক্রেতারা নিজেরা দেন। লেনদেনের আগে পণ্য ও বিক্রেতা যাচাই করুন। দাম, ডেলিভারি ও টাকা ক্রেতা-বিক্রেতার নিজেদের বিষয়, ফসলনেক্সা এর দায় নেয় না।';
 
 V.sell=()=>head('কেনা-বেচা','market','home')+`<main>
-<div class="grid2">${[['sell','বিক্রি হবে'],['buy','কিনতে চাই']].map(t=>`<button class="small ${sell.tab===t[0]?'on':''}" data-act="stab" data-id="${t[0]}">${t[1]}</button>`).join('')}</div>
+<div class="grid3">${[['sell','বিক্রি হবে'],['buy','কিনতে চাই'],['saved',savedLabel()]].map(t=>`<button class="small ${sell.tab===t[0]?'on':''}" data-act="stab" data-id="${t[0]}">${t[1]}</button>`).join('')}</div>
 <div class="grid2"><select data-change="sprod" aria-label="কী ধরনের পণ্য">${[['all','সব ধরনের পণ্য'],...PRODUCTS].map(p=>`<option value="${p[0]}" ${sell.filter===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select><select id="sdist" data-change="sdist" aria-label="জেলা">${districtOptions(sell.district,'সব জেলা')}</select></div>
 <div class="grid2"><input data-input="sq" value="${esc(sell.q)}" placeholder="এলাকা বা বিক্রেতা" aria-label="খুঁজুন"><select data-change="ssort" aria-label="সাজান">${SORTS.map(o=>`<option value="${o[0]}" ${sell.sort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
 <div class="laybar" role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${LAYOUTS.map(l=>`<button class="small ${sellLayout===l[0]?'on':''}" data-act="slayout" data-id="${l[0]}" aria-pressed="${sellLayout===l[0]}">${l[1]}</button>`).join('')}</div>
@@ -31,7 +34,7 @@ V.sell=()=>head('কেনা-বেচা','market','home')+`<main>
 function adCard(it){
  const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),r=it.rating,rated=store('fn_rated_listings',{})[it.id];
  const buy=it.kind==='buy',msg=`আসসালামু আলাইকুম, ফসলনেক্সায় আপনার "${prodName(it)}" ${buy?'কেনার':'বিক্রির'} বিজ্ঞাপন দেখলাম। বিস্তারিত জানতে চাই।`,ref=!buy&&pos(it.price)?refPrice(it):0;
- return `<article class="card ad">${imgs[0]?`<button class="adwide" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:''}<div class="adtop">${imgs[0]?'':`<div class="adpic">${img(p[2])}</div>`}<div><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b>${nb(Number(it.createdAt))}<strong>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small><small>${pos(it.age)?'বয়স '+fmt(Number(it.age))+' '+(AGE[it.ageUnit]||'দিন')+' · ':''}${ago(Number(it.createdAt)||Date.now())}</small></div></div>
+ return `<article class="card ad">${heart(it.id)}${imgs[0]?`<button class="adwide" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:''}<div class="adtop">${imgs[0]?'':`<div class="adpic">${img(p[2])}</div>`}<div><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b>${nb(Number(it.createdAt))}<strong>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small><small>${pos(it.age)?'বয়স '+fmt(Number(it.age))+' '+(AGE[it.ageUnit]||'দিন')+' · ':''}${ago(Number(it.createdAt)||Date.now())}</small></div></div>
 ${ref?`<p class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)} প্রতি কেজি</p>`:''}
 ${it.details?`<p class="details">${esc(it.details)}</p>`:''}
 <p class="seller">${nameOf(it)}: <b>${esc(it.sellerName)}</b>${it.verified?' <em class="ok">✔ যাচাইকৃত</em>':''}${it.gv?' <em class="ok">✓ Google যাচাইকৃত</em>':''}<br>${r&&pos(r.count)?'<small>★ '+fmt(Number(r.avg))+' ('+fmt(Number(r.count))+' জন)</small>':''} ${rated?'<small>· আপনি রেটিং দিয়েছেন</small>':sell.rate===it.id?`<span class="stars">${[1,2,3,4,5].map(n=>`<button data-act="rateAd" data-id="${it.id}" data-n="${n}" aria-label="${n} স্টার">★<i>${bn(n)}</i></button>`).join('')}</span>`:`<button class="see" data-act="rateOpen" data-id="${it.id}">রেটিং দিন</button>`}</p>
@@ -41,18 +44,22 @@ function miniAd(it){const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(i
  const cost=pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'আলোচনা সাপেক্ষে',qty=fmt(Number(it.quantity)||0)+' '+u[0],place=esc(it.district||it.location);
  const picture=`<span class="mpic">${pic1?`<img class="photo" src="${esc(pic1)}" alt="" loading="lazy">`:img(p[2])}</span>`;
  const open=`data-act="adOpen" data-id="${it.id}" aria-label="${esc(prodName(it))} বিস্তারিত দেখুন"`;
- return sellLayout==='grid'?`<article class="card mini"><button ${open}>${picture}<b>${esc(prodName(it))}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${qty} · ${place}</small></button>${phoneOk(phone)?`<a class="small link" href="tel:${phone}">ফোন করুন</a>`:''}</article>`
-  :`<article class="card mrow"><button ${open}>${picture}<span><b>${esc(prodName(it))} · ${qty}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small></span></button>${phoneOk(phone)?`<a class="mcall" href="tel:${phone}" aria-label="ফোন করুন">${svg('phone')}</a>`:''}</article>`}
+ return sellLayout==='grid'?`<article class="card mini">${heart(it.id)}<button ${open}>${picture}<b>${esc(prodName(it))}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${qty} · ${place}</small></button>${phoneOk(phone)?`<a class="small link" href="tel:${phone}">ফোন করুন</a>`:''}</article>`
+  :`<article class="card mrow"><button ${open}>${picture}<span><b>${esc(prodName(it))} · ${qty}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small></span></button>${heart(it.id)}${phoneOk(phone)?`<a class="mcall" href="tel:${phone}" aria-label="ফোন করুন">${svg('phone')}</a>`:''}</article>`}
 function adsHtml(l){if(sellLayout==='card'||!l.length)return l.map(adCard).join('');
  const items=l.map(it=>sell.open===it.id?`<div class="wide">${adCard(it)}<button class="small" data-act="adOpen" data-id="">▴ ছোট করুন</button></div>`:miniAd(it)).join('');
  return sellLayout==='grid'?`<div class="mgrid">${items}</div>`:items}
-function sellList(){const key=sell.tab==='buy'?'wanted':'market',all=NET[key].data,q=sell.q.trim().toLowerCase();
+function sellList(){const saved=sell.tab==='saved',key=sell.tab==='buy'?'wanted':'market',q=sell.q.trim().toLowerCase();
+ let all=NET[key].data;
+ if(saved){const a=NET.market.data,w=NET.wanted.data;all=a&&w?[...a,...w].filter(i=>savedAds().includes(i.id)):null;
+  // an ad that is gone (sold, expired, deleted) drops out of the saved list for good
+  if(all&&NET.market.state!=='loading'&&NET.wanted.state!=='loading'){const live=new Set([...a,...w].map(i=>i.id)),keepIds=savedAds().filter(id=>live.has(id));if(keepIds.length!==savedAds().length){keep('fn_ad_saved',keepIds);const b=document.querySelector('[data-act=stab][data-id=saved]');if(b)b.textContent=savedLabel()}}}
  let shown=(all||[]).filter(i=>(sell.filter==='all'||i.product===sell.filter)&&(!sell.district||i.district===sell.district)&&(!q||`${i.location} ${i.sellerName} ${i.details}`.toLowerCase().includes(q)));
  const my=myDistrict(),cmp={new:(a,b)=>b.createdAt-a.createdAt,dist:(a,b)=>(b.district===my)-(a.district===my)||b.createdAt-a.createdAt,low:(a,b)=>(pos(a.price)?a.price:1e9)-(pos(b.price)?b.price:1e9)||b.createdAt-a.createdAt,qty:(a,b)=>b.quantity-a.quantity};
  shown=shown.slice().sort(cmp[sell.sort]||cmp.new);
- fill('#dyn',status(key,'বিজ্ঞাপন')+(adsHtml(shown)||(all&&NET[key].state!=='loading'?empty('cart',all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':sell.tab==='buy'?'এখনো কেউ কিনতে চান বলে জানাননি।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'):'')))}
+ fill('#dyn',status(saved?'market':key,'বিজ্ঞাপন')+(adsHtml(shown)||(all&&NET[key].state!=='loading'?empty(saved?'market':'cart',all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':saved?'কোনো বিজ্ঞাপন সেভ করা নেই। কার্ডের ❤ চাপলে এখানে জমবে।':sell.tab==='buy'?'এখনো কেউ কিনতে চান বলে জানাননি।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'):'')))}
 PART.sell=sellList;
-LOAD.sell=()=>{need('market');if(sell.tab==='buy')need('wanted');if(!NET.site.data)need('site',{quiet:true})};
+LOAD.sell=()=>{need('market');if(sell.tab==='buy'||sell.tab==='saved')need('wanted');if(!NET.site.data)need('site',{quiet:true})};
 Object.assign(CHANGE,{sprod(el){sell.filter=el.value;sellList()},sdist(el){sell.district=el.value;sellList()},ssort(el){sell.sort=el.value;sellList()}});
 Object.assign(INPUT,{sq(el){sell.q=el.value;sellList()}});
 
@@ -121,7 +128,7 @@ PART.myads=()=>{const l=mine.items;
   return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><small>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'} · ${esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew','আরও ১০ দিন'):''}${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
 let adBusy=false;
 Object.assign(A,{
- stab(e){sell.tab=e.dataset.id;sell.open='';document.querySelectorAll('[data-act=stab]').forEach(b=>b.classList.toggle('on',b===e));if(sell.tab==='buy')need('wanted');const nb=$('#newbtn');if(nb){nb.dataset.id=sell.tab;nb.textContent=sell.tab==='buy'?'+ আমি কিনতে চাই':'+ আমার মুরগি বিক্রি করব'}const rt=$('[data-act=retry]');if(rt)rt.dataset.key=sell.tab==='buy'?'wanted':'market';sellList()},
+ stab(e){sell.tab=e.dataset.id;sell.open='';document.querySelectorAll('[data-act=stab]').forEach(b=>b.classList.toggle('on',b===e));if(sell.tab==='buy'||sell.tab==='saved')need('wanted');const nb=$('#newbtn');if(nb){nb.dataset.id=sell.tab==='buy'?'buy':'sell';nb.textContent=sell.tab==='buy'?'+ আমি কিনতে চাই':'+ আমার মুরগি বিক্রি করব'}const rt=$('[data-act=retry]');if(rt)rt.dataset.key=sell.tab==='buy'?'wanted':'market';sellList()},
  newAd(e){draft=blankDraft(e.dataset.id==='buy'?'buy':'sell');go('post')},
  async reportAd(e){const id=e.dataset.id;if(adBusy)return;adBusy=true;const r=await postJSON('/api/market',{action:'report',id,dev:(()=>{try{return localStorage.getItem('fn_app_uid')||''}catch(x){return''}})()});adBusy=false;
   if(!r.ok)return toast(r.error||'পাঠানো যায়নি');keep('fn_ad_reported',[id,...reported()].slice(0,100));toast('জানানোর জন্য ধন্যবাদ');sellList()},
@@ -160,3 +167,9 @@ Object.assign(A,{sellBatch(){
  if(meat&&kg>0){d.unit='kg';d.quantity=String(kg);d.details=`মোট ${bn(live)}টি পাখি, গড় ওজন ${fmt(Math.round(avg*100)/100)} কেজি`}
  else{d.unit='pcs';d.quantity=String(live);d.details=meat?`মোট ${bn(live)}টি পাখি`:''}
  draft=d;go('post');toast('ব্যাচের তথ্য ভরা হয়েছে, দাম ও এলাকা দিন')}});
+
+Object.assign(A,{saveAd(e){const id=e.dataset.id,l=savedAds(),on=!l.includes(id);
+ keep('fn_ad_saved',on?[id,...l].slice(0,60):l.filter(x=>x!==id));
+ document.querySelectorAll('[data-act=saveAd]').forEach(b=>{if(b.dataset.id===id){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}});
+ const t=document.querySelector('[data-act=stab][data-id=saved]');if(t)t.textContent=savedLabel();
+ toast(on?'সেভ হয়েছে':'সেভ থেকে সরানো হয়েছে');if(sell.tab==='saved')sellList()}});
