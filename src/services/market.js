@@ -79,6 +79,10 @@ export const PRODUCT_OPTIONS = [
   { key: 'layer_hen', bn: 'লেয়ার মুরগি (পুরনো/কাল)', emoji: '🐥' },
   { key: 'egg', bn: 'ডিম', emoji: '🥚' },
   { key: 'duck', bn: 'হাঁস', emoji: '🦆' },
+  { key: 'doc', bn: 'বাচ্চা (DOC)', emoji: '🐤' },
+  { key: 'feed', bn: 'ফিড', emoji: '🌽' },
+  { key: 'litter', bn: 'মুরগির বিষ্ঠা / লিটার', emoji: '🌱' },
+  { key: 'equip', bn: 'খাঁচা ও সরঞ্জাম', emoji: '🧰' },
   { key: 'other', bn: 'অন্যান্য', emoji: '📦' }
 ];
 
@@ -93,7 +97,8 @@ export const UNIT_OPTIONS = [
   { key: 'kg', bn: 'কেজি', per: 'প্রতি কেজি' },
   { key: 'pcs', bn: 'পিস', per: 'প্রতি পিস' },
   { key: 'hali', bn: 'হালি', per: 'প্রতি হালি' },
-  { key: 'dozen', bn: 'ডজন', per: 'প্রতি ডজন' }
+  { key: 'dozen', bn: 'ডজন', per: 'প্রতি ডজন' },
+  { key: 'bag', bn: 'বস্তা', per: 'প্রতি বস্তা' }
 ];
 
 export const AGE_UNITS = [
