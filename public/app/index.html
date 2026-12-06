@@ -2558,7 +2558,8 @@ Object.assign(A,{
   try{const all=myVotes();if(send)all[id]=send;else delete all[id];const ks=Object.keys(all);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete all[k]);localStorage.setItem('fn_chat_votes',JSON.stringify(all));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   CHAT.tally[id]={up:pos(r.up),down:pos(r.down)};PART.rchat()},
  chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm());$('#ctext').focus()},
- notifBell(){if(CNATIVE()){const want=FNApp.chatState()!=='on';FNApp.setChat(chatDev(),want);if(CFAST()&&((FNApp.fastState()==='on')!==want))FNApp.setFast(want);toast(want?'নোটিফিকেশন চালু হচ্ছে':'নোটিফিকেশন বন্ধ হয়েছে');setTimeout(refreshBell,800);return}
+ notifBell(){const was=notifIsOn();try{localStorage.setItem('fn_notif_pref',was?'off':'on')}catch(e){}
+  if(CNATIVE()){const want=FNApp.chatState()!=='on';FNApp.setChat(chatDev(),want);if(CFAST()&&((FNApp.fastState()==='on')!==want))FNApp.setFast(want);toast(want?'নোটিফিকেশন চালু হচ্ছে':'নোটিফিকেশন বন্ধ হয়েছে');setTimeout(refreshBell,800);return}
   if(!CPUSH_OK())return toast('এই ফোন বা ব্রাউজারে নোটিফিকেশন চলবে না');if(cpush.denied)return toast('ফোনের সেটিংসে এই সাইটের নোটিফিকেশন Allow করুন');chatPushToggle()},
  chatMore(){CHAT.more=!CHAT.more;fill('#cform',chatForm())},
  chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
@@ -2575,6 +2576,18 @@ Object.assign(A,{
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='ctext'&&matchMedia('(hover:hover)').matches){e.preventDefault();A.chatSend()}});
+
+// Notifications are ON by default (owner, 6 Dec 2026). Until the person has chosen once (bell), the first quiet moment after login turns chat
+// notifications on. APK: at once (the phone asks its own permission). Browser: on the first tap, because browsers only ask for permission after a tap.
+// Turning the bell off stores 'off' (fn_notif_pref) and it is never switched on again by itself.
+{let tries=0;const dflt=()=>{try{if(localStorage.getItem('fn_notif_pref'))return clearInterval(iv);
+ if(document.body.classList.contains('gated')||!PF.local||!notifCan())return;
+ if(CNATIVE()){localStorage.setItem('fn_notif_pref','on');if(FNApp.chatState()!=='on')FNApp.setChat(chatDev(),true);clearInterval(iv);return}
+ if(cpush.denied){localStorage.setItem('fn_notif_pref','on');return clearInterval(iv)}
+ if(!cpush.ready){cpushState();return}
+ if(cpush.on){localStorage.setItem('fn_notif_pref','on');return clearInterval(iv)}
+ if(!window.__nd){window.__nd=1;document.addEventListener('click',()=>{try{if(localStorage.getItem('fn_notif_pref'))return;localStorage.setItem('fn_notif_pref','on');if(!cpush.on&&!cpush.busy&&Notification.permission!=='denied')chatPushToggle()}catch(e){}},{once:true,capture:true})}
+ }catch(e){clearInterval(iv)}if(++tries>60)clearInterval(iv)};const iv=setInterval(dflt,5000)}
 
 // ---------- কমিউনিটি বোর্ড: প্রশ্ন, অভিজ্ঞতা ও ছবি; ৭ দিন পর সব নিজে থেকে মুছে যায় ----------
 // /api/rate-submissions?cm=1 (Supabase only). No polling: the list loads when the screen opens, after you post/vote, and with the
