@@ -586,6 +586,37 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .cm-i{display:block;width:100%;min-height:48px;border:0;background:none;text-align:left;padding:0 12px;font-size:15px;font-weight:600;color:#14231a;box-shadow:none}
 .rxs .rx{min-height:0!important;height:28px!important;width:auto!important;padding:0 10px!important}.cm-rx button,.cph .x{min-height:0!important}
 .cm-i.del{color:#c0392b}
+
+/* ===== chat: professional look (WhatsApp-style bubbles, pill composer, soft wallpaper) ===== */
+main.chatmain{background:#e9efe9 radial-gradient(rgba(15,82,35,.06) 1.2px,transparent 1.2px) 0 0/20px 20px;min-height:calc(100vh - 90px);padding-bottom:6px}
+.chat{gap:6px;padding:6px 0 10px}
+.chat .msg{max-width:82%;padding:7px 11px 5px;border-radius:4px 16px 16px 16px;background:#fff;border:0;box-shadow:0 1px 1.5px rgba(20,50,25,.16)}
+.chat .msg.me{background:#d9f5df;border-radius:16px 4px 16px 16px}
+.chat .msg.ask{box-shadow:0 0 0 1.5px #f0c64a,0 1px 1.5px rgba(20,50,25,.16)}
+.chat .msg.adm{background:#fffaf0}
+.chat .msg .mh2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.3}
+.chat .msg .nm{display:inline;font-size:12.5px;font-weight:700}
+.chat .msg .you{color:#6b7a70;font-size:11px;font-weight:500}
+.chat .msg .newb.ask{margin:0;font-size:10.5px;padding:1px 7px;border-radius:99px;background:#fff1c9;color:#7a4b00;font-style:normal;font-weight:700}
+.chat .msg .cline{display:flex;gap:8px;flex-wrap:wrap;margin:1px 0 2px;font-size:11px;font-weight:500;color:#6b7a70}
+.chat .msg .cline i{background:none;padding:0;font-style:normal}.chat .msg .cline a{background:none;padding:0;color:#13602a;font-weight:700;text-decoration:none}
+.chat .msg .quote{margin:4px 0 5px;padding:4px 8px;border-left:3px solid #1e8a45;border-radius:6px;background:rgba(15,82,35,.07);display:flex;flex-direction:column;font-size:12.5px;line-height:1.35}
+.chat .msg .quote b{font-size:11.5px;color:#13602a}.chat .msg .quote span{color:#4b5d52;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chat .msg p{margin:3px 0 0;font-size:15px;line-height:1.5;font-weight:400;color:#14231a;overflow-wrap:anywhere}
+.chat .msg .mf2{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:2px}
+.chat .msg .mf2 .tm{margin:0;font-size:10.5px;color:#7a857e}
+.chat .msg .reply{min-height:0!important;width:24px;height:24px;padding:0;border:0;background:none;box-shadow:none;color:#8a978e;display:flex;align-items:center;justify-content:center}.chat .msg .reply svg{width:15px;height:15px}
+.chat-empty{display:flex;flex-direction:column;align-items:center;gap:10px;margin:48px auto;color:#4b5d52;font-size:14px}.chat-empty img{width:64px;height:64px}
+.dsep span{background:rgba(255,255,255,.85);box-shadow:0 1px 1px rgba(20,50,25,.1);color:#4b5d52}
+/* composer */
+.cbar{padding:8px;border-radius:26px;gap:8px}
+.cin{align-items:flex-end;gap:8px}
+.cplus{width:42px;height:42px;border:0;background:#eef3ee;color:#4b5d52;display:flex;align-items:center;justify-content:center;padding:0}.cplus svg{width:22px;height:22px}.cplus.on{background:#f6ac17;color:#231600}
+.cpill{flex:1;display:flex;align-items:flex-end;min-height:42px;background:#f2f5f2;border-radius:22px;padding:0 4px 0 14px;border:1.5px solid transparent}.cpill:focus-within{border-color:#9fd3b0;background:#fff}
+.cpill .chatin{flex:1;border:0;background:none;box-shadow:none;padding:11px 0;min-height:42px;border-radius:0;font-size:15px}.cpill .chatin:focus{outline:0;box-shadow:none}
+.cpill .cam{flex:none;width:40px;height:42px;display:flex;align-items:center;justify-content:center;color:#6b7a70;cursor:pointer}.cpill .cam svg{width:22px;height:22px}
+.csendbtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;padding:0;background:linear-gradient(135deg,#0f5223,#1e8a45);box-shadow:0 6px 14px -6px rgba(15,82,35,.7)}.csendbtn svg{width:20px;height:20px;margin-left:2px}
+.cmodes{padding:0 2px 2px}
 </style>
 </head>
 <body>
