@@ -160,17 +160,12 @@ Object.assign(A,{
 // ---------- login gate (owner, 5 Dec 2026): a phone without a profile must sign in with Google before using the app ----------
 // Fails open: if Google login is off, unreachable or the browser cannot do the crypto, the app opens as before.
 const LG={p:0};
-// "এখন N জন অ্যাপ ব্যবহার করছেন" on the sign-in screen: the public cached count, quietly; hidden when it cannot be read
-let LGN=null;
-async function lgOnline(){const show=()=>{const e=document.getElementById('lgon');if(e&&LGN>0){e.innerHTML='<i class="lgdot"></i>এখন '+bn(LGN)+' জন অ্যাপ ব্যবহার করছেন';e.hidden=false}};
- if(LGN!==null)return show();
- try{const r=await fetch('/api/live-visitors?online=1',{signal:AbortSignal.timeout(4000)});const j=await r.json();const n=Number(j.now);if(r.ok&&Number.isFinite(n)&&n>0){LGN=n;show()}else LGN=0}catch(e){}}
 const lgOn=()=>!PF.local&&!LG.browse&&cbSupported()&&PF.gcfg===true;
 function lgRender(){
  if(!PF.local&&LG.p&&PF.gcfg===null){document.body.classList.add('gated');$('#app').innerHTML='<main><div class="card cbcard"><h2>⏳ লোড হচ্ছে…</h2></div></main>';return true}
  const on=lgOn();document.body.classList.toggle('gated',on);
  if(on&&view!=='profile'){view='profile';if(PF.mode==='recshow')PF.mode='menu'}
- if(on&&PF.mode==='menu'&&!PF.g){$('#app').innerHTML=lgScreen();lgOnline();return true}
+ if(on&&PF.mode==='menu'&&!PF.g){$('#app').innerHTML=lgScreen();return true}
  if(PF.local&&cbSupported()&&(!PF.local.ph||!PF.local.dt)&&!LG.skip&&PF.mode!=='recshow'){if(view!=='profile'||PF.mode!=='fill'){view='profile';PF.mode='fill'}document.body.classList.add('gated')}
  return false}
 if(!PF.local&&cbSupported()){LG.p=1;pfGLoad();const t0=Date.now(),iv=setInterval(()=>{if(PF.gcfg!==null||Date.now()-t0>4000){clearInterval(iv);LG.p=0;render()}},200)}
@@ -183,12 +178,11 @@ function lgScreen(){
  <div class="lgbody"><img class="lglogo" src="${IMG.logo}" alt="FosholNexa BD লোগো">
  <h1 class="lgt">ফসল নেক্সা <b>BD</b></h1><p class="lgtag">সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি</p>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
- :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${PF.gb?'':G_SVG}${PF.gb?'<span class="lgspin sm"></span><span>খোলা হচ্ছে…</span>':'<span>Google দিয়ে চালিয়ে যান</span>'}</button><p class="lgsafe">শুধু নাম ও ইমেইল নেওয়া হয়, পাসওয়ার্ড নয়</p>`}
+ :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${PF.gb?'':G_SVG}${PF.gb?'<span class="lgspin sm"></span><span>খোলা হচ্ছে…</span>':'<span>Google দিয়ে চালিয়ে যান</span>'}</button>`}
  ${wait?'':'<button class="lgskip" data-act="lgBrowse">আগে ঘুরে দেখি</button>'}
  <div class="lgfeat"><span>${img('tag')}বাজার দর</span><span>${img('clip')}ব্যাচের হিসাব</span><span>${img('market')}কেনা-বেচা</span></div>
- <p class="lgon" id="lgon" hidden></p>
  <a class="lghelp" href="https://wa.me/88${typeof HOTLINE==='string'?HOTLINE:'01790220686'}" target="_blank" rel="noopener">লগইনে সমস্যা? WhatsApp-এ জানান</a>
- <p class="lgfoot">চালিয়ে গেলে <a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> ও <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p></div></div>`}
+</div></div>`}
 
 // "আগে ঘুরে দেখি": the app opens without a profile for this visit only; the sign-in screen comes back the next time the app is opened
 Object.assign(A,{lgBrowse(){LG.browse=1;go('home')}});
