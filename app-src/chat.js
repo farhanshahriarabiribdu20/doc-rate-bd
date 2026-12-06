@@ -91,13 +91,14 @@ async function chatLoad(){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;cons
   if(j.enabled===false){CHAT.enabled=false;CHAT.state='ok';return PART.rchat()}
   const raw=arr(j.items).filter(m=>/^m-\d{13}-[a-f0-9]{6}$/.test(m.id));
   if(raw.length)CHAT.cursor=raw[raw.length-1].id;
+  for(const e of raw)if(e.del&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.items=CHAT.items.filter(x=>x.id!==e.m);
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote&&!m.react).map(m=>({img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del).map(m=>({img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   const first=!CHAT.items.length;CHAT.items=last?[...CHAT.items,...fresh].slice(-150):add.slice(-150);
-  CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(first||fresh.length||!last||raw.some(e=>e.vote||e.react))PART.rchat()}
+  CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(first||fresh.length||!last||raw.some(e=>e.vote||e.react||e.del))PART.rchat()}
  catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
 function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway)chatLoad();CHAT.timer=setTimeout(chatTick,8000)}
 LOAD.rchat=()=>{cpushState();CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
@@ -129,6 +130,7 @@ Object.assign(A,{
   if(r.mine)my[id]=r.mine;else delete my[id];const ks=Object.keys(my);if(ks.length>300)ks.slice(0,ks.length-300).forEach(x=>delete my[x]);try{localStorage.setItem('fn_chat_rx',JSON.stringify(my));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   CHAT.rxT[id]=r.r||{};PART.rchat()},
  chatCopy(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m)return;const t=m.text||'';try{(typeof copyText==='function'?copyText(t):navigator.clipboard.writeText(t));toast('কপি হয়েছে')}catch(x){toast('কপি করা যায়নি')}},
+ chatDel(e){const id=e.dataset.id;chatMenuClose();askYesNo('chatdel',{title:'মেসেজটি মুছবেন?',text:'এটা সবার কাছ থেকে মুছে যাবে।',yes:'হ্যাঁ, মুছুন',no:'না, থাক',danger:true},()=>chatDelDo(id))},
  chatReplyM(e){chatMenuClose();A.chatReply(e)},
  chatMore(){CHAT.more=!CHAT.more;fill('#cform',chatForm())},
  chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
@@ -161,7 +163,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.targe
 // press and hold a message (or right-click) -> reactions, reply, copy
 function chatMenuClose(){const m=document.getElementById('cmenu');if(m)m.remove()}
 function chatMenuOpen(id){const m=CHAT.items.find(x=>x.id===id);if(!m)return;chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
- d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-rx">${RX.map(k=>`<button data-act="chatReact" data-id="${id}" data-e="${k}">${k}</button>`).join('')}</div><button class="cm-i" data-act="chatReplyM" data-id="${id}">↪ জবাব দিন</button>${m.text?`<button class="cm-i" data-act="chatCopy" data-id="${id}">📋 কপি করুন</button>`:''}</div>`;
+ d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-rx">${RX.map(k=>`<button data-act="chatReact" data-id="${id}" data-e="${k}">${k}</button>`).join('')}</div><button class="cm-i" data-act="chatReplyM" data-id="${id}">↪ জবাব দিন</button>${m.text?`<button class="cm-i" data-act="chatCopy" data-id="${id}">📋 কপি করুন</button>`:''}${m.who&&m.who===chatWho()?`<button class="cm-i del" data-act="chatDel" data-id="${id}">🗑 মুছে ফেলুন</button>`:''}</div>`;
  document.body.appendChild(d);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 Object.assign(A,{chatMenuX(){chatMenuClose()}});
 {let tm=0,sx=0,sy=0;const msgId=t=>{const el=t.closest&&t.closest('#clist .msg');return el?el.id.slice(2):''};
@@ -169,3 +171,7 @@ Object.assign(A,{chatMenuX(){chatMenuClose()}});
  document.addEventListener('touchmove',e=>{if(Math.abs(e.touches[0].clientX-sx)+Math.abs(e.touches[0].clientY-sy)>10)clearTimeout(tm)},{passive:true});
  document.addEventListener('touchend',()=>clearTimeout(tm));document.addEventListener('touchcancel',()=>clearTimeout(tm));
  document.addEventListener('contextmenu',e=>{const id=msgId(e.target);if(id){e.preventDefault();chatMenuOpen(id)}})}
+
+async function chatDelDo(id){const r=await postJSON(CHAT_URL,{action:'del',id,dev:chatDev()},12000);
+ if(!r.ok&&r.status!==404)return toast(r.error||'মোছা যায়নি।');
+ CHAT.items=CHAT.items.filter(x=>x.id!==id);PART.rchat();toast('মুছে ফেলা হয়েছে')}

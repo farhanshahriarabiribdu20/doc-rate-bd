@@ -111,6 +111,23 @@ async function react(req, res, body) {
   return res.status(200).json({ success: true, r, mine: reacts[dev] || '', who: dev });
 }
 
+// a person may delete their own message (and its picture). A tiny "del" row tells phones that only ask for newer rows to drop it.
+async function delOwn(req, res, body) {
+  const id = String(body.id || '');
+  const devRaw = str(body.dev, 40);
+  if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'মোছা যায়নি' });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  const key = `${PREFIX}${id}`;
+  const msg = await getDoc(key);
+  if (!msg || typeof msg.text !== 'string' || msg.t === 'vote' || msg.t === 'react' || msg.t === 'del') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
+  if (!msg.dev || msg.dev !== dev) return res.status(403).json({ success: false, error: 'শুধু নিজের মেসেজ মোছা যায়' });
+  if (msg.img) await delImages([msg.img]);
+  await delDocs([key]);
+  await putDoc(`${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`, { t: 'del', m: id });
+  return res.status(200).json({ success: true });
+}
+
 export default async function chatHandler(req, res) {
   noStore(res);
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
@@ -119,7 +136,7 @@ export default async function chatHandler(req, res) {
       if (req.query?.meta) {
         const rows = await readDocsRange(PREFIX, { limit: 80 });
         res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=10');
-        const list = rows.filter((r) => r.data && r.data.t !== 'vote' && r.data.t !== 'react' && typeof r.data.text === 'string').slice(-60).map((r) => ({ id: idOf(r.path), w: r.data.dev || '' }));
+        const list = rows.filter((r) => r.data && r.data.t !== 'vote' && r.data.t !== 'react' && r.data.t !== 'del' && typeof r.data.text === 'string').slice(-60).map((r) => ({ id: idOf(r.path), w: r.data.dev || '' }));
         // an ETag lets the Android fast mode (every 30 s) get an empty "304 not modified" while nothing is new
         const etag = `"${createHash('sha1').update(JSON.stringify(list)).digest('hex').slice(0, 16)}"`;
         res.setHeader('ETag', etag);
@@ -134,6 +151,7 @@ export default async function chatHandler(req, res) {
       const items = [];
       for (const r of rows) {
         if (!r.data) continue;
+        if (r.data.t === 'del') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), del: true, m: r.data.m }); continue; }
         if (r.data.t === 'react') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), react: true, m: r.data.m, r: r.data.r || {} }); continue; }
         if (r.data.t === 'vote') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), vote: true, m: r.data.m, up: r.data.up | 0, down: r.data.down | 0 }); continue; }
         if (typeof r.data.text === 'string') items.push(admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r));
@@ -159,6 +177,7 @@ export default async function chatHandler(req, res) {
       }
       if (body.action === 'vote') return vote(req, res, body);
       if (body.action === 'react') return react(req, res, body);
+      if (body.action === 'del') return delOwn(req, res, body);
       if (body.action === 'admin_post' || body.action === 'pin') {
         if (!(await requireAdmin(req, res))) return;
         const text = String(body.text || '').replace(/[ \t]+/g, ' ').trim().slice(0, body.action === 'pin' ? 600 : 500);
