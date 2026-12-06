@@ -494,6 +494,13 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 @keyframes lgzoom{from{transform:scale(1)}to{transform:scale(1.1)}}
 .lgtop:after{z-index:1;background:linear-gradient(180deg,rgba(6,40,16,.22) 0%,rgba(6,40,16,0) 38%,rgba(10,70,28,.5) 78%,rgba(15,82,35,.82) 100%)}
 @media (prefers-reduced-motion:reduce){.lgtop:before{animation:none}}
+/* ===== Bengali text must not be letter-spaced (it opens gaps inside the letters) + browse button (owner, 6 Dec 2026) ===== */
+.lgt,.lgtag,.btn,.dr-sec{letter-spacing:0}
+.lgt b{letter-spacing:1px}
+.lgskip{margin-top:12px;background:none;border:0;color:#4d6b55;font:600 14px inherit;font-family:inherit;padding:8px 14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#b9ccbd}
+.lgskip:active{color:#13602a}
+.lggbtn{margin-top:26px}.lgfeat{margin-top:16px}.lgon{margin-top:12px}.lghelp{margin-top:10px}
+.lgtag{margin-top:8px;padding-top:12px}.lgt{margin-top:10px}
 </style>
 </head>
 <body>
