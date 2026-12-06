@@ -3,3 +3,5 @@ books, phone, tool, egg and duck .webp are Fluent Emoji 3D from github.com/micro
 farm.jpg is an original drawing made for this app. logo.jpg is the FosholNexa logo.
 Hen, rooster, chick, egg, duck, corn, wheat, droplet, thermometer, scales, skull, home, speech, people, gear, door, check, warning (all in assets/) are Fluent Emoji 3D from @lobehub/fluent-emoji-3d (MIT), resized to 128 px.
 Shopping bags (market.webp) are Fluent Emoji 3D from @lobehub/fluent-emoji-3d (MIT), resized to 128 px.
+
+Role cards (pt_*.webp: farmer, shop, truck, office) are Fluent Emoji 3D from @lobehub/fluent-emoji-3d (MIT), resized to 128 px.

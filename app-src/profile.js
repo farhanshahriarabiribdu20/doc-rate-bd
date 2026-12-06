@@ -61,18 +61,23 @@ const pfNote=m=>`<div class="cbnote" role="alert">${m}</div>`;
 // New-profile form, design "B" the owner picked (5 Dec 2026): dark curved header, white card with the Google initial on top,
 // role chips (.pft kept for pfPick), floating-label fields, PINs side by side, one main button. Shown without the normal top bar.
 const pfF=(id,l,extra='',eye=false)=>`<div class="pfbf"><span>${l}</span><input id="${id}" autocomplete="off" value="${esc(PFV[id]?PF.v[PFV[id]]:'')}" ${extra}>${eye?`<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button>`:''}</div>`;
-const pfDistF=(cur)=>`<div class="pfbf"><span>জেলা</span><select id="pfDist">${districtOptions(cur||PF.v.dist||'','জেলা বাছুন')}</select></div>`;
+const pfDistF=(cur)=>`<div class="pfbf"><span>জেলা</span><input id="pfDist" list="pfDl" autocomplete="off" placeholder="জেলার নাম লিখুন" value="${esc(cur||PF.v.dist||'')}" oninput="pfChk()" onchange="pfChk()"><i class="pfok" aria-hidden="true">✓</i><datalist id="pfDl">${(typeof DISTRICTS!=='undefined'?DISTRICTS:[]).map(d=>`<option value="${d}">`).join('')}</datalist></div>`;
+window.pfChk=()=>{const v=id=>((document.getElementById(id)||{}).value||'').trim(),q=(id,ok)=>{const f=document.getElementById(id);if(f&&f.parentNode)f.parentNode.classList.toggle('vok',!!ok);return ok};
+ const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfPhone(v('pfMob'))),d=q('pfDist',typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(v('pfDist'))),c=PF.type!=='company'||q('pfCn',v('pfCn').length>=2);
+ const b=document.getElementById('pfGo');if(b)b.classList.toggle('rdy',!!(PF.type&&n&&m&&d&&c&&PF.g&&!PF.busy))};
 function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim().charAt(0).toUpperCase()||'?');
- return `<div class="pfb"><div class="pfbhd"><button class="pfbbk" data-act="pfMode" data-m="menu" aria-label="পেছনে">←</button><div><p>শেষ ধাপ, এক মিনিট</p><h1>আপনার প্রোফাইল</h1></div></div>
+ setTimeout(()=>window.pfChk&&pfChk(),0);
+ return `<div class="pfb"><div class="pfbhd"><button class="pfbbk" data-act="pfMode" data-m="menu" aria-label="পেছনে">←</button><h1>প্রোফাইল</h1><em class="pfstep">ধাপ ২/২</em></div>
  <div class="pfbcard"><div class="pfbav">${ini}</div><div class="pfbnm">${esc(nm||'নতুন প্রোফাইল')}</div>
  ${g?`<div class="pfbok">✓ Google দিয়ে যাচাই করা · <button class="pfbchg" data-act="pfGCancel">বদলান</button></div>`:'<div class="pfbno">প্রথমে Google দিয়ে ঢুকুন</div>'}
- <h3>আপনার কাজ</h3><div id="pfTypes" class="pfbchips">${PF_TYPES.map(x=>`<button class="pft pfbch ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}">${x[1]} ${x[2]}</button>`).join('')}</div>
- ${pfF('pfName','নাম','maxlength="40" placeholder="যেমন: রহিম মিয়া"')}
- ${pfF('pfMob','মোবাইল নম্বর','inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX"')}
+ <h3>আপনার কাজ</h3><div id="pfTypes" class="pftg">${PF_TYPES.map(x=>`<button class="pft pftc ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}">${img('pt_'+x[0])}<b>${x[2]}</b></button>`).join('')}</div>
+ <div id="pfCnW" ${PF.type==='company'?'':'hidden'}>${pfF('pfCn','কোম্পানির নাম','maxlength="40" placeholder="যেমন: কোম্পানির নাম" oninput="pfChk()"')}</div>
+ ${pfF('pfName','নাম','maxlength="40" placeholder="যেমন: রহিম মিয়া" oninput="pfChk()"')}
+ <div class="pfbf pfmob"><span>মোবাইল নম্বর</span><b class="pfcc">+৮৮</b><input id="pfMob" autocomplete="off" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(PF.v.mob||'')}" oninput="pfChk()"><i class="pfok" aria-hidden="true">✓</i></div>
  ${pfDistF()}
  <div id="pfMsg">${PF.err?pfNote(PF.err):''}</div>
- <button class="pfbgo" data-act="pfReg" ${PF.busy||!g?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'শুরু করুন'}</button>
- <p class="pfbft">☁️ আপনার হিসাব এই Google অ্যাকাউন্টের সাথে নিজে থেকে সেভ হবে। নতুন ফোনে শুধু Google দিয়ে ঢুকলেই ফিরে আসবে।</p></div></div>`}
+ <button id="pfGo" class="pfbgo" data-act="pfReg" ${PF.busy||!g?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'শুরু করুন'}</button>
+ <p class="pfbft">☁ হিসাব নিজে সেভ হবে</p></div></div>`}
 V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-act="pfMode" data-m="menu" style="margin-top:8px">← পেছনে</button>`;
  let body='';
  if(!cbSupported())body='<div class="card"><p>এই ফোনের ব্রাউজারে প্রোফাইল চলছে না।</p></div>';
@@ -108,14 +113,14 @@ Object.assign(A,{
  pfEye(el){const i=document.getElementById(el.dataset.id);if(!i)return;const sh=i.type==='password';i.type=sh?'text':'password';el.textContent=sh?'🙈':'👁';el.setAttribute('aria-label',sh?'পিন লুকান':'পিন দেখুন')},
  pfGCancel(){PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
- pfPick(e){PF.type=e.dataset.t;document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type))},
+ pfPick(e){PF.type=e.dataset.t;document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type));const w=document.getElementById('pfCnW');if(w)w.hidden=PF.type!=='company';pfChk()},
  async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin(($('#pfPin')||{}).value||''),pin2=pfPin(($('#pfPin2')||{}).value||'');
   const bad=m=>fill('#pfMsg',pfNote(m));
   if(!PF.type)return bad('আগে বেছে নিন আপনি কে।');if(!name)return bad('নাম লিখুন।');
-  if(PF.g){const mob=pfPhone(($('#pfMob')||{}).value||''),dt=(($('#pfDist')||{}).value||'');if(!mob)return bad('মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।');if(!dt)return bad('আপনার জেলা বেছে নিন।');PF.cc={ph:mob,dt};pfKeep();PF.busy=true;render();
-   try{const g=PF.g,r=await postJSON(PFU,{action:'greg',id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,ticket:g.ticket},25000);
+  if(PF.g){const mob=pfPhone(($('#pfMob')||{}).value||''),dt=(($('#pfDist')||{}).value||'');if(!mob)return bad('মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।');if(!dt||!DISTRICTS.includes(dt))return bad('তালিকা থেকে আপনার জেলা বেছে নিন।');const cn=PF.type==='company'?(($('#pfCn')||{}).value||'').replace(/\s+/g,' ').trim():'';if(PF.type==='company'&&cn.length<2)return bad('কোম্পানির নাম লিখুন।');PF.cc={ph:mob,dt,cn};pfKeep();PF.busy=true;render();
+   try{const g=PF.g,r=await postJSON(PFU,{action:'greg',id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',ticket:g.ticket},25000);
     if(r.enabled===false)return pfSet('new','এখন প্রোফাইল চালু নেই।');if(r.status===409)return pfSet('new','এই Google অ্যাকাউন্টে আগেই প্রোফাইল আছে। আবার Google দিয়ে ঢুকুন।');if(!r.ok||!r.auth||!r.k)return pfSet('new',pfErr(r));
-    PF.g=null;await pfFinish({id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,auth:r.auth,k:r.k},null,'প্রোফাইল তৈরি হয়েছে ✅');pfPush(true);go('home');return
+    PF.g=null;await pfFinish({id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',auth:r.auth,k:r.k},null,'প্রোফাইল তৈরি হয়েছে ✅');pfPush(true);go('home');return
    }catch(e){return pfSet('new','প্রোফাইল তৈরি করা গেল না, আবার চেষ্টা করুন।')}}
   if(!phone)return bad('মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।');
   if(pin.length<4||pin.length>6)return bad('পিন ৪ থেকে ৬ সংখ্যার হতে হবে।');if(pfWeak(pin))return bad('এটা খুব সহজ পিন, অন্য একটা দিন।');if(pin!==pin2)return bad('দুই জায়গায় পিন মেলেনি।');
