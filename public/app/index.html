@@ -474,6 +474,24 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .heart.on{color:#d93a3a;border-color:#f3c3c3}.heart.on svg{fill:#d93a3a}
 .card.ad:not(:has(.adwide)) .adtop{padding-right:44px}
 .mrow .heart{position:static;flex:none;width:34px;height:34px;box-shadow:none}
+/* ===== sign-in screen: feature chips, trust line, live count, help link, motion (owner, 6 Dec 2026) ===== */
+.lgbody{padding-bottom:20px}
+.lglogo{animation:lgpop .8s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes lgpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.lggbtn{margin-top:30px;animation:lgrise .6s .3s cubic-bezier(.2,.8,.3,1) both}
+@keyframes lgrise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.lggbtn:disabled{opacity:.9}
+.lgspin.sm{width:20px;height:20px;border-width:3px;border-color:#cfe3d3;border-top-color:#13602a}
+.lgsafe{margin:12px 0 0;color:#5d7266;font-size:12.5px}
+.lgfeat{gap:10px;margin-top:22px;flex-wrap:nowrap;animation:lgin .6s .45s both}
+.lgfeat span{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;padding:12px 6px 10px;border-radius:16px;background:#f2f8ef;border:1px solid #e0ecdb;color:#13602a;font-size:12.5px;font-weight:600}
+.lgfeat img{width:34px;height:34px}
+.lgon{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 0;color:#4d6b55;font-size:13px;font-weight:600;animation:lgin .6s .6s both}
+.lgon[hidden]{display:none}
+.lgdot{width:9px;height:9px;border-radius:50%;background:#1fa84a;box-shadow:0 0 0 0 rgba(31,168,74,.5);animation:lgpulse 1.8s infinite}
+@keyframes lgpulse{70%{box-shadow:0 0 0 8px rgba(31,168,74,0)}100%{box-shadow:0 0 0 0 rgba(31,168,74,0)}}
+.lghelp{margin-top:14px;color:#13602a;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.lglogo,.lggbtn,.lgfeat,.lgon,.lgdot{animation:none}}
 </style>
 </head>
 <body>
@@ -2814,12 +2832,17 @@ Object.assign(A,{
 // ---------- login gate (owner, 5 Dec 2026): a phone without a profile must sign in with Google before using the app ----------
 // Fails open: if Google login is off, unreachable or the browser cannot do the crypto, the app opens as before.
 const LG={p:0};
+// "এখন N জন অ্যাপ ব্যবহার করছেন" on the sign-in screen: the public cached count, quietly; hidden when it cannot be read
+let LGN=null;
+async function lgOnline(){const show=()=>{const e=document.getElementById('lgon');if(e&&LGN>0){e.innerHTML='<i class="lgdot"></i>এখন '+bn(LGN)+' জন অ্যাপ ব্যবহার করছেন';e.hidden=false}};
+ if(LGN!==null)return show();
+ try{const r=await fetch('/api/live-visitors?online=1',{signal:AbortSignal.timeout(4000)});const j=await r.json();const n=Number(j.now);if(r.ok&&Number.isFinite(n)&&n>0){LGN=n;show()}else LGN=0}catch(e){}}
 const lgOn=()=>!PF.local&&cbSupported()&&PF.gcfg===true;
 function lgRender(){
  if(!PF.local&&LG.p&&PF.gcfg===null){document.body.classList.add('gated');$('#app').innerHTML='<main><div class="card cbcard"><h2>⏳ লোড হচ্ছে…</h2></div></main>';return true}
  const on=lgOn();document.body.classList.toggle('gated',on);
  if(on&&view!=='profile'){view='profile';if(PF.mode==='recshow')PF.mode='menu'}
- if(on&&PF.mode==='menu'&&!PF.g){$('#app').innerHTML=lgScreen();return true}
+ if(on&&PF.mode==='menu'&&!PF.g){$('#app').innerHTML=lgScreen();lgOnline();return true}
  if(PF.local&&cbSupported()&&(!PF.local.ph||!PF.local.dt)&&!LG.skip&&PF.mode!=='recshow'){if(view!=='profile'||PF.mode!=='fill'){view='profile';PF.mode='fill'}document.body.classList.add('gated')}
  return false}
 if(!PF.local&&cbSupported()){LG.p=1;pfGLoad();const t0=Date.now(),iv=setInterval(()=>{if(PF.gcfg!==null||Date.now()-t0>4000){clearInterval(iv);LG.p=0;render()}},200)}
@@ -2832,8 +2855,10 @@ function lgScreen(){
  <div class="lgbody"><img class="lglogo" src="${IMG.logo}" alt="FosholNexa BD লোগো">
  <h1 class="lgt">ফসল নেক্সা <b>BD</b></h1><p class="lgtag">সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি</p>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
- :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${G_SVG}<span>Google দিয়ে লগইন</span></button>`}
-
+ :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${PF.gb?'':G_SVG}${PF.gb?'<span class="lgspin sm"></span><span>খোলা হচ্ছে…</span>':'<span>Google দিয়ে চালিয়ে যান</span>'}</button><p class="lgsafe">শুধু নাম ও ইমেইল নেওয়া হয়, পাসওয়ার্ড নয়</p>`}
+ <div class="lgfeat"><span>${img('tag')}বাজার দর</span><span>${img('clip')}ব্যাচের হিসাব</span><span>${img('market')}কেনা-বেচা</span></div>
+ <p class="lgon" id="lgon" hidden></p>
+ <a class="lghelp" href="https://wa.me/88${typeof HOTLINE==='string'?HOTLINE:'01790220686'}" target="_blank" rel="noopener">লগইনে সমস্যা? WhatsApp-এ জানান</a>
  <p class="lgfoot">চালিয়ে গেলে <a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> ও <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p></div></div>`}
 
 // ---------- পাশের মেনু (ড্রয়ার): প্রোফাইল + ধরন অনুযায়ী তালিকা ----------

@@ -469,6 +469,24 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .heart.on{color:#d93a3a;border-color:#f3c3c3}.heart.on svg{fill:#d93a3a}
 .card.ad:not(:has(.adwide)) .adtop{padding-right:44px}
 .mrow .heart{position:static;flex:none;width:34px;height:34px;box-shadow:none}
+/* ===== sign-in screen: feature chips, trust line, live count, help link, motion (owner, 6 Dec 2026) ===== */
+.lgbody{padding-bottom:20px}
+.lglogo{animation:lgpop .8s cubic-bezier(.2,.9,.3,1.15) both}
+@keyframes lgpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.lggbtn{margin-top:30px;animation:lgrise .6s .3s cubic-bezier(.2,.8,.3,1) both}
+@keyframes lgrise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.lggbtn:disabled{opacity:.9}
+.lgspin.sm{width:20px;height:20px;border-width:3px;border-color:#cfe3d3;border-top-color:#13602a}
+.lgsafe{margin:12px 0 0;color:#5d7266;font-size:12.5px}
+.lgfeat{gap:10px;margin-top:22px;flex-wrap:nowrap;animation:lgin .6s .45s both}
+.lgfeat span{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;padding:12px 6px 10px;border-radius:16px;background:#f2f8ef;border:1px solid #e0ecdb;color:#13602a;font-size:12.5px;font-weight:600}
+.lgfeat img{width:34px;height:34px}
+.lgon{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 0;color:#4d6b55;font-size:13px;font-weight:600;animation:lgin .6s .6s both}
+.lgon[hidden]{display:none}
+.lgdot{width:9px;height:9px;border-radius:50%;background:#1fa84a;box-shadow:0 0 0 0 rgba(31,168,74,.5);animation:lgpulse 1.8s infinite}
+@keyframes lgpulse{70%{box-shadow:0 0 0 8px rgba(31,168,74,0)}100%{box-shadow:0 0 0 0 rgba(31,168,74,0)}}
+.lghelp{margin-top:14px;color:#13602a;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media (prefers-reduced-motion:reduce){.lglogo,.lggbtn,.lgfeat,.lgon,.lgdot{animation:none}}
 </style>
 </head>
 <body>
