@@ -20,21 +20,23 @@ const chatDayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka
 const chatDay=t=>{const k=chatDayKey(t);return k===chatDayKey(Date.now())?'আজ':k===chatDayKey(Date.now()-864e5)?'গতকাল':new Date(t).toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'long'})};
 const chatHue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 function chatLine(m,byId){const mine=m.who&&m.who===chatWho(),par=m.re&&byId.get(m.re);
- return `<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}${mine?' <small class="you">(আপনি)</small>':''}</b>${contactLine(m)}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${CHAT.tab==='all'?`<em class="tp">${TLAB[m.c]}</em>`:''}${m.q?'<em class="newb ask">❓ প্রশ্ন</em>':''}
+ return `<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}${mine?' <small class="you">(আপনি)</small>':''}</b>${contactLine(m)}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${m.q?'<em class="newb ask">❓ প্রশ্ন</em>':''}<small class="tm">${chatClock(m.t)}</small>
  ${par?`<div class="quote">↪ ${esc(par.name)}: ${esc(par.text.slice(0,70))}${par.text.length>70?'…':''}</div>`:''}<p>${esc(m.text)}</p>
- <div class="mf"><button class="reply" data-act="chatReply" data-id="${m.id}">↪ জবাব</button><small>${chatClock(m.t)}</small></div>${voteBar(m,mine)}</div>`}
+ <div class="mf"><button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">↪</button></div>${voteBar(m,mine)}</div>`}
 function chatList(){const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='';
  return CHAT.items.filter(m=>CHAT.tab==='all'||m.c===CHAT.tab).map(m=>{const d=chatDayKey(m.t),sep=d!==prev?`<div class="dsep"><span>${chatDay(m.t)}</span></div>`:'';prev=d;return sep+chatLine(m,byId)}).join('')}
 // others can check an answer: "ঠিক আছে" / "ভুল". Only answers (replies) can be checked, never your own.
 function voteBar(m,mine){if(!m.re)return '';const t=CHAT.tally[m.id]||{up:m.up||0,down:m.down||0},mv=myVotes()[m.id]||0;
  const badge=t.up>=3&&t.up>=2*t.down?'<em class="newb ok">বেশি জন ঠিক বলেছেন</em>':t.down>=3&&t.down>t.up?'<em class="newb bad">সন্দেহজনক, যাচাই করে নিন</em>':'';
- if(mine)return `<div class="votes"><small>${bn(t.up)} জন ঠিক · ${bn(t.down)} জন ভুল বলেছেন</small>${badge}</div>`;
+ if(mine)return !(t.up||t.down)?'':`<div class="votes"><small>${bn(t.up)} জন ঠিক · ${bn(t.down)} জন ভুল বলেছেন</small>${badge}</div>`;
  return `<div class="votes"><button class="small ${mv===1?'on':''}" data-act="chatVote" data-id="${m.id}" data-v="1" aria-pressed="${mv===1}">✅ ঠিক আছে ${t.up?bn(t.up):''}</button><button class="small ${mv===-1?'bad':''}" data-act="chatVote" data-id="${m.id}" data-v="-1" aria-pressed="${mv===-1}">❌ ভুল ${t.down?bn(t.down):''}</button>${badge}</div>`}
-function chatForm(){const r=CHAT.re&&CHAT.items.find(m=>m.id===CHAT.re),hasName=!!CHAT.name.trim()&&!CHAT.editName;
+function chatForm(){const r=CHAT.re&&CHAT.items.find(m=>m.id===CHAT.re);
+ if(!CHAT.name.trim()&&!CHAT.nameTried){CHAT.nameTried=1;try{const pn=String((JSON.parse(localStorage.getItem('fn_pf')||'null')||{}).name||'').trim().split(/\s+/).filter(x=>!/^(md\.?|মোঃ|মো:|মোহাম্মদ)$/i.test(x))[0]||'';if(pn&&!badName(pn))CHAT.name=pn}catch(e){}}
+ const hasName=!!CHAT.name.trim()&&!CHAT.editName,opt=CHAT.more||CHAT.editName||(CHAT.q&&!CHAT.re);
  return `${r?`<div class="replying">↪ ${esc(r.name)}-কে জবাব: ${esc(r.text.slice(0,60))}<button class="x" data-act="chatNoReply" aria-label="বাতিল">✕</button></div>`:''}
- <div class="cbar"><div class="cmodes"><button class="chip ${CHAT.q&&!CHAT.re?'on':''}" data-act="chatMode" data-id="${CHAT.q&&!CHAT.re?0:1}" aria-pressed="${CHAT.q&&!CHAT.re}">❓ প্রশ্ন করুন${CHAT.q&&!CHAT.re?' ✓':''}</button>${CHAT.tab==='all'&&!CHAT.re?`<select class="ctopic" data-input="ctopic" aria-label="কোন বিষয়ে লিখছেন">${TOPICS.map(t=>`<option value="${t[0]}" ${CHAT.topic===t[0]?'selected':''}>বিষয়: ${t[1]}</option>`).join('')}</select>`:''}${hasName?`<button class="chip" data-act="chatName">✏ ${esc(CHAT.name)}</button>`:''}</div>
+ <div class="cbar">${opt?`<div class="cmodes"><button class="chip ${CHAT.q&&!CHAT.re?'on':''}" data-act="chatMode" data-id="${CHAT.q&&!CHAT.re?0:1}" aria-pressed="${CHAT.q&&!CHAT.re}">❓ প্রশ্ন করুন${CHAT.q&&!CHAT.re?' ✓':''}</button>${CHAT.tab==='all'&&!CHAT.re?`<select class="ctopic" data-input="ctopic" aria-label="কোন বিষয়ে লিখছেন">${TOPICS.map(t=>`<option value="${t[0]}" ${CHAT.topic===t[0]?'selected':''}>বিষয়: ${t[1]}</option>`).join('')}</select>`:''}${hasName?`<button class="chip" data-act="chatName">✏ ${esc(CHAT.name)}</button>`:''}</div>`:''}
  ${hasName?'':`<input id="cnamein" class="cnamein" data-input="cname" maxlength="30" value="${esc(CHAT.name)}" placeholder="আপনার নাম লিখুন (সবাই দেখবে)" aria-label="আপনার নাম">`}
- <div class="cin"><textarea id="ctext" rows="1" class="plain chatin" data-input="ctext" maxlength="300" placeholder="${CHAT.q&&!CHAT.re?EXAMPLE[curTopic()]:'মেসেজ লিখুন…'}" aria-label="মেসেজ">${esc(CHAT.text)}</textarea><button class="csendbtn" data-act="chatSend" id="csend" aria-label="পাঠান">${CHAT.sending?'…':'➤'}</button></div>${hp}</div>`}
+ <div class="cin"><button class="cplus ${opt?'on':''}" data-act="chatMore" aria-label="আরও অপশন" aria-expanded="${!!opt}">＋</button><textarea id="ctext" rows="1" class="plain chatin" data-input="ctext" maxlength="300" placeholder="${CHAT.q&&!CHAT.re?EXAMPLE[curTopic()]:'মেসেজ লিখুন…'}" aria-label="মেসেজ">${esc(CHAT.text)}</textarea><button class="csendbtn" data-act="chatSend" id="csend" aria-label="পাঠান">${CHAT.sending?'…':'➤'}</button></div>${hp}</div>`}
 // ---- phone notifications for the chat (browser / installed web app; the Android APK's WebView has no web push) ----
 const CPUSH_OK=()=>!window.FNApp&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const cpush={on:false,busy:false,denied:false,ready:false};
@@ -67,7 +69,7 @@ async function chatPushToggle(){if(CNATIVE()){const on=FNApp.chatState()==='on';
 addEventListener('hashchange',()=>{if(location.hash==='#rchat'){history.replaceState(null,'',location.pathname);go('rchat')}});
 PART.rchat=()=>{paintPush();
  fill('#cpin',CHAT.pin?`<div class="pinned">📌 <b>অ্যাডমিনের নোটিশ</b><p>${esc(CHAT.pin.text)}</p></div>`:'');
- fill('#ctabs',`<div class="chips scroll">${[['all','সব'],...TOPICS].map(t=>`<button class="small ${CHAT.tab===t[0]?'on':''}" data-act="chatTab" data-id="${t[0]}" aria-pressed="${CHAT.tab===t[0]}">${t[1]}</button>`).join('')}</div>`);
+ fill('#ctabs',`<select class="ctabsel" data-input="ctabsel" aria-label="বিষয়">${[['all','সব বিষয়'],...TOPICS].map(t=>`<option value="${t[0]}" ${CHAT.tab===t[0]?'selected':''}>${t[0]==='all'?t[1]:'বিষয়: '+t[1]}</option>`).join('')}</select>`);
  fill('#cstat',CHAT.state==='fail'?`<div class="testbar"><b>মেসেজ আনা যায়নি।</b> ইন্টারনেট দেখে আবার চেষ্টা হবে। <button class="small" data-act="chatLoad">আবার আনুন</button></div>`:CHAT.state==='loading'&&!CHAT.items.length?'<p class="mut">মেসেজ আনা হচ্ছে…</p>':'');
  if(!CHAT.enabled){fill('#clist','');return fill('#cform','<div class="card">রেট চ্যাট এখন চালু নেই। পরে আবার দেখুন।</div>')}
  const byId=new Map(CHAT.items.map(m=>[m.id,m]));
@@ -93,7 +95,7 @@ async function chatLoad(){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;cons
 function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway)chatLoad();CHAT.timer=setTimeout(chatTick,8000)}
 LOAD.rchat=()=>{cpushState();CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rchat')chatTick()});
-Object.assign(INPUT,{cname(el){CHAT.name=el.value},ctext(el){CHAT.text=el.value},ctopic(el){CHAT.topic=TLAB[el.value]?el.value:'rate';fill('#cform',chatForm())}});
+Object.assign(INPUT,{ctabsel(el){A.chatTab({dataset:{id:el.value}})},cname(el){CHAT.name=el.value},ctext(el){CHAT.text=el.value},ctopic(el){CHAT.topic=TLAB[el.value]?el.value:'rate';fill('#cform',chatForm())}});
 Object.assign(A,{
  chatLoad(){CHAT.state='idle';chatLoad()},
  chatTab(e){CHAT.tab=e.dataset.id==='all'||TLAB[e.dataset.id]?e.dataset.id:'all';CHAT.re='';CHAT.fresh=true;PART.rchat();fill('#cform',chatForm())},
@@ -107,6 +109,7 @@ Object.assign(A,{
   try{const all=myVotes();if(send)all[id]=send;else delete all[id];const ks=Object.keys(all);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete all[k]);localStorage.setItem('fn_chat_votes',JSON.stringify(all));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   CHAT.tally[id]={up:pos(r.up),down:pos(r.down)};PART.rchat()},
  chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm());$('#ctext').focus()},
+ chatMore(){CHAT.more=!CHAT.more;fill('#cform',chatForm())},
  chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
  chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus()},
  chatNoReply(){CHAT.re='';fill('#cform',chatForm())},
