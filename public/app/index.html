@@ -2036,9 +2036,8 @@ const safetyNote='বিজ্ঞাপন বিক্রেতারা নি
 
 V.sell=()=>head('কেনা-বেচা','cart','home')+`<main>
 <div class="grid2">${[['sell','বিক্রি হবে'],['buy','কিনতে চাই']].map(t=>`<button class="small ${sell.tab===t[0]?'on':''}" data-act="stab" data-id="${t[0]}">${t[1]}</button>`).join('')}</div>
-<div class="grid4">${[['all','সব'],...PRODUCTS].map(p=>`<button class="small ${sell.filter===p[0]?'on':''}" data-act="sfilter" data-id="${p[0]}">${p[1]}</button>`).join('')}</div>
-<div class="grid2"><select id="sdist" data-change="sdist" aria-label="জেলা">${districtOptions(sell.district,'সব জেলা')}</select><input data-input="sq" value="${esc(sell.q)}" placeholder="এলাকা বা বিক্রেতা" aria-label="খুঁজুন"></div>
-<div class="grid2"><select data-change="ssort" aria-label="সাজান">${SORTS.map(o=>`<option value="${o[0]}" ${sell.sort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
+<div class="grid2"><select data-change="sprod" aria-label="কী ধরনের পণ্য">${[['all','সব ধরনের পণ্য'],...PRODUCTS].map(p=>`<option value="${p[0]}" ${sell.filter===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select><select id="sdist" data-change="sdist" aria-label="জেলা">${districtOptions(sell.district,'সব জেলা')}</select></div>
+<div class="grid2"><input data-input="sq" value="${esc(sell.q)}" placeholder="এলাকা বা বিক্রেতা" aria-label="খুঁজুন"><select data-change="ssort" aria-label="সাজান">${SORTS.map(o=>`<option value="${o[0]}" ${sell.sort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
 <div class="laybar" role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${LAYOUTS.map(l=>`<button class="small ${sellLayout===l[0]?'on':''}" data-act="slayout" data-id="${l[0]}" aria-pressed="${sellLayout===l[0]}">${l[1]}</button>`).join('')}</div>
 <div id="dyn" class="stack"></div>
 <button class="btn gold" id="newbtn" data-act="newAd" data-id="${sell.tab}">${sell.tab==='buy'?'+ আমি কিনতে চাই':'+ আমার মুরগি বিক্রি করব'}</button><div class="grid2"><button class="btn line" data-go="myads">আমার বিজ্ঞাপন</button><button class="btn line" data-act="retry" data-key="${sell.tab==='buy'?'wanted':'market'}">আবার আনুন</button></div>
@@ -2068,7 +2067,7 @@ function sellList(){const key=sell.tab==='buy'?'wanted':'market',all=NET[key].da
  fill('#dyn',status(key,'বিজ্ঞাপন')+(adsHtml(shown)||(all&&NET[key].state!=='loading'?empty('cart',all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':sell.tab==='buy'?'এখনো কেউ কিনতে চান বলে জানাননি।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'):'')))}
 PART.sell=sellList;
 LOAD.sell=()=>{need('market');if(sell.tab==='buy')need('wanted');if(!NET.site.data)need('site',{quiet:true})};
-Object.assign(CHANGE,{sdist(el){sell.district=el.value;sellList()},ssort(el){sell.sort=el.value;sellList()}});
+Object.assign(CHANGE,{sprod(el){sell.filter=el.value;sellList()},sdist(el){sell.district=el.value;sellList()},ssort(el){sell.sort=el.value;sellList()}});
 Object.assign(INPUT,{sq(el){sell.q=el.value;sellList()}});
 
 // ---------- post an ad ----------
