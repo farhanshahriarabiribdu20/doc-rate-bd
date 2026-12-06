@@ -31,7 +31,7 @@ V.sell=()=>head('কেনা-বেচা','market','home')+`<main>
 function adCard(it){
  const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),r=it.rating,rated=store('fn_rated_listings',{})[it.id];
  const buy=it.kind==='buy',msg=`আসসালামু আলাইকুম, ফসলনেক্সায় আপনার "${prodName(it)}" ${buy?'কেনার':'বিক্রির'} বিজ্ঞাপন দেখলাম। বিস্তারিত জানতে চাই।`,ref=!buy&&pos(it.price)?refPrice(it):0;
- return `<article class="card ad"><div class="adtop">${imgs[0]?`<button class="adpic" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:`<div class="adpic">${img(p[2])}</div>`}<div><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b>${nb(Number(it.createdAt))}<strong>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small><small>${pos(it.age)?'বয়স '+fmt(Number(it.age))+' '+(AGE[it.ageUnit]||'দিন')+' · ':''}${ago(Number(it.createdAt)||Date.now())}</small></div></div>
+ return `<article class="card ad">${imgs[0]?`<button class="adwide" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:''}<div class="adtop">${imgs[0]?'':`<div class="adpic">${img(p[2])}</div>`}<div><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b>${nb(Number(it.createdAt))}<strong>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small><small>${pos(it.age)?'বয়স '+fmt(Number(it.age))+' '+(AGE[it.ageUnit]||'দিন')+' · ':''}${ago(Number(it.createdAt)||Date.now())}</small></div></div>
 ${ref?`<p class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)} প্রতি কেজি</p>`:''}
 ${it.details?`<p class="details">${esc(it.details)}</p>`:''}
 <p class="seller">${nameOf(it)}: <b>${esc(it.sellerName)}</b>${it.verified?' <em class="ok">✔ যাচাইকৃত</em>':''}<br>${r&&pos(r.count)?'<small>★ '+fmt(Number(r.avg))+' ('+fmt(Number(r.count))+' জন)</small>':''} ${rated?'<small>· আপনি রেটিং দিয়েছেন</small>':sell.rate===it.id?`<span class="stars">${[1,2,3,4,5].map(n=>`<button data-act="rateAd" data-id="${it.id}" data-n="${n}" aria-label="${n} স্টার">★<i>${bn(n)}</i></button>`).join('')}</span>`:`<button class="see" data-act="rateOpen" data-id="${it.id}">রেটিং দিন</button>`}</p>
@@ -71,7 +71,7 @@ ${dselect('product',buy?'কী কিনতে চান? *':'কী বিক�
 ${dfield('price',buy?'কত দামে কিনবেন ৳ (ফাঁকা = আলোচনা সাপেক্ষে)':'প্রতি এককের দাম ৳ (ফাঁকা = আলোচনা সাপেক্ষে)','inputmode="decimal"')}
 ${dselect('district','জেলা *',districtOptions(draft.district,'জেলা বেছে নিন'))}${dfield('location','এলাকা বা ঠিকানা *','maxlength="80" placeholder="যেমন: কালিয়াকৈর বাজার"')}
 <label for="p-details">অন্যান্য তথ্য (ইচ্ছা হলে)</label><textarea id="p-details" class="plain" data-input="draft" data-k="details" maxlength="300" placeholder="যেমন: ওজন ১.৮ কেজির মতো">${esc(draft.details)}</textarea>
-${buy?'':`<label for="pphoto">ছবি (ইচ্ছা হলে, ১টি)</label><input id="pphoto" type="file" accept="image/*" data-change="photo"><div id="preview">${previewHtml()}</div>`}${hp}</div>
+${buy?'':`<input id="pphoto" class="phin" type="file" accept="image/*" data-change="photo"><label class="photobtn" for="pphoto">${svg('camera')} ছবি তুলুন বা বাছুন <small>ছবি থাকলে ক্রেতা বেশি ফোন করেন</small></label><div id="preview">${previewHtml()}</div>`}${hp}</div>
 <div class="testbar">আপনার <b>নাম ও ফোন নম্বর সবাই দেখতে পাবে</b>। জমা দিলেই বিজ্ঞাপন চালু হবে, ১০ দিন থাকবে।</div>
 <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="postAd" id="go">বিজ্ঞাপন জমা দিন</button></main>`};
 const previewHtml=()=>draft?.photo?`<div class="preview"><img src="${esc(draft.photo)}" alt="বাছাই করা ছবি"><button class="small" data-act="dropPhoto">ছবি সরান</button></div>`:'';
@@ -149,3 +149,14 @@ Object.assign(A,{
 let pic='';
 const picLayer=document.createElement('div');document.body.appendChild(picLayer);
 function paintPic(){picLayer.innerHTML=pic?`<div class="viewer" role="dialog" aria-modal="true" aria-label="ছবি"><div class="vbar"><button class="small" data-act="closePic">✕ বন্ধ</button></div><div class="vbody"><img src="${esc(pic)}" alt=""></div></div>`:'';document.body.style.overflow=pic?'hidden':''}
+
+// ---------- sell a batch: the ad form filled from the batch (count, weight, age) ----------
+const BATCH_PRODUCT={'ব্রয়লার':'broiler','সোনালী':'sonali','কক':'sonali','লেয়ার':'layer_hen','হাঁস':'duck'};
+Object.assign(A,{sellBatch(){
+ const b=batch();if(!b)return;const a=analyse(b),live=a.s.live;
+ if(!(live>0))return toast('এই ব্যাচে জীবিত পাখি নেই');
+ const product=BATCH_PRODUCT[b.bird]||'other',meat=product==='broiler'||product==='sonali',kg=a.liveKg>0?Math.round(a.liveKg):0,avg=live>0&&a.liveKg>0?a.liveKg/live:0;
+ const d={...blankDraft('sell'),product,customName:product==='other'?b.bird+' মুরগি':'',age:String(a.s.age),ageUnit:'day'};
+ if(meat&&kg>0){d.unit='kg';d.quantity=String(kg);d.details=`মোট ${bn(live)}টি পাখি, গড় ওজন ${fmt(Math.round(avg*100)/100)} কেজি`}
+ else{d.unit='pcs';d.quantity=String(live);d.details=meat?`মোট ${bn(live)}টি পাখি`:''}
+ draft=d;go('post');toast('ব্যাচের তথ্য ভরা হয়েছে, দাম ও এলাকা দিন')}});
