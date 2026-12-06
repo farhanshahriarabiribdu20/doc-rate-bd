@@ -70,7 +70,7 @@ addEventListener('hashchange',()=>{if(location.hash==='#rchat'){history.replaceS
 PART.rchat=()=>{paintPush();
  fill('#cpin',CHAT.pin?`<div class="pinned">📌 <b>অ্যাডমিনের নোটিশ</b><p>${esc(CHAT.pin.text)}</p></div>`:'');
  fill('#ctabs',`<select class="ctabsel" data-input="ctabsel" aria-label="বিষয়">${[['all','সব বিষয়'],...TOPICS].map(t=>`<option value="${t[0]}" ${CHAT.tab===t[0]?'selected':''}>${t[0]==='all'?t[1]:'বিষয়: '+t[1]}</option>`).join('')}</select>`);
- fill('#cstat',CHAT.state==='fail'?`<div class="testbar"><b>মেসেজ আনা যায়নি।</b> ইন্টারনেট দেখে আবার চেষ্টা হবে। <button class="small" data-act="chatLoad">আবার আনুন</button></div>`:CHAT.state==='loading'&&!CHAT.items.length?'<p class="mut">মেসেজ আনা হচ্ছে…</p>':'');
+ fill('#cstat',CHAT.state==='fail'&&!CHAT.items.length?'<button class="rtdot" data-act="chatLoad" aria-label="আবার আনুন">↻</button>':'');
  if(!CHAT.enabled){fill('#clist','');return fill('#cform','<div class="card">রেট চ্যাট এখন চালু নেই। পরে আবার দেখুন।</div>')}
  const byId=new Map(CHAT.items.map(m=>[m.id,m]));
  const near=innerHeight+scrollY>document.body.scrollHeight-160;
