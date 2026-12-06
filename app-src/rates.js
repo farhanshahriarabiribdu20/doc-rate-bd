@@ -162,7 +162,7 @@ function docTable(cols,list){const keys=new Set(list.map(x=>favKey(x.r))),order=
  if(!keys.size)return '';
  const cell=(row,i)=>{const v=row.c[i];if(!v)return '<td>—</td>';const prev=row.c[i+1],d=prev?v-prev:0;return `<td><b>৳${fmt(v)}</b>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲':'▼'}${fmt(Math.abs(d))}</small>`:''}</td>`};
  return `<div class="card dtable"><table><thead><tr><th scope="col">কোম্পানি</th>${cols.map(c=>`<th scope="col">${shortDay(c.date)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.r.company)}<small>${esc(row.r.breed)}</small></th>${cols.map((c,i)=>cell(row,i)).join('')}</tr>`).join('')}</tbody></table></div>`}
-const dayFail='<div class="testbar"><b>সব তারিখের দর আনা যায়নি।</b> ইন্টারনেট দেখে আবার চেষ্টা করুন। <button class="small" data-act="dayRetry">আবার আনুন</button></div>';
+const dayFail='<button class="rtdot" data-act="dayRetry" aria-label="আবার আনুন">↻</button>';
 let docCur=null; // what the list under the filters is drawn from
 function docListHtml(){if(!docCur)return '';const {cols,rows,isLive}=docCur,l=docFiltered(rows);
  if(!l.length)return `<div class="card">${docF.cat==='fav'&&!favs().length?'বক্সের ☆ চাপলে কোম্পানিটি পছন্দের তালিকায় আসবে।':'কোনো বাচ্চার দর পাওয়া যায়নি।'}</div>`;
@@ -172,7 +172,7 @@ function docView_(){const site=NET.site.data;docCur=null;
  // wait for today's list first: it decides which days come from the archive
  if(!site&&NET.site.state!=='fail')return status('site','কোম্পানির দর');
  const live=site?.reportDate||'',asked=docDay||live||dhakaDay(),{cols,state}=docDays(asked,live);
- const wait=state==='loading'?'<p class="mut">আগের দিনের দর আনা হচ্ছে…</p>':state==='fail'?dayFail:'';
+ const wait=state==='loading'?'':state==='fail'?dayFail:'';
  if(!cols.length)return status('site','কোম্পানির দর')+(wait||'<div class="card">এই তারিখে বা এর আগে সাইটে কোনো বাচ্চার দর জমা নেই।</div>');
  const first=cols[0].date,isLive=first===live,rows=docRows(cols);docCur={cols,rows,isLive};
  const gap=docDay?(first!==docDay?`<div class="testbar warn"><b>${dt(docDay)} তারিখের দর জমা নেই।</b> তার আগের সর্বশেষ, ${dt(first)} তারিখ থেকে দেখানো হচ্ছে।</div>`:''):listCard(first);
