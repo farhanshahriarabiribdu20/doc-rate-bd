@@ -551,6 +551,22 @@ button:not(.small):not(.fab-main),.btn{min-height:44px}.small{min-height:36px}
 .pfbgo:disabled{opacity:1}
 .pfbft{margin-top:10px}
 #pfCnW[hidden]{display:none}
+
+/* ===== home v2: greeting on one line, rate strip, 6 tiles + more, badges, slim community ===== */
+.hero strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.hero>div{padding-top:14px;padding-bottom:14px}.hero img{width:48px;height:48px}
+#fabs{transition:opacity .2s}body.scrolling #fabs{opacity:0;pointer-events:none}
+.hs{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:10px 10px 8px;margin:0 0 12px}
+.hs-h{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 6px}.hs-h b{font-size:13.5px}.hs-h small{color:var(--sub);font-size:11.5px}
+.hs-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hs-c{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:0;padding:8px 4px;border:1px solid #e4eee6;border-radius:14px;background:#f6faf6;box-shadow:none}
+.hs-c small{font-size:11.5px;color:var(--sub);font-weight:600}.hs-c b{font-size:15px;color:#13602a}
+.hs-c i{font-style:normal;font-size:11px;font-weight:700;color:#6b7a70}.hs-c i.up{color:#16723a}.hs-c i.dn{color:#c0392b}
+.cmslim{padding:10px 14px;min-height:0;gap:10px}.cmslim .cmi{font-size:20px}.cmslim small{color:var(--sub);font-size:11.5px}
+.tile{position:relative}.tbd{position:absolute;top:6px;left:6px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#c0392b;color:#fff;font-style:normal;font-size:11.5px;font-weight:700;line-height:20px;text-align:center}
+.tmore .tmi{width:44px;height:44px;border-radius:50%;background:#eef4ef;color:#13602a;font-size:22px;line-height:44px;font-weight:700}
+.strip small.lg-ok{color:#16723a;font-weight:600}.strip small.lg-todo{color:#b26a00;font-weight:700}
+.tmore{grid-column:1/-1;flex-direction:row;min-height:48px;gap:10px}.tmore .tmi{width:32px;height:32px;font-size:18px;line-height:32px}
 </style>
 </head>
 <body>
@@ -628,14 +644,23 @@ const del=(key,label='মুছুন')=>`<button class="small" data-act="del" d
 function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
 function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
 const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','market','কেনা-বেচা'],['health','steth','রোগে সাহায্য'],['guide','book','পালন গাইড'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
+// most used first for each profile type; the rest sit under "আরও" (owner idea, 6 Dec 2026)
+const TILE_TOP={farmer:['batch','rates','sell','health','remind','tools'],dealer:['rates','sell','batch','books','remind','tools'],paikar:['rates','sell','batch','books','remind','tools'],company:['rates','sell','books','tools','guide','contact']};
+let tilesAll=false;
+const homeName=()=>{const w=String(db.name||'').trim().split(/\s+/).filter(x=>!/^(md\.?|mohammad|muhammad|মোঃ|মো:|মোহাম্মদ|মোহাম্মাদ)$/i.test(x));return w[0]||''};
+function tileBadge(k){let n=0;if(k==='remind')n=dueTasks().length;else if(k==='batch')n=db.batches.filter(b=>!b.closed&&stats(b).live>0).length;return n?`<em class="tbd">${bn(n)}</em>`:''}
+function tilesHtml(){let t;try{t=(JSON.parse(localStorage.getItem('fn_pf')||'null')||{}).type}catch(e){}const top=TILE_TOP[t]||TILE_TOP.farmer,by=Object.fromEntries(TILES.map(x=>[x[0],x]));
+ const first=top.map(k=>by[k]).filter(Boolean),rest=TILES.filter(x=>!top.includes(x[0])),list=tilesAll?first.concat(rest):first;
+ const one=x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${tileBadge(x[0])}${img(x[1])}${x[2]}</button>`;
+ return `<div class="grid3">${list.map(one).join('')}${rest.length?`<button class="tile tmore" data-act="tilesMore" aria-expanded="${tilesAll}"><span class="tmi">${tilesAll?'−':'⋯'}</span>${tilesAll?'কম দেখুন':'আরও'}</button>`:''}</div>`}
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
-return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(db.name)||'খামারি ভাই'}</strong></div></div></header><main>
+return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}${typeof cmHomeCard==='function'?cmHomeCard():''}<div class="grid3">${TILES.map(x=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile" data-go="${x[0]}">${img(x[1])}${x[2]}</button>`).join('')}</div>
+${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div>${typeof cmHomeCard==='function'?cmHomeCard():''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
-${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small></span><b class="chev">›</b></button>`:''}
-<div id="homeDyn">${homeDyn()}</div>
+${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
+<div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
 <div id="onlineBar">${onlineBar()}</div>
 ${storageOk?'':'<p class="mut foot"><b>এখানে সেভ করা যাচ্ছে না।</b> <a href="#" data-go="backup">সেটিংস ও ব্যাকআপ</a></p>'}</main>`};
 V.new=()=>head('নতুন ব্যাচ','chick')+`<main><div class="card">${field('bname','ব্যাচের নাম','text','ব্যাচ '+bn(db.batches.length+1),'maxlength="30"')}
@@ -694,6 +719,7 @@ $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু
 if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
+ tilesMore(){tilesAll=!tilesAll;render()},
  openTools(){location.href='/app/tools.html'},
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
  newBatch(){const count=num('count',{int:true,req:true,max:1e6});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true,max:MAX_AGE}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();go('batch');toast('ব্যাচ যোগ হয়েছে')},
@@ -1728,6 +1754,14 @@ function homeDoc(){const s=NET.site.data;if(!s)return '';
  const line=([label,is])=>{const v=rows.filter(x=>is(x.r)).map(x=>x.v);if(!v.length)return '';
   return `<button class="rrow" data-go="rates" data-arg="doc">${img('chick')}<span>${label}</span><small>${Math.min(...v)===Math.max(...v)?'':money(Math.min(...v))+' – '+money(Math.max(...v))+' · '}${bn(v.length)}টি কোম্পানি</small>${price(Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10)}</button>`};
  return `<div class="card"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>${sub} · কোম্পানিগুলোর গড় দাম, প্রতি পিস</small></span><button class="see" data-go="rates" data-arg="doc">সব দেখুন ›</button></div>${kinds.map(line).join('')}</div>`}
+// Home: one compact strip with today's average chick rate per kind and the change since the previous list day (reads only; yesterday = the day archive, CDN cached)
+const KIND3=[['ব্রয়লার',r=>r.category==='broiler'],['সোনালি',r=>r.category==='sonali'],['লেয়ার',r=>String(r.category).startsWith('layer')]];
+const kindAvg=(rates,is)=>{const v=rates.filter(is).map(r=>pos(SITE.rateForRegion(r,'all'))).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
+function homeStrip(){const s=NET.site.data;if(!s)return '';const rd=s.reportDate,now=liveDoc();if(!now.length)return '';
+ const prev=rd?docData(dayBefore(rd),rd):null,pr=prev&&prev.state==='ok'&&Array.isArray(prev.rates)?prev.rates:null;
+ const cells=KIND3.map(([l,is])=>{const a=kindAvg(now,is);if(!a)return '';const b=pr?kindAvg(pr,is):0,d=b?Math.round((a-b)*10)/10:0;
+  return `<button class="hs-c" data-go="rates" data-arg="doc"><small>${l}</small><b>৳ ${fmt(a)}</b><i class="${d>0?'up':d<0?'dn':''}">${!b?'':d>0?'▲ '+fmt(d):d<0?'▼ '+fmt(-d):'— অপরিবর্তিত'}</i></button>`}).join('');
+ return cells?`<div class="hs"><div class="hs-h"><b>আজকের বাচ্চার দর</b><small>${rd&&rd!==dhakaDay()?dt(rd):'আজ'}</small></div><div class="hs-g">${cells}</div></div>`:''}
 function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]),notice=noticeText();
  const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
@@ -1743,7 +1777,7 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
 LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
-PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
+PART.home=()=>{fill('#homeStrip',homeStrip());fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
@@ -2283,6 +2317,13 @@ Object.assign(A,{saveAd(e){const id=e.dataset.id,l=savedAds(),on=!l.includes(id)
  const t=document.querySelector('[data-act=stab][data-id=saved]');if(t)t.textContent=savedLabel();
  toast(on?'সেভ হয়েছে':'সেভ থেকে সরানো হয়েছে');if(sell.tab==='saved')sellList()}});
 
+// Home: the three newest ads (reads the same CDN-cached list the sell screen uses; no new request type, no writes)
+function homeAds(){const l=(NET.market.data||[]).slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,3);if(!l.length)return '';
+ return `<div class="card"><div class="lrow cardhead"><span><b>সাম্প্রতিক বিজ্ঞাপন</b></span><button class="see" data-go="sell">সব দেখুন ›</button></div>${l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,p=prodOf(it);
+  return `<button class="rrow" data-go="sell">${img(p[2])}<span>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</span><small>${esc(it.district||it.location||'')}</small><b class="price">${pos(it.price)?'৳ '+fmt(Number(it.price)):'আলোচনা'}</b></button>`}).join('')}</div>`}
+{const l0=LOAD.home;LOAD.home=()=>{l0&&l0();need('market',{quiet:true})}}
+{const p0=PART.home;PART.home=()=>{p0&&p0();fill('#homeAds',homeAds())}}
+
 // রোগে সাহায্য (two steps, as in the design), বই, যোগাযোগ and the Android back button.
 // ---------- রোগে সাহায্য: the website's disease guide data and rules (src/data/diseases.js) ----------
 const HBIRDS=[['ব্রয়লার','broiler'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['দেশি',''],['হাঁস','']];
@@ -2531,7 +2572,7 @@ const cmWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){ret
 const cmLeft=t=>Math.max(1,Math.ceil((t+CM.keep*864e5-Date.now())/864e5));
 const cmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));if(m<1)return 'এখনই';if(m<60)return bn(m)+' মিনিট আগে';const h=Math.round(m/60);if(h<24)return bn(h)+' ঘণ্টা আগে';return bn(Math.round(h/24))+' দিন আগে'};
 const cmText=s=>esc(s).replace(/\n/g,'<br>');
-const cmHomeCard=()=>`<button class="card task" data-go="comm"><span style="font-size:28px">👥</span><span style="flex:1"><b>কমিউনিটি <em class="nw">নতুন</em></b><br><small>প্রশ্ন করুন, ছবি দিন, অভিজ্ঞতা শেয়ার করুন</small></span><b>›</b></button>`;
+const cmHomeCard=()=>`<button class="card task cmslim" data-go="comm"><span class="cmi">👥</span><span style="flex:1"><b>কমিউনিটি <em class="nw">নতুন</em></b></span><small>প্রশ্ন · ছবি · অভিজ্ঞতা</small><b>›</b></button>`;
 V.comm=()=>head('কমিউনিটি','users','home','প্রশ্ন, অভিজ্ঞতা ও ছবি: সবার সঙ্গে')+`<main>
 <div id="cmtabs" class="ctabs"></div><div id="cmtop"></div><div id="cmstat"></div><div id="cmlist" class="cmlist"></div></main>`;
 function cmComposer(re){const hasName=!!CM.name.trim()&&!CM.editName;
@@ -3020,6 +3061,9 @@ window.askYesNo=(key,o,retry)=>{
  const nob=d.querySelector('.askno');if(nob)nob.focus();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.getElementById('askbox');if(d){d.remove();confirmKey=null}}});
+
+// the round help button hides while the page scrolls, so it never sits on top of a price (owner, 6 Dec 2026)
+{let tm=0;addEventListener('scroll',()=>{document.body.classList.add('scrolling');clearTimeout(tm);tm=setTimeout(()=>document.body.classList.remove('scrolling'),700)},{passive:true})}
 
 // installable web app (only in the /app build)
 let installEvt=null;

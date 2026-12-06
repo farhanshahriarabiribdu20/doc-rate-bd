@@ -177,3 +177,10 @@ Object.assign(A,{saveAd(e){const id=e.dataset.id,l=savedAds(),on=!l.includes(id)
  document.querySelectorAll('[data-act=saveAd]').forEach(b=>{if(b.dataset.id===id){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}});
  const t=document.querySelector('[data-act=stab][data-id=saved]');if(t)t.textContent=savedLabel();
  toast(on?'সেভ হয়েছে':'সেভ থেকে সরানো হয়েছে');if(sell.tab==='saved')sellList()}});
+
+// Home: the three newest ads (reads the same CDN-cached list the sell screen uses; no new request type, no writes)
+function homeAds(){const l=(NET.market.data||[]).slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,3);if(!l.length)return '';
+ return `<div class="card"><div class="lrow cardhead"><span><b>সাম্প্রতিক বিজ্ঞাপন</b></span><button class="see" data-go="sell">সব দেখুন ›</button></div>${l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,p=prodOf(it);
+  return `<button class="rrow" data-go="sell">${img(p[2])}<span>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</span><small>${esc(it.district||it.location||'')}</small><b class="price">${pos(it.price)?'৳ '+fmt(Number(it.price)):'আলোচনা'}</b></button>`}).join('')}</div>`}
+{const l0=LOAD.home;LOAD.home=()=>{l0&&l0();need('market',{quiet:true})}}
+{const p0=PART.home;PART.home=()=>{p0&&p0();fill('#homeAds',homeAds())}}

@@ -29,3 +29,6 @@ window.askYesNo=(key,o,retry)=>{
  const nob=d.querySelector('.askno');if(nob)nob.focus();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.getElementById('askbox');if(d){d.remove();confirmKey=null}}});
+
+// the round help button hides while the page scrolls, so it never sits on top of a price (owner, 6 Dec 2026)
+{let tm=0;addEventListener('scroll',()=>{document.body.classList.add('scrolling');clearTimeout(tm);tm=setTimeout(()=>document.body.classList.remove('scrolling'),700)},{passive:true})}
