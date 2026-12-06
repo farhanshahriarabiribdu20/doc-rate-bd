@@ -80,7 +80,7 @@ export default async function handler(req, res) {
           await putDoc(path, d);
         }
         await ticketDrop(body.ticket);
-        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
+        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', cn: d.cn || '', auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
       }
       const name = clean(body.name, 40);
       if (!name || !TYPES.includes(body.type)) return res.status(400).json({ success: false, error: 'bad data' });
@@ -88,7 +88,7 @@ export default async function handler(req, res) {
       const c = contactOf(body);
       if (!c.ph || !c.dt) return res.status(400).json({ success: false, error: 'bad data' });
       const s = randomBytes(12).toString('hex'), gauth = randomBytes(32).toString('hex'), gk = randomBytes(32).toString('base64');
-      await putDoc(path, { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
+      await putDoc(path, { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, ...(body.type === 'company' && clean(body.cn, 40) ? { cn: clean(body.cn, 40) } : {}), b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
       await ticketDrop(body.ticket);
       return res.status(200).json({ success: true, auth: gauth, k: gk });
     }
