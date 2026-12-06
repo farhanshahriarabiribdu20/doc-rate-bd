@@ -32,6 +32,14 @@ function homeDoc(){const s=NET.site.data;if(!s)return '';
  const line=([label,is])=>{const v=rows.filter(x=>is(x.r)).map(x=>x.v);if(!v.length)return '';
   return `<button class="rrow" data-go="rates" data-arg="doc">${img('chick')}<span>${label}</span><small>${Math.min(...v)===Math.max(...v)?'':money(Math.min(...v))+' – '+money(Math.max(...v))+' · '}${bn(v.length)}টি কোম্পানি</small>${price(Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10)}</button>`};
  return `<div class="card"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>${sub} · কোম্পানিগুলোর গড় দাম, প্রতি পিস</small></span><button class="see" data-go="rates" data-arg="doc">সব দেখুন ›</button></div>${kinds.map(line).join('')}</div>`}
+// Home: one compact strip with today's average chick rate per kind and the change since the previous list day (reads only; yesterday = the day archive, CDN cached)
+const KIND3=[['ব্রয়লার',r=>r.category==='broiler'],['সোনালি',r=>r.category==='sonali'],['লেয়ার',r=>String(r.category).startsWith('layer')]];
+const kindAvg=(rates,is)=>{const v=rates.filter(is).map(r=>pos(SITE.rateForRegion(r,'all'))).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
+function homeStrip(){const s=NET.site.data;if(!s)return '';const rd=s.reportDate,now=liveDoc();if(!now.length)return '';
+ const prev=rd?docData(dayBefore(rd),rd):null,pr=prev&&prev.state==='ok'&&Array.isArray(prev.rates)?prev.rates:null;
+ const cells=KIND3.map(([l,is])=>{const a=kindAvg(now,is);if(!a)return '';const b=pr?kindAvg(pr,is):0,d=b?Math.round((a-b)*10)/10:0;
+  return `<button class="hs-c" data-go="rates" data-arg="doc"><small>${l}</small><b>৳ ${fmt(a)}</b><i class="${d>0?'up':d<0?'dn':''}">${!b?'':d>0?'▲ '+fmt(d):d<0?'▼ '+fmt(-d):'— অপরিবর্তিত'}</i></button>`}).join('');
+ return cells?`<div class="hs"><div class="hs-h"><b>আজকের বাচ্চার দর</b><small>${rd&&rd!==dhakaDay()?dt(rd):'আজ'}</small></div><div class="hs-g">${cells}</div></div>`:''}
 function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]),notice=noticeText();
  const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
@@ -47,7 +55,7 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
 LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
-PART.home=()=>{fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
+PART.home=()=>{fill('#homeStrip',homeStrip());fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
