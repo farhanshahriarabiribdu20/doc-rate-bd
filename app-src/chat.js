@@ -48,16 +48,15 @@ async function cpushState(){if(!CPUSH_OK())return;cpush.denied=Notification.perm
 const CNATIVE=()=>!!(window.FNApp&&FNApp.setChat&&FNApp.chatState);
 const CFAST=()=>!!(window.FNApp&&typeof FNApp.setFast==='function'&&typeof FNApp.fastState==='function'); // APK 20+
 window.fnChatPaint=()=>{if(view==='rchat')paintPush()};
-function paintNative(){const on=FNApp.chatState()==='on';
- fill('#cpush',`<button class="btn ${on?'line':'gold'}" data-act="chatPush">${on?'🔔 নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'🔔 নতুন প্রশ্ন ও উত্তরের নোটিফিকেশন চালু করুন'}</button>${CFAST()?fastBtn():''}`)}
-function fastBtn(){const f=FNApp.fastState()==='on';
- return `<button class="btn ${f?'line':'gold'}" data-act="chatFast">⚡ ${f?'দ্রুত নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'দ্রুত নোটিফিকেশন চালু করুন (১ মিনিটের মধ্যে)'}</button>`}
-function paintPush(){if(CNATIVE())return paintNative();if(!CPUSH_OK()||!cpush.ready)return fill('#cpush','');
- fill('#cpush',cpush.denied?'<div class="testbar">নোটিফিকেশন বন্ধ করা আছে। ফোনের ব্রাউজার সেটিংস থেকে এই সাইটের নোটিফিকেশন "Allow" করুন।</div>'
-  :`<button class="btn ${cpush.on?'line':'gold'}" data-act="chatPush" ${cpush.busy?'disabled':''}>${cpush.busy?'অপেক্ষা করুন…':cpush.on?'🔔 নোটিফিকেশন চালু আছে (বন্ধ করতে চাপুন)':'🔔 নতুন প্রশ্ন ও উত্তরের নোটিফিকেশন চালু করুন'}</button>`)}
+// one bell, only in the side menu (owner, 6 Dec 2026): tap = chat notifications on, tap again = off. Nothing on the chat screen itself.
+const notifIsOn=()=>CNATIVE()?FNApp.chatState()==='on':!!cpush.on;
+const notifCan=()=>CNATIVE()||CPUSH_OK();
+function refreshBell(){const b=document.getElementById('drBell');if(!b)return;const on=notifIsOn();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.textContent=on?'🔔':'🔕';b.disabled=!!cpush.busy}
+function paintNative(){refreshBell()}
+function paintPush(){refreshBell()}
 async function chatPushToggle(){if(CNATIVE()){const on=FNApp.chatState()==='on';FNApp.setChat(chatDev(),!on);paintNative();return}if(cpush.busy)return;cpush.busy=true;paintPush();
  try{const reg=await swReg();let sub=await reg.pushManager.getSubscription();
-  if(cpush.on){if(sub){await postJSON('/api/gallery?push=1',{action:'unsubscribe',sub:{endpoint:sub.endpoint}});await sub.unsubscribe()}localStorage.removeItem('fn_chat_push');cpush.on=false}
+  if(cpush.on){if(sub){await postJSON('/api/gallery?push=1',{action:'unsubscribe',sub:{endpoint:sub.endpoint}});await sub.unsubscribe()}localStorage.removeItem('fn_chat_push');cpush.on=false;toast('নোটিফিকেশন বন্ধ হয়েছে')}
   else{const cfg=await getJSON('/api/gallery?push=1').catch(()=>null);if(!cfg||!cfg.enabled||!cfg.publicKey)throw 'নোটিফিকেশন এখনো চালু করা হয়নি';
    const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();cpush.denied=perm==='denied';
    if(perm!=='granted')throw 'অনুমতি দেওয়া হয়নি';
@@ -109,6 +108,8 @@ Object.assign(A,{
   try{const all=myVotes();if(send)all[id]=send;else delete all[id];const ks=Object.keys(all);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete all[k]);localStorage.setItem('fn_chat_votes',JSON.stringify(all));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   CHAT.tally[id]={up:pos(r.up),down:pos(r.down)};PART.rchat()},
  chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm());$('#ctext').focus()},
+ notifBell(){if(CNATIVE()){const want=FNApp.chatState()!=='on';FNApp.setChat(chatDev(),want);if(CFAST()&&((FNApp.fastState()==='on')!==want))FNApp.setFast(want);toast(want?'নোটিফিকেশন চালু হচ্ছে':'নোটিফিকেশন বন্ধ হয়েছে');setTimeout(refreshBell,800);return}
+  if(!CPUSH_OK())return toast('এই ফোন বা ব্রাউজারে নোটিফিকেশন চলবে না');if(cpush.denied)return toast('ফোনের সেটিংসে এই সাইটের নোটিফিকেশন Allow করুন');chatPushToggle()},
  chatMore(){CHAT.more=!CHAT.more;fill('#cform',chatForm())},
  chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
  chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus()},
