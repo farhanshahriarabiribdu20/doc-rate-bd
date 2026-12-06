@@ -6,7 +6,8 @@
 //   GET  (public) &meta=1  the newest 60 message ids + sender marks (edge cached 15 s, with an ETag): the app counts "unread" from it
 //   DELETE (admin)         {ids:[...]}      POST (admin) {action:'ban'|'unban', dev} | {action:'admin_post', text, c} | {action:'pin', text}
 import { createHash, randomBytes } from 'node:crypto';
-import { getDoc, putDoc, delDocs, delDocsBefore, readDocsRange, isSupabase } from './_store.js';
+import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
+import { decodeImage, EXT } from './_community.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
 
@@ -60,7 +61,9 @@ const contactOf = (body) => {
   const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
   return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', c: topicOf(row.data.c), ...tally(row.data.voters) });
+const REACTS = ['👍', '❤', '😂', '😮', '🙏'];
+const rxCount = (r) => { const o = {}; for (const v of Object.values(r && typeof r === 'object' ? r : {})) if (REACTS.includes(v)) o[v] = (o[v] || 0) + 1; return o; };
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...tally(row.data.voters) });
 
 // "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
 // also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
@@ -87,6 +90,27 @@ async function vote(req, res, body) {
   return res.status(200).json({ success: true, ...t, mine: v, who: dev });
 }
 
+// emoji reaction (👍 ❤ 😂 😮 🙏): one per phone per message, tapping the same one again takes it back. Like a vote it also writes a tiny row,
+// so phones that only ask for newer rows see the new counts.
+async function react(req, res, body) {
+  const id = String(body.id || ''); const e = String(body.e || '');
+  const devRaw = str(body.dev, 40);
+  if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || (e && !REACTS.includes(e)) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'পাঠানো যায়নি' });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  const b = await bans();
+  if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন এটা করতে পারবেন না' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  const key = `${PREFIX}${id}`;
+  const msg = await getDoc(key);
+  if (!msg || typeof msg.text !== 'string' || msg.t === 'vote' || msg.t === 'react') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
+  const reacts = { ...(msg.reacts && typeof msg.reacts === 'object' ? msg.reacts : {}) };
+  if (!e || reacts[dev] === e) delete reacts[dev]; else reacts[dev] = e;
+  await putDoc(key, { ...msg, reacts });
+  const r = rxCount(reacts);
+  await putDoc(`${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`, { t: 'react', m: id, r });
+  return res.status(200).json({ success: true, r, mine: reacts[dev] || '', who: dev });
+}
+
 export default async function chatHandler(req, res) {
   noStore(res);
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
@@ -95,7 +119,7 @@ export default async function chatHandler(req, res) {
       if (req.query?.meta) {
         const rows = await readDocsRange(PREFIX, { limit: 80 });
         res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=10');
-        const list = rows.filter((r) => r.data && r.data.t !== 'vote' && typeof r.data.text === 'string').slice(-60).map((r) => ({ id: idOf(r.path), w: r.data.dev || '' }));
+        const list = rows.filter((r) => r.data && r.data.t !== 'vote' && r.data.t !== 'react' && typeof r.data.text === 'string').slice(-60).map((r) => ({ id: idOf(r.path), w: r.data.dev || '' }));
         // an ETag lets the Android fast mode (every 30 s) get an empty "304 not modified" while nothing is new
         const etag = `"${createHash('sha1').update(JSON.stringify(list)).digest('hex').slice(0, 16)}"`;
         res.setHeader('ETag', etag);
@@ -110,6 +134,7 @@ export default async function chatHandler(req, res) {
       const items = [];
       for (const r of rows) {
         if (!r.data) continue;
+        if (r.data.t === 'react') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), react: true, m: r.data.m, r: r.data.r || {} }); continue; }
         if (r.data.t === 'vote') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), vote: true, m: r.data.m, up: r.data.up | 0, down: r.data.down | 0 }); continue; }
         if (typeof r.data.text === 'string') items.push(admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r));
       }
@@ -133,6 +158,7 @@ export default async function chatHandler(req, res) {
         return res.status(200).json({ success: true });
       }
       if (body.action === 'vote') return vote(req, res, body);
+      if (body.action === 'react') return react(req, res, body);
       if (body.action === 'admin_post' || body.action === 'pin') {
         if (!(await requireAdmin(req, res))) return;
         const text = String(body.text || '').replace(/[ \t]+/g, ' ').trim().slice(0, body.action === 'pin' ? 600 : 500);
@@ -148,8 +174,10 @@ export default async function chatHandler(req, res) {
       if (body.website) return res.status(200).json({ success: true }); // honeypot
       const text = str(body.text, MAX_TEXT);
       const name = str(body.name, 30);
+      const img = body.img ? decodeImage(body.img) : null;
+      if (img?.error) return res.status(400).json({ success: false, error: img.error });
       const devRaw = str(body.dev, 40);
-      if (!text) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
+      if (!text && !img) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
       if (!name) return res.status(400).json({ success: false, error: 'আপনার নাম লিখুন' });
       if (!/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'অ্যাপটি নতুন করে খুলুন' });
       if (RESERVED_NAME.test(name)) return res.status(400).json({ success: false, error: 'এই নামটি ব্যবহার করা যাবে না, অন্য নাম লিখুন' });
@@ -162,12 +190,19 @@ export default async function chatHandler(req, res) {
       const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
       if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 15) return res.status(429).json({ success: false, error: 'অনেক মেসেজ হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
-      if (mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই মেসেজ আপনি একটু আগেই পাঠিয়েছেন' });
+      if (text && mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই মেসেজ আপনি একটু আগেই পাঠিয়েছেন' });
+      if (img && mine.filter((r) => r.data.img && now - tsOf(r.path) < 864e5).length >= 10) return res.status(429).json({ success: false, error: 'আজ অনেক ছবি দেওয়া হয়ে গেছে, কাল আবার দিন' });
       const re = /^m-\d{13}-[a-f0-9]{6}$/.test(String(body.re || '')) ? String(body.re) : '';
       const key = `${PREFIX}m-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
-      await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c), ...contactOf(body) });
-      if (Math.random() < 0.05) { // now and then, forget messages older than two weeks
-        delDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`).catch(() => {});
+      let url = '';
+      if (img) {
+        try { url = await putImage(`community/c.${EXT[img.type]}`, img.buf, img.type, 'community'); }
+        catch (err) { console.error('chat image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
+      }
+      try { await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c), img: url, ...contactOf(body) }); }
+      catch (err) { if (url) await delImages([url]); throw err; }
+      if (Math.random() < 0.05) { // now and then, forget old messages together with their pictures
+        readDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`, 100).then(async (old) => { await delImages(old.map((r) => r.data?.img).filter(Boolean)); await delDocs(old.map((r) => r.path)); }).catch(() => {});
       }
       await notify({ name, text, q: body.q === true, re, dev, key, recent, now }); // never throws
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
@@ -178,6 +213,8 @@ export default async function chatHandler(req, res) {
       const body = parseBody(req) || {};
       const ids = (Array.isArray(body.ids) ? body.ids : []).map((i) => `${PREFIX}${i}`).filter((p) => ID_RE.test(p)).slice(0, 100);
       if (!ids.length) return res.status(400).json({ success: false, error: 'valid ids required' });
+      const gone = await Promise.all(ids.map((p) => getDoc(p).catch(() => null)));
+      await delImages(gone.map((d) => d?.img).filter(Boolean));
       await delDocs(ids);
       return res.status(200).json({ success: true, deleted: ids.length });
     }
