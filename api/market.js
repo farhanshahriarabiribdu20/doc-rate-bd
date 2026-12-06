@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { putImage, delImages, isSupabase } from './_store.js';
+import { putImage, delImages, isSupabase, getDoc } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
@@ -148,9 +148,22 @@ function decodeImages(raw) {
   return { images: out };
 }
 
+// "✓ Google যাচাইকৃত": the poster is logged in with a Google profile (api/_profile.js, no-PIN kind) whose saved mobile number is
+// the ad's number. The browser sends its profile id + auth token; they are checked against the stored profile, nothing is trusted from the client.
+const googleSeller = async (body, phone) => {
+  try {
+    const id = String(body.gid || ''), auth = String(body.gauth || '');
+    if (!/^g-[a-f0-9]{32}$/.test(id) || !/^[a-f0-9]{64}$/.test(auth) || !isSupabase()) return false;
+    const doc = await getDoc(`pf/${id}.json`);
+    if (!doc || !doc.gauth || doc.ph !== phone) return false;
+    const a = Buffer.from(String(doc.gauth)), b = Buffer.from(auth);
+    return a.length === b.length && timingSafeEqual(a, b);
+  } catch { return false; }
+};
+
 const publicItem = (it) => ({
   id: it.id, kind: it.kind === 'buy' ? 'buy' : 'sell', sellerName: it.sellerName, phone: it.phone, product: it.product, customName: it.customName || '', age: it.age || 0, ageUnit: it.ageUnit || 'day', quantity: it.quantity, unit: it.unit,
-  price: it.price, location: it.location, district: it.district || '', details: it.details, imgs: it.imgs || [], createdAt: it.createdAt, expiresAt: it.expiresAt
+  price: it.price, location: it.location, district: it.district || '', details: it.details, imgs: it.imgs || [], createdAt: it.createdAt, expiresAt: it.expiresAt, gv: it.gv ? 1 : 0
 });
 
 // Seller trust info shown next to a listing: admin-granted "verified" tick and buyers' star rating.
@@ -212,6 +225,7 @@ async function postListing(body, req, res) {
   const gate = await allow('ad');
   if (!gate.ok) return res.status(429).json({ success: false, error: gate.error });
 
+  const gv = await googleSeller(body, phone);
   const now = Date.now();
   const userId = phone; // seller identity = mobile number (also the key for ban / verified / rating)
   const ih = hmac(`ip:${clientIp(req)}`).toString('hex').slice(0, 16);
@@ -237,7 +251,7 @@ async function postListing(body, req, res) {
     if (store.items.filter((it) => it.ih === ih && now - it.createdAt < 24 * 3600 * 1000).length >= MAX_POSTS_PER_IP_DAY) return { error: 'আজকের জন্য বিজ্ঞাপন দেওয়ার সীমা শেষ, কাল আবার চেষ্টা করুন', status: 429 };
     const status = 'live';
     store.items.unshift({
-      id, userId, sellerName: name, phone, ...parsed.value, imgs, status, ih, mk: hashKey(editKey), createdAt: now, expiresAt: now + LISTING_TTL_MS
+      id, userId, sellerName: name, phone, ...parsed.value, imgs, status, ih, ...(gv ? { gv: true } : {}), mk: hashKey(editKey), createdAt: now, expiresAt: now + LISTING_TTL_MS
     });
     dropped = prune(store, now);
     return { status };
