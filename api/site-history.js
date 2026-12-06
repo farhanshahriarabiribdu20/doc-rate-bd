@@ -71,6 +71,26 @@ async function runBackup(force) {
   return { created, removed: drop.length };
 }
 
+// Free-limit watch (daily, from the cron): Supabase Storage is 1 GB per project (own organization). At 70 % we tell the owner on
+// Telegram (TELEGRAM_ADMIN_CHAT_ID = the owner's own chat, NOT the public channel in TELEGRAM_CHAT_ID). Silent when all is fine
+// or when Telegram is not set up; never throws. Reads only (storeUsage lists files, max 60 calls).
+const LIMIT_BYTES = 1024 * 1024 * 1024;
+const ALERT_AT = 0.7;
+async function storageAlert() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chat = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!token || !chat) return { skipped: 'not_configured' };
+  try {
+    const usage = await storeUsage();
+    const bad = usage.filter((u) => !u.ok || (u.bytes || 0) >= LIMIT_BYTES * ALERT_AT);
+    if (!bad.length) return { ok: true };
+    const lines = bad.map((u) => (u.ok ? `প্রজেক্ট ${u.name}: ফাইল জায়গা ${Math.round((u.bytes / LIMIT_BYTES) * 100)}% ভরেছে (${Math.round(u.bytes / 1048576)} MB / 1024 MB)` : `প্রজেক্ট ${u.name}: ব্যবহার পড়া যায়নি`));
+    const text = `⚠️ ফসল নেক্সা: ফ্রি সীমা প্রায় শেষ\n${lines.join('\n')}\nঅ্যাডমিন → ডেটা স্টোর → "কত জায়গা লেগেছে" দেখুন; পুরোনো বই/ছবি মুছুন।`;
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) });
+    return { alerted: bad.length, sent: r.ok };
+  } catch { return { error: true }; }
+}
+
 const cronAllowed = (req) => {
   const secret = process.env.CRON_SECRET;
   if (!secret) return true; // no secret configured: the 20 h gap + 15 min throttle already cap the cost
@@ -98,7 +118,9 @@ export default async function handler(req, res) {
       if (Date.now() - lastCronCheck < CRON_THROTTLE_MS) return res.status(200).json({ success: true, skipped: 'throttled' });
       lastCronCheck = Date.now();
       const communityGone = await purgeCommunity(); // community posts + pictures older than 7 days (never throws)
-      return res.status(200).json({ success: true, communityGone, ...(await runBackup(false)) });
+      const backup = await runBackup(false);
+      const alert = await storageAlert();
+      return res.status(200).json({ success: true, communityGone, alert, ...backup });
     }
 
     if (req.method !== 'GET' && !(req.method === 'POST' && q.run)) return res.status(405).json({ success: false, error: 'Method not allowed' });
