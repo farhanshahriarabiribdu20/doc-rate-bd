@@ -1,6 +1,6 @@
 // ---------- কমিউনিটি বোর্ড: প্রশ্ন, অভিজ্ঞতা ও ছবি; ৭ দিন পর সব নিজে থেকে মুছে যায় ----------
 // /api/rate-submissions?cm=1 (Supabase only). No polling: the list loads when the screen opens, after you post/vote, and with the
-// "নতুন করে আনুন" button. The server never returns rows older than 7 days and really deletes them (with their pictures).
+// manual refresh button removed (owner, 7 Dec 2026). The server never returns rows older than 7 days and really deletes them (with their pictures).
 const CM={items:[],state:'idle',enabled:true,tab:'all',open:'',compose:false,re:'',text:'',name:'',topic:'other',photo:'',sending:false,keep:7};
 try{CM.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const CM_URL='/api/rate-submissions?cm=1',CM_ID=/^p-\d{13}-[a-f0-9]{6}$/;
@@ -35,7 +35,7 @@ function cmPost(p,reps){const open=CM.open===p.id,mine=p.who&&p.who===cmWho();
 function cmPaint(){const posts=CM.items.filter(m=>!m.re&&(CM.tab==='all'||m.c===CM.tab)).sort((a,b)=>b.t-a.t);
  const reps=new Map();CM.items.filter(m=>m.re).sort((a,b)=>a.t-b.t).forEach(m=>{(reps.get(m.re)||reps.set(m.re,[]).get(m.re)).push(m)});
  fill('#cmtabs',`<div class="chips scroll">${[['all','সব'],...CM_TOPICS].map(t=>`<button class="small ${CM.tab===t[0]?'on':''}" data-act="cmTab" data-id="${t[0]}" aria-pressed="${CM.tab===t[0]}">${t[1]}</button>`).join('')}</div>`);
- fill('#cmtop',CM.enabled?(CM.compose&&!CM.re?cmComposer(''):`<div class="cmbtns"><button class="btn gold" data-act="cmNew">✍ নতুন পোস্ট লিখুন</button><button class="small" data-act="cmLoad">↻ নতুন করে আনুন</button></div>`):'');
+ fill('#cmtop',CM.enabled?(CM.compose&&!CM.re?cmComposer(''):`<div class="cmbtns"><button class="btn gold" data-act="cmNew">✍ নতুন পোস্ট লিখুন</button></div>`):'');
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻</button>':'');
  if(!CM.enabled)return fill('#cmlist','<div class="card">কমিউনিটি এখন চালু নেই। পরে আবার দেখুন।</div>');
  fill('#cmlist',posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))}
