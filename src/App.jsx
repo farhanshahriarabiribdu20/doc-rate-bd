@@ -366,7 +366,7 @@ export default function App() {
   const [isShareOpen, setIsShareOpen] = useState(false);
   useEffect(() => { if (isShareOpen) track('share'); }, [isShareOpen]);
   const [isBannerOpen, setIsBannerOpen] = useState(false);
-  const live = useLiveVisitors(settings.showLiveVisitors !== false);
+  useLiveVisitors(true); // heartbeat only: feeds the admin statistics, nothing is shown on the site
   const [sellerOpen, setSellerOpen] = useState(false); // seller login / ads modal
   const [marketKey, setMarketKey] = useState(0); // bump to reload the public listings
   const [submitKind, setSubmitKind] = useState(null); // visitor rate form: null | 'ready' | 'doc'
@@ -507,7 +507,6 @@ export default function App() {
           fontLevel={fontLevel}
           onCycleFont={() => setFontLevel((l) => (l + 1) % 3)}
           settings={settings}
-          liveVisitors={live}
         />
         <Ticker notice={notice} lang={lang} />
       </div>
