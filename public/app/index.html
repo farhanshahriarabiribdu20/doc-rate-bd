@@ -2287,7 +2287,7 @@ ${dselect('product',buy?'কী কিনতে চান? *':'কী বিক�
 ${dfield('price',buy?'কত দামে কিনবেন ৳ (ফাঁকা = আলোচনা সাপেক্ষে)':'প্রতি এককের দাম ৳ (ফাঁকা = আলোচনা সাপেক্ষে)','inputmode="decimal"')}
 ${dselect('district','জেলা *',districtOptions(draft.district,'জেলা বেছে নিন'))}${dfield('location','এলাকা বা ঠিকানা *','maxlength="80" placeholder="যেমন: কালিয়াকৈর বাজার"')}
 <label for="p-details">অন্যান্য তথ্য (ইচ্ছা হলে)</label><textarea id="p-details" class="plain" data-input="draft" data-k="details" maxlength="300" placeholder="যেমন: ওজন ১.৮ কেজির মতো">${esc(draft.details)}</textarea>
-${buy?'':`<input id="pphoto" class="phin" type="file" accept="image/*" data-change="photo"><label class="photobtn" for="pphoto">${svg('camera')} ছবি তুলুন বা বাছুন <small>ছবি থাকলে ক্রেতা বেশি ফোন করেন</small></label><div id="preview">${previewHtml()}</div>`}${hp}</div>
+${buy?'':`<input id="pphoto" class="phin" type="file" accept="image/*" data-change="photo"><label class="photobtn" for="pphoto">${svg('camera')} ছবি তুলুন বা বাছুন *</label><div id="preview">${previewHtml()}</div>`}${hp}</div>
 <div class="testbar">আপনার <b>নাম ও ফোন নম্বর সবাই দেখতে পাবে</b>। জমা দিলেই বিজ্ঞাপন চালু হবে, ১০ দিন থাকবে।</div>
 <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="postAd" id="go">বিজ্ঞাপন জমা দিন</button></main>`};
 const previewHtml=()=>draft?.photo?`<div class="preview"><img src="${esc(draft.photo)}" alt="বাছাই করা ছবি"><button class="small" data-act="dropPhoto">ছবি সরান</button></div>`:'';
@@ -2307,6 +2307,7 @@ async function postAd(){
  const quantity=Number(en(d.quantity));if(!(quantity>=1))throw 'পরিমাণ লিখুন';
  const age=en(d.age),amount=en(d.price);if((age&&!(Number(age)>=0))||(amount&&!(Number(amount)>=0)))throw 'বয়স ও দামে শুধু সংখ্যা লিখুন';
  if(!d.district)throw 'জেলা বেছে নিন';if(d.location.trim().length<2)throw 'এলাকা বা ঠিকানা লিখুন';
+ if(d.kind!=='buy'&&!d.photo)throw 'ছবি দিন — ছবি ছাড়া বিজ্ঞাপন জমা হবে না';
  const body={action:'post',kind:d.kind==='buy'?'buy':'sell',name:d.name.trim(),phone,product:d.product,customName:d.customName,quantity,unit:d.unit,age,ageUnit:d.ageUnit,price:amount,district:d.district,location:d.location.trim(),details:d.details,images:d.photo?[d.photo]:[],website:$('#hp').value,formMs:Date.now()-openedAt,...(()=>{const f=pfOf();return /^g-[a-f0-9]{32}$/.test(f.id||'')&&f.auth?{gid:f.id,gauth:f.auth}:{}})()};
  posting=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
  const r=await postJSON('/api/market',body,60000);

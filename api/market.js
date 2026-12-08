@@ -221,6 +221,8 @@ async function postListing(body, req, res) {
   if (parsed.error) return res.status(400).json({ success: false, error: parsed.error });
   const pics = decodeImages(body.images);
   if (pics.error) return res.status(400).json({ success: false, error: pics.error });
+  // a selling ad needs a picture (owner, 8 Dec 2026); 'wanted' ads have none
+  if (parsed.kind !== 'buy' && body.kind !== 'buy' && !pics.images.length) return res.status(400).json({ success: false, error: 'ছবি দিন — ছবি ছাড়া বিজ্ঞাপন জমা হবে না' });
 
   const gate = await allow('ad');
   if (!gate.ok) return res.status(429).json({ success: false, error: gate.error });

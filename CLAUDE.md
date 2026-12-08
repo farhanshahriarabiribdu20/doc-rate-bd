@@ -243,3 +243,6 @@ Admin "ডেটা স্টোর" card also shows the second project's status
 
 ## "এখন অনলাইনে N জন" badge removed from the website (owner, 7 Dec 2026)
 The top-bar badge in `Navbar.jsx` and the admin checkbox `showLiveVisitors` are gone. `useLiveVisitors(true)` in `App.jsx` still sends the 60 s heartbeat, so the admin "📊 পরিসংখ্যান" live numbers keep working; nothing is shown to visitors. (The app's own "এখন N জন অ্যাপ ব্যবহার করছেন" line is separate and unchanged.)
+
+## Marketplace: a picture is required for selling ads (owner, 8 Dec 2026)
+`api/market.js` `postListing` refuses a SELL ad without at least one picture (400 "ছবি দিন…"); "কিনতে চাই" ads stay picture-free. The website form (`SellerModal.jsx`) and the app post form (`app-src/market.js`, `postAd`) check it first and mark the picture field "*". Old ads without a picture stay visible. Web side only, no new APK (older APKs load the live page).
