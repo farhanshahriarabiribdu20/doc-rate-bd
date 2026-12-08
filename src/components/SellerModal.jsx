@@ -77,6 +77,7 @@ export default function SellerModal({ onClose, onChanged }) {
   const submitListing = async (e) => {
     e.preventDefault();
     if (busy) return;
+    if (!photos.length) { setError('ছবি দিন — ছবি ছাড়া বিজ্ঞাপন জমা হবে না'); return; }
     setBusy(true); setError(''); setNotice('');
     const r = await postListing({ ...form, name: profile.name, phone: profile.phone, website, images: photos, formMs: Date.now() - openedAt });
     setBusy(false);
@@ -192,7 +193,7 @@ export default function SellerModal({ onClose, onChanged }) {
                     <textarea className={input} rows={3} value={form.details} onChange={setF('details')} maxLength={300} placeholder="যেমন: ওজন ১.৮ কেজির মতো, ফার্ম থেকে সরাসরি, ডেলিভারি আছে" />
                   </div>
                   <div>
-                    <label className={label}>ছবি <span className="font-normal text-slate-500">(ঐচ্ছিক, ১টি — ছবি থাকলে ক্রেতা বেশি আগ্রহ দেখায়)</span></label>
+                    <label className={label}>ছবি * <span className="font-normal text-slate-500">(১টি, বাধ্যতামূলক)</span></label>
                     <div className="flex flex-wrap gap-2">
                       {photos.map((src, i) => (
                         <div key={i} className="relative w-24 h-24 rounded-xl overflow-hidden border border-slate-200">
