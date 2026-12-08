@@ -240,3 +240,6 @@ Admin "ডেটা স্টোর" card also shows the second project's status
 
 ## "✓ Google যাচাইকৃত" on app ads (owner, 6 Dec 2026)
 `api/market.js` `googleSeller()`: the app's post form also sends `gid`/`gauth` (its `fn_pf` Google profile id + auth token). The server reads `pf/<gid>.json` (Supabase only) and sets `gv:true` on the new ad only when the token matches and the profile's saved mobile number equals the ad's number; `publicItem` returns `gv` (0/1) and the app card shows the chip next to the admin-granted "✔ যাচাইকৃত" (website cards ignore `gv`). No new writes (the ad write already happens), one extra Supabase read per ad. It proves a Google login, not that the phone number is owned (the number in the profile is typed by the user).
+
+## "এখন অনলাইনে N জন" badge removed from the website (owner, 7 Dec 2026)
+The top-bar badge in `Navbar.jsx` and the admin checkbox `showLiveVisitors` are gone. `useLiveVisitors(true)` in `App.jsx` still sends the 60 s heartbeat, so the admin "📊 পরিসংখ্যান" live numbers keep working; nothing is shown to visitors. (The app's own "এখন N জন অ্যাপ ব্যবহার করছেন" line is separate and unchanged.)
