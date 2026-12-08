@@ -118,7 +118,7 @@ export default function MarketSection({ lang, onOpenSeller, refreshKey }) {
           </div>
         </div>
         <button onClick={onOpenSeller} className="px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm shadow-sm cursor-pointer shrink-0">
-          🧑‍🌾 {bn ? 'বিজ্ঞাপন দিন (লগইন ছাড়া)' : 'Post an ad (no login)'}
+          🧑‍🌾 {bn ? 'বিজ্ঞাপন দিন' : 'Post an ad'}
         </button>
       </div>
 
