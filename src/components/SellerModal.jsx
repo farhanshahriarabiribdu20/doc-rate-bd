@@ -215,7 +215,7 @@ export default function SellerModal({ onClose, onChanged }) {
                   <button disabled={busy} className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-black text-sm cursor-pointer">
                     {busy && <Loader2 className="w-4 h-4 animate-spin" />} বিজ্ঞাপন জমা দিন
                   </button>
-                  <p className="text-[11px] text-slate-500">বিজ্ঞাপন ১০ দিন চালু থাকে। আপনার নাম ও নম্বর বিজ্ঞাপনের সাথে সবাইকে দেখানো হবে। জমা দিলেই সাইটে চালু হয়ে যাবে।</p>
+                  <p className="text-[11px] text-slate-500">বিজ্ঞাপন ৩০ দিন চালু থাকে। আপনার নাম ও নম্বর বিজ্ঞাপনের সাথে সবাইকে দেখানো হবে। জমা দিলেই সাইটে চালু হয়ে যাবে।</p>
                 </form>
               ) : (
                 <div className="space-y-3">

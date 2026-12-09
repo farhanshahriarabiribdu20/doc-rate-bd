@@ -24,7 +24,7 @@ import { DISTRICTS } from '../src/data/districts.js';
 // costs one write; browsing costs nothing (CDN cache).
 const LISTINGS_PATH = 'market/listings.json';
 const USER_PREFIX = 'market/u/';
-const LISTING_TTL_MS = 10 * 24 * 3600 * 1000;
+const LISTING_TTL_MS = 30 * 24 * 3600 * 1000;
 const KEEP_MS = 30 * 24 * 3600 * 1000; // old listings are dropped after this
 const MAX_ACTIVE_PER_SELLER = 5; // per phone number
 const MAX_ACTIVE_PER_IP = 8;
