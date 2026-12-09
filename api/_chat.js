@@ -147,7 +147,7 @@ export default async function chatHandler(req, res) {
       if (admin && !(await requireAdmin(req, res))) return;
       const after = /^m-\d{13}-[a-f0-9]{6}$/.test(String(req.query?.after || '')) ? `${PREFIX}${req.query.after}` : '';
       const rows = await readDocsRange(PREFIX, { after, limit: admin ? 300 : after ? 150 : 120 });
-      if (!admin) res.setHeader('Cache-Control', 'public, s-maxage=4, stale-while-revalidate=10');
+      if (!admin) res.setHeader('Cache-Control', 'public, s-maxage=2');
       const items = [];
       for (const r of rows) {
         if (!r.data) continue;
@@ -205,7 +205,7 @@ export default async function chatHandler(req, res) {
       const b = await bans();
       if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মেসেজ পাঠাতে পারবেন না' });
       const now = Date.now();
-      const recent = await readDocsRange(PREFIX, { limit: 80 });
+      const recent = await readDocsRange(PREFIX, { limit: 40 });
       const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
       if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 15) return res.status(429).json({ success: false, error: 'অনেক মেসেজ হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
@@ -223,7 +223,9 @@ export default async function chatHandler(req, res) {
       if (Math.random() < 0.05) { // now and then, forget old messages together with their pictures
         readDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`, 100).then(async (old) => { await delImages(old.map((r) => r.data?.img).filter(Boolean)); await delDocs(old.map((r) => r.path)); }).catch(() => {});
       }
-      await notify({ name, text, q: body.q === true, re, dev, key, recent, now }); // never throws
+      // the push is sent after the answer (Cloudflare waitUntil), so sending feels instant; elsewhere it is still awaited
+      const pushJob = notify({ name, text, q: body.q === true, re, dev, key, recent, now }); // never throws
+      if (typeof req.waitUntil === 'function') req.waitUntil(pushJob); else await pushJob;
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
 

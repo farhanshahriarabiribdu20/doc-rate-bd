@@ -64,7 +64,7 @@ export async function runApi(name, ctx, extra = {}) {
   if (ip) headers['x-forwarded-for'] = ip; // the handlers' rate limits read this (a client-sent one is replaced)
   const query = {};
   for (const [k, v] of url.searchParams) query[k] = v;
-  const req = { method: request.method, url: url.pathname + url.search, query, headers, body: await readBody(request, maps), socket: { remoteAddress: ip || '' } };
+  const req = { method: request.method, url: url.pathname + url.search, query, headers, body: await readBody(request, maps), socket: { remoteAddress: ip || '' }, waitUntil: ctxWait };
 
   let statusCode = 200;
   const out = new Headers();
