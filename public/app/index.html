@@ -2596,9 +2596,9 @@ PART.rchat=()=>{paintPush();
  if(view==='rchat'&&!document.hidden)chatSeen();
  if(!$('#ctext'))fill('#cform',chatForm());
  if(near&&CHAT.fresh){CHAT.fresh=false;scrollTo(0,document.body.scrollHeight)}};
-async function chatLoad(){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;const last=CHAT.cursor;
+async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;const last=CHAT.cursor;
  if(!CHAT.items.length){CHAT.state='loading';PART.rchat()}
- try{const {r,j}=await request(CHAT_URL+(last?'&after='+encodeURIComponent(last):''),{},10000);if(!r.ok||!j||!j.success)throw 0;
+ try{const {r,j}=await request(CHAT_URL+(last?'&after='+encodeURIComponent(last):'')+(bust?'&n='+Date.now():''),{},10000);if(!r.ok||!j||!j.success)throw 0;
   if(j.enabled===false){CHAT.enabled=false;CHAT.state='ok';return PART.rchat()}
   const raw=arr(j.items).filter(m=>/^m-\d{13}-[a-f0-9]{6}$/.test(m.id));
   if(raw.length)CHAT.cursor=raw[raw.length-1].id;
@@ -2611,7 +2611,8 @@ async function chatLoad(){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;cons
   const first=!CHAT.items.length;CHAT.items=last?[...CHAT.items,...fresh].slice(-150):add.slice(-150);
   CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(first||fresh.length||!last||raw.some(e=>e.vote||e.react||e.del))PART.rchat()}
  catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
-function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway)chatLoad();CHAT.timer=setTimeout(chatTick,8000)}
+function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway)chatLoad();CHAT.timer=setTimeout(chatTick,5000)}
+document.addEventListener('visibilitychange',()=>{if(view==='rchat'&&!document.hidden)chatTick()});
 LOAD.rchat=()=>{cpushState();CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rchat')chatTick()});
 Object.assign(CHANGE,{async chatphoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;
@@ -2654,7 +2655,7 @@ Object.assign(A,{
   CHAT.sending=false;
   if(!r.ok){if(view==='rchat'&&$('#csend')){$('#csend').disabled=false;$('#csend').innerHTML=CI.send}return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
   try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
-  CHAT.text='';CHAT.photo='';CHAT.re='';CHAT.editName=false;CHAT.fresh=true;CHAT.state='idle';await chatLoad();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
+  CHAT.text='';CHAT.photo='';CHAT.re='';CHAT.editName=false;CHAT.fresh=true;CHAT.state='idle';await chatLoad(true);fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
 });
 
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='ctext'&&matchMedia('(hover:hover)').matches){e.preventDefault();A.chatSend()}});
