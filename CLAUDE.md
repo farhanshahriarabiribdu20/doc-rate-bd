@@ -246,3 +246,6 @@ The top-bar badge in `Navbar.jsx` and the admin checkbox `showLiveVisitors` are 
 
 ## Marketplace: a picture is required for selling ads (owner, 8 Dec 2026)
 `api/market.js` `postListing` refuses a SELL ad without at least one picture (400 "ছবি দিন…"); "কিনতে চাই" ads stay picture-free. The website form (`SellerModal.jsx`) and the app post form (`app-src/market.js`, `postAd`) check it first and mark the picture field "*". Old ads without a picture stay visible. Web side only, no new APK (older APKs load the live page).
+
+## Marketplace: all farm products (owner, 9 Dec 2026: "everything farm-related stays here")
+Product keys (`PRODUCTS` in `api/market.js`, `PRODUCT_OPTIONS` in `src/services/market.js`, `PRODUCTS` in `app-src/market.js`) now also include `crop` (ধান/চাল/ডাল), `veg`, `fruit`, `cow`, `goat`, `fish`, `milk`, `seed` (সার/বীজ/উপকরণ); units add `mon` (মণ) and `litre`. Keep the three lists in step. New app icons (`cow, goat, fish, veg, fruit, milk, seed`) are Fluent Emoji 3D in `app-src/assets/`. Old ads keep their keys. Web side only, no new APK.

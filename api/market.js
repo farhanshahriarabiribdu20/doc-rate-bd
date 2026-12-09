@@ -39,8 +39,8 @@ const MAX_VOTERS = 100; // per seller
 const MIN_FORM_MS = 2500;
 const REPORT_HIDE_AT = 3; // distinct devices that must report an ad before it is hidden (admin still sees it)
 
-const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'doc', 'feed', 'litter', 'equip', 'other'];
-const UNITS = ['kg', 'pcs', 'hali', 'dozen', 'bag'];
+const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'doc', 'feed', 'litter', 'crop', 'veg', 'fruit', 'cow', 'goat', 'fish', 'milk', 'seed', 'equip', 'other'];
+const UNITS = ['kg', 'pcs', 'hali', 'dozen', 'bag', 'mon', 'litre'];
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');

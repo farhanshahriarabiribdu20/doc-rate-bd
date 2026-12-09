@@ -82,6 +82,14 @@ export const PRODUCT_OPTIONS = [
   { key: 'doc', bn: 'বাচ্চা (DOC)', emoji: '🐤' },
   { key: 'feed', bn: 'ফিড', emoji: '🌽' },
   { key: 'litter', bn: 'মুরগির বিষ্ঠা / লিটার', emoji: '🌱' },
+  { key: 'crop', bn: 'ধান, চাল, ডাল ও ফসল', emoji: '🌾' },
+  { key: 'veg', bn: 'সবজি', emoji: '🥬' },
+  { key: 'fruit', bn: 'ফল', emoji: '🥭' },
+  { key: 'cow', bn: 'গরু / মহিষ', emoji: '🐄' },
+  { key: 'goat', bn: 'ছাগল / ভেড়া', emoji: '🐐' },
+  { key: 'fish', bn: 'মাছ', emoji: '🐟' },
+  { key: 'milk', bn: 'দুধ ও দুগ্ধজাত', emoji: '🥛' },
+  { key: 'seed', bn: 'সার, বীজ ও কৃষি উপকরণ', emoji: '🌱' },
   { key: 'equip', bn: 'খাঁচা ও সরঞ্জাম', emoji: '🧰' },
   { key: 'other', bn: 'অন্যান্য', emoji: '📦' }
 ];
@@ -98,7 +106,9 @@ export const UNIT_OPTIONS = [
   { key: 'pcs', bn: 'পিস', per: 'প্রতি পিস' },
   { key: 'hali', bn: 'হালি', per: 'প্রতি হালি' },
   { key: 'dozen', bn: 'ডজন', per: 'প্রতি ডজন' },
-  { key: 'bag', bn: 'বস্তা', per: 'প্রতি বস্তা' }
+  { key: 'bag', bn: 'বস্তা', per: 'প্রতি বস্তা' },
+  { key: 'mon', bn: 'মণ', per: 'প্রতি মণ' },
+  { key: 'litre', bn: 'লিটার', per: 'প্রতি লিটার' }
 ];
 
 export const AGE_UNITS = [

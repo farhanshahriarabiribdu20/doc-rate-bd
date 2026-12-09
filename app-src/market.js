@@ -1,9 +1,9 @@
 // কেনা-বেচা: the website's marketplace (same ads, same rules). No login; a poster keeps a private edit key
 // per ad on this phone (shared with the website, same keys).
-const PRODUCTS=[['broiler','ব্রয়লার','broiler','ব্রয়লার মুরগি'],['sonali','সোনালী','sonali','সোনালী মুরগি'],['color','কালার','colorbird','কালার বার্ড'],['layer_hen','লেয়ার','layer','লেয়ার মুরগি (পুরনো/কাল)'],['egg','ডিম','egg','ডিম'],['duck','হাঁস','duck','হাঁস'],['doc','বাচ্চা','chick','বাচ্চা (DOC)'],['feed','ফিড','feed','ফিড'],['litter','বিষ্ঠা/লিটার','litter','মুরগির বিষ্ঠা / লিটার'],['equip','সরঞ্জাম','tool','খাঁচা ও সরঞ্জাম'],['other','অন্যান্য','cart','অন্যান্য']];
+const PRODUCTS=[['broiler','ব্রয়লার','broiler','ব্রয়লার মুরগি'],['sonali','সোনালী','sonali','সোনালী মুরগি'],['color','কালার','colorbird','কালার বার্ড'],['layer_hen','লেয়ার','layer','লেয়ার মুরগি (পুরনো/কাল)'],['egg','ডিম','egg','ডিম'],['duck','হাঁস','duck','হাঁস'],['doc','বাচ্চা','chick','বাচ্চা (DOC)'],['feed','ফিড','feed','ফিড'],['litter','বিষ্ঠা/লিটার','litter','মুরগির বিষ্ঠা / লিটার'],['crop','ধান-ফসল','grain','ধান, চাল, ডাল ও ফসল'],['veg','সবজি','veg','সবজি'],['fruit','ফল','fruit','ফল'],['cow','গরু','cow','গরু / মহিষ'],['goat','ছাগল','goat','ছাগল / ভেড়া'],['fish','মাছ','fish','মাছ'],['milk','দুধ','milk','দুধ ও দুগ্ধজাত'],['seed','সার-বীজ','seed','সার, বীজ ও কৃষি উপকরণ'],['equip','সরঞ্জাম','tool','খাঁচা ও সরঞ্জাম'],['other','অন্যান্য','cart','অন্যান্য']];
 const prodOf=it=>PRODUCTS.find(p=>p[0]===it.product)||PRODUCTS[PRODUCTS.length-1];
 const prodName=it=>it.customName?String(it.customName):prodOf(it)[3];
-const UNITS={kg:['কেজি','প্রতি কেজি'],pcs:['পিস','প্রতি পিস'],hali:['হালি','প্রতি হালি'],dozen:['ডজন','প্রতি ডজন'],bag:['বস্তা','প্রতি বস্তা']};
+const UNITS={kg:['কেজি','প্রতি কেজি'],pcs:['পিস','প্রতি পিস'],hali:['হালি','প্রতি হালি'],dozen:['ডজন','প্রতি ডজন'],bag:['বস্তা','প্রতি বস্তা'],mon:['মণ','প্রতি মণ'],litre:['লিটার','প্রতি লিটার']};
 const AGE={day:'দিন',week:'সপ্তাহ',month:'মাস'};
 const phoneOk=p=>/^01\d{9}$/.test(p);
 const store=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};

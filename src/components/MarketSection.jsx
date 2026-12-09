@@ -113,7 +113,7 @@ export default function MarketSection({ lang, onOpenSeller, refreshKey }) {
           <div>
             <h2 className="font-black text-lg sm:text-xl">{bn ? 'বিক্রির বাজার — সরাসরি বিক্রেতার কাছ থেকে' : 'Marketplace — buy direct from sellers'}</h2>
             <p className="text-xs sm:text-sm text-emerald-100 mt-0.5">
-              {bn ? 'রেডি মুরগি, ডিম বা হাঁস বিক্রি করতে চান? লগইন ছাড়াই নাম, নম্বর ও এলাকা দিয়ে ফ্রি বিজ্ঞাপন দিন।' : 'Want to sell ready birds or eggs? Post a free ad with just your name, number and location — no login.'}
+              {bn ? 'মুরগি, ডিম, গরু, ছাগল, মাছ, ধান, সবজি বা যেকোনো কৃষিপণ্য বিক্রি করতে চান? নাম, নম্বর ও এলাকা দিয়ে ফ্রি বিজ্ঞাপন দিন।' : 'Selling poultry, eggs, cattle, fish, crops, vegetables or any farm product? Post a free ad with your name, number and location.'}
             </p>
           </div>
         </div>
