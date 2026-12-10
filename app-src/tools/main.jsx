@@ -19,6 +19,7 @@ import { TOOLS } from '../../src/components/FarmTools';
 import Calculator from '../../src/components/Calculator';
 
 // inside the Android app the web clipboard is not available: use the app's own
+if (window.FNApp) document.documentElement.classList.add('apk'); // the APK pads the system bars itself
 if (window.FNApp) {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (t) => { window.FNApp.copy(String(t)); return Promise.resolve(); } } });
 }
