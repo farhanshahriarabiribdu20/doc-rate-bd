@@ -11,7 +11,7 @@ const cmWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){ret
 const cmLeft=t=>Math.max(1,Math.ceil((t+CM.keep*864e5-Date.now())/864e5));
 const cmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));if(m<1)return 'এখনই';if(m<60)return bn(m)+' মিনিট আগে';const h=Math.round(m/60);if(h<24)return bn(h)+' ঘণ্টা আগে';return bn(Math.round(h/24))+' দিন আগে'};
 const cmText=s=>esc(s).replace(/\n/g,'<br>');
-const cmHomeCard=()=>`<button class="card task cmslim" data-go="comm"><span class="cmi">👥</span><span style="flex:1"><b>কমিউনিটি <em class="nw">নতুন</em></b></span><small>প্রশ্ন · ছবি · অভিজ্ঞতা</small><b>›</b></button>`;
+const cmHomeCard=()=>`<button class="card task cmslim" data-go="comm"><span class="cmi">👥</span><span class="cmtx"><b>ফসল নেক্সা পরিবার</b><small>এখানে আপনার অভিজ্ঞতা, পোস্ট এবং বিভিন্ন কিছু শেয়ার করতে পারেন ফেসবুকের মতো।</small></span><b>›</b></button>`;
 V.comm=()=>head('কমিউনিটি','users','home','প্রশ্ন, অভিজ্ঞতা ও ছবি: সবার সঙ্গে')+`<main>
 <div id="cmtabs" class="ctabs"></div><div id="cmtop"></div><div id="cmstat"></div><div id="cmlist" class="cmlist"></div></main>`;
 function cmComposer(re){const hasName=!!CM.name.trim()&&!CM.editName;
