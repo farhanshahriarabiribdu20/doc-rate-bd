@@ -160,7 +160,7 @@ Object.assign(A,{
 });
 let pic='';
 const picLayer=document.createElement('div');document.body.appendChild(picLayer);
-function paintPic(){picLayer.innerHTML=pic?`<div class="viewer" role="dialog" aria-modal="true" aria-label="ছবি"><div class="vbar"><button class="small" data-act="closePic">✕ বন্ধ</button></div><div class="vbody"><img src="${esc(pic)}" alt=""></div></div>`:'';document.body.style.overflow=pic?'hidden':''}
+function paintPic(){picLayer.innerHTML=pic?`<div class="viewer" role="dialog" aria-modal="true" aria-label="ছবি"><div class="vbar"><button class="vclose" data-act="closePic" aria-label="বন্ধ করুন">${IC_X}</button></div><div class="vbody"><img src="${esc(pic)}" alt=""></div></div>`:'';document.body.style.overflow=pic?'hidden':''}
 
 // ---------- sell a batch: the ad form filled from the batch (count, weight, age) ----------
 const BATCH_PRODUCT={'ব্রয়লার':'broiler','সোনালী':'sonali','কক':'sonali','লেয়ার':'layer_hen','হাঁস':'duck'};

@@ -365,7 +365,7 @@ const layer=document.createElement('div');document.body.appendChild(layer);
 const findShot=id=>(NET.gallery.data||[]).find(i=>i.id===id);
 function paint(){
  let h='';
- if(shot)h+=`<div class="viewer" role="dialog" aria-modal="true" aria-label="${title(shot)}"><div class="vbar"><button class="small" data-act="closeShot">✕ বন্ধ</button><button class="small" data-act="zoom">${big?'ছোট করুন':'🔍 বড় করুন'}</button><button class="small" data-act="download" data-id="${shot.id}">⬇ ডাউনলোড</button></div><div class="vbody"><img class="rimg ${big?'big':''}" crossorigin="anonymous" src="${esc(shot.url)}" alt="${title(shot)}" data-act="zoom"></div></div>`;
+ if(shot)h+=`<div class="viewer" role="dialog" aria-modal="true" aria-label="${title(shot)}"><div class="vbar"><button class="vclose" data-act="closeShot" aria-label="বন্ধ করুন">${IC_X}</button><button class="small" data-act="zoom">${big?'ছোট করুন':'🔍 বড় করুন'}</button><button class="small" data-act="download" data-id="${shot.id}">⬇ ডাউনলোড</button></div><div class="vbody"><img class="rimg ${big?'big':''}" crossorigin="anonymous" src="${esc(shot.url)}" alt="${title(shot)}" data-act="zoom"></div></div>`;
  if(gate){const done=gate.yt&&gate.fb,links=follows();
   h+=`<div class="sheet" role="dialog" aria-modal="true" aria-label="ডাউনলোডের আগে ফলো"><div class="card"><h2>${gate.what} ডাউনলোড করুন</h2><p>আগে YouTube চ্যানেল সাবস্ক্রাইব, তারপর Facebook পেজ ফলো করুন।</p>
 <a class="btn red link" href="${esc(links.yt)}" target="_blank" rel="noopener" data-follow="yt">${gate.yt?'✔':'১.'} YouTube সাবস্ক্রাইব করুন</a>
