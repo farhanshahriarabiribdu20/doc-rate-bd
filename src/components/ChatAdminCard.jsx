@@ -59,7 +59,7 @@ export default function ChatAdminCard({ adminKey }) {
   return (
     <section className="rounded-2xl border border-sky-200 bg-sky-50 p-3.5 sm:p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-black text-slate-900"><MessageSquare className="w-5 h-5 text-sky-700" /> অ্যাপের রেট চ্যাট</div>
+        <div className="flex items-center gap-2 font-black text-slate-900"><MessageSquare className="w-5 h-5 text-sky-700" /> অ্যাপের ফসল নেক্সা লাইভ চ্যাট</div>
         <button onClick={load} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer">
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} রিফ্রেশ
         </button>

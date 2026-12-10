@@ -59,7 +59,7 @@ PART.home=()=>{fill('#homeStrip',homeStrip());fill('#homeDyn',homeDyn());fill('#
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
-const CHATTOP=()=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>রেট চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b><small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small></span><span class="go">খুলুন ›</span></button>`;
+const CHATTOP=()=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>ফসল নেক্সা লাইভ চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b><small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small></span><span class="go">খুলুন ›</span></button>`;
 // unread chat messages: the newest ids come from one shared copy (chatmeta); the phone remembers the last id it showed (fn_chat_seen).
 // Own messages are not counted; a phone that never opened the chat counts only the last 24 hours. Nothing is shown when it cannot be read.
 function unreadCount(){const n=NET.chatmeta,d=n.data;if(!d||Date.now()-(n.got||0)>900000)return 0;
