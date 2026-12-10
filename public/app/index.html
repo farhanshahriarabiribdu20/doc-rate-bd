@@ -2936,7 +2936,7 @@ async function pfGDone(g){const x=await postJSON(PFU,{action:'gin',id:g.id,ticke
   try{localStorage.removeItem('fn_pf_hash')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':'স্বাগতম ✅');if(d)pfPush(true);else if(cbHasData())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
- if(!tok){PF.gb=0;PF.gw=0;render();if(err==='cancel')return;if(err==='nogms'||err==='fail'){PF.nat=0;return A.pfGoogle()}return toast('Google লগইন হয়নি, আবার চেষ্টা করুন')}
+ if(!tok){PF.gb=0;PF.gw=0;render();if(err==='cancel'){PF.nat=0;return}if(err==='nogms'||err==='fail'){PF.nat=0;return A.pfGoogle()}return toast('Google লগইন হয়নি, আবার চেষ্টা করুন')}
  try{const r=await postJSON(GLU,{action:'native',token:tok},15000);if(!r.ok||!r.id||!r.ticket)throw 0;await pfGDone({id:r.id,name:r.name||'',ticket:r.ticket})}
  catch(e){PF.gb=0;PF.gw=0;render();toast('Google লগইন যাচাই হয়নি, আবার চেষ্টা করুন')}};
 async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){PF.gw=0;PF.gb=0;if(view==='profile')render();return toast('Google লগইন শেষ হয়নি, আবার চেষ্টা করুন')}
