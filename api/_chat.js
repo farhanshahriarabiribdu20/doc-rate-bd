@@ -10,6 +10,7 @@ import { getDoc, putDoc, delDocs, readDocs, readDocsRange, readDocsBefore, putIm
 import { decodeImage, EXT } from './_community.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
+import { sendChatFcm } from './_fcm.js';
 
 const PREFIX = 'ratechat/';
 const BAN_PATH = 'ratechat-ban.json';
@@ -44,13 +45,17 @@ const clip = (v, n) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
 async function notify({ name, text, q, re, dev, key, recent, now }) {
   try {
     let askerDev = '';
+    let parentDev = '';
     if (re) {
       const parent = await getDoc(`${PREFIX}${re}`);
+      parentDev = parent?.dev || '';
       if (parent?.dev && parent.dev !== dev) {
         askerDev = parent.dev; // already told above, not twice
         await sendToAll({ kind: 'chat', title: 'আপনার প্রশ্নের উত্তর এসেছে', body: `${name}: ${text}`, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === parent.dev });
       }
     }
+    // Android app: instant Firebase message to everybody (the phone skips its own and shows "answer arrived" when `to` is its mark)
+    await sendChatFcm({ title: q ? 'নতুন প্রশ্ন' : 'ফসল নেক্সা লাইভ চ্যাট', body: `${name}: ${clip(text, 110)}`, d: dev, to: parentDev });
     // every message tells every other chat subscriber, like a WhatsApp group (owner, 10 Dec 2026); the shared tag makes a new
     // one replace the old one on the phone, and at most one send per 15 s keeps a busy room from flooding anyone
     if (recent.some((r) => r.path !== key && r.data?.text && now - tsOf(r.path) < 15000)) return;
