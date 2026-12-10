@@ -278,3 +278,6 @@ In the browser/Custom Tab flow `pfGoogle` saves the verifier in localStorage `fn
 
 ## Mobile prefix in English digits (owner, 10 Dec 2026)
 The "+88" prefix before the mobile number in the profile form (`pfNewForm`, `app-src/profile.js`) is written with English digits, not "+৮৮". Web side only, no new APK.
+
+## Chat notifications for every message (owner, 10 Dec 2026: "like WhatsApp")
+`notify()` in `api/_chat.js` now web-pushes EVERY new chat message to every other chat subscriber (not only questions), one shared tag `fn-chat-m` so a new one replaces the old on the phone, at most one send per 15 s; an asker who just got the "answer arrived" push is not told twice. Android: `NewsJob.checkChat` (APK source, outside the repo) counts every message from others ("N টি নতুন মেসেজ"), skipping votes/reactions/deletes; **needs the next APK (batch with v27)**. Web push needs no APK. Still opt-in per phone ("চ্যাট" button / `FNApp.setFast`), and without Google services the Android check runs every ~30 s (fast mode) or ~20 min (plain job); real instant push would need FCM (free, but a Firebase project + new APK).
