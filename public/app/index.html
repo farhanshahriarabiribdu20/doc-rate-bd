@@ -3007,7 +3007,7 @@ Object.assign(A,{
   }catch(e){PF.busy=false;PF.fillSkip=1;PF.err='এখন নেট বা সার্ভারে সমস্যা। আবার চেষ্টা করুন।';render()}},
  pfOpen(){if(PF.mode!=='recshow'&&!PF.g){PF.mode='menu';PF.err=''}pfGLoad();go('profile')},
  async pfGoogle(){if(PF.gb)return;
-  if(PF.nat!==0&&PF.cid&&window.FNApp&&typeof FNApp.googleSignIn==='function'){PF.gb=1;render();try{FNApp.googleSignIn(PF.cid);return}catch(e){PF.gb=0;PF.nat=0}}
+  if(PF.nat===1&&PF.cid&&window.FNApp&&typeof FNApp.googleSignIn==='function'){PF.gb=1;render();try{FNApp.googleSignIn(PF.cid);return}catch(e){PF.gb=0;PF.nat=0}}
   PF.gb=1;let pw=null;if(!window.FNApp){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
   try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){if(pw)pw.close();PF.gb=0;PF.gcfg=false;render();return toast('এখন Google লগইন চালু নেই')}
    PF.gw=1;render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
