@@ -223,7 +223,7 @@ function sellCalc(){const b=batch(),box=$('#sellRes');if(!b||!box)return;const s
 document.addEventListener('input',e=>{if(e.target.dataset?.input==='sellin')sellCalc()});
 V.sellnow=()=>{const b=batch();if(!b)return V.new();const s=stats(b),a=analyse(b);
  const recent=a.weighed.length&&s.age-a.weighAge<=3,w=recent?a.weighed[a.weighed.length-1].weight:0,p=lastKgPrice(b),m=mktPrice(b);
- const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(v):''}"></div>`;
+ const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(Math.round(v*100)/100):''}"></div>`;
  return head('আজ বিক্রি করলে লাভ কত','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
 <div class="card"><h2>তিনটি ঘর দেখুন</h2>${f('sn','কয়টি মুরগি বিক্রি করবেন?','জীবিত আছে '+bn(s.live)+'টি',s.live)}${f('sw','একটির গড় ওজন','গ্রামে'+(w?' · '+bn(a.weighAge)+' দিন বয়সের মাপ':' · আজকের ওজন মেপে লিখুন'),w)}${f('sp','কেজিতে কত টাকা দর?','খামারে ব্যাপারী যে দাম বলছে'+(p?' · শেষ বিক্রির দর '+tk(p):''),p)}
 ${m?`<button class="btn line" data-act="sellMkt" data-v="${m}" style="margin-top:6px">আজকের মোকামের গড় দর বসান (${tk(m)})</button>`:''}</div>

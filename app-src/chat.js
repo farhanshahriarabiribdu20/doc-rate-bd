@@ -106,7 +106,7 @@ if(location.hash==='#rchat'){history.replaceState(null,'',location.pathname);set
 PART.rchat=()=>{paintPush();
  fill('#cpin',CHAT.pin?`<div class="pinned">📌 <b>অ্যাডমিনের নোটিশ</b><p>${esc(CHAT.pin.text)}</p></div>`:'');
  fill('#ctabs',CHAT.thread?`<button class="chip on" data-act="chatThreadX">← সব মেসেজ</button>`:'');
- fill('#cstat',CHAT.state==='fail'&&!CHAT.items.length?'<button class="rtdot" data-act="chatLoad" aria-label="আবার আনুন">↻</button>':'');
+ fill('#cstat',CHAT.state==='fail'&&!CHAT.items.length?'<button class="rtdot" data-act="chatLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CHAT.enabled){fill('#clist','');return fill('#cform','<div class="card">লাইভ চ্যাট এখন চালু নেই। পরে আবার দেখুন।</div>')}
  const byId=new Map(CHAT.items.map(m=>[m.id,m]));
  const near=innerHeight+scrollY>document.body.scrollHeight-160;

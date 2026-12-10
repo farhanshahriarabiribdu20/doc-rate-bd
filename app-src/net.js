@@ -90,7 +90,7 @@ document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0
 function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread()}
 const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
-const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<div class="skel" aria-busy="true" aria-label="${what} আনা হচ্ছে"><i></i><i></i><i></i></div>`:n.state==='fail'?(n.data?'':`<button class="rtdot" data-act="retry" data-key="${k}" aria-label="আবার আনুন">↻</button>`):''};
+const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<div class="skel" aria-busy="true" aria-label="${what} আনা হচ্ছে"><i></i><i></i><i></i></div>`:n.state==='fail'?(n.data?'':`<button class="rtdot" data-act="retry" data-key="${k}" aria-label="আবার আনুন">↻ আবার আনুন</button>`):''};
 const follows=()=>{const s=NET.site.data?.settings||{};return {yt:s.youtubeUrl||YT,fb:s.followFbUrl||FB}};
 // Google sign-in: inside the app (APK >= 22) a Custom Tab opens over the app; in a browser a small popup window
 function openAuth(u,w){if(window.FNApp&&typeof FNApp.openAuth==='function'){try{FNApp.openAuth(u);return}catch(e){}}if(w&&!w.closed){try{w.location.href=u;w.focus();return}catch(e){}}openExt(u)}

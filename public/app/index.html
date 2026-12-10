@@ -682,6 +682,16 @@ html.apk{scrollbar-width:none}html.apk::-webkit-scrollbar,html.apk body::-webkit
 .cmslim .cmtx>b::after{content:"";display:block;width:34px;height:3px;border-radius:2px;background:#e0a100;margin:4px 0 5px}
 .cmslim .cmtx small{font-size:12px;line-height:1.5;color:#4e3d08;text-wrap:balance}
 .cmslim>b{font-size:22px;color:#0f4d26}
+
+/* ===== audit pass (10 Dec 2026) ===== */
+/* the round help button only where nothing needs tapping under it */
+body:not([data-v=home]):not([data-v=rates]):not([data-v=sell]):not([data-v=books]):not([data-v=contact]):not([data-v=guide]):not([data-v=topic]) #fabs{display:none}
+/* retry button reads as a button */
+.rtdot{width:auto;height:40px;padding:0 18px;border-radius:22px;font-size:14px;font-weight:600;line-height:1}
+/* nothing below 12 px */
+main small,.card small,.msg small,.msg .pst,.msg .tm,.newb,.nw,.dsep span,.cline,.cline i,.stat small{font-size:12px}
+.newb,.nw{font-size:11.5px;line-height:1.5;padding:1px 8px}
+.laybar button.small{min-height:38px;padding:0 12px}
 </style>
 </head>
 <body>
@@ -830,7 +840,7 @@ const ICON_WA='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8"
 const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2 0 012 2v11a2 2 0 01-2 2H9l-5 4v-4a2 2 0 01-2-2V5a2 2 0 012-2zm3 6.500h10V8H7zm0 4h7V12H7z"/></svg>';
 const fabs=()=>`<div id="fabs"><div class="fab-menu"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}<span>WhatsApp গ্রুপ</span></a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}<span>মতামত দিন</span></button></div><button class="fab-main" data-act="fabToggle" aria-label="সাহায্য ও যোগাযোগ" aria-expanded="false">${ICON_MSG}</button></div>`;
 function render(){if(typeof lgRender==='function'&&lgRender())return;const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
-$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" ${n[0]==='tools'?'data-act="openTools"':'data-go="'+n[0]+'"'}>${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat');
+$('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" ${n[0]==='tools'?'data-act="openTools"':'data-go="'+n[0]+'"'}>${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat');document.body.dataset.v=view;
 if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
@@ -1721,7 +1731,7 @@ function sellCalc(){const b=batch(),box=$('#sellRes');if(!b||!box)return;const s
 document.addEventListener('input',e=>{if(e.target.dataset?.input==='sellin')sellCalc()});
 V.sellnow=()=>{const b=batch();if(!b)return V.new();const s=stats(b),a=analyse(b);
  const recent=a.weighed.length&&s.age-a.weighAge<=3,w=recent?a.weighed[a.weighed.length-1].weight:0,p=lastKgPrice(b),m=mktPrice(b);
- const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(v):''}"></div>`;
+ const f=(id,l,u,v)=>`<div class="step" style="grid-template-columns:1fr 112px"><label for="${id}">${l}<small>${u}</small></label><input id="${id}" data-input="sellin" inputmode="decimal" placeholder="০" value="${v?bn(Math.round(v*100)/100):''}"></div>`;
  return head('আজ বিক্রি করলে লাভ কত','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
 <div class="card"><h2>তিনটি ঘর দেখুন</h2>${f('sn','কয়টি মুরগি বিক্রি করবেন?','জীবিত আছে '+bn(s.live)+'টি',s.live)}${f('sw','একটির গড় ওজন','গ্রামে'+(w?' · '+bn(a.weighAge)+' দিন বয়সের মাপ':' · আজকের ওজন মেপে লিখুন'),w)}${f('sp','কেজিতে কত টাকা দর?','খামারে ব্যাপারী যে দাম বলছে'+(p?' · শেষ বিক্রির দর '+tk(p):''),p)}
 ${m?`<button class="btn line" data-act="sellMkt" data-v="${m}" style="margin-top:6px">আজকের মোকামের গড় দর বসান (${tk(m)})</button>`:''}</div>
@@ -1820,7 +1830,7 @@ document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0
 function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread()}
 const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
-const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<div class="skel" aria-busy="true" aria-label="${what} আনা হচ্ছে"><i></i><i></i><i></i></div>`:n.state==='fail'?(n.data?'':`<button class="rtdot" data-act="retry" data-key="${k}" aria-label="আবার আনুন">↻</button>`):''};
+const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<div class="skel" aria-busy="true" aria-label="${what} আনা হচ্ছে"><i></i><i></i><i></i></div>`:n.state==='fail'?(n.data?'':`<button class="rtdot" data-act="retry" data-key="${k}" aria-label="আবার আনুন">↻ আবার আনুন</button>`):''};
 const follows=()=>{const s=NET.site.data?.settings||{};return {yt:s.youtubeUrl||YT,fb:s.followFbUrl||FB}};
 // Google sign-in: inside the app (APK >= 22) a Custom Tab opens over the app; in a browser a small popup window
 function openAuth(u,w){if(window.FNApp&&typeof FNApp.openAuth==='function'){try{FNApp.openAuth(u);return}catch(e){}}if(w&&!w.closed){try{w.location.href=u;w.focus();return}catch(e){}}openExt(u)}
@@ -2002,7 +2012,7 @@ function docTable(cols,list){const keys=new Set(list.map(x=>favKey(x.r))),order=
  if(!keys.size)return '';
  const cell=(row,i)=>{const v=row.c[i];if(!v)return '<td>—</td>';const prev=row.c[i+1],d=prev?v-prev:0;return `<td><b>৳${fmt(v)}</b>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲':'▼'}${fmt(Math.abs(d))}</small>`:''}</td>`};
  return `<div class="card dtable"><table><thead><tr><th scope="col">কোম্পানি</th>${cols.map(c=>`<th scope="col">${shortDay(c.date)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr><th scope="row">${esc(row.r.company)}<small>${esc(row.r.breed)}</small></th>${cols.map((c,i)=>cell(row,i)).join('')}</tr>`).join('')}</tbody></table></div>`}
-const dayFail='<button class="rtdot" data-act="dayRetry" aria-label="আবার আনুন">↻</button>';
+const dayFail='<button class="rtdot" data-act="dayRetry" aria-label="আবার আনুন">↻ আবার আনুন</button>';
 let docCur=null; // what the list under the filters is drawn from
 function docListHtml(){if(!docCur)return '';const {cols,rows,isLive}=docCur,l=docFiltered(rows);
  if(!l.length)return `<div class="card">${docF.cat==='fav'&&!favs().length?'বক্সের ☆ চাপলে কোম্পানিটি পছন্দের তালিকায় আসবে।':'কোনো বাচ্চার দর পাওয়া যায়নি।'}</div>`;
@@ -2292,7 +2302,7 @@ V.sell=()=>head('কেনা-বেচা','market','home')+`<main>
 function adCard(it){
  const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),r=it.rating,rated=store('fn_rated_listings',{})[it.id];
  const buy=it.kind==='buy',msg=`আসসালামু আলাইকুম, ফসলনেক্সায় আপনার "${prodName(it)}" ${buy?'কেনার':'বিক্রির'} বিজ্ঞাপন দেখলাম। বিস্তারিত জানতে চাই।`,ref=!buy&&pos(it.price)?refPrice(it):0;
- return `<article class="card ad">${heart(it.id)}${imgs[0]?`<button class="adwide" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:''}<div class="adtop">${imgs[0]?'':`<div class="adpic">${img(p[2])}</div>`}<div><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b>${nb(Number(it.createdAt))}<strong>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small><small>${pos(it.age)?'বয়স '+fmt(Number(it.age))+' '+(AGE[it.ageUnit]||'দিন')+' · ':''}${ago(Number(it.createdAt)||Date.now())}</small></div></div>
+ return `<article class="card ad">${heart(it.id)}${imgs[0]?`<button class="adwide" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:''}<div class="adtop">${imgs[0]?'':`<div class="adpic">${img(p[2])}</div>`}<div><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b>${nb(Number(it.createdAt))}<strong>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong><small>${[it.location,it.district].filter(Boolean).map(esc).join(', ')}</small><small>${pos(it.age)?'বয়স '+fmt(Number(it.age))+' '+(AGE[it.ageUnit]||'দিন')+' · ':''}${ago(Number(it.createdAt)||Date.now())}</small></div></div>
 ${ref?`<p class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)} প্রতি কেজি</p>`:''}
 ${it.details?`<p class="details">${esc(it.details)}</p>`:''}
 <p class="seller">${nameOf(it)}: <b>${esc(it.sellerName)}</b>${it.verified?' <em class="ok">✔ যাচাইকৃত</em>':''}${it.gv?' <em class="ok">✓ Google যাচাইকৃত</em>':''}<br>${r&&pos(r.count)?'<small>★ '+fmt(Number(r.avg))+' ('+fmt(Number(r.count))+' জন)</small>':''} ${rated?'<small>· আপনি রেটিং দিয়েছেন</small>':sell.rate===it.id?`<span class="stars">${[1,2,3,4,5].map(n=>`<button data-act="rateAd" data-id="${it.id}" data-n="${n}" aria-label="${n} স্টার">★<i>${bn(n)}</i></button>`).join('')}</span>`:`<button class="see" data-act="rateOpen" data-id="${it.id}">রেটিং দিন</button>`}</p>
@@ -2303,7 +2313,7 @@ function miniAd(it){const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(i
  const picture=`<span class="mpic">${pic1?`<img class="photo" src="${esc(pic1)}" alt="" loading="lazy">`:img(p[2])}</span>`;
  const open=`data-act="adOpen" data-id="${it.id}" aria-label="${esc(prodName(it))} বিস্তারিত দেখুন"`;
  return sellLayout==='grid'?`<article class="card mini">${heart(it.id)}<button ${open}>${picture}<b>${esc(prodName(it))}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${qty} · ${place}</small></button>${phoneOk(phone)?`<a class="small link" href="tel:${phone}">ফোন করুন</a>`:''}</article>`
-  :`<article class="card mrow"><button ${open}>${picture}<span><b>${esc(prodName(it))} · ${qty}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${esc(it.location)}${it.district?', '+esc(it.district):''}</small></span></button>${heart(it.id)}${phoneOk(phone)?`<a class="mcall" href="tel:${phone}" aria-label="ফোন করুন">${svg('phone')}</a>`:''}</article>`}
+  :`<article class="card mrow"><button ${open}>${picture}<span><b>${esc(prodName(it))} · ${qty}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${[it.location,it.district].filter(Boolean).map(esc).join(', ')}</small></span></button>${heart(it.id)}${phoneOk(phone)?`<a class="mcall" href="tel:${phone}" aria-label="ফোন করুন">${svg('phone')}</a>`:''}</article>`}
 function adsHtml(l){if(sellLayout==='card'||!l.length)return l.map(adCard).join('');
  const items=l.map(it=>sell.open===it.id?`<div class="wide">${adCard(it)}<button class="small" data-act="adOpen" data-id="">▴ ছোট করুন</button></div>`:miniAd(it)).join('');
  return sellLayout==='grid'?`<div class="mgrid">${items}</div>`:items}
@@ -2382,7 +2392,7 @@ async function loadMine(){
 }
 LOAD.myads=loadMine;
 PART.myads=()=>{const l=mine.items;
- fill('#dyn',(mine.state==='fail'?'<button class="rtdot" data-act="mineAgain" aria-label="আবার আনুন">↻</button>':'')
+ fill('#dyn',(mine.state==='fail'?'<button class="rtdot" data-act="mineAgain" aria-label="আবার আনুন">↻ আবার আনুন</button>':'')
  +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${label}</button>`;
   return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><small>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'} · ${esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew','আরও ৩০ দিন'):''}<button class="small" data-act="repost" data-id="${it.id}">আবার দিন</button>${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
 let adBusy=false;
@@ -2662,7 +2672,7 @@ if(location.hash==='#rchat'){history.replaceState(null,'',location.pathname);set
 PART.rchat=()=>{paintPush();
  fill('#cpin',CHAT.pin?`<div class="pinned">📌 <b>অ্যাডমিনের নোটিশ</b><p>${esc(CHAT.pin.text)}</p></div>`:'');
  fill('#ctabs',CHAT.thread?`<button class="chip on" data-act="chatThreadX">← সব মেসেজ</button>`:'');
- fill('#cstat',CHAT.state==='fail'&&!CHAT.items.length?'<button class="rtdot" data-act="chatLoad" aria-label="আবার আনুন">↻</button>':'');
+ fill('#cstat',CHAT.state==='fail'&&!CHAT.items.length?'<button class="rtdot" data-act="chatLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CHAT.enabled){fill('#clist','');return fill('#cform','<div class="card">লাইভ চ্যাট এখন চালু নেই। পরে আবার দেখুন।</div>')}
  const byId=new Map(CHAT.items.map(m=>[m.id,m]));
  const near=innerHeight+scrollY>document.body.scrollHeight-160;
@@ -2822,7 +2832,7 @@ function cmPaint(){const posts=CM.items.filter(m=>!m.re&&(CM.tab==='all'||m.c===
  const reps=new Map();CM.items.filter(m=>m.re).sort((a,b)=>a.t-b.t).forEach(m=>{(reps.get(m.re)||reps.set(m.re,[]).get(m.re)).push(m)});
  fill('#cmtabs',`<div class="chips scroll">${[['all','সব'],...CM_TOPICS].map(t=>`<button class="small ${CM.tab===t[0]?'on':''}" data-act="cmTab" data-id="${t[0]}" aria-pressed="${CM.tab===t[0]}">${t[1]}</button>`).join('')}</div>`);
  fill('#cmtop',CM.enabled?(CM.compose&&!CM.re?cmComposer(''):`<div class="cmbtns"><button class="btn gold" data-act="cmNew">✍ নতুন পোস্ট লিখুন</button></div>`):'');
- fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻</button>':'');
+ fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CM.enabled)return fill('#cmlist','<div class="card">কমিউনিটি এখন চালু নেই। পরে আবার দেখুন।</div>');
  fill('#cmlist',posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))}
 PART.comm=cmPaint;
