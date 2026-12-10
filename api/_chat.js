@@ -6,7 +6,7 @@
 //   GET  (public) &meta=1  the newest 60 message ids + sender marks (edge cached 15 s, with an ETag): the app counts "unread" from it
 //   DELETE (admin)         {ids:[...]}      POST (admin) {action:'ban'|'unban', dev} | {action:'admin_post', text, c} | {action:'pin', text}
 import { createHash, randomBytes } from 'node:crypto';
-import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
+import { getDoc, putDoc, delDocs, readDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { decodeImage, EXT } from './_community.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
@@ -142,6 +142,18 @@ export default async function chatHandler(req, res) {
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
   try {
     if (req.method === 'GET') {
+      if (req.query?.presence) {
+        // who was seen in the app lately: the app's own usage pings (appuse/<id>.json, already written, no new writes), keyed by the same one-way mark the messages carry
+        const now = Date.now();
+        const rows = await readDocs('appuse/', 600);
+        res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=15');
+        const list = rows.map((r) => {
+          const id = String(r.path || '').replace(/^appuse\//, '').replace(/\.json$/, '');
+          const age = Math.round((now - (Date.parse(r.updatedAt) || 0)) / 1000);
+          return /^[a-z0-9]{16,40}$/.test(id) && age >= 0 && age < 7 * 86400 ? [hash(id), age] : null;
+        }).filter(Boolean);
+        return res.status(200).json({ success: true, enabled: true, list });
+      }
       if (req.query?.meta) {
         const rows = await readDocsRange(PREFIX, { limit: 80 });
         res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=10');
