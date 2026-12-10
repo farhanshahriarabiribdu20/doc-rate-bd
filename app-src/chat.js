@@ -94,6 +94,8 @@ async function chatPushToggle(){if(CNATIVE()){const on=FNApp.chatState()==='on';
  catch(e){if(typeof e==='string')toast(e);else toast('চালু করা যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।')}
  cpush.busy=false;paintPush()}
 addEventListener('hashchange',()=>{if(location.hash==='#rchat'){history.replaceState(null,'',location.pathname);go('rchat')}});
+// opened as /app#rchat (tools page bottom bar, notifications): app.js boots before this module defines the screen
+if(location.hash==='#rchat'){history.replaceState(null,'',location.pathname);setTimeout(()=>go('rchat'),0)}
 PART.rchat=()=>{paintPush();
  fill('#cpin',CHAT.pin?`<div class="pinned">📌 <b>অ্যাডমিনের নোটিশ</b><p>${esc(CHAT.pin.text)}</p></div>`:'');
  fill('#ctabs',CHAT.thread?`<button class="chip on" data-act="chatThreadX">← সব মেসেজ</button>`:'');
