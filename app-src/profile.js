@@ -79,7 +79,7 @@ function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim(
  <h3>আপনার কাজ</h3><div id="pfTypes" class="pftg">${PF_TYPES.map(x=>`<button class="pft pftc ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}">${img('pt_'+x[0])}<b>${x[2]}</b></button>`).join('')}</div>
  <div id="pfCnW" ${PF.type==='company'?'':'hidden'}>${pfF('pfCn','কোম্পানির নাম','maxlength="40" placeholder="যেমন: কোম্পানির নাম" oninput="pfChk()"')}</div>
  ${pfF('pfName','নাম','maxlength="40" placeholder="যেমন: রহিম মিয়া" oninput="pfChk()"')}
- <div class="pfbf pfmob"><span>মোবাইল নম্বর</span><b class="pfcc">+৮৮</b><input id="pfMob" autocomplete="off" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(PF.v.mob||'')}" oninput="pfChk()"><i class="pfok" aria-hidden="true">✓</i></div>
+ <div class="pfbf pfmob"><span>মোবাইল নম্বর</span><b class="pfcc">+88</b><input id="pfMob" autocomplete="off" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(PF.v.mob||'')}" oninput="pfChk()"><i class="pfok" aria-hidden="true">✓</i></div>
  ${pfDistF()}
  <div id="pfMsg">${PF.err?pfNote(PF.err):''}</div>
  <button id="pfGo" class="pfbgo" data-act="pfReg" ${PF.busy||!g?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'শুরু করুন'}</button>
