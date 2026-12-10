@@ -63,7 +63,16 @@ const contactOf = (body) => {
 };
 const REACTS = ['👍', '❤', '😂', '😮', '🙏'];
 const rxCount = (r) => { const o = {}; for (const v of Object.values(r && typeof r === 'object' ? r : {})) if (REACTS.includes(v)) o[v] = (o[v] || 0) + 1; return o; };
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...tally(row.data.voters) });
+// "📊 দর দিন": a structured rate card {k, p, d}; the text is written by the app too, so it reads fine anywhere
+const RC_KINDS = ['broiler', 'sonali', 'color', 'layer', 'egg', 'docb', 'docs', 'docl'];
+function rcOf(v) {
+  if (!v || typeof v !== 'object') return null;
+  const k = String(v.k || ''), p = Math.round(Number(v.p) * 100) / 100;
+  const d = String(v.d || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  if (!RC_KINDS.includes(k) || !(p >= 1 && p <= 5000) || !d) return null;
+  return { k, p, d };
+}
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', ...(row.data.rc ? { rc: row.data.rc } : {}), rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...tally(row.data.voters) });
 
 // "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
 // also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
@@ -218,7 +227,7 @@ export default async function chatHandler(req, res) {
         try { url = await putImage(`community/c.${EXT[img.type]}`, img.buf, img.type, 'community'); }
         catch (err) { console.error('chat image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
       }
-      try { await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c), img: url, ...contactOf(body) }); }
+      try { await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c), img: url, ...(rcOf(body.rc) ? { rc: rcOf(body.rc) } : {}), ...contactOf(body) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
       if (Math.random() < 0.05) { // now and then, forget old messages together with their pictures
         readDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`, 100).then(async (old) => { await delImages(old.map((r) => r.data?.img).filter(Boolean)); await delDocs(old.map((r) => r.path)); }).catch(() => {});
