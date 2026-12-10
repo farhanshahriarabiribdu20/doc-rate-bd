@@ -269,3 +269,6 @@ Close and bell buttons (owner, 10 Dec 2026): every ✕ and the drawer's 🔔/�
 
 ## Google profile picture in the drawer (owner, 10 Dec 2026)
 `api/_google.js` `picOf(c)` returns the id_token's `picture` only if it is an https `*.googleusercontent.com` link; it travels with `native`, `poll` and the callback doc `gl/<state>.json` (`pic`). `pfGDone` keeps it in localStorage `fn_gpic` (cleared by `pfSave(null)`), `gpic()` in `drawer.js` shows it over the initial letter in the drawer avatar (letter stays if it fails to load). Only `g-` profiles. The picture link is not stored in the profile doc (no new writes); a phone that logged in before this change gets it at the next Google login.
+
+## District picker is a real dropdown (owner, 10 Dec 2026)
+`pfDistF()` in `app-src/profile.js` (new-profile form and the "জেলা ও মোবাইল নম্বর" screen) is a `<select id="pfDist">` grouped by division (`districtOptions`), no longer a typed field with a datalist (the tiny arrow was hard to tap). Value = the Bengali district name, same checks as before. Web side only.

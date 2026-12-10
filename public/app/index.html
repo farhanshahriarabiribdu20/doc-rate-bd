@@ -717,6 +717,13 @@ main small,.card small,.msg small,.msg .pst,.msg .tm,.newb,.nw,.dsep span,.cline
 
 /* ===== Google profile picture in the drawer ===== */
 .dr-av{position:relative;overflow:hidden}.dr-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* ===== district picker: real dropdown ===== */
+.pfbf select{height:56px;padding:22px 40px 4px 14px;font-size:15px;font-weight:500}
+.pfbf select.pfempty{color:#8a948d}
+.pfbf .pfok{right:44px}
+.pfbf.vok select{border-color:#9fd3b0}
+.pfbf select{-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23145a2c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 16px center}
 </style>
 </head>
 <body>
@@ -3109,7 +3116,7 @@ const pfNote=m=>`<div class="cbnote" role="alert">${m}</div>`;
 // New-profile form, design "B" the owner picked (5 Dec 2026): dark curved header, white card with the Google initial on top,
 // role chips (.pft kept for pfPick), floating-label fields, PINs side by side, one main button. Shown without the normal top bar.
 const pfF=(id,l,extra='',eye=false)=>`<div class="pfbf"><span>${l}</span><input id="${id}" autocomplete="off" value="${esc(PFV[id]?PF.v[PFV[id]]:'')}" ${extra}>${eye?`<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button>`:''}</div>`;
-const pfDistF=(cur)=>`<div class="pfbf"><span>জেলা</span><input id="pfDist" list="pfDl" autocomplete="off" placeholder="জেলার নাম লিখুন" value="${esc(cur||PF.v.dist||'')}" oninput="pfChk()" onchange="pfChk()"><i class="pfok" aria-hidden="true">✓</i><datalist id="pfDl">${(typeof DISTRICTS!=='undefined'?DISTRICTS:[]).map(d=>`<option value="${d}">`).join('')}</datalist></div>`;
+const pfDistF=(cur)=>`<div class="pfbf"><span>জেলা</span><select id="pfDist" aria-label="জেলা" onchange="pfChk()">${districtOptions(cur||PF.v.dist||'','জেলা বেছে নিন')}</select><i class="pfok" aria-hidden="true">✓</i></div>`;
 window.pfChk=()=>{const v=id=>((document.getElementById(id)||{}).value||'').trim(),q=(id,ok)=>{const f=document.getElementById(id);if(f&&f.parentNode)f.parentNode.classList.toggle('vok',!!ok);return ok};
  const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfPhone(v('pfMob'))),d=q('pfDist',typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(v('pfDist'))),c=PF.type!=='company'||q('pfCn',v('pfCn').length>=2);
  const b=document.getElementById('pfGo');if(b)b.classList.toggle('rdy',!!(PF.type&&n&&m&&d&&c&&PF.g&&!PF.busy))};
