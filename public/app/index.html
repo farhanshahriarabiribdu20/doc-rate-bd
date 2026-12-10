@@ -3085,7 +3085,13 @@ const pfPh=()=>PF.g?`<div class="cbnote" style="background:#e8f5e9;color:#1b5e20
 const pfGBtn=()=>PF.gcfg!==true?'':PF.gw?`<div class="cbnote" style="background:#fff8e1;color:#5d4037;margin-top:10px">⏳ Google-এর পেজে লগইন শেষ করে এখানে ফিরে আসুন। নিজে নিজে এগোবে…<br><button class="btn line" data-act="pfGCancel" style="margin-top:6px">বাদ দিন</button></div>`:`<button class="btn" data-act="pfGoogle" style="margin-top:8px">🇬 Google দিয়ে খুলুন / ঢুকুন</button>`;
 function pfGLoad(){if(PF.gcfg!==null&&PF.gcfg!=='err'||PF.gl)return;PF.gl=1;PF.gcfg=null;postJSON(GLU,{action:'cfg'},8000).then(r=>{PF.gl=0;PF.gcfg=r&&r.ok?!!r.enabled:'err';if(r&&r.cid)PF.cid=r.cid;if(view==='profile')render()}).catch(()=>{PF.gl=0;PF.gcfg='err';if(view==='profile')render()})}
 // APK 24+: Google's own account sheet over the app (FNApp.googleSignIn); the APK answers through window.fnGoogleNative(token|'', err)
-async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;PF.gw=0;PF.gb=0;PF.err='';
+// A sign-in that was started but whose page got reloaded (phone short on memory while Google was open) is finished
+// from the saved verifier instead of showing the login screen again.
+const glKeep=v=>{try{localStorage.setItem('fn_gl_v',JSON.stringify({v,t:Date.now()}))}catch(e){}};
+const glDrop=()=>{try{localStorage.removeItem('fn_gl_v')}catch(e){}};
+function glResume(){if(PF.local||PF.gw||PF.gcfg!==true)return;let o=null;try{o=JSON.parse(localStorage.getItem('fn_gl_v')||'null')}catch(e){}
+ if(!o||!o.v||Date.now()-o.t>300000){glDrop();return}PF.gb=1;PF.gw=1;render();pfGPoll(o.v,o.t)}
+async function pfGDone(g){glDrop();try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;PF.gw=0;PF.gb=0;PF.err='';
  if(x.exists&&!x.pin){let d=null;try{if(x.b){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
   try{localStorage.removeItem('fn_pf_hash')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':'স্বাগতম ✅');if(d)pfPush(true);else if(cbHasData())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
@@ -3093,7 +3099,7 @@ window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
  if(!tok){PF.gb=0;PF.gw=0;render();if(err==='cancel'){PF.nat=0;return}if(err==='nogms'||err==='fail'){PF.nat=0;return A.pfGoogle()}return toast('Google লগইন হয়নি, আবার চেষ্টা করুন')}
  try{const r=await postJSON(GLU,{action:'native',token:tok},15000);if(!r.ok||!r.id||!r.ticket)throw 0;await pfGDone({id:r.id,name:r.name||'',pic:r.pic||'',ticket:r.ticket})}
  catch(e){PF.gb=0;PF.gw=0;render();toast('Google লগইন যাচাই হয়নি, আবার চেষ্টা করুন')}};
-async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){PF.gw=0;PF.gb=0;if(view==='profile')render();return toast('Google লগইন শেষ হয়নি, আবার চেষ্টা করুন')}
+async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){glDrop();PF.gw=0;PF.gb=0;if(view==='profile')render();return toast('Google লগইন শেষ হয়নি, আবার চেষ্টা করুন')}
  try{const r=await postJSON(GLU,{action:'poll',v},12000);
   if(r.ok&&r.id&&r.ticket){await pfGDone({id:r.id,name:r.name||'',pic:r.pic||'',ticket:r.ticket});return}
  }catch(e){}
@@ -3164,7 +3170,7 @@ Object.assign(A,{
   if(PF.nat===1&&PF.cid&&window.FNApp&&typeof FNApp.googleSignIn==='function'){PF.gb=1;render();try{FNApp.googleSignIn(PF.cid);return}catch(e){PF.gb=0;PF.nat=0}}
   PF.gb=1;let pw=null;if(!window.FNApp){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
   try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){if(pw)pw.close();PF.gb=0;PF.gcfg=false;render();return toast('এখন Google লগইন চালু নেই')}
-   PF.gw=1;render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
+   PF.gw=1;glKeep(v);render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
  pfEye(el){const i=document.getElementById(el.dataset.id);if(!i)return;const sh=i.type==='password';i.type=sh?'text':'password';el.textContent=sh?'🙈':'👁';el.setAttribute('aria-label',sh?'পিন লুকান':'পিন দেখুন')},
  pfGCancel(){PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
@@ -3236,7 +3242,7 @@ function lgRender(){
  if(on&&PF.mode==='menu'&&!PF.g){$('#app').innerHTML=lgScreen();return true}
  if(PF.local&&cbSupported()&&(!PF.local.ph||!PF.local.dt)&&!LG.skip&&PF.mode!=='recshow'){if(view!=='profile'||PF.mode!=='fill'){view='profile';PF.mode='fill'}document.body.classList.add('gated')}
  return false}
-if(!PF.local&&cbSupported()){LG.p=1;pfGLoad();const t0=Date.now(),iv=setInterval(()=>{if(PF.gcfg!==null||Date.now()-t0>4000){clearInterval(iv);LG.p=0;render()}},200)}
+if(!PF.local&&cbSupported()){LG.p=1;pfGLoad();const t0=Date.now(),iv=setInterval(()=>{if(PF.gcfg!==null||Date.now()-t0>4000){clearInterval(iv);LG.p=0;render();glResume()}},200)}
 
 const G_SVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 // The sign-in screen (owner, 5 Dec 2026: clean full-screen login, Google button only).

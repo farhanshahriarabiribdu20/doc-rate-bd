@@ -272,3 +272,6 @@ Close and bell buttons (owner, 10 Dec 2026): every ✕ and the drawer's 🔔/�
 
 ## District picker is a real dropdown (owner, 10 Dec 2026)
 `pfDistF()` in `app-src/profile.js` (new-profile form and the "জেলা ও মোবাইল নম্বর" screen) is a `<select id="pfDist">` grouped by division (`districtOptions`), no longer a typed field with a datalist (the tiny arrow was hard to tap). Value = the Bengali district name, same checks as before. Web side only.
+
+## Google sign-in survives a page reload (owner, 10 Dec 2026: "after login it shows the login page again")
+In the browser/Custom Tab flow `pfGoogle` saves the verifier in localStorage `fn_gl_v` `{v,t}` (`glKeep`); if the app page is reloaded while Google is open (low-memory phones kill the WebView), `glResume()` (called once the config has loaded, only without a profile and within 5 minutes) restarts the poll instead of showing the login screen; `glDrop()` clears it on success, timeout and at `pfGDone`. Web side only, no new APK.
