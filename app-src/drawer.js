@@ -4,7 +4,7 @@
 const DR_ALL=['farmer','dealer','paikar','company'];
 const DR_ITEMS=[
  ['home','#fde7e3','হোম',{go:'home'},DR_ALL,0],
- ['chat','#e1effa','রেট চ্যাট',{go:'rchat'},DR_ALL,0],
+ ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
  ['users','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
  ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
  ['broiler','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
