@@ -106,5 +106,15 @@ document.addEventListener('focusin',e=>document.body.classList.toggle('typing',t
 document.addEventListener('focusout',()=>document.body.classList.remove('typing'));
 
 // Android back button: close what is open, then go one screen up, then let the app close
-window.fnBack=()=>{if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
- if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}return false};
+let exitArm=0;
+function exitToast(){let t=document.getElementById('exitToast');if(!t){t=document.createElement('div');t.id='exitToast';t.className='exit-toast';t.textContent='আবার পেছনে চাপলে অ্যাপ বন্ধ হবে';document.body.appendChild(t)}t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+window.fnBack=()=>{
+ const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
+ const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
+ if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
+ if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
+ if(document.body.classList.contains('gated'))return false;
+ if(navBack())return true;
+ if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}
+ if(Date.now()<exitArm)return false;exitArm=Date.now()+2200;exitToast();return true};
+A.goBack=()=>{if(!window.fnBack())go('home')};
