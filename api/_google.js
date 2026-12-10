@@ -34,6 +34,8 @@ const page = (res, ok, msg) => {
   res.status(200).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FosholNexa</title><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f4f8f1"><div style="font-size:56px">${ok ? '✅' : '⚠️'}</div><h2 style="color:${ok ? '#1b5e20' : '#b71c1c'}">${msg}</h2><p>${ok ? 'এবার ফসল নেক্সা অ্যাপে ফিরে যান, সেখানে নিজে থেকেই এগোবে।' : 'অ্যাপে ফিরে আবার চেষ্টা করুন।'}</p>${ok ? '<p><a href="fosholnexa://auth" style="display:inline-block;background:#0f5223;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:bold">অ্যাপে ফিরে যান</a></p><script>try{if(window.opener)window.close()}catch(e){}setTimeout(function(){try{location.href="fosholnexa://auth"}catch(e){}},900)</script>' : ''}</body>`);
 };
 
+const picOf = (c) => { const u = String((c && c.picture) || ''); return /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[\w\-\/.=%]{5,300}$/i.test(u) ? u : ''; };
+
 async function callback(req, res) {
   const { code, state, error } = req.query || {};
   if (!googleReady()) return page(res, false, 'Google লগইন এখন চালু নেই');
@@ -54,7 +56,7 @@ async function callback(req, res) {
     if (!r.ok || !c || !okIss || c.aud !== cid || !(c.exp * 1000 > Date.now()) || !(c.email_verified === true || c.email_verified === 'true') || !c.email) return page(res, false, 'Google লগইন যাচাই হয়নি');
     const id = 'g-' + sha('fn-pf-g-v1:' + String(c.email).toLowerCase().trim()).slice(0, 32);
     const name = String(c.given_name || c.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-    await putDoc(`gl/${state}.json`, { id, name, t: Date.now() });
+    await putDoc(`gl/${state}.json`, { id, name, pic: picOf(c), t: Date.now() });
     return page(res, true, 'Google লগইন হয়েছে');
   } catch (err) {
     console.error('google callback failed', err);
@@ -77,7 +79,7 @@ async function nativeLogin(body, ip, res) {
   const name = String(c.given_name || c.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
   const ticket = randomBytes(12).toString('hex');
   await putDoc(`gl/t-${ticket}.json`, { id, t: Date.now() });
-  return res.status(200).json({ success: true, enabled: true, id, name, ticket });
+  return res.status(200).json({ success: true, enabled: true, id, name, pic: picOf(c), ticket });
 }
 
 export default async function handler(req, res) {
@@ -108,7 +110,7 @@ export default async function handler(req, res) {
       const ticket = randomBytes(12).toString('hex');
       await putDoc(`gl/t-${ticket}.json`, { id: d.id, t: Date.now() });
       await delDocs([`gl/${state}.json`]);
-      return res.status(200).json({ success: true, enabled: true, id: d.id, name: d.name, ticket });
+      return res.status(200).json({ success: true, enabled: true, id: d.id, name: d.name, pic: d.pic || '', ticket });
     }
     return res.status(400).json({ success: false, error: 'unknown action' });
   } catch (err) {

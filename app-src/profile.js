@@ -21,7 +21,7 @@ async function pfUnwrap(s,key){const all=cbUn64(s);return new Uint8Array(await c
 const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
-const pfSave=l=>{PF.local=l;try{if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
+const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
 const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
 const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
@@ -30,17 +30,17 @@ const pfPh=()=>PF.g?`<div class="cbnote" style="background:#e8f5e9;color:#1b5e20
 const pfGBtn=()=>PF.gcfg!==true?'':PF.gw?`<div class="cbnote" style="background:#fff8e1;color:#5d4037;margin-top:10px">⏳ Google-এর পেজে লগইন শেষ করে এখানে ফিরে আসুন। নিজে নিজে এগোবে…<br><button class="btn line" data-act="pfGCancel" style="margin-top:6px">বাদ দিন</button></div>`:`<button class="btn" data-act="pfGoogle" style="margin-top:8px">🇬 Google দিয়ে খুলুন / ঢুকুন</button>`;
 function pfGLoad(){if(PF.gcfg!==null&&PF.gcfg!=='err'||PF.gl)return;PF.gl=1;PF.gcfg=null;postJSON(GLU,{action:'cfg'},8000).then(r=>{PF.gl=0;PF.gcfg=r&&r.ok?!!r.enabled:'err';if(r&&r.cid)PF.cid=r.cid;if(view==='profile')render()}).catch(()=>{PF.gl=0;PF.gcfg='err';if(view==='profile')render()})}
 // APK 24+: Google's own account sheet over the app (FNApp.googleSignIn); the APK answers through window.fnGoogleNative(token|'', err)
-async function pfGDone(g){const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;PF.gw=0;PF.gb=0;PF.err='';
+async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;PF.gw=0;PF.gb=0;PF.err='';
  if(x.exists&&!x.pin){let d=null;try{if(x.b){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
   try{localStorage.removeItem('fn_pf_hash')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':'স্বাগতম ✅');if(d)pfPush(true);else if(cbHasData())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
  if(!tok){PF.gb=0;PF.gw=0;render();if(err==='cancel'){PF.nat=0;return}if(err==='nogms'||err==='fail'){PF.nat=0;return A.pfGoogle()}return toast('Google লগইন হয়নি, আবার চেষ্টা করুন')}
- try{const r=await postJSON(GLU,{action:'native',token:tok},15000);if(!r.ok||!r.id||!r.ticket)throw 0;await pfGDone({id:r.id,name:r.name||'',ticket:r.ticket})}
+ try{const r=await postJSON(GLU,{action:'native',token:tok},15000);if(!r.ok||!r.id||!r.ticket)throw 0;await pfGDone({id:r.id,name:r.name||'',pic:r.pic||'',ticket:r.ticket})}
  catch(e){PF.gb=0;PF.gw=0;render();toast('Google লগইন যাচাই হয়নি, আবার চেষ্টা করুন')}};
 async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){PF.gw=0;PF.gb=0;if(view==='profile')render();return toast('Google লগইন শেষ হয়নি, আবার চেষ্টা করুন')}
  try{const r=await postJSON(GLU,{action:'poll',v},12000);
-  if(r.ok&&r.id&&r.ticket){await pfGDone({id:r.id,name:r.name||'',ticket:r.ticket});return}
+  if(r.ok&&r.id&&r.ticket){await pfGDone({id:r.id,name:r.name||'',pic:r.pic||'',ticket:r.ticket});return}
  }catch(e){}
  setTimeout(()=>pfGPoll(v,t0),2500)}
 // quiet upload of the accounts, same rules as the code backup (batched, only when changed)
