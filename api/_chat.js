@@ -43,15 +43,18 @@ async function bans() {
 const clip = (v, n) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
 async function notify({ name, text, q, re, dev, key, recent, now }) {
   try {
+    let askerDev = '';
     if (re) {
       const parent = await getDoc(`${PREFIX}${re}`);
       if (parent?.dev && parent.dev !== dev) {
+        askerDev = parent.dev; // already told above, not twice
         await sendToAll({ kind: 'chat', title: 'আপনার প্রশ্নের উত্তর এসেছে', body: `${name}: ${text}`, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === parent.dev });
       }
-    } else if (q) {
-      if (recent.some((r) => r.data?.q && now - tsOf(r.path) < 180000)) return;
-      await sendToAll({ kind: 'chat', title: 'নতুন প্রশ্ন', body: `${name}: ${clip(text, 110)}`, url: '/app#rchat', tag: 'fn-chat-q', budgetMs: 4000, only: (s) => s.d !== dev });
     }
+    // every message tells every other chat subscriber, like a WhatsApp group (owner, 10 Dec 2026); the shared tag makes a new
+    // one replace the old one on the phone, and at most one send per 15 s keeps a busy room from flooding anyone
+    if (recent.some((r) => r.path !== key && r.data?.text && now - tsOf(r.path) < 15000)) return;
+    await sendToAll({ kind: 'chat', title: q ? 'নতুন প্রশ্ন' : 'ফসল নেক্সা লাইভ চ্যাট', body: `${name}: ${clip(text, 110)}`, url: '/app#rchat', tag: 'fn-chat-m', budgetMs: 4000, only: (s) => s.d !== dev && s.d !== askerDev });
   } catch (err) { console.error('chat notify failed', err); }
 }
 
