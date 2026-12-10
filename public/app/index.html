@@ -708,6 +708,12 @@ main small,.card small,.msg small,.msg .pst,.msg .tm,.newb,.nw,.dsep span,.cline
 .cph .x{width:26px;height:26px;min-height:26px;top:-8px;right:-8px;border:2px solid #fff;background:#3b4a40;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .cph .x svg{width:12px;height:12px}
 .replying{display:flex;align-items:center;gap:8px}
+
+/* ===== back navigation: visible back arrow on tab screens + exit toast ===== */
+.head .back[data-act=goBack]{order:0}
+.head .back[data-act=menuOpen]{order:9;margin-left:auto}
+.exit-toast{position:fixed;left:50%;bottom:calc(84px + var(--sab));transform:translate(-50%,12px);background:rgba(20,30,24,.92);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999;max-width:86vw;text-align:center}
+.exit-toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -770,11 +776,14 @@ function stats(b){
 function num(id,{int=false,req=false,max=1e11}={}){const raw=en($('#'+id).value);if(raw===''){if(req)throw 'সব দরকারি ঘর পূরণ করুন';return 0}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw 'সঠিক সংখ্যা লিখুন';if(int&&!Number.isInteger(n))throw 'পূর্ণ সংখ্যা লিখুন';if(n>max)throw 'সংখ্যাটি অনেক বড়, আবার দেখুন';return n}
 function dateVal(id){const v=$('#'+id).value;if(!v)throw 'তারিখ দিন';if(!isDate(v))throw 'তারিখটি ঠিক নেই, সাল দেখে আবার দিন';return v}
 let view='home', arg=null, confirmKey=null;
-function go(v,a=null){stopSpeak();extra='';remForm=false;if(typeof layer==='object'){shot=null;gate=null;paint()}view=v;arg=a;confirmKey=null;render();scrollTo(0,0);if(typeof LOAD==='object'&&LOAD[v])LOAD[v]()}
+const NAVSTACK=[];let navSkip=false;
+function navTrack(v,a){if(navSkip||v===view&&a===arg)return;if(v==='home'){NAVSTACK.length=0;return}const top=NAVSTACK[NAVSTACK.length-1];if(top&&top[0]===v){NAVSTACK.pop();return}if(view!=='home')NAVSTACK.push([view,arg]);if(NAVSTACK.length>40)NAVSTACK.shift()}
+function navBack(){const t=NAVSTACK.pop();if(!t)return false;navSkip=true;try{go(t[0],t[1])}finally{navSkip=false}return true}
+function go(v,a=null){navTrack(v,a);stopSpeak();extra='';remForm=false;if(typeof layer==='object'){shot=null;gate=null;paint()}view=v;arg=a;confirmKey=null;render();scrollTo(0,0);if(typeof LOAD==='object'&&LOAD[v])LOAD[v]()}
 let extra='', remForm=false;
 const img=(k,n)=>`<img src="${IMG[k]}" alt="" ${n?`width="${n}" height="${n}"`:''}>`;
 const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n]}</svg>`;
-const head=(t,ic,back='home',sub='')=>{const [b,a]=back.split(':');const top=NAV.some(n=>n[0]===view)&&!a;return `<header class="head">${top?`<button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button>`:`<button class="back" data-go="${b}" ${a?`data-arg="${a}"`:''} aria-label="পেছনে যান">${svg('back')}</button>`}<div><h1>${t}</h1></div>${img(ic)}</header>`};
+const head=(t,ic,back='home',sub='')=>{const [b,a]=back.split(':');const top=NAV.some(n=>n[0]===view)&&!a;return `<header class="head">${top?`<button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button>`:`<button class="back" data-go="${b}" ${a?`data-arg="${a}"`:''} aria-label="পেছনে যান">${svg('back')}</button>`}<div><h1>${t}</h1></div>${img(ic)}</header>`};
 const PATHS={chat:'<path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 20.5l1.4-5A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',fav:'<path d="M12 21s-7.5-4.7-9.4-9.3A5.2 5.2 0 0 1 12 6.4a5.2 5.2 0 0 1 9.4 5.3C19.5 16.3 12 21 12 21z"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',home:'<path d="M3 11l9-8 9 8v10H3z"/>',calc:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',tag:'<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',shop:'<path d="M3 9l2-5h14l2 5M5 9v11h14V9M3 9h18"/>',heart:'<path d="M12 4v16M4 12h16"/>',back:'<path d="M15 5l-7 7 7 7"/>',phone:'<path d="M5 3h4l2 5-3 2a12 12 0 006 6l2-3 5 2v4c-9 2-18-7-16-16z"/>'};
 // a tappable card row: 3D icon, title, one line under it, › or a value on the right
 const listrow=(go,ic,t,sub,right='<b class="chev">›</b>',a='')=>`<button class="card item" data-go="${go}" ${a?`data-arg="${a}"`:''}>${img(ic)}<span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${right}</button>`;
@@ -2580,8 +2589,18 @@ document.addEventListener('focusin',e=>document.body.classList.toggle('typing',t
 document.addEventListener('focusout',()=>document.body.classList.remove('typing'));
 
 // Android back button: close what is open, then go one screen up, then let the app close
-window.fnBack=()=>{if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
- if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}return false};
+let exitArm=0;
+function exitToast(){let t=document.getElementById('exitToast');if(!t){t=document.createElement('div');t.id='exitToast';t.className='exit-toast';t.textContent='আবার পেছনে চাপলে অ্যাপ বন্ধ হবে';document.body.appendChild(t)}t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
+window.fnBack=()=>{
+ const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
+ const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
+ if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
+ if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
+ if(document.body.classList.contains('gated'))return false;
+ if(navBack())return true;
+ if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}
+ if(Date.now()<exitArm)return false;exitArm=Date.now()+2200;exitToast();return true};
+A.goBack=()=>{if(!window.fnBack())go('home')};
 
 // ---------- রেট চ্যাট: গ্রুপ চ্যাটের মতো (WhatsApp/Messenger style); "❓ রেট জিজ্ঞাসা" দিলে প্রশ্ন হিসেবে সবাইকে জানায় ----------
 // /api/rate-submissions?chat=1 (Supabase only). Polled every 8 s while the screen is open and the app is in front;
