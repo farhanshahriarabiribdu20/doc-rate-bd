@@ -275,3 +275,6 @@ Close and bell buttons (owner, 10 Dec 2026): every ✕ and the drawer's 🔔/�
 
 ## Google sign-in survives a page reload (owner, 10 Dec 2026: "after login it shows the login page again")
 In the browser/Custom Tab flow `pfGoogle` saves the verifier in localStorage `fn_gl_v` `{v,t}` (`glKeep`); if the app page is reloaded while Google is open (low-memory phones kill the WebView), `glResume()` (called once the config has loaded, only without a profile and within 5 minutes) restarts the poll instead of showing the login screen; `glDrop()` clears it on success, timeout and at `pfGDone`. Web side only, no new APK.
+
+## Mobile prefix in English digits (owner, 10 Dec 2026)
+The "+88" prefix before the mobile number in the profile form (`pfNewForm`, `app-src/profile.js`) is written with English digits, not "+৮৮". Web side only, no new APK.
