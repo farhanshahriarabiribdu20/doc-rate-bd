@@ -343,3 +343,5 @@ The admin DOC tab is hidden (`SHOW_RATE_TABS=false` in `AdminModal.jsx`), so the
 
 ## Chat bubble layout (owner, 11 Dec 2026: "too messy, make it professional")
 Others' bubbles (`chatLine` in `app-src/chat.js`): row 1 = name, type tag, "প্রশ্ন" chip and a round phone button on the right (`chatTel`, line SVG; a tap shows the number); row 2 = small grey meta line with a pin icon + district and the green/red active dot (`chatMeta`); then the quote, then the text. Quick answers (বাড়বে / কমবে / একই থাকবে, `QUICK`) are shown as a coloured pill with a line arrow icon instead of the emoji (`chatBody`, `.qa.k0|k1|k2`); the stored text is unchanged. CSS block "chat bubble layout" at the end of `app.tpl.html`. `contactLine()` is still used by the community screen. Web side only, no new APK.
+
+The app's ready-market summary box "ব্রয়লার (গ্রিল) /কেজি" (`readySummary` in `rates.js`) no longer prints the "মিডিয়াম" price, only "বড়" (owner, 11 Dec 2026). The per-hub cards still show all three sizes. Web side only.
