@@ -15,10 +15,12 @@ window.empty=(ic,msg,btn)=>`<div class="emptyst">${img(ic||'inbox')}<p>${msg}</p
   if(typeof WATCH==='object'&&WATCH[view]){dropFailed();WATCH[view]().forEach(k=>need(k,{force:true,quiet:true}));return}
   if(typeof LOAD==='object'&&LOAD[view])LOAD[view]();else{const y=scrollY;render();scrollTo(0,y)}}
  // pull to refresh on rate screens (reuses fnResume, i.e. the CDN-cached reads)
- let y0=null,pull=0;const ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='↻';document.body.appendChild(ptr);
- addEventListener('touchstart',e=>{y0=(scrollY<=0&&e.touches.length===1)?e.touches[0].clientY:null;pull=0},{passive:true});
- addEventListener('touchmove',e=>{if(y0===null)return;pull=Math.max(0,e.touches[0].clientY-y0);if(pull>0&&scrollY<=0){const p=Math.min(pull,90);ptr.style.transform=`translate(-50%,${p-40}px) rotate(${p*4}deg)`;ptr.style.opacity=Math.min(1,p/70)}},{passive:true});
- addEventListener('touchend',()=>{if(y0!==null&&pull>80){buzz(15);try{fnPull()}catch(e){}ptr.classList.add('spin');setTimeout(()=>ptr.classList.remove('spin'),900)}ptr.style.opacity=0;ptr.style.transform='translate(-50%,-40px)';y0=null;pull=0});
+ let y0=null,pull=0,busy=false;const ptr=document.createElement('div');ptr.id='ptr';
+ ptr.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/></svg>';document.body.appendChild(ptr);
+ const ptrAt=(p,o)=>{ptr.style.transform=`translate(-50%,${p}px)`;ptr.style.opacity=o};
+ addEventListener('touchstart',e=>{y0=(!busy&&scrollY<=0&&e.touches.length===1)?e.touches[0].clientY:null;pull=0},{passive:true});
+ addEventListener('touchmove',e=>{if(y0===null)return;pull=Math.max(0,e.touches[0].clientY-y0);if(pull>0&&scrollY<=0){const p=Math.min(pull,110)*.62;ptr.classList.remove('back');ptr.firstChild.style.transform=`rotate(${pull*3.2}deg)`;ptrAt(p+8,Math.min(1,pull/60))}},{passive:true});
+ addEventListener('touchend',()=>{if(y0!==null&&pull>80){buzz(15);busy=true;try{fnPull()}catch(e){}ptr.classList.add('spin');ptrAt(64,1);setTimeout(()=>{ptr.classList.remove('spin');ptr.classList.add('back');ptrAt(-48,0);busy=false},1100)}else{ptr.classList.add('back');ptrAt(-48,0)}y0=null;pull=0});
 })();
 
 // Yes / No confirm dialog (red = dangerous yes, green = stay). askYesNo(key, {title,text,yes,no,danger}, retry): "yes" sets confirmKey=key and runs retry().
