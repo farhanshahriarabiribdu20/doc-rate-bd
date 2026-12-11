@@ -18,7 +18,7 @@ import { updateTime } from '../data/siteUpdates';
 
 export const TOOLS = [
   { id: 'breakeven', label: 'লাভ ও ব্রেক-ইভেন', icon: CalcIcon, desc: 'বাচ্চা, ফিড ও বিক্রয় দর দিয়ে লাভ-ক্ষতি, ন্যূনতম বিক্রয় দর আর সর্বোচ্চ নিরাপদ বাচ্চার দাম', C: BreakEven },
-  { id: 'disease', label: 'রোগ চেনার গাইড', icon: Stethoscope, desc: 'মুরগির লক্ষণ বেছে নিন, সম্ভাব্য রোগ আর এখন কী করবেন জানুন', C: DiseaseGuide },
+  { id: 'disease', label: 'রোগ শনাক্তকরণ ও সমাধান', icon: Stethoscope, desc: 'মুরগির লক্ষণ বেছে নিন, সম্ভাব্য রোগ আর এখন কী করবেন জানুন', C: DiseaseGuide },
   { id: 'weight', label: 'ওজন যাচাই', icon: Scale, desc: 'মুরগির ওজন আদর্শ ওজনের সাথে মিলান: কত খাবারে কত ওজন হলো, কম না বেশি', C: WeightCheck },
   { id: 'fcr', label: 'এফসিআর ও ফিড', icon: Wheat, desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন', C: FeedFcr },
   { id: 'diary', label: 'ব্যাচ ডায়েরি', icon: BookOpen, desc: 'প্রতিদিনের ফিড, মৃত্যু, খরচ লিখুন; শেষে লাভ-ক্ষতি', C: BatchDiary },
