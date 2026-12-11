@@ -729,6 +729,16 @@ main small,.card small,.msg small,.msg .pst,.msg .tm,.newb,.nw,.dsep span,.cline
 .dmc.new{border-left:4px solid #d62828}.dmc p{margin:8px 0;white-space:pre-wrap;word-break:break-word}
 #dmText{width:100%;margin:10px 0;min-height:110px;resize:vertical}
 .dirm small{color:#4b5b4f}
+/* chat upgrade 3 (owner, 11 Dec 2026): today's rate strip, filters, answered mark, profile tag, private message button */
+.crw{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}.crw::-webkit-scrollbar{display:none}
+.crw .chip{flex:0 0 auto}.cflt .chip i{font-style:normal;background:#d62828;color:#fff;border-radius:99px;padding:0 6px;font-size:11.5px;margin-left:4px}
+.rstrip{padding-top:0}.rstrip .rs{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:92px;padding:6px 12px;border:1.5px solid #f0c64a;border-radius:14px;background:linear-gradient(180deg,#fffbea,#fff3c4);font-family:inherit;text-align:left;min-height:0}
+.rstrip .rs span{font-size:12px;font-weight:600;color:#7a5a00}.rstrip .rs b{font-size:19px;line-height:1.15;color:#0f5223}.rstrip .rs small{font-size:11.5px;color:#55665a}
+main.chatmain #ctabs:not(:empty){flex-direction:column;gap:2px}
+.ptag{font-style:normal;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 7px;margin-left:6px;background:#e7f3ea;color:#0f5223}
+.ptag.dealer{background:#e3eefc;color:#16478a}.ptag.paikar{background:#fdeede;color:#8a4a0a}
+.qst{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px}.qst.ok{background:#e1f4e6;color:#0f5223}.qst.wait{background:#fff1d6;color:#8a5a00}
+.chat .msg .reply.dmb{color:#16478a}
 </style>
 </head>
 <body>
