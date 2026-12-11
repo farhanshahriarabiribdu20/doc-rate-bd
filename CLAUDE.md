@@ -297,3 +297,6 @@ APK (versionCode 27+, outside the repo): `FcmService.java` (`onMessageReceived` 
 
 ## "লাভ ও ব্রেক-ইভেন" tool (owner, 11 Dec 2026)
 `src/components/tools/BreakEven.jsx` (entry `breakeven` first in `TOOLS`, so it is on the website tools dialog AND the app tools page; icon mapped in `app-src/tools/main.jsx`). Pure client: no API writes, no store. `calc(state, {doc,sale})` holds the owner's exact formulas (also used for the DOC-price x sale-price table). Presets broiler/color/sonali, FCR <-> bags toggle keeps the same feed when switching, what-if sliders change the real inputs, copy / WhatsApp report, up to 5 saved batches (`fn_breakeven_saved`), inputs remembered (`fn_breakeven_state`). "আজকের বাজারদর বসান" fills the sale price from the last day of `GET /api/rate-trend?kind=ready` (edge cached; ready-market average, higher than farm-gate) or from the optional prop `initialLiveRates` `{broiler|color|sonali:{doc,sale}}`. Needs `npm run build` (the app tools page is built from it); no new APK.
+
+## Tools page: old "লাভ-ক্ষতি ক্যালকুলেটর" removed (owner, 11 Dec 2026)
+`app-src/tools/main.jsx` no longer lists or opens the old profit calculator (`Calculator.jsx`); "লাভ ও ব্রেক-ইভেন" (`breakeven`) replaces it. The website's own calculator is unchanged. Web side only, no new APK.
