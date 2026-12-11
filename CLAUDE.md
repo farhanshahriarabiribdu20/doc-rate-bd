@@ -309,3 +309,6 @@ The Home tile "পালন গাইড" is now "ডিলার ও পাই�
 
 ## Chat: "ঠিক আছে / ভুল" buttons removed from the bubbles (owner, 11 Dec 2026)
 `voteBar` is no longer rendered under chat answers (`app-src/chat.js`). The `vote` API and code stay unused, so no server change. Web side only, no new APK.
+
+## Pull down = always refresh (owner, 11 Dec 2026)
+`fnPull()` in `app-src/polish.js`: a pull-down at the top of any screen refreshes it. Rate/home/urates screens force a re-read of their sources (`need(k,{force:true,quiet:true})`, still the CDN copy, so no new load on Supabase beyond one read per pull); other screens re-run their `LOAD[view]` (or redraw). Not on the chat screen or over a dialog. Web side only, no new APK.

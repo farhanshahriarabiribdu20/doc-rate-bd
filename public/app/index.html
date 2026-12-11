@@ -3792,11 +3792,15 @@ window.empty=(ic,msg,btn)=>`<div class="emptyst">${img(ic||'inbox')}<p>${msg}</p
  addEventListener('offline',upd);addEventListener('online',()=>{upd();try{if(typeof fnResume==='function')fnResume()}catch(e){}});upd();
  // light haptic on buttons
  document.addEventListener('click',e=>{if(e.target.closest('button,.tile,.dr-item'))buzz(8)},{passive:true});
+ // pull down on any screen = always refresh it: rate screens force a re-read (CDN copy), other screens re-run their loader
+ function fnPull(){if(view==='rchat'||document.querySelector('#askbox,.vclose'))return;
+  if(typeof WATCH==='object'&&WATCH[view]){dropFailed();WATCH[view]().forEach(k=>need(k,{force:true,quiet:true}));return}
+  if(typeof LOAD==='object'&&LOAD[view])LOAD[view]();else{const y=scrollY;render();scrollTo(0,y)}}
  // pull to refresh on rate screens (reuses fnResume, i.e. the CDN-cached reads)
  let y0=null,pull=0;const ptr=document.createElement('div');ptr.id='ptr';ptr.innerHTML='↻';document.body.appendChild(ptr);
  addEventListener('touchstart',e=>{y0=(scrollY<=0&&e.touches.length===1)?e.touches[0].clientY:null;pull=0},{passive:true});
  addEventListener('touchmove',e=>{if(y0===null)return;pull=Math.max(0,e.touches[0].clientY-y0);if(pull>0&&scrollY<=0){const p=Math.min(pull,90);ptr.style.transform=`translate(-50%,${p-40}px) rotate(${p*4}deg)`;ptr.style.opacity=Math.min(1,p/70)}},{passive:true});
- addEventListener('touchend',()=>{if(y0!==null&&pull>80){buzz(15);try{if(typeof fnResume==='function')fnResume()}catch(e){}ptr.classList.add('spin');setTimeout(()=>ptr.classList.remove('spin'),900)}ptr.style.opacity=0;ptr.style.transform='translate(-50%,-40px)';y0=null;pull=0});
+ addEventListener('touchend',()=>{if(y0!==null&&pull>80){buzz(15);try{fnPull()}catch(e){}ptr.classList.add('spin');setTimeout(()=>ptr.classList.remove('spin'),900)}ptr.style.opacity=0;ptr.style.transform='translate(-50%,-40px)';y0=null;pull=0});
 })();
 
 // Yes / No confirm dialog (red = dangerous yes, green = stay). askYesNo(key, {title,text,yes,no,danger}, retry): "yes" sets confirmKey=key and runs retry().
