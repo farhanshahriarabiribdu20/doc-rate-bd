@@ -82,7 +82,7 @@ export default async function handler(req, res) {
           await putDoc(path, d);
         }
         await ticketDrop(body.ticket);
-        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', cn: d.cn || '', ls: d.ls ? 1 : 0, auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
+        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', cn: d.cn || '', ls: d.ls ? 1 : 0, cl: d.cl ? 1 : 0, auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
       }
       const name = clean(body.name, 40);
       if (!name || !TYPES.includes(body.type)) return res.status(400).json({ success: false, error: 'bad data' });
@@ -91,7 +91,7 @@ export default async function handler(req, res) {
       if (!c.ph || !c.dt) return res.status(400).json({ success: false, error: 'bad data' });
       const s = randomBytes(12).toString('hex'), gauth = randomBytes(32).toString('hex'), gk = randomBytes(32).toString('base64');
       const ls = body.ls === true && DIR_TYPES.includes(body.type) ? 1 : 0;
-      const fresh = { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, ...(body.type === 'company' && clean(body.cn, 40) ? { cn: clean(body.cn, 40) } : {}), ...(ls ? { ls } : {}), b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() };
+      const fresh = { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, ...(body.type === 'company' && clean(body.cn, 40) ? { cn: clean(body.cn, 40) } : {}), ...(ls ? { ls } : {}), ...(ls && body.cl === true ? { cl: 1 } : {}), b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() };
       await putDoc(path, fresh);
       if (ls) await dirSync(body.id, fresh);
       await ticketDrop(body.ticket);
@@ -125,8 +125,9 @@ export default async function handler(req, res) {
       if (ck.r !== 'ok') return res.status(ck.r === 'locked' ? 423 : 401).json({ success: false, error: ck.r, wait: ck.wait || 0, left: ck.left ?? 0 });
       if (!DIR_TYPES.includes(doc.k)) return res.status(400).json({ success: false, error: 'bad type' });
       if (body.on && (!doc.ph || !doc.dt)) return res.status(400).json({ success: false, error: 'number' });
-      const next = { ...doc, ls: body.on ? 1 : 0 };
-      if (!!doc.ls !== !!next.ls) await putDoc(path, next);
+      const next = { ...doc, ls: body.on ? 1 : 0, ...(body.cl === undefined ? {} : { cl: body.cl ? 1 : 0 }) };
+      if (!body.on) delete next.cl;
+      if (!!doc.ls !== !!next.ls || !!doc.cl !== !!next.cl) await putDoc(path, next);
       await dirSync(body.id, next);
       return res.status(200).json({ success: true, ls: next.ls });
     }
