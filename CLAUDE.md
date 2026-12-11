@@ -312,3 +312,5 @@ The Home tile "পালন গাইড" is now "ডিলার ও পাই�
 
 ## Pull down = always refresh (owner, 11 Dec 2026)
 `fnPull()` in `app-src/polish.js`: a pull-down at the top of any screen refreshes it. Rate/home/urates screens force a re-read of their sources (`need(k,{force:true,quiet:true})`, still the CDN copy, so no new load on Supabase beyond one read per pull); other screens re-run their `LOAD[view]` (or redraw). Not on the chat screen or over a dialog. Web side only, no new APK.
+
+Pull-down look (owner, 11 Dec 2026): `#ptr` is a round white badge with a green circular-arrow SVG; the arrow turns with the finger, on release the badge stays and the arrow spins ~1 s, then slides back up (a second pull is ignored while busy). Looks only.
