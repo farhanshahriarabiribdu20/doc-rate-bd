@@ -8,6 +8,7 @@ import googleHandler from './_google.js';
 import communityHandler from './_community.js';
 import cloudBackup from './_cloudbk.js';
 import profileHandler from './_profile.js';
+import dirHandler from './_dir.js';
 
 // Visitor-submitted rates go live at once, with no admin approval. The site shows them with a
 // "ইউজারের দেওয়া রেট" tag (they never touch the admin's published data, so the admin's own rates stay as they are).
@@ -110,6 +111,7 @@ export default async function handler(req, res) {
   if (req.query?.chat) return chatHandler(req, res); // রেট চ্যাট (see api/_chat.js)
   if (req.query?.cm) return communityHandler(req, res); // কমিউনিটি বোর্ড, ৭ দিন পর সব মুছে যায় (see api/_community.js)
   if (req.query?.gl) return googleHandler(req, res); // Google লগইন (see api/_google.js)
+  if (req.query?.dir) return dirHandler(req, res); // ডিলার ও পাইকার তালিকা (see api/_dir.js)
   if (req.query?.pf) return profileHandler(req, res); // প্রোফাইল ও পিন (see api/_profile.js)
   if (req.query?.cb) return cloudBackup(req, res); // ক্লাউড ব্যাকআপ (see api/_cloudbk.js)
   noStore(res);
