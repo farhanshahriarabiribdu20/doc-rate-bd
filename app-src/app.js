@@ -73,7 +73,7 @@ function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
 function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
 const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','market','কেনা-বেচা'],['health','steth','রোগ শনাক্তকরণ ও সমাধান'],['dir','users','ডিলার ও পাইকারের তালিকা'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
 // most used first for each profile type; the rest sit under "আরও" (owner idea, 6 Dec 2026)
-const TILE_TOP={farmer:['batch','rates','sell','health','remind','tools'],dealer:['rates','sell','batch','books','remind','tools'],paikar:['rates','sell','batch','books','remind','tools'],company:['rates','sell','books','tools','dir','contact']};
+const TILE_TOP={farmer:['batch','rates','sell','health','dir','tools'],dealer:['rates','sell','batch','books','dir','tools'],paikar:['rates','sell','batch','books','dir','tools'],company:['rates','sell','books','tools','dir','contact']};
 let tilesAll=false;
 const homeName=()=>{const w=String(db.name||'').trim().split(/\s+/).filter(x=>!/^(md\.?|mohammad|muhammad|মোঃ|মো:|মোহাম্মদ|মোহাম্মাদ)$/i.test(x));return w[0]||''};
 function tileBadge(k){let n=0;if(k==='remind')n=dueTasks().length;else if(k==='batch')n=db.batches.filter(b=>!b.closed&&stats(b).live>0).length;return n?`<em class="tbd">${bn(n)}</em>`:''}
