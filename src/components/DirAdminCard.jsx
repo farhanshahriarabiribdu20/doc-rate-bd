@@ -12,7 +12,7 @@ export default function DirAdminCard({ adminKey }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState('');
   const [q, setQ] = useState('');
-  const [form, setForm] = useState({ n: '', t: 'dealer', d: '', p: '' });
+  const [form, setForm] = useState({ n: '', t: 'dealer', d: '', p: '', k: false });
   const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
@@ -64,11 +64,20 @@ export default function DirAdminCard({ adminKey }) {
             <input value={form.d} onChange={(e) => setForm({ ...form, d: e.target.value })} placeholder="জেলা (বাংলায়, যেমন: ঢাকা)" maxLength={20} className="px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold" />
             <input value={form.p} onChange={(e) => setForm({ ...form, p: e.target.value })} placeholder="01XXXXXXXXX" inputMode="numeric" maxLength={14} className="px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold" />
           </div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <input type="checkbox" checked={form.k} onChange={(e) => setForm({ ...form, k: e.target.checked })} /> ফাঁদ নম্বর (আপনার আলাদা সিম; তালিকা কপি করলে কে খুলেছে নিচে দেখা যাবে)
+          </label>
           <button onClick={add} disabled={busy === 'add'} className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-black cursor-pointer disabled:opacity-50">
             {busy === 'add' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />} যোগ করুন
           </button>
           {msg && <div className="text-xs font-bold text-red-700">{msg}</div>}
         </div>
+        {Array.isArray(data.traps) && data.traps.length > 0 && (
+          <div className="rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs text-red-900 space-y-1">
+            <div className="font-black">🪤 ফাঁদ নম্বর যারা খুলেছে (সবচেয়ে নতুন আগে)</div>
+            {data.traps.slice(0, 10).map((t, i) => <div key={i}>{t.n || 'নামহীন'} · {new Date(t.t).toLocaleString('bn-BD')} · {t.who}</div>)}
+          </div>
+        )}
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="নাম, জেলা বা নম্বর খুঁজুন" className="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold bg-white" />
         {rows.length === 0 ? <p className="text-xs font-bold text-slate-500">এখনো কেউ নেই।</p> : (
           <ul className="space-y-2 max-h-[28rem] overflow-y-auto">

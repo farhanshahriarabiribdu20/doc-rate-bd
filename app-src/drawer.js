@@ -8,6 +8,7 @@ const DR_ITEMS=[
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
  ['users','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
  ['users','#e6f4e1','ডিলার ও পাইকার তালিকা',{go:'dir'},DR_ALL,2],
+ ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],
  ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
  ['broiler','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
  ['graph','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company'],2],
@@ -21,7 +22,7 @@ const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';
 const DR_SEC=['মূল','আমার খামার','বাজার','আরও'];
 function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'',g=!!(l&&/^g-/.test(l.id||''));
  const vis=DR_ITEMS.filter(i=>!t||i[4].includes(t));
- const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${img(i[0])}</span><span class="dr-tx">${i[2]}</span></button>`;
+ const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${img(i[0])}</span><span class="dr-tx">${i[2]}${i[3].go==='inbox'&&typeof DM==='object'&&DM.unread?` <b class="dmn">${bn(DM.unread)}</b>`:''}</span></button>`;
  const secs=DR_SEC.map((n,k)=>{const a=vis.filter(i=>i[5]===k);return a.length?`<div class="dr-sec">${n}</div><div class="dr-grp">${a.map(it).join('')}</div>`:''}).join('');
  const out=l?`<div class="dr-gout"><button class="dr-logout" data-act="menuLogout"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>লগআউট</span></button></div>`:'';
  return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><div class="dr-top" style="background-image:linear-gradient(165deg,rgba(5,45,20,.78),rgba(20,110,46,.9)),url(${IMG.farm})">${typeof notifCan==='function'&&notifCan()?`<button class="dr-bell" id="drBell" data-act="notifBell" aria-label="নোটিফিকেশন" aria-pressed="${notifIsOn()}">${notifIsOn()?IC_BELL:IC_BELL_OFF}</button>`:''}<button class="dr-x" data-act="menuClose" aria-label="বন্ধ করুন">${IC_X}</button><button class="dr-head" data-act="pfOpen"><span class="dr-av">${l?(gpic(l)?`<img src="${esc(gpic(l))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'')+esc([...nm][0]||'?').toUpperCase():'👤'}</span><span class="dr-nm">${l?esc(nm):'স্বাগতম'}</span>${l?`<span class="dr-meta"><i class="dr-role">${esc(lab)}</i>${g?'<i class="dr-ver">✓ Google যাচাইকৃত</i>':''}</span>`:'<span class="dr-cta">প্রোফাইল খুলুন ›</span>'}</button></div><div class="dr-list">${secs}${out}<p class="dr-foot">FosholNexa BD · fosholnexa.com<br><a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> · <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a></p></div></aside>`}

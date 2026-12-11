@@ -2,8 +2,9 @@
 // entries the admin adds by hand, with an admin "✔ যাচাইকৃত" mark. Only with STORE=supabase (Vercel Blob is never used, so no budget kind).
 // Reached as /api/rate-submissions?dir=1 (no new function). One small index doc `dir.json` (project A) so a visitor's list is ONE read
 // (edge cached) and never a scan of the profiles:
-//   { items: [{ i, n, t, d, p, v, a, u }], bl: [{ i, n, t, d } the admin removed: they cannot list themselves again until unblocked] }
+//   { items: [{ i, n, t, d, p, v, a, u, cl, k }], bl: [{ i, n, t, d } the admin removed: they cannot list themselves again until unblocked] }
 //   i = public id ('p-' + one-way hash of the profile id, so the profile id itself is never published; 'm-' + hex for hand-made rows)
+//   cl 1 = the owner allows logged-in users to open the number (call / WhatsApp), k 1 = trap row (admin: a number nobody should call)
 //   n name, t 'dealer'|'paikar', d district (Bengali), p mobile, v 1 = verified by the admin, a 'p' profile / 'm' manual, u updated ms
 // Profiles reach it through api/_profile.js (`dirSync` after the profile owner opts in or changes name/number/district, `dirDrop` when
 // the profile is deleted or opts out). A changed phone number clears the verified mark. Writes: 1 per opt-in change or admin action.
@@ -11,17 +12,18 @@
 //   GET  (public)  ?dir=1&d=<district>[&t=dealer|paikar] -> { items: [{ id, n, t, d, p, v }] }   verified first, then newest
 //   GET  (admin)   ?dir=1&admin=1       -> every row + the blocked ids
 //   POST (admin)   {action:'verify', id, v:1|0} | {action:'remove', id} | {action:'unblock', id} | {action:'add', n, t, d, p}
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
+import { clean, dtOf, phOf, pubId, maskPhone, authProfile } from './_dirlib.js';
 
 const PATH = 'dir.json';
+const TRAP = 'dir-traps.json'; // who opened a trap row's number: [{ i, who, t }] (max 50)
 const MAX = 3000;
 export const DIR_TYPES = ['dealer', 'paikar'];
-const clean = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
-const dtOf = (v) => String(v || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
-const phOf = (v) => { const p = String(v || '').replace(/\D/g, ''); return /^01[3-9]\d{8}$/.test(p) ? p : ''; };
-const pubId = (profileId) => `p-${createHash('sha256').update(`fn-dir:${profileId}`).digest('hex').slice(0, 16)}`;
+const dayKey = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+const reveals = new Map(); // profile id -> { day, n }: numbers opened today (memory only, no writes)
+const REVEAL_MAX = 25;
 const ID_RE = /^[pm]-[a-f0-9]{16}$/;
 
 async function load() {
@@ -40,11 +42,11 @@ export async function dirSync(profileId, doc) {
     const at = d.items.findIndex((x) => x.i === i);
     const ok = doc && doc.ls && DIR_TYPES.includes(doc.k) && phOf(doc.ph) && dtOf(doc.dt) && clean(doc.n, 40) && !d.bl.some((x) => x.i === i);
     if (!ok) { if (at < 0) return; d.items.splice(at, 1); return void (await save(d)); }
-    const row = { i, n: clean(doc.n, 40), t: doc.k, d: dtOf(doc.dt), p: phOf(doc.ph), v: 0, a: 'p', u: Date.now() };
+    const row = { i, n: clean(doc.n, 40), t: doc.k, d: dtOf(doc.dt), p: phOf(doc.ph), v: 0, a: 'p', u: Date.now(), ...(doc.cl ? { cl: 1 } : {}) };
     if (at >= 0) {
       const old = d.items[at];
       row.v = old.v && old.p === row.p ? 1 : 0; // a new number is not what the admin verified
-      if (old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p) return; // nothing changed: no write
+      if (old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && !!old.cl === !!row.cl) return; // nothing changed: no write
       d.items[at] = row;
     } else {
       if (d.items.length >= MAX) return;
@@ -56,6 +58,28 @@ export async function dirSync(profileId, doc) {
 
 export const dirDrop = (profileId) => dirSync(profileId, null);
 
+/** POST {action:'tel', id, auth, to}: a logged-in profile opens ONE number (only when its owner allowed it), at most 25 a day. */
+async function reveal(req, res, body) {
+  const me = await authProfile(body.id, body.auth);
+  if (!me) return res.status(401).json({ success: false, error: 'login' });
+  const day = dayKey();
+  const r = reveals.get(body.id);
+  const used = r && r.day === day ? r.n : 0;
+  if (used >= REVEAL_MAX) return res.status(429).json({ success: false, error: 'limit' });
+  const d = await load();
+  const x = d.items.find((y) => y.i === String(body.to || ''));
+  if (!x || !x.cl) return res.status(404).json({ success: false, error: 'not found' });
+  reveals.set(body.id, { day, n: used + 1 });
+  if (x.k) { // a trap row: remember who opened it (rare, 1 small write)
+    try {
+      const t = (await getDoc(TRAP)) || { log: [] };
+      t.log = [{ i: x.i, who: pubId(body.id), n: me.n || '', t: Date.now() }, ...(t.log || [])].slice(0, 50);
+      await putDoc(TRAP, t);
+    } catch (err) { console.error('trap log failed', err); }
+  }
+  return res.status(200).json({ success: true, p: x.p, left: REVEAL_MAX - used - 1 });
+}
+
 export default async function dirHandler(req, res) {
   noStore(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -65,7 +89,7 @@ export default async function dirHandler(req, res) {
       const admin = !!req.query?.admin;
       if (admin && !(await requireAdmin(req, res))) return;
       const d = await load();
-      if (admin) return res.status(200).json({ success: true, enabled: true, items: d.items, blocked: d.bl });
+      if (admin) return res.status(200).json({ success: true, enabled: true, items: d.items, blocked: d.bl, traps: (await getDoc(TRAP) || {}).log || [] });
       res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
       const dt = dtOf(req.query?.d);
       if (!dt) {
@@ -77,12 +101,13 @@ export default async function dirHandler(req, res) {
       const items = d.items.filter((x) => x.d === dt && (!t || x.t === t))
         .sort((a, b) => (b.v - a.v) || (b.u - a.u))
         .slice(0, 300)
-        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, p: x.p, v: x.v ? 1 : 0 }));
+        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, pm: maskPhone(x.p), c: x.cl ? 1 : 0, m: x.a === 'p' ? 1 : 0, v: x.v ? 1 : 0 })); // the number itself is never in the list
       return res.status(200).json({ success: true, enabled: true, items });
     }
     if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'method not allowed' });
-    if (!(await requireAdmin(req, res))) return;
     const body = parseBody(req) || {};
+    if (body.action === 'tel') return reveal(req, res, body);
+    if (!(await requireAdmin(req, res))) return;
     const d = await load();
     const id = String(body.id || '');
     if (body.action === 'add') {
@@ -90,7 +115,7 @@ export default async function dirHandler(req, res) {
       if (!n || !dt || !p || !DIR_TYPES.includes(body.t)) return res.status(400).json({ success: false, error: 'নাম, ধরন, জেলা ও সঠিক মোবাইল নম্বর দিন' });
       if (d.items.some((x) => x.p === p && x.t === body.t)) return res.status(409).json({ success: false, error: 'এই নম্বর এই ধরনে আগেই আছে' });
       if (d.items.length >= MAX) return res.status(400).json({ success: false, error: 'তালিকা পূর্ণ' });
-      d.items.push({ i: `m-${randomBytes(8).toString('hex')}`, n, t: body.t, d: dt, p, v: 1, a: 'm', u: Date.now() });
+      d.items.push({ i: `m-${randomBytes(8).toString('hex')}`, n, t: body.t, d: dt, p, v: 1, a: 'm', u: Date.now(), cl: 1, ...(body.k ? { k: 1 } : {}) });
       await save(d);
       return res.status(200).json({ success: true });
     }

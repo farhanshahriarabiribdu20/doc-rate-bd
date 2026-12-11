@@ -1,13 +1,15 @@
 // ---------- ডিলার ও পাইকার তালিকা (জেলা অনুযায়ী) ----------
 // /api/rate-submissions?dir=1 (Supabase only, api/_dir.js). Lists only people who ticked "show me in the list" in their profile and
-// rows the admin added by hand; "✔ যাচাইকৃত" = admin checked. Read only here (edge cached), no polling, no writes.
+// rows the admin added by hand; the list never carries a number: only a masked one, "কল" asks the server for ONE number (needs the login, 25 a day) and "মেসেজ দিন" writes in-app (dm.js); "✔ যাচাইকৃত" = admin checked. Read only here (edge cached), no polling, no writes.
 const DIR={items:[],state:'idle',enabled:true,d:'',t:'all',busy:false};
 const DIR_URL='/api/rate-submissions?dir=1',DIR_ID=/^[pm]-[a-f0-9]{16}$/;
 const DIR_TYPE={dealer:'ডিলার / ব্যবসায়ী',paikar:'পাইকার'};
-function dirCard(x){const wa='https://wa.me/88'+x.p;
+const dirAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{id:l.id,auth:l.auth}:null}catch(e){return null}};
+function dirCard(x){
  return `<article class="card dircard"><div class="dirh"><b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span><small>📍 ${esc(x.d)}</small></div>
- <div class="dirb"><a class="btn gold call" href="tel:${x.p}">${svg('phone')} ফোন করুন</a><a class="btn line" href="${wa}" target="_blank" rel="noopener">WhatsApp</a></div></article>`}
+ <div class="dirm"><small>📞 ${esc(x.pm)}</small></div>
+ <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}${x.c?`<button class="btn ${x.m?'line':'gold'} call" data-act="dirTel" data-id="${x.id}">${svg('phone')} কল</button><button class="btn line" data-act="dirTel" data-id="${x.id}" data-wa="1">WhatsApp</button>`:''}</div></article>`}
 V.dir=()=>head('ডিলার ও পাইকার','users','home')+`<main><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'জেলা বাছুন')}</select></div>
 <div id="dirtabs" class="chips scroll"></div><div id="dirstat"></div><div id="dirlist"></div></main>`;
 function dirPaint(){const sl=document.getElementById('dirDist');if(sl&&sl.value!==DIR.d)sl.value=DIR.d;
@@ -21,8 +23,14 @@ PART.dir=dirPaint;
 async function dirLoad(){if(!DIR.d)return dirPaint();const d=DIR.d;DIR.busy=true;DIR.state='loading';DIR.items=[];dirPaint();
  try{const {r,j}=await request(DIR_URL+'&d='+encodeURIComponent(d),{},12000);if(!r.ok||!j||!j.success)throw 0;if(d!==DIR.d)return;
   if(j.enabled===false){DIR.enabled=false;DIR.state='ok';return}
-  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&/^01[3-9]\d{8}$/.test(x.p||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),p:x.p,v:x.v?1:0}));DIR.state='ok'}
+  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0}));DIR.state='ok'}
  catch(e){if(d===DIR.d)DIR.state='fail'}finally{DIR.busy=false;if(view==='dir')dirPaint()}}
 LOAD.dir=()=>{DIR.enabled=true;DIR.t='all';DIR.items=[];DIR.state='idle';if(!DIR.d){const m=typeof myDistrict==='function'?myDistrict():'';DIR.d=m&&DISTRICTS.includes(m)?m:''}dirLoad()};
 Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:'';dirLoad()}});
-Object.assign(A,{dirTab(e){DIR.t=e.dataset.id==='dealer'||e.dataset.id==='paikar'?e.dataset.id:'all';dirPaint()},dirLoad(){dirLoad()}});
+Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন');if(DIR.busy)return;const wa=!!e.dataset.wa;DIR.busy=true;
+  try{const r=await postJSON(DIR_URL,{action:'tel',id:a.id,auth:a.auth,to:e.dataset.id},15000);DIR.busy=false;
+   if(r.status===429)return toast('আজকের জন্য নম্বর খোলার সীমা শেষ, কাল আবার চেষ্টা করুন');
+   const p=r.ok?r.p:'';if(!/^01[3-9]\d{8}$/.test(p||''))return toast('এখন নম্বর পাওয়া গেল না');
+   if(wa)openExt('https://wa.me/88'+p);else location.href='tel:'+p}
+  catch(x){DIR.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
+ dirTab(e){DIR.t=e.dataset.id==='dealer'||e.dataset.id==='paikar'?e.dataset.id:'all';dirPaint()},dirLoad(){dirLoad()}});
