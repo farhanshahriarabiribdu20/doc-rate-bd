@@ -123,19 +123,13 @@ export default function MarketSection({ lang, onOpenSeller, refreshKey }) {
       </div>
 
       <div className="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 space-y-3">
-        <div className="flex flex-wrap gap-2">
-          {[{ key: 'all', bn: 'সব', emoji: '🛒' }, ...PRODUCT_OPTIONS].map((p) => (
-            <button
-              key={p.key}
-              onClick={() => setFilter(p.key)}
-              className={`px-3 py-1.5 rounded-full text-xs font-black border transition cursor-pointer ${filter === p.key ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300'}`}
-            >
-              {p.emoji} {p.bn}
-            </button>
-          ))}
-        </div>
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label="জেলা" className="px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-48">
+          <select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="পণ্য" className="px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-60">
+            {[{ key: 'all', bn: 'সব পণ্য', emoji: '🛒' }, ...PRODUCT_OPTIONS].map((p) => (
+              <option key={p.key} value={p.key}>{p.emoji} {p.bn}</option>
+            ))}
+          </select>
+          <select value={district} onChange={(e) => setDistrict(e.target.value)} aria-label="জেলা" className="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-48">
             <option value="">{bn ? 'সব জেলা' : 'All districts'}</option>
             {DISTRICT_GROUPS.map((g) => {
               const ds = g.districts.filter((d) => districtCounts[d]);
