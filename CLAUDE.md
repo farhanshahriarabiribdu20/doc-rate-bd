@@ -338,3 +338,5 @@ Found by rendering both screens at 360 px with mock data. (1) The chat's new mes
 
 ## Website self-heal for a page without styles (owner, 11 Dec 2026)
 `index.html` inline script: if an own `/assets/` CSS/JS file fails (`error` event in capture phase), or `--fn-css-ok` (set in `src/index.css`) is missing 1.5 s after `load` (or 12 s after start when `load` never comes), it deletes the old caches (not `fnapp-*`), unregisters the service worker and reloads; up to 2 tries (`fn_css_fix` in sessionStorage, 4 s apart for the second). Cause it fixes: an old page copy right after a deploy asking for file names that no longer exist, or a weak network cutting a file. No requests to the API, no writes. Web side only.
+
+The admin DOC tab is hidden (`SHOW_RATE_TABS=false` in `AdminModal.jsx`), so the "ভুল রেট দ্রুত মুছুন" card is also shown at the top of the "ইউজার রেট" tab (the tab the admin opens first) while the DOC tab is hidden (owner, 11 Dec 2026: could not find it). Web side only.
