@@ -750,6 +750,18 @@ main.chatmain #ctabs:not(:empty){flex-direction:column;gap:2px}
 /* directory: add my name + total (owner, 11 Dec 2026) */
 .dir-add{width:100%;margin-bottom:10px}.dir-total{margin:2px 2px 8px;font-size:14px;color:#2f4b38;font-weight:600}.dir-total b{color:#0f5223;font-size:17px}
 #daP,#daN{width:100%}
+
+/* leaderboard */
+.bdme{padding:14px}.bdlv{display:flex;align-items:center;gap:12px}.bdlv b{font-size:18px;display:block}.bdlv small{color:var(--sub);font-size:12.5px}
+.bdic{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#fff3cf,#ffd45e);display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 12px rgba(201,138,0,.3)}
+.bdbar{height:8px;border-radius:6px;background:#e5efe6;margin:12px 0 6px;overflow:hidden}.bdbar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#1b6b2f,#f5b21a)}
+.bdnx{display:block;color:var(--sub);font-size:12px}.bdst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+.bdst>div{background:#f3f8f3;border-radius:12px;padding:8px 4px}.bdst b{display:block;font-size:17px;color:#1b6b2f}.bdst small{font-size:11.5px;color:var(--sub)}
+.bdlist{padding:4px 10px}.bdrow{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #edf2ed}.bdrow:last-child{border:0}
+.bdrow.me{background:#fff8e0;border-radius:12px;padding-left:8px;padding-right:8px}.bdr{width:34px;text-align:center;font-weight:800;font-size:18px;color:#1b6b2f}
+.bdn{flex:1;min-width:0}.bdn b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bdn small{color:var(--sub);font-size:12px}
+.bdp{text-align:right;font-weight:800;font-size:18px;color:#1b6b2f}.bdp small{display:block;font-size:11px;font-weight:500;color:var(--sub)}
+.bdhow{margin-top:12px}.bdhow ul{list-style:none;padding:0;margin:8px 0}.bdhow li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #e3ebe4;font-size:14px}.bdhow li b{color:#1b6b2f}.bdhow small{color:var(--sub);font-size:12px}
 </style>
 </head>
 <body>
@@ -843,7 +855,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div>${typeof cmHomeCard==='function'?cmHomeCard():''}${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div>${typeof cmHomeCard==='function'?cmHomeCard():''}${typeof ptCard==='function'?ptCard():''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
@@ -896,7 +908,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const g=GUIDE[+arg]||GUIDE[0];try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();g[2].forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
 V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen"><span style="font-size:24px">👤</span><span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'নাম, নম্বর ও পিন দিয়ে খুলুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card howto"><h2>ব্যাকআপ রাখার নিয়ম</h2><p>আপনার হিসাব <b>শুধু এই ফোনে</b> থাকে। অ্যাপ মুছলে বা ফোন বদলালে বা হারালে, ব্যাকআপ না থাকলে হিসাব আর ফিরবে না।</p><b>ব্যাকআপ রাখুন</b><ol><li>নিচের "ব্যাকআপ ফাইল রাখুন" চাপুন। ফাইলটি ফোনের Download ফোল্ডারে যাবে।</li><li>ফাইলটি নিজের WhatsApp বা Google Drive-এ পাঠিয়ে রাখুন, যাতে ফোন হারালেও থাকে।</li><li>সপ্তাহে অন্তত একবার, আর অ্যাপ মোছা বা ফোন বদলানোর আগে অবশ্যই রাখুন।</li></ol><b>হিসাব ফিরিয়ে আনুন</b><ol><li>ফাইলটি ফোনে নামান।</li><li>"ফাইল থেকে ফিরিয়ে আনুন" ঘরে ফাইলটি বেছে নিন।</li><li>"ফিরিয়ে আনুন" চাপুন, তারপর নিশ্চিত করতে আবার চাপুন।</li></ol></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
 const NAV=[['home','হোম','home'],['rchat','লাইভ চ্যাট','chat'],['rates','বাজার দর','tag'],['sell','কেনা-বেচা','shop'],['tools','টুলস','tools']];
-const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
+const PARENT={new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const IC_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const IC_BELL='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5a1.5 1.5 0 0 1 1.5 1.5v.7a6 6 0 0 1 4.5 5.8v3.3l1.7 2.6a1 1 0 0 1-.84 1.55H5.14a1 1 0 0 1-.84-1.55L6 13.8V10.5a6 6 0 0 1 4.5-5.8V4A1.5 1.5 0 0 1 12 2.5zM9.8 19.5h4.4a2.2 2.2 0 0 1-4.4 0z"/></svg>';
 const IC_BELL_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9.5a6 6 0 0 0-9.6-4.8M6.1 8.2A6 6 0 0 0 6 9.5v4L4.3 16.2a1 1 0 0 0 .84 1.55H17M10 20.3a2 2 0 0 0 4 0M3 3l18 18"/></svg>';
@@ -2533,7 +2545,7 @@ async function sendRate(){
  if(!Object.keys(values).length)throw 'অন্তত একটি রেট লিখুন';
  if(Object.values(values).some(v=>!(Number(v)>0)))throw 'সঠিক সংখ্যা লিখুন';
  const name=$('#sname').value.trim(),website=$('#hp').value;
- const body=k==='district'?{district:target,values,name,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),website};
+ const body=k==='district'?{district:target,values,name,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),...(typeof ptAuth==='function'&&ptAuth()?{gid:ptAuth().id,gauth:ptAuth().auth}:{}),website};
  sending=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
  const r=await postJSON(k==='district'?'/api/feedback?reports=1':'/api/rate-submissions',body);
  sending=false;
@@ -3246,7 +3258,7 @@ Object.assign(A,{
  async cmSend(){if(CM.sending)return;const text=CM.text.trim(),name=CM.name.trim(),re=CM.re;
   if(!name)throw 'আপনার নাম লিখুন';if(badName(name)){CM.editName=true;cmPaint();const n=$('.cmform .cnamein');if(n)n.focus();throw 'নামে "এডমিন" বা "admin" চলবে না। শুধু আপনার নাম লিখুন'}if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
   CM.sending=true;const b=$('#cmsend');if(b){b.disabled=true;b.textContent='পাঠানো হচ্ছে…'}
-  const r=await postJSON(CM_URL,{text,name,c:CM.topic,re,img:CM.photo||'',dev:cmDev(),...myContact(),website:$('#hp')?.value||''},40000);
+  const r=await postJSON(CM_URL,{text,name,c:CM.topic,re,img:CM.photo||'',dev:cmDev(),...myContact(),...(typeof ptAuth==='function'&&ptAuth()?{gid:ptAuth().id,gauth:ptAuth().auth}:{}),website:$('#hp')?.value||''},40000);
   CM.sending=false;
   if(!r.ok){cmPaint();return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
   try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
@@ -3315,6 +3327,39 @@ Object.assign(A,{
  daDel(){if(confirmKey!=='dirdel'){askYesNo('dirdel',{title:'আপনার নাম সরাবেন?',text:'তালিকা থেকে আপনার নাম, নম্বর ও জেলা মুছে যাবে।',yes:'হ্যাঁ, সরান',danger:1},()=>A.daDel());return}
   confirmKey='';const a=dirAuth();if(!a)return;
   postJSON(DIR_URL,{action:'selfdel',...a},15000).then(r=>{if(!r.ok)return toast(r.error||'এখন হলো না');toast('সরানো হয়েছে');DIRF.row=null;DIR.fresh=1;go('dir')})}});
+
+// Leaderboard: points for rates, answers, posts and messages (server: api/_points.js, /api/rate-submissions?pt=1). Reads only here.
+const PT_URL='/api/rate-submissions?pt=1',PT_TYPE={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার'};
+const PT_LV=[[1000,'প্লাটিনাম','💎'],[500,'গোল্ড','🥇'],[200,'সিলভার','🥈'],[50,'ব্রোঞ্জ','🥉'],[0,'নতুন সদস্য','🌱']];
+const BD={tab:'week',data:null,me:null,state:'idle',enabled:true};
+const ptLevel=n=>PT_LV.find(l=>n>=l[0]);
+const ptNext=n=>[...PT_LV].reverse().find(l=>l[0]>n);
+const ptAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{id:l.id,auth:l.auth}:null}catch(e){return null}};
+const ptCard=()=>`<button class="card task cmslim" data-go="board"><span class="cmi">🏆</span><span class="cmtx"><b>লিডারবোর্ড</b></span><b>›</b></button>`;
+function boardMe(){const m=BD.me;if(!ptAuth())return `<div class="card bdme"><b>পয়েন্ট জমাতে প্রোফাইলে লগইন করুন</b></div>`;
+ if(!m)return '';const lv=ptLevel(m.tot),nx=ptNext(m.tot),pct=nx?Math.max(4,Math.round((m.tot-lv[0])*100/(nx[0]-lv[0]))):100;
+ return `<div class="card bdme"><div class="bdlv"><span class="bdic">${lv[2]}</span><div><b>${lv[1]}</b><small>মোট ${bn(m.tot)} পয়েন্ট</small></div></div>
+ <div class="bdbar"><i style="width:${pct}%"></i></div><small class="bdnx">${nx?`পরের ধাপ ${nx[1]}: আরও ${bn(nx[0]-m.tot)} পয়েন্ট`:'সর্বোচ্চ ধাপে আছেন'}</small>
+ <div class="bdst"><div><b>${bn(m.w)}</b><small>এই সপ্তাহ${m.rankWk?' · '+bn(m.rankWk)+' নম্বর':''}</small></div><div><b>${m.rankTot?bn(m.rankTot):'—'}</b><small>সর্বকালীন র‍্যাংক</small></div><div><b>${bn(m.today)}/${bn(m.cap||40)}</b><small>আজকের পয়েন্ট</small></div></div></div>`}
+function boardRow(x){const me=BD.me&&BD.me.i===x.i,medal=x.r===1?'🥇':x.r===2?'🥈':x.r===3?'🥉':bn(x.r);
+ return `<div class="bdrow ${me?'me':''} ${x.r<=3?'top':''}"><span class="bdr">${medal}</span><div class="bdn"><b>${esc(x.n)}${me?' (আপনি)':''}</b><small>${PT_TYPE[x.t]?PT_TYPE[x.t]+' · ':''}${esc(x.d||'')}</small></div><span class="bdp">${bn(x.p)}<small>পয়েন্ট</small></span></div>`}
+V.board=()=>head('লিডারবোর্ড','users','home')+`<main><div id="bdme"></div><div class="chips"><button class="small ${BD.tab==='week'?'on':''}" data-act="bdTab" data-id="week">এই সপ্তাহ</button><button class="small ${BD.tab==='total'?'on':''}" data-act="bdTab" data-id="total">সর্বকালীন</button></div><div id="bdlist"></div>
+<div class="card bdhow"><b>কিভাবে পয়েন্ট পাবেন</b><ul><li><span>রেট পাঠালে</span><b>+৫</b></li><li><span>চ্যাটে দর কার্ড দিলে</span><b>+৫</b></li><li><span>কারও প্রশ্নের উত্তর দিলে</span><b>+৩</b></li><li><span>কমিউনিটিতে পোস্ট করলে</span><b>+২</b></li><li><span>চ্যাটে মেসেজ দিলে</span><b>+১</b></li></ul><small>দিনে সর্বোচ্চ ৪০ পয়েন্ট। সপ্তাহের তালিকা প্রতি শনিবার রাত থেকে নতুন হয়।</small></div></main>`;
+function boardPaint(){if(view!=='board')return;fill('#bdme',boardMe());
+ document.querySelectorAll('[data-act="bdTab"]').forEach(b=>{const on=b.dataset.id===BD.tab;b.classList.toggle('on',on)});
+ if(!BD.enabled)return fill('#bdlist','<div class="card">লিডারবোর্ড এখন চালু নেই।</div>');
+ if(BD.state==='loading'&&!BD.data)return fill('#bdlist','<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>');
+ if(BD.state==='fail'&&!BD.data)return fill('#bdlist','<button class="rtdot" data-act="bdLoad">↻ আবার আনুন</button>');
+ const l=BD.data?BD.data[BD.tab]||[]:[];
+ fill('#bdlist',l.length?`<div class="card bdlist">${l.map(boardRow).join('')}</div>`:empty('users','এখনো কেউ পয়েন্ট পাননি। প্রথম হোন!',''))}
+async function boardLoad(){BD.state='loading';boardPaint();
+ try{const {r,j}=await request(PT_URL+(BD.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(j.enabled===false){BD.enabled=false;BD.state='ok';return}
+  const cl=a=>(Array.isArray(a)?a:[]).slice(0,30).map(x=>({r:+x.r||0,i:String(x.i||''),n:txt(x.n,30),t:x.t,d:txt(x.d,20),p:+x.p||0}));
+  BD.data={week:cl(j.week),total:cl(j.total)};BD.state='ok';BD.fresh=0}catch(e){BD.state='fail'}
+ const a=ptAuth();if(a){try{const r=await postJSON(PT_URL,{action:'me',...a},12000);if(r.ok)BD.me={i:r.i,tot:+r.tot||0,w:+r.w||0,today:+r.today||0,rankTot:+r.rankTot||0,rankWk:+r.rankWk||0,cap:+r.cap||40}}catch(e){}}
+ boardPaint()}
+LOAD.board=()=>{BD.enabled=true;BD.data=null;BD.me=null;BD.fresh=1;boardLoad()};
+Object.assign(A,{bdTab(e){BD.tab=e.dataset.id==='total'?'total':'week';boardPaint()},bdLoad(){boardLoad()}});
 
 // ---------- বার্তা: ডিলার/পাইকারকে অ্যাপের ভেতর থেকে মেসেজ (api/_dm.js, ?dm=1) ----------
 // No phone number is shown: a farmer writes from the directory, the dealer answers from "আমার বার্তা" (drawer). Needs the profile login
@@ -3724,6 +3769,7 @@ const DR_ITEMS=[
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
  ['users','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
  ['users','#e6f4e1','ডিলার ও পাইকার তালিকা',{go:'dir'},DR_ALL,2],
+ ['check','#fff3cf','লিডারবোর্ড',{go:'board'},DR_ALL,0],
  ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],
  ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
  ['broiler','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],

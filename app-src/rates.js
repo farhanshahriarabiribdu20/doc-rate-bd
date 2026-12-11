@@ -329,7 +329,7 @@ async function sendRate(){
  if(!Object.keys(values).length)throw 'অন্তত একটি রেট লিখুন';
  if(Object.values(values).some(v=>!(Number(v)>0)))throw 'সঠিক সংখ্যা লিখুন';
  const name=$('#sname').value.trim(),website=$('#hp').value;
- const body=k==='district'?{district:target,values,name,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),website};
+ const body=k==='district'?{district:target,values,name,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),...(typeof ptAuth==='function'&&ptAuth()?{gid:ptAuth().id,gauth:ptAuth().auth}:{}),website};
  sending=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
  const r=await postJSON(k==='district'?'/api/feedback?reports=1':'/api/rate-submissions',body);
  sending=false;

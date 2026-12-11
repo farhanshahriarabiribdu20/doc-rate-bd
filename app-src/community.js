@@ -67,7 +67,7 @@ Object.assign(A,{
  async cmSend(){if(CM.sending)return;const text=CM.text.trim(),name=CM.name.trim(),re=CM.re;
   if(!name)throw 'আপনার নাম লিখুন';if(badName(name)){CM.editName=true;cmPaint();const n=$('.cmform .cnamein');if(n)n.focus();throw 'নামে "এডমিন" বা "admin" চলবে না। শুধু আপনার নাম লিখুন'}if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
   CM.sending=true;const b=$('#cmsend');if(b){b.disabled=true;b.textContent='পাঠানো হচ্ছে…'}
-  const r=await postJSON(CM_URL,{text,name,c:CM.topic,re,img:CM.photo||'',dev:cmDev(),...myContact(),website:$('#hp')?.value||''},40000);
+  const r=await postJSON(CM_URL,{text,name,c:CM.topic,re,img:CM.photo||'',dev:cmDev(),...myContact(),...(typeof ptAuth==='function'&&ptAuth()?{gid:ptAuth().id,gauth:ptAuth().auth}:{}),website:$('#hp')?.value||''},40000);
   CM.sending=false;
   if(!r.ok){cmPaint();return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
   try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
