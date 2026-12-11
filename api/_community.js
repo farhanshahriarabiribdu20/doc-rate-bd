@@ -9,6 +9,7 @@
 //   GET  (admin) &admin=1 same list with the hidden device marks     DELETE (admin) {ids:[...]}
 //   POST (admin) {action:'ban'|'unban', dev, ip} | {action:'admin_post', text, c, re}
 import { createHash, randomBytes } from 'node:crypto';
+import { awardAuth } from './_points.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
@@ -173,6 +174,7 @@ export default async function communityHandler(req, res) {
       const key = `${keyAt(now)}-${randomBytes(3).toString('hex')}`;
       try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
+      await awardAuth(body.gid, body.gauth, re ? 'answer' : 'post'); // leaderboard points (never throws)
       if (Math.random() < 0.1) await purgeCommunity(1);
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
