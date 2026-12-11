@@ -32,3 +32,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.ge
 
 // the round help button hides while the page scrolls, so it never sits on top of a price (owner, 6 Dec 2026)
 {let tm=0;addEventListener('scroll',()=>{document.body.classList.add('scrolling');clearTimeout(tm);tm=setTimeout(()=>document.body.classList.remove('scrolling'),700)},{passive:true})}
+
+// Instant notifications for everybody (owner, 11 Dec 2026: users should come back to the app when a rate, a market ad or a chat message arrives).
+// Once per phone, a few seconds after the app is open and the person is signed in: turns on chat + rate/news + market messages
+// (the phone itself still asks the notification permission). Only the Android app has these; older APKs lack the methods (guarded).
+setTimeout(()=>{try{
+ if(!window.FNApp||!FNApp.notifState||!FNApp.setChat)return;
+ const uid=localStorage.getItem('fn_app_uid');if(!uid||document.body.classList.contains('gated'))return;
+ if(localStorage.getItem('fn_notif_auto'))return;
+ localStorage.setItem('fn_notif_auto','1');
+ if(FNApp.notifState()==='on')return;
+ FNApp.setChat(uid,true);
+}catch(e){}},6000);
