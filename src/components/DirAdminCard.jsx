@@ -85,7 +85,7 @@ export default function DirAdminCard({ adminKey }) {
               <li key={x.i} className="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-sm font-black text-slate-900 truncate">{x.n} <span className="text-[11px] font-bold text-slate-500">· {TYPE[x.t]} · {x.a === 'm' ? 'হাতে' : 'প্রোফাইল'}</span></div>
-                  <div className="text-xs font-semibold text-slate-600">📍 {x.d} · 📞 {x.p}</div>
+                  <div className="text-xs font-semibold text-slate-600">📍 {x.d} · 📞 {x.p}{x.co ? ` · 🏢 ${x.co}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button onClick={() => act(x.i, { action: 'verify', id: x.i, v: x.v ? 0 : 1 })} disabled={busy === x.i} title={x.v ? 'যাচাই তুলে নিন' : 'যাচাইকৃত করুন'}

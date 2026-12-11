@@ -319,3 +319,6 @@ Directory list always opens on "সব জেলা" (owner, 11 Dec 2026: a just
 
 ## Directory: no call buttons, tile position (owner, 11 Dec 2026)
 Directory cards no longer show the masked number or the call / WhatsApp buttons; they say "নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন" with the admin hotline (`HOTLINE` in `more.js`, 01790220686) and keep only "মেসেজ" (in-app). The `tel` API stays on the server but is unused by the app. On Home the "ডিলার ও পাইকারের তালিকা" tile took the place of "রিমাইন্ডার" in `TILE_TOP` (farmer, dealer, paikar); রিমাইন্ডার moved to the "আরও" group. Web side only.
+
+## Dealer: company name (owner, 11 Dec 2026)
+The "আমার নাম যোগ করুন" form asks "কোন কোম্পানির ডিলার" (free text, 2-40 letters, required for ডিলার, hidden for পাইকার). Stored as `co` on the directory row (`selfRow` in `api/_dir.js`, returned by `mine` and the public list), shown on the list card (🏢) and in the admin card. The old "calls allowed" tick was removed from the form (calls are not offered any more). Web side only.
