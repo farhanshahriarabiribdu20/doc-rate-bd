@@ -21,11 +21,11 @@ function dirPaint(){const sl=document.getElementById('dirDist');if(sl&&sl.value!
  fill('#dirlist',list.length?list.map(dirCard).join(''):(DIR.state==='ok'?empty('users',DIR.d?'এই জেলায় এখনো কেউ নেই':'এখনো কেউ নেই',`<button class="btn gold" data-act="dirAddOpen">আমার নাম যোগ করুন</button>`):''))}
 PART.dir=dirPaint;
 async function dirLoad(){const d=DIR.d;DIR.busy=true;DIR.state='loading';DIR.items=[];dirPaint();
- try{const {r,j}=await request(DIR_URL+(d?'&d='+encodeURIComponent(d):'&all=1'),{},12000);if(!r.ok||!j||!j.success)throw 0;if(d!==DIR.d)return;
+ try{const {r,j}=await request(DIR_URL+(d?'&d='+encodeURIComponent(d):'&all=1')+(DIR.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(d!==DIR.d)return;
   if(j.enabled===false){DIR.enabled=false;DIR.state='ok';return}
-  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0}));DIR.state='ok'}
+  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0}));DIR.state='ok';DIR.fresh=0}
  catch(e){if(d===DIR.d)DIR.state='fail'}finally{DIR.busy=false;if(view==='dir')dirPaint()}}
-LOAD.dir=()=>{DIR.enabled=true;DIR.t='all';DIR.items=[];DIR.state='idle';if(!DIR.d){const m=typeof myDistrict==='function'?myDistrict():'';DIR.d=m&&DISTRICTS.includes(m)?m:''}dirLoad()};
+LOAD.dir=()=>{DIR.enabled=true;DIR.t='all';DIR.items=[];DIR.state='idle';DIR.d='';dirLoad()};
 Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:'';dirLoad()}});
 Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন');if(DIR.busy)return;const wa=!!e.dataset.wa;DIR.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'tel',id:a.id,auth:a.auth,to:e.dataset.id},15000);DIR.busy=false;
@@ -55,8 +55,8 @@ Object.assign(A,{
   DIRF.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:DIRF.t==='paikar'?'paikar':'dealer',cl:!!($('#daCl')||{}).checked},15000);DIRF.busy=false;
    if(!r.ok)return toast(r.error||'এখন হলো না, আবার চেষ্টা করুন');
-   toast('তালিকায় যোগ হয়েছে ✔');DIR.d=d;DIR.t='all';go('dir')}
+   toast('তালিকায় যোগ হয়েছে ✔');DIR.d='';DIR.t='all';DIR.fresh=1;go('dir')}
   catch(x){DIRF.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
  daDel(){if(confirmKey!=='dirdel'){askYesNo('dirdel',{title:'আপনার নাম সরাবেন?',text:'তালিকা থেকে আপনার নাম, নম্বর ও জেলা মুছে যাবে।',yes:'হ্যাঁ, সরান',danger:1},()=>A.daDel());return}
   confirmKey='';const a=dirAuth();if(!a)return;
-  postJSON(DIR_URL,{action:'selfdel',...a},15000).then(r=>{if(!r.ok)return toast(r.error||'এখন হলো না');toast('সরানো হয়েছে');DIRF.row=null;go('dir')})}});
+  postJSON(DIR_URL,{action:'selfdel',...a},15000).then(r=>{if(!r.ok)return toast(r.error||'এখন হলো না');toast('সরানো হয়েছে');DIRF.row=null;DIR.fresh=1;go('dir')})}});
