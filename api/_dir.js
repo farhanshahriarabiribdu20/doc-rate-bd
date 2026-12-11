@@ -9,6 +9,8 @@
 // Profiles reach it through api/_profile.js (`dirSync` after the profile owner opts in or changes name/number/district, `dirDrop` when
 // the profile is deleted or opts out). A changed phone number clears the verified mark. Writes: 1 per opt-in change or admin action.
 //   GET  (public)  ?dir=1               -> { counts: { district: n } }          (edge cached)
+//   GET  (public)  ?dir=1&all=1 -> the same for every district (newest 300)
+//   POST (logged-in profile) {action:'self'|'mine'|'selfdel', id, auth, ...}: add / read / remove the caller's own row (flag `s`)
 //   GET  (public)  ?dir=1&d=<district>[&t=dealer|paikar] -> { items: [{ id, n, t, d, p, v }] }   verified first, then newest
 //   GET  (admin)   ?dir=1&admin=1       -> every row + the blocked ids
 //   POST (admin)   {action:'verify', id, v:1|0} | {action:'remove', id} | {action:'unblock', id} | {action:'add', n, t, d, p}
@@ -40,6 +42,7 @@ export async function dirSync(profileId, doc) {
     const i = pubId(profileId);
     const d = await load();
     const at = d.items.findIndex((x) => x.i === i);
+    if (at >= 0 && d.items[at].s) return; // the person added this row by hand ("আমার নাম যোগ করুন"): the profile opt-in must not overwrite or remove it
     const ok = doc && doc.ls && DIR_TYPES.includes(doc.k) && phOf(doc.ph) && dtOf(doc.dt) && clean(doc.n, 40) && !d.bl.some((x) => x.i === i);
     if (!ok) { if (at < 0) return; d.items.splice(at, 1); return void (await save(d)); }
     const row = { i, n: clean(doc.n, 40), t: doc.k, d: dtOf(doc.dt), p: phOf(doc.ph), v: 0, a: 'p', u: Date.now(), ...(doc.cl ? { cl: 1 } : {}) };
@@ -80,6 +83,43 @@ async function reveal(req, res, body) {
   return res.status(200).json({ success: true, p: x.p, left: REVEAL_MAX - used - 1 });
 }
 
+const selfHits = new Map(); // profile id -> [ms]: self-add changes in the last hour (memory only)
+/** POST {action:'self', id, auth, n, t, d, p, cl} adds or updates the caller's own row; {action:'mine', id, auth} reads it; {action:'selfdel', id, auth} removes it.
+ *  One row per profile (public id = pubId(profile), so "মেসেজ" works too), flagged `s`. The number is never in the public list (masked), as for every row. */
+async function selfRow(req, res, body) {
+  const me = await authProfile(body.id, body.auth);
+  if (!me) return res.status(401).json({ success: false, error: 'login' });
+  const i = pubId(body.id);
+  const d = await load();
+  const at = d.items.findIndex((x) => x.i === i);
+  if (body.action === 'mine') {
+    const x = at >= 0 ? d.items[at] : null;
+    return res.status(200).json({ success: true, row: x ? { n: x.n, t: x.t, d: x.d, p: x.p, cl: x.cl ? 1 : 0, s: x.s ? 1 : 0 } : null });
+  }
+  const now = Date.now();
+  const hits = (selfHits.get(body.id) || []).filter((t) => now - t < 3600000);
+  if (hits.length >= 10) return res.status(429).json({ success: false, error: 'অনেকবার বদলানো হয়েছে, একটু পরে চেষ্টা করুন' });
+  selfHits.set(body.id, [...hits, now]);
+  if (selfHits.size > 5000) selfHits.clear();
+  if (body.action === 'selfdel') {
+    if (at < 0) return res.status(200).json({ success: true });
+    d.items.splice(at, 1);
+    await save(d);
+    return res.status(200).json({ success: true });
+  }
+  const n = clean(body.n, 40); const dt = dtOf(body.d); const p = phOf(body.p);
+  if (!n || n.length < 2 || !dt || !p || !DIR_TYPES.includes(body.t)) return res.status(400).json({ success: false, error: 'নাম, ধরন, জেলা ও সঠিক মোবাইল নম্বর দিন' });
+  if (d.bl.some((x) => x.i === i)) return res.status(403).json({ success: false, error: 'এই প্রোফাইল তালিকায় যোগ করা যাচ্ছে না' });
+  if (d.items.some((x) => x.i !== i && x.p === p && x.t === body.t)) return res.status(409).json({ success: false, error: 'এই নম্বর এই ধরনে আগেই আছে' });
+  const old = at >= 0 ? d.items[at] : null;
+  if (!old && d.items.length >= MAX) return res.status(400).json({ success: false, error: 'তালিকা পূর্ণ' });
+  const row = { i, n, t: body.t, d: dt, p, v: old && old.p === p ? (old.v ? 1 : 0) : 0, a: 'p', s: 1, u: now, ...(body.cl === false ? {} : { cl: 1 }) };
+  if (old && old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && !!old.cl === !!row.cl && old.s) return res.status(200).json({ success: true });
+  if (old) d.items[at] = row; else d.items.push(row);
+  await save(d);
+  return res.status(200).json({ success: true });
+}
+
 export default async function dirHandler(req, res) {
   noStore(res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -92,13 +132,14 @@ export default async function dirHandler(req, res) {
       if (admin) return res.status(200).json({ success: true, enabled: true, items: d.items, blocked: d.bl, traps: (await getDoc(TRAP) || {}).log || [] });
       res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
       const dt = dtOf(req.query?.d);
-      if (!dt) {
+      const all = !!req.query?.all;
+      if (!dt && !all) {
         const counts = {};
         for (const x of d.items) counts[x.d] = (counts[x.d] || 0) + 1;
         return res.status(200).json({ success: true, enabled: true, counts });
       }
       const t = DIR_TYPES.includes(req.query?.t) ? req.query.t : '';
-      const items = d.items.filter((x) => x.d === dt && (!t || x.t === t))
+      const items = d.items.filter((x) => (all || x.d === dt) && (!t || x.t === t))
         .sort((a, b) => (b.v - a.v) || (b.u - a.u))
         .slice(0, 300)
         .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, pm: maskPhone(x.p), c: x.cl ? 1 : 0, m: x.a === 'p' ? 1 : 0, v: x.v ? 1 : 0 })); // the number itself is never in the list
@@ -107,6 +148,7 @@ export default async function dirHandler(req, res) {
     if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'method not allowed' });
     const body = parseBody(req) || {};
     if (body.action === 'tel') return reveal(req, res, body);
+    if (body.action === 'self' || body.action === 'mine' || body.action === 'selfdel') return selfRow(req, res, body);
     if (!(await requireAdmin(req, res))) return;
     const d = await load();
     const id = String(body.id || '');
