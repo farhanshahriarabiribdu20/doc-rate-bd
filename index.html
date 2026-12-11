@@ -26,21 +26,41 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
-      // If the page opened without its styles (an old copy right after a new version went live), clear the old copies and reload once.
-      window.addEventListener('load', function () {
-        setTimeout(function () {
+      // Self-heal: if the page opened without its styles/scripts (an old copy right after a new version went live, or a weak
+      // network cut a file), clear the old copies and reload. Up to 2 tries, 4 s apart; works even when "load" never fires.
+      (function () {
+        var started = false;
+        function ok() {
+          try { return getComputedStyle(document.documentElement).getPropertyValue('--fn-css-ok').trim() === '1'; } catch (e) { return true; }
+        }
+        function heal() {
           try {
-            if (getComputedStyle(document.documentElement).getPropertyValue('--fn-css-ok').trim() === '1') { sessionStorage.removeItem('fn_css_fix'); return; }
-            if (sessionStorage.getItem('fn_css_fix')) return;
-            sessionStorage.setItem('fn_css_fix', '1');
-            var done = function () { location.reload(); };
+            if (started) return;
+            var n = +(sessionStorage.getItem('fn_css_fix') || 0);
+            if (n >= 2) return;
+            started = true;
+            sessionStorage.setItem('fn_css_fix', String(n + 1));
+            var go = function () { setTimeout(function () { location.reload(); }, n ? 4000 : 0); };
             var p = [];
-            if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }));
+            if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x.indexOf('fnapp-') !== 0; }).map(function (x) { return caches.delete(x); })); }));
             if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }));
-            Promise.all(p).then(done, done);
+            Promise.all(p).then(go, go);
           } catch (e) {}
-        }, 1500);
-      });
+        }
+        // an own-site CSS/JS file failed (404, cut, or an HTML page served in its place)
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (!t || !t.tagName) return;
+          var u = t.src || t.href || '';
+          if ((t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet')) && u.indexOf(location.origin + '/assets/') === 0) heal();
+        }, true);
+        function check() {
+          if (ok()) { try { sessionStorage.removeItem('fn_css_fix'); } catch (e) {} return; }
+          heal();
+        }
+        window.addEventListener('load', function () { setTimeout(check, 1500); });
+        setTimeout(check, 12000); // slow network: "load" may never come
+      })();
     </script>
   </body>
 </html>

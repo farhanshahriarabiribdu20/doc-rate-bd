@@ -335,3 +335,6 @@ Found by rendering both screens at 360 px with mock data. (1) The chat's new mes
 
 ## Admin: quick delete of a wrong DOC rate (owner, 11 Dec 2026)
 `src/components/QuickDeleteRates.jsx` (top of the admin DOC tab, collapsed card "ভুল রেট দ্রুত মুছুন"): search by company / breed / zone, one delete button per rate row (confirm dialog), "ফিরিয়ে আনুন" restores the last deleted rows (kept in `trashedDocs` in `AdminModal`, lost on reload). It only edits the same `rates` state as the old trash icon, so the normal auto-publish (20 s) applies; no API, no new writes. Visitor-sent rates are deleted in the "ইউজারদের পাঠানো রেট" panel as before. The built app is not touched (the app reads the published list).
+
+## Website self-heal for a page without styles (owner, 11 Dec 2026)
+`index.html` inline script: if an own `/assets/` CSS/JS file fails (`error` event in capture phase), or `--fn-css-ok` (set in `src/index.css`) is missing 1.5 s after `load` (or 12 s after start when `load` never comes), it deletes the old caches (not `fnapp-*`), unregisters the service worker and reloads; up to 2 tries (`fn_css_fix` in sessionStorage, 4 s apart for the second). Cause it fixes: an old page copy right after a deploy asking for file names that no longer exist, or a weak network cutting a file. No requests to the API, no writes. Web side only.
