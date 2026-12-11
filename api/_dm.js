@@ -26,6 +26,11 @@ const hits = new Map();
 const ipOf = (req) => String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown').split(',')[0].trim();
 const tooMany = (k, max) => { const now = Date.now(); const a = (hits.get(k) || []).filter((t) => now - t < 3600000); a.push(now); hits.set(k, a); if (hits.size > 5000) hits.clear(); return a.length > max; };
 
+// somebody who wrote in the live chat during the last 7 days can be written to privately (their chat rows carry the same public id)
+async function chatHas(pid) {
+  const rows = await readDocsRange('ratechat/', { limit: 400 });
+  return rows.some((r) => r.data && r.data.pid === pid);
+}
 async function dirHas(pid) {
   const d = await getDoc('dir.json');
   return Array.isArray(d?.items) && d.items.some((x) => x.i === pid && x.a === 'p');
@@ -71,8 +76,9 @@ export default async function dmHandler(req, res) {
       if (text.length < 2) return res.status(400).json({ success: false, error: 'বার্তা লিখুন' });
       if (LINK_RE.test(text)) return res.status(400).json({ success: false, error: 'বার্তায় লিংক দেওয়া যাবে না' });
       const re = MID_RE.test(String(body.re || '')) ? String(body.re) : '';
-      // the receiver must be listed in the directory, or this must be an answer to a message in my own box from that person
+      // the receiver must be listed in the directory, or have written in the live chat lately, or this must be an answer to a message in my own box from that person
       let allowed = await dirHas(to);
+      if (!allowed) allowed = await chatHas(to);
       if (!allowed && re) { const orig = await getDoc(`${BOX(mine)}${re}.json`); allowed = !!orig && orig.f === to; }
       if (!allowed) return res.status(404).json({ success: false, error: 'not found' });
       const key = `${day()}:${mine}`;
