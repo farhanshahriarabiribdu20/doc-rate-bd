@@ -71,7 +71,7 @@ const numf=(id,label)=>field(id,label,'text','','inputmode="decimal" placeholder
 const del=(key,label='মুছুন')=>`<button class="small" data-act="del" data-key="${key}" style="color:#a61b1b">${label}</button>`;
 function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
 function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
-const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','market','কেনা-বেচা'],['health','steth','রোগ শনাক্তকরণ ও সমাধান'],['dir','users','ডিলার ও পাইকারের তালিকা'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
+const TILES=[['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','market','কেনা-বেচা'],['health','steth','রোগ শনাক্তকরণ ও সমাধান'],['dir','handshake','ডিলার ও পাইকারের তালিকা'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
 // most used first for each profile type; the rest sit under "আরও" (owner idea, 6 Dec 2026)
 const TILE_TOP={farmer:['batch','rates','sell','health','dir','tools'],dealer:['rates','sell','batch','books','dir','tools'],paikar:['rates','sell','batch','books','dir','tools'],company:['rates','sell','books','tools','dir','contact']};
 let tilesAll=false;

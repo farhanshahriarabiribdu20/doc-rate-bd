@@ -6,7 +6,7 @@ def uri(p,t): return f'data:image/{t};base64,'+base64.b64encode(open(p,'rb').rea
 logo=Image.open(HERE+'assets/logo.jpg').convert('RGB')
 b=io.BytesIO();logo.resize((256,256),Image.LANCZOS).save(b,'JPEG',quality=88)
 IC=HERE+'assets/'
-imgs={k:uri(IC+k+'.webp','webp') for k in ['alarm', 'alert', 'book', 'books', 'broiler', 'cart', 'chat', 'cow', 'fish', 'fruit', 'goat', 'milk', 'seed', 'veg', 'check', 'chick', 'clip', 'cog', 'colorbird', 'danger', 'dead', 'drumstick', 'duck', 'egg', 'feed', 'grain', 'graph', 'home', 'layer', 'litter', 'logout', 'market', 'money', 'phone', 'pt_company', 'pt_dealer', 'pt_farmer', 'pt_paikar', 'rooster', 'scale', 'sonali', 'steth', 'tag', 'thermo', 'tool', 'user', 'users', 'water']}
+imgs={k:uri(IC+k+'.webp','webp') for k in ['alarm', 'handshake', 'alert', 'book', 'books', 'broiler', 'cart', 'chat', 'cow', 'fish', 'fruit', 'goat', 'milk', 'seed', 'veg', 'check', 'chick', 'clip', 'cog', 'colorbird', 'danger', 'dead', 'drumstick', 'duck', 'egg', 'feed', 'grain', 'graph', 'home', 'layer', 'litter', 'logout', 'market', 'money', 'phone', 'pt_company', 'pt_dealer', 'pt_farmer', 'pt_paikar', 'rooster', 'scale', 'sonali', 'steth', 'tag', 'thermo', 'tool', 'user', 'users', 'water']}
 # one family of line icons (24px grid, round caps) replaces the old clip-art; colour per icon, same stroke weight
 from urllib.parse import quote
 LINE={
