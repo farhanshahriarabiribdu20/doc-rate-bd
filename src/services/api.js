@@ -509,3 +509,23 @@ export async function communityAdminAction(key, { ids, action, dev, ip }) {
     return res.ok && body?.success === true;
   } catch { return false; }
 }
+
+/** Admin: the app's dealer / paikar directory (api/_dir.js): every row + the removed profiles. null when it cannot be read. */
+export async function fetchDirAdmin(key) {
+  try {
+    const res = await fetch('/api/rate-submissions?dir=1&admin=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? body : null;
+  } catch { return null; }
+}
+
+/** Admin: { action:'verify', id, v } | { action:'remove', id } | { action:'unblock', id } | { action:'add', n, t, d, p }. Returns { ok, error }. */
+export async function dirAdminAction(key, payload) {
+  try {
+    const res = await fetch('/api/rate-submissions?dir=1', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(payload)
+    });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, error: body?.error || '' };
+  } catch { return { ok: false, error: '' }; }
+}

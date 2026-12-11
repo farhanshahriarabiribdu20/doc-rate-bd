@@ -11,7 +11,8 @@
 //   {action:'del',   id,auth}                               removes the profile
 //   {action:'exists',id,ticket}                             (Google profiles only) -> {exists}
 //   {action:'gin',   id,ticket}                             Google, no PIN (owner, 5 Dec 2026): -> {exists, name,type,auth,k,b} or {exists,pin:true}
-//   {action:'greg',  id,ticket,name,type}                   Google, no PIN: new profile -> {auth,k}
+//   {action:'greg',  id,ticket,name,type,ph,dt,ls}          Google, no PIN: new profile -> {auth,k}   (ls = 'show me in the dealer/paikar list')
+//   {action:'dir',   id,auth,on}                            dealer/paikar list opt-in on/off (api/_dir.js keeps the public list)
 // A no-PIN Google profile keeps its auth token (gauth) and data key (gk) on the server, so the Google login alone opens it on any
 // phone. The server can therefore read those accounts (unlike PIN profiles); the owner chose fewer steps over that.
 // Wrong PIN: 5 misses lock the profile for 15 minutes, doubling each further miss (at most one day).
@@ -19,6 +20,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getDoc, putDoc, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
 import { ticketOk, ticketDrop } from './_google.js';
+import { dirSync, dirDrop, DIR_TYPES } from './_dir.js';
 
 const contactOf = (body) => {
   const ph = String(body.ph || '').replace(/\D/g, '');
@@ -80,7 +82,7 @@ export default async function handler(req, res) {
           await putDoc(path, d);
         }
         await ticketDrop(body.ticket);
-        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', cn: d.cn || '', auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
+        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', cn: d.cn || '', ls: d.ls ? 1 : 0, auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
       }
       const name = clean(body.name, 40);
       if (!name || !TYPES.includes(body.type)) return res.status(400).json({ success: false, error: 'bad data' });
@@ -88,7 +90,10 @@ export default async function handler(req, res) {
       const c = contactOf(body);
       if (!c.ph || !c.dt) return res.status(400).json({ success: false, error: 'bad data' });
       const s = randomBytes(12).toString('hex'), gauth = randomBytes(32).toString('hex'), gk = randomBytes(32).toString('base64');
-      await putDoc(path, { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, ...(body.type === 'company' && clean(body.cn, 40) ? { cn: clean(body.cn, 40) } : {}), b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() });
+      const ls = body.ls === true && DIR_TYPES.includes(body.type) ? 1 : 0;
+      const fresh = { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, ...(body.type === 'company' && clean(body.cn, 40) ? { cn: clean(body.cn, 40) } : {}), ...(ls ? { ls } : {}), b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() };
+      await putDoc(path, fresh);
+      if (ls) await dirSync(body.id, fresh);
       await ticketDrop(body.ticket);
       return res.status(200).json({ success: true, auth: gauth, k: gk });
     }
@@ -110,14 +115,26 @@ export default async function handler(req, res) {
       if (!c.ph || !c.dt) return res.status(400).json({ success: false, error: 'bad data' });
       const ck = await check(path, doc, 'a', body.auth);
       if (ck.r !== 'ok') return res.status(ck.r === 'locked' ? 423 : 401).json({ success: false, error: ck.r, wait: ck.wait || 0, left: ck.left ?? 0 });
-      await putDoc(path, { ...doc, ph: c.ph, dt: c.dt });
+      const next = { ...doc, ph: c.ph, dt: c.dt };
+      await putDoc(path, next);
+      if (doc.ls) await dirSync(body.id, next);
       return res.status(200).json({ success: true });
+    }
+    if (act === 'dir') {
+      const ck = await check(path, doc, 'a', body.auth);
+      if (ck.r !== 'ok') return res.status(ck.r === 'locked' ? 423 : 401).json({ success: false, error: ck.r, wait: ck.wait || 0, left: ck.left ?? 0 });
+      if (!DIR_TYPES.includes(doc.k)) return res.status(400).json({ success: false, error: 'bad type' });
+      if (body.on && (!doc.ph || !doc.dt)) return res.status(400).json({ success: false, error: 'number' });
+      const next = { ...doc, ls: body.on ? 1 : 0 };
+      if (!!doc.ls !== !!next.ls) await putDoc(path, next);
+      await dirSync(body.id, next);
+      return res.status(200).json({ success: true, ls: next.ls });
     }
     if (act === 'login' || act === 'put' || act === 'del') {
       const c = await check(path, doc, 'a', body.auth);
       if (c.r !== 'ok') return res.status(c.r === 'locked' ? 423 : 401).json({ success: false, error: c.r, wait: c.wait || 0, left: c.left ?? 0 });
       if (act === 'login') return res.status(200).json({ success: true, name: doc.n, type: doc.k, wp: doc.wp, b: doc.b || '', t: doc.t || 0 });
-      if (act === 'del') { await delDocs([path]); return res.status(200).json({ success: true }); }
+      if (act === 'del') { await delDocs([path]); if (doc.ls) await dirDrop(body.id); return res.status(200).json({ success: true }); }
       const b = typeof body.b === 'string' ? body.b : '';
       if (!b || b.length > MAX_B || !/^[A-Za-z0-9+/=_-]+$/.test(b)) return res.status(400).json({ success: false, error: 'bad data' });
       await putDoc(path, { ...doc, b, t: Date.now() });
