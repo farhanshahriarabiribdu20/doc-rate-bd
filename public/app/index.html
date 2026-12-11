@@ -850,6 +850,25 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .cmacts{margin:0 -4px;padding-top:4px}.cmact{padding:6px 9px}
 .cmleft{padding:0 2px 4px}
 .cmask{margin-top:2px}.cmask span{font-size:12.5px;padding:10px 12px}.cmask .btn{padding:10px 14px;min-height:42px;font-size:14px}
+
+/* ===== chat bubble layout: tidy header, meta line, quick-answer pill (owner, 11 Dec 2026) ===== */
+.chat .crow .msg .mh2{flex-wrap:nowrap;gap:6px;margin-bottom:0;min-width:0}
+.chat .crow .msg .mh2 .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .crow .msg .mh2 .ptag{margin:0;flex:none;font-size:11px;padding:1px 8px}
+.chat .crow .msg .mh2 .newb.ask{margin:0;flex:none}
+.chat .crow .msg .mh2 .telbtn,.chat .crow .msg .mh2 .telnum{margin-left:auto;flex:none;width:26px;height:26px;min-height:0;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#e1f1e5;color:#13602a;border:0;box-shadow:none}
+.chat .crow .msg .mh2 .telnum{width:auto;padding:0 10px;border-radius:99px;font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}
+.chat .crow .msg .mm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:1px 0 4px;font-size:11.5px;line-height:1.3;color:#6b7a70}
+.chat .crow .msg .mm .mdt{display:inline-flex;align-items:center;gap:3px}.chat .crow .msg .mm .mdt svg{color:#8a978e}
+.chat .crow .msg .mm .mdt+.pdot{margin-left:2px}
+.chat .crow .msg .mm .pdot{width:7px;height:7px;margin:0}.chat .crow .msg .mm .pst{font-size:11.5px;margin:0}
+.chat .crow .msg .quote{margin:4px 0 6px;padding:5px 9px;background:rgba(15,82,35,.07);border-left:3px solid #1e8a45;border-radius:4px 10px 10px 4px}
+.chat .crow .msg .quote span{-webkit-line-clamp:1}
+.chat .crow .msg p.qa{display:inline-flex;align-items:center;gap:6px;margin:2px 0 0;padding:4px 12px 4px 9px;border-radius:99px;font-size:14px;font-weight:700;line-height:1.3}
+.chat .crow .msg p.qa.k0{background:#dff3e4;color:#14753a}.chat .crow .msg p.qa.k1{background:#fde4e1;color:#b3261e}.chat .crow .msg p.qa.k2{background:#fff;color:#4b5d52}
+.chat .crow .msg.me p.qa{background:rgba(255,255,255,.95)}
+.chat .crow .msg .mf2{margin-top:4px;gap:4px}
+.chat .crow .msg .mf2 .reply{width:28px;height:28px}
 </style>
 </head>
 <body>
@@ -3093,10 +3112,16 @@ function presAgo(a){if(a<0)return 'কিছুদিন আগে';const m=Math
 function presBadge(m){if(m.mod)return '<span class="pdot on" title="এখন অ্যাক্টিভ"></span>';const a=presAge(m.who),on=a>=0&&a<=PRES_ON;return `<span class="pdot ${on?'on':''}"></span><small class="pst ${on?'on':''}">${on?'এখন অ্যাক্টিভ':presAgo(a)+' অ্যাক্টিভ ছিলেন'}</small>`}
 function presPaint(){const P=CHAT.pres;if(!P)return fill('#cact','');const me=chatWho();const n=Object.entries(P.m).filter(([w,a])=>w!==me&&a+(Date.now()-P.at)/1000<=PRES_ON).length+1;fill('#cact',`<div class="pact"><span class="pdot on"></span>${bn(n)} জন অ্যাক্টিভ</div>`)}
 async function presLoad(){try{const {r,j}=await request(CHAT_URL+'&presence=1',{},8000);if(!r.ok||!j||!j.success||!Array.isArray(j.list))return;const m={};for(const e of j.list)if(Array.isArray(e)&&typeof e[0]==='string'&&e[1]>=0)m[e[0].slice(0,8)]=e[1];CHAT.pres={m,at:Date.now()};presPaint();if(view==='rchat'&&$('#clist')&&CHAT.items.length)fill('#clist',chatList())}catch(e){}}
+const SV=(d,w=13)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PIN_SVG=SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',12),PH_SVG=SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',15);
+const QSV=[SV('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',15),SV('<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',15),SV('<path d="M5 12h14"/>',15)];
+function chatTel(m){const ph=/^01[3-9]\d{8}$/.test(m.ph||'')?m.ph:'';return ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">${PH_SVG}</button>`:''}
+function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,20)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
+function chatBody(m,par){const qi=par?QUICK.indexOf(m.text):-1;if(qi>=0)return `<p class="qa k${qi}">${QSV[qi]}${esc(m.text.replace(/^\S+\s+/,''))}</p>`;return m.text?`<p>${chatText(m.text)}</p>`:''}
 function chatLine(m,byId,cont){const mine=m.who&&m.who===chatWho(),par=m.re&&byId.get(m.re);
  const av=mine?'':cont?'<span class="mav sp"></span>':`<span class="mav" style="background:hsl(${chatHue(m.name)} 70% 88%);color:hsl(${chatHue(m.name)} 60% 28%)">${esc(String(m.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
- return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${av}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?(m.q?'<div class="mh2"><em class="newb ask">প্রশ্ন</em></div>':''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${PTL[m.pt]?`<em class="ptag ${m.pt}">${PTL[m.pt]}</em>`:''}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${presBadge(m)}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}</div>${contactLine(m)}`}
- ${par?`<div class="quote"><b>${esc(par.name)}</b><span>${esc(par.text||'ছবি')}</span></div>`:''}${m.img?`<img class="cimg" loading="lazy" src="${esc(m.img)}" alt="ছবি" data-act="chatPic" data-src="${esc(m.img)}">`:''}${m.rc&&RCL[m.rc.k]?`<div class="rcard"><span class="rcd">📍 ${esc(m.rc.d)}</span><b>${esc(RCL[m.rc.k][1])}</b><strong>${bn(m.rc.p)} <small>টাকা/${RCU[RCL[m.rc.k][2]]}</small></strong></div>`:m.text?`<p>${chatText(m.text)}</p>`:''}
+ return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${av}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?(m.q?'<div class="mh2"><em class="newb ask">প্রশ্ন</em></div>':''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${PTL[m.pt]?`<em class="ptag ${m.pt}">${PTL[m.pt]}</em>`:''}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}${chatTel(m)}</div>${chatMeta(m)}`}
+ ${par?`<div class="quote"><b>${esc(par.name)}</b><span>${esc(par.text||'ছবি')}</span></div>`:''}${m.img?`<img class="cimg" loading="lazy" src="${esc(m.img)}" alt="ছবি" data-act="chatPic" data-src="${esc(m.img)}">`:''}${m.rc&&RCL[m.rc.k]?`<div class="rcard"><span class="rcd">📍 ${esc(m.rc.d)}</span><b>${esc(RCL[m.rc.k][1])}</b><strong>${bn(m.rc.p)} <small>টাকা/${RCU[RCL[m.rc.k][2]]}</small></strong></div>`:chatBody(m,par)}
  <div class="mf2">${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button><small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
 function qBar(m,mine){const rs=repliesTo(m.id),me=chatWho(),done=rs.some(r=>r.who&&r.who===me);
  const cnt=rs.length&&CHAT.thread!==m.id?`<button class="qcount" data-act="chatThread" data-id="${m.id}">💬 ${bn(rs.length)} টি উত্তর দেখুন</button>`:'';
