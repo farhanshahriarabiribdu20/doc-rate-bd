@@ -1,4 +1,4 @@
-// Instant chat notifications for the Android app through Firebase Cloud Messaging (free). One data message goes to the topic "chat"
+// Instant notifications (chat, new rates/news, new market ads) for the Android app through Firebase Cloud Messaging (free). One data message goes to the topic "chat"
 // (every phone that turned chat notifications on subscribes in the APK, see FcmService.java), so one request reaches everybody and
 // no token list is stored or written. Needs env FCM_SERVICE_ACCOUNT (the service account JSON from Firebase -> Project settings ->
 // Service accounts). Without it nothing happens. Never throws.
@@ -25,7 +25,7 @@ async function accessToken(sa) {
 }
 
 /** data: strings only (title, body, d = sender mark, to = mark of the person whose question was answered). */
-export async function sendChatFcm(data) {
+export async function sendFcm(topic, data) {
   try {
     const raw = process.env.FCM_SERVICE_ACCOUNT;
     if (!raw) return false;
@@ -35,9 +35,12 @@ export async function sendChatFcm(data) {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { topic: 'chat', data: clean, android: { priority: 'HIGH', ttl: '3600s' } } }),
+      body: JSON.stringify({ message: { topic, data: clean, android: { priority: 'HIGH', ttl: '3600s' } } }),
     });
     if (!r.ok) console.error('fcm send', r.status, (await r.text()).slice(0, 200));
     return r.ok;
   } catch (err) { console.error('fcm failed', err); return false; }
 }
+
+/** chat messages (topic "chat"). */
+export const sendChatFcm = (data) => sendFcm('chat', data);

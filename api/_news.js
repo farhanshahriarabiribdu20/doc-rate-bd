@@ -4,6 +4,7 @@
 // every item newer than the last one it saw; website subscribers get the same item as a Web Push right away.
 // Writes: 1 per announced item (Supabase: free; Blob: counted as 'news', admin-side so never blocked). Throttled so a
 // day with many publishes cannot spam people: a rate item at most every 2 h per kind (a new report date is immediate).
+import { sendFcm } from './_fcm.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { sendToAll } from './_push.js';
 
@@ -39,6 +40,8 @@ export async function announce({ k, title, body, url, immediate = false, manual 
     await writeFresh(NEWS_PATH, { auto: n.auto, items, last: { ...n.last, [k]: now } }, n.v, 'news');
     let push = null;
     try { push = await sendToAll({ kind: PUSH_KIND[k] || 'news', title: item.title, body: item.body, url: item.url, budgetMs: 4000 }); } catch (err) { console.error('news push failed', err); }
+    // Android app: instant Firebase message (topic "news"); `open` = which screen the tap opens
+    try { await sendFcm('news', { title: item.title, body: item.body, id: item.id, open: ['doc', 'ready', 'book', 'feed'].includes(k) ? k : '' }); } catch (err) { console.error('news fcm failed', err); }
     return { ok: true, item, push };
   } catch (err) {
     console.error('announce failed', err);
