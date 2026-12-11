@@ -49,7 +49,7 @@ window.fnBack = () => { back(); return true; }; // Android back button
 const PROFIT = { id: 'profit', label: 'লাভ-ক্ষতি ক্যালকুলেটর', icon: CalcIcon, desc: 'বাচ্চা, ফিড ও বিক্রয়দর দিয়ে পুরো ব্যাচের হিসাব' };
 
 // the app's own 3D icons; a new website tool without one gets the general tool icon
-const ICONS = { profit: money, disease: steth, weight: rooster, fcr: grain, diary: book, vaccine: alarm, brooding: chick, space: clip, risk: graph, layer: egg, mix: grain, mort: rooster };
+const ICONS = { profit: money, breakeven: money, disease: steth, weight: rooster, fcr: grain, diary: book, vaccine: alarm, brooding: chick, space: clip, risk: graph, layer: egg, mix: grain, mort: rooster };
 const iconOf = (id) => ICONS[id] || toolIcon;
 
 // the same bottom bar as the rest of the app (line icons)
