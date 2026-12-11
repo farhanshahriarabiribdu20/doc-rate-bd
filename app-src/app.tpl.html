@@ -789,18 +789,18 @@ main.chatmain #ctabs:not(:empty){flex-direction:column;gap:2px}
 .cmrb .cmimg{margin-top:6px;max-height:260px}
 
 /* chat: Messenger-style (owner, 11 Dec 2026) */
-.chat .mrow{display:flex;align-items:flex-end;gap:8px;margin-top:8px}.chat .mrow.cont{margin-top:1px}.chat .mrow.me{justify-content:flex-end}
+.chat .crow{display:flex;align-items:flex-end;gap:8px;margin-top:8px}.chat .crow.cont{margin-top:1px}.chat .crow.me{justify-content:flex-end}
 .chat .mav{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}.chat .mav.sp{background:none!important}
-.chat .mrow .msg{align-self:auto;max-width:78%;border-radius:20px;padding:8px 13px 6px;background:#e9edea;box-shadow:none;border:0}
-.chat .mrow.cont .msg{border-top-left-radius:6px}.chat .mrow.me.cont .msg{border-top-left-radius:20px;border-top-right-radius:6px}
-.chat .mrow .msg.me{background:linear-gradient(135deg,#1e8a45,#0f5223);color:#fff;border-radius:20px 20px 6px 20px}
-.chat .mrow .msg.me p,.chat .mrow .msg.me .tm,.chat .mrow .msg.me .mh2,.chat .mrow .msg.me .qst{color:#fff}.chat .mrow .msg.me .tm{opacity:.75}.chat .mrow .msg.me .reply{color:#d7f0de}
-.chat .mrow .msg.me .quote{background:rgba(255,255,255,.18)}.chat .mrow .msg.me .quote b,.chat .mrow .msg.me .quote span{color:#fff}
-.chat .mrow .msg.adm{background:#fff4d6}.chat .mrow .msg.ask{box-shadow:0 0 0 2px #ffd964}
-.chat .mrow.cont .mh2,.chat .mrow.cont .cline{display:none}
-.chat .mrow .msg .nm{font-size:12.5px}.chat .mrow .msg p{font-size:15.5px;line-height:1.45}
-.chat .mrow .msg .mf2{opacity:.9}.chat .mrow .msg .rcard{background:rgba(255,255,255,.65);border-radius:14px}.chat .mrow .msg.me .rcard{background:rgba(255,255,255,.2);color:#fff}.chat .mrow .msg.me .rcard *{color:#fff}
-.chat .mrow .msg .cimg{border-radius:14px}
+.chat .crow .msg{align-self:auto;max-width:78%;border-radius:20px;padding:8px 13px 6px;background:#e9edea;box-shadow:none;border:0}
+.chat .crow.cont .msg{border-top-left-radius:6px}.chat .crow.me.cont .msg{border-top-left-radius:20px;border-top-right-radius:6px}
+.chat .crow .msg.me{background:linear-gradient(135deg,#1e8a45,#0f5223);color:#fff;border-radius:20px 20px 6px 20px}
+.chat .crow .msg.me p,.chat .crow .msg.me .tm,.chat .crow .msg.me .mh2,.chat .crow .msg.me .qst{color:#fff}.chat .crow .msg.me .tm{opacity:.75}.chat .crow .msg.me .reply{color:#d7f0de}
+.chat .crow .msg.me .quote{background:rgba(255,255,255,.18)}.chat .crow .msg.me .quote b,.chat .crow .msg.me .quote span{color:#fff}
+.chat .crow .msg.adm{background:#fff4d6}.chat .crow .msg.ask{box-shadow:0 0 0 2px #ffd964}
+.chat .crow.cont .mh2,.chat .crow.cont .cline{display:none}
+.chat .crow .msg .nm{font-size:12.5px}.chat .crow .msg p{font-size:15.5px;line-height:1.45}
+.chat .crow .msg .mf2{opacity:.9}.chat .crow .msg .rcard{background:rgba(255,255,255,.65);border-radius:14px}.chat .crow .msg.me .rcard{background:rgba(255,255,255,.2);color:#fff}.chat .crow .msg.me .rcard *{color:#fff}
+.chat .crow .msg .cimg{border-radius:14px}
 main.chatmain{background:#fff}.dsep span{background:none;box-shadow:none;color:#7a857e;font-weight:600}
 .pact{display:flex;align-items:center;gap:8px;padding:8px 4px;font-weight:600;color:#1b6b2f;border-bottom:1px solid #eef2ee;margin-bottom:4px}
 main.chatmain #cform{background:#fff;border-top:1px solid #edf0ee;box-shadow:none}
@@ -808,6 +808,43 @@ main.chatmain .cpill{background:#f0f2f0;border:0;border-radius:24px}main.chatmai
 main.chatmain .cplus{background:#e4f5e8;color:#1b6b2f;border:0}main.chatmain .cplus.on{background:#f6ac17;color:#fff}
 .cin .csend,.cin .send,main.chatmain .csend{background:#1e8a45;color:#fff;border:0;border-radius:50%;width:44px;height:44px}
 .cmslim .cmi img{width:26px;height:26px}.emptyst img[src*=webp]{width:84px;height:84px}
+
+/* ===== chat + community: layout fixes and cleaner look (owner, 11 Dec 2026: padding problems, not professional) ===== */
+/* the generic ".me" gold border (old rule) must never frame a chat row */
+.chat .crow,.chat .crow.me{border:0!important;background:none!important;box-shadow:none!important;padding:0}
+.chat .crow .msg,.chat .crow .msg.me{border:0!important}
+.chat{gap:0;padding:6px 0 10px}.chat .crow{margin-top:10px}.chat .crow.cont{margin-top:2px}
+.chat .crow{align-items:flex-end}.chat .crow:has(.msg.ask){align-items:flex-start}
+.chat .crow .msg.ask{background:#fff8e6;box-shadow:inset 0 0 0 1px #f3d98a}.chat .crow .msg.ask.me{background:linear-gradient(135deg,#1e8a45,#0f5223);box-shadow:none}
+.chat .crow .msg{min-width:90px}
+.chat .crow .mh2{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-bottom:2px}
+.chat .crow .mh2 .pst{font-size:10.5px;color:#7b857f;margin:0}.chat .crow .mh2 .pst.on{color:#1b7a3a}
+.chat .crow .mh2 .pdot{margin:0 -2px 0 0;width:8px;height:8px}.chat .crow .mh2 .pdot.on{box-shadow:none}
+.chat .crow .mh2 .newb.ask{margin-left:auto}
+.chat .crow .qst{display:inline-block;margin:6px 6px 0 0;font-size:11.5px;padding:2px 9px}
+.chat .crow .qcount{display:inline-block;width:auto;margin:6px 0 0;padding:5px 11px;border-radius:99px;font-size:12.5px;background:#e3f3e7}
+.chat .crow .qquick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chat .crow .qquick .chip{flex:none;min-height:30px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.chat .crow .mf2{margin-top:3px;gap:8px}.chat .crow .mf2 .tm{font-size:10.5px}
+.chat .crow .quote{margin:2px 0 6px;border-left-width:3px;padding:4px 8px}
+.chat .crow .rxs{margin-top:4px}
+.dsep{margin:14px 0 4px}.dsep span{font-size:11.5px;background:#f0f3f0;border-radius:99px;padding:3px 12px}
+main.chatmain #ctabs:not(:empty){background:#fff;padding:8px 14px;margin:0 -14px;border-bottom:1px solid #edf0ee;box-shadow:none;gap:8px;flex-direction:row;overflow-x:auto;scrollbar-width:none}
+main.chatmain #ctabs .chip{flex:none;box-shadow:none;border:1px solid #dfe7e1;background:#fff;min-height:34px;padding:4px 13px;font-size:13px;white-space:nowrap}
+main.chatmain #ctabs .chip.on{background:#1b6b2f;border-color:#1b6b2f;color:#fff}
+main.chatmain #cact{padding:0}.pact{padding:6px 2px 8px;font-size:12.5px}
+main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
+/* community */
+.cmmain{gap:10px;padding-top:10px}.cmmain>div:empty{display:none}
+.cmbar{margin:0;gap:8px}.cmib{width:40px;height:40px;box-shadow:none}
+.cmstart{padding:12px 12px 10px}.cmqk{gap:6px;margin-top:10px}
+.cmqk button{font-size:12px;gap:5px;padding:8px 2px;white-space:nowrap;min-height:42px;line-height:1.1}.cmqk i{width:24px;height:24px}
+.cmfake{padding:11px 14px;font-size:14px}
+.cmchips{padding:0 0 2px;margin:0 -12px;padding-left:12px;padding-right:12px}.cmchips .small{box-shadow:none;border:1px solid #dfe7e1;padding:7px 13px;font-size:13px;min-height:36px}
+.cmpost{padding:12px 12px 6px;gap:8px;box-shadow:0 1px 3px rgba(20,50,25,.08)}
+.cmpost .cmimg{margin:0 -12px;width:calc(100% + 24px);max-width:none;border-radius:0;max-height:380px}
+.cmacts{margin:0 -4px;padding-top:4px}.cmact{padding:6px 9px}
+.cmleft{padding:0 2px 4px}
+.cmask{margin-top:2px}.cmask span{font-size:12.5px;padding:10px 12px}.cmask .btn{padding:10px 14px;min-height:42px;font-size:14px}
 </style>
 </head>
 <body>
