@@ -6,7 +6,7 @@ import { updateTime } from '../data/siteUpdates';
 // Nothing shown here is repeated inside the tabs; the full content lives only there.
 const FARM_TOOLS = [
   { id: 'profit', icon: '💰', label: 'লাভ-ক্ষতির ক্যালকুলেটর', desc: 'ব্যাচে কত বিনিয়োগ, কত লাভ বা ক্ষতি হবে' },
-  { id: 'disease', icon: '🩺', label: 'রোগ চেনার গাইড', desc: 'মুরগির লক্ষণ বেছে সম্ভাব্য রোগ ও করণীয় জানুন' },
+  { id: 'disease', icon: '🩺', label: 'রোগ শনাক্তকরণ ও সমাধান', desc: 'মুরগির লক্ষণ বেছে সম্ভাব্য রোগ ও করণীয় জানুন' },
   { id: 'weight', icon: '⚖️', label: 'ওজন যাচাই', desc: 'আদর্শ ওজন কত হওয়া উচিত, আপনার মুরগি কম না বেশি' },
   { id: 'fcr', icon: '🌾', label: 'এফসিআর ও ফিড', desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন' },
   { id: 'diary', icon: '📒', label: 'ব্যাচ ডায়েরি', desc: 'প্রতিদিনের ফিড, মৃত্যু, খরচ লিখুন; শেষে লাভ-ক্ষতি' },

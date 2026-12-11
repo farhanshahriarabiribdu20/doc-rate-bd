@@ -65,7 +65,7 @@ def site_data():
     dis=rd('../src/data/diseases.js');assert not re.search(r'^import ',dis,re.M)
     dis=re.sub(r'^export ','',dis,flags=re.M)
     j=lambda v:json.dumps(v,ensure_ascii=False)
-    return f'const DISTRICT_GROUPS={j(g)},DISTRICTS={j(dl)},ZONES={j(z)};\nconst DIS=(()=>{{\n{dis}\nreturn {{SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,isEmergency}}}})();\n'
+    return f'const DISTRICT_GROUPS={j(g)},DISTRICTS={j(dl)},ZONES={j(z)};\nconst DIS=(()=>{{\n{dis}\nreturn {{SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,isEmergency,DISCLAIMER,MED_NOTE}}}})();\n'
 def farm_data():
     calc=rd('../src/utils/farmCalc.js');assert not re.search(r'^import ',calc,re.M)
     calc=re.sub(r'^export ','',calc,flags=re.M)

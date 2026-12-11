@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Field, Note, inputCls, useSaved } from './ui';
-import { SYMPTOM_GROUPS, SYMPTOM_LABEL, diagnose, isEmergency } from '../../data/diseases';
+import { SYMPTOM_GROUPS, SYMPTOM_LABEL, diagnose, isEmergency, DISCLAIMER, MED_NOTE } from '../../data/diseases';
 import { toBnDigits } from '../../utils/date';
 
 const bn = (v) => toBnDigits(String(v));
@@ -85,6 +85,15 @@ export default function DiseaseGuide() {
                       <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed">{d.todo.map((t) => <li key={t}>{t}</li>)}</ul>
                     </div>
                     <div>
+                      <p className="font-black text-xs text-emerald-800 mb-1">🌿 প্রাকৃতিক ও সহায়ক যত্ন (আগে)</p>
+                      <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed">{(d.natural || []).map((t) => <li key={t}>{t}</li>)}</ul>
+                    </div>
+                    <div>
+                      <p className="font-black text-xs text-rose-800 mb-1">💊 ওষুধ (শুধু ডাক্তারের পরামর্শে)</p>
+                      <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed">{(d.meds || []).map((t) => <li key={t}>{t}</li>)}</ul>
+                      <p className="text-[11px] text-slate-500 mt-1">{MED_NOTE}</p>
+                    </div>
+                    <div>
                       <p className="font-black text-xs text-slate-700 mb-1">ভবিষ্যতে ঠেকাতে</p>
                       <p className="text-xs leading-relaxed">{d.prevent}</p>
                     </div>
@@ -96,7 +105,7 @@ export default function DiseaseGuide() {
         </div>
       )}
 
-      <Note>এটি শুধু বোঝার সাহায্য, রোগ নির্ণয় নয়। এক লক্ষণ অনেক রোগে মিলে যায়, তাই নিশ্চিত হতে পশুচিকিৎসক বা কোম্পানির টেকনিক্যাল অফিসারকে দেখান, দরকারে মরা মুরগির ময়নাতদন্ত করান। নিজে আন্দাজে এন্টিবায়োটিক বা ওষুধ দেবেন না: ভাইরাসের রোগে কাজ হয় না, আর অকারণ ওষুধে পরে আসল দরকারে ওষুধ কাজ করে না।</Note>
+      <div className="rounded-2xl border-2 border-red-300 bg-red-50 p-4 text-xs font-semibold text-red-900 leading-relaxed">{DISCLAIMER}</div>
     </div>
   );
 }

@@ -14,7 +14,7 @@ const DR_ITEMS=[
  ['graph','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company'],2],
  ['drumstick','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar'],2],
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
- ['steth','#fbe3e3','রোগ ও চিকিৎসা',{go:'health'},['farmer'],1],
+ ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer'],1],
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar'],2],
  ['books','#f3ecdf','বই',{go:'books'},DR_ALL,3],
  ['cog','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
