@@ -21,6 +21,7 @@ import { fetchMarketAdmin, marketAdminAction } from '../services/market';
 import TwoFactorSetup from './TwoFactorSetup';
 import BlobMeter from './BlobMeter';
 import DataStoreCard from './DataStoreCard';
+import QuickDeleteRates from './QuickDeleteRates';
 import { applyReadyPlan } from '../utils/readyExcel';
 
 // Region label shown on a rate card (what the company's rate covers). Free text; these are the usual choices.
@@ -440,6 +441,21 @@ function AdminModalContent({
     showToast('সব জোনের রেট আজকের রেটের সমান করা হয়েছে (প্রয়োজনে আলাদা করে বদলান)');
   };
 
+  const [trashedDocs, setTrashedDocs] = useState([]);
+  const quickDeleteDoc = (item) => {
+    if (!window.confirm(`"${item.company}" (${item.breed || ''}, ৳${item.todayRate}) রেটটি মুছে ফেলবেন? মুছলে সাইট ও অ্যাপ থেকে কিছুক্ষণের মধ্যে সরে যাবে।`)) return;
+    setRates((prev) => prev.filter((r) => r.id !== item.id));
+    setTrashedDocs((t) => [item, ...t].slice(0, 10));
+    showToast('রেটটি মুছে ফেলা হয়েছে, প্রায় ২০ সেকেন্ডে নিজে প্রকাশ হবে। ভুল হলে "ফিরিয়ে আনুন" চাপুন।');
+  };
+  const restoreDoc = () => {
+    setTrashedDocs((t) => {
+      if (!t.length) return t;
+      const [last, ...rest] = t;
+      setRates((prev) => (prev.some((r) => r.id === last.id) ? prev : [last, ...prev]));
+      return rest;
+    });
+  };
   const handleDeleteDoc = (id) => {
     if (window.confirm('আপনি কি নিশ্চিত এই বাচ্চার রেট মুছে ফেলতে চান?')) {
       setRates((prev) => prev.filter((item) => item.id !== id));
@@ -831,6 +847,7 @@ function AdminModalContent({
             {/* TAB: DOC RATES */}
             {activeTab === 'doc' && (
               <div className="space-y-4">
+                <QuickDeleteRates rates={rates} onDelete={quickDeleteDoc} trashed={trashedDocs} onRestore={restoreDoc} />
                 {/* Effective date + daily rollover */}
                 <div className="flex flex-wrap items-end justify-between gap-3 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5">
                   <div>
