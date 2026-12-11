@@ -316,3 +316,6 @@ The Home tile "পালন গাইড" is now "ডিলার ও পাই�
 Pull-down look (owner, 11 Dec 2026): `#ptr` is a round white badge with a green circular-arrow SVG; the arrow turns with the finger, on release the badge stays and the arrow spins ~1 s, then slides back up (a second pull is ignored while busy). Looks only.
 
 Directory list always opens on "সব জেলা" (owner, 11 Dec 2026: a just-added name was not visible because the list opened on the saved district and the 120 s edge copy). `LOAD.dir` and the screen after add/remove skip the edge copy once (only right after add/remove) (`DIR.fresh` -> `&n=<ms>`), so your own name shows at once.
+
+## Directory: no call buttons, tile position (owner, 11 Dec 2026)
+Directory cards no longer show the masked number or the call / WhatsApp buttons; they say "নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন" with the admin hotline (`HOTLINE` in `more.js`, 01790220686) and keep only "মেসেজ" (in-app). The `tel` API stays on the server but is unused by the app. On Home the "ডিলার ও পাইকারের তালিকা" tile took the place of "রিমাইন্ডার" in `TILE_TOP` (farmer, dealer, paikar); রিমাইন্ডার moved to the "আরও" group. Web side only.

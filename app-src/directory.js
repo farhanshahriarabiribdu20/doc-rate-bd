@@ -8,8 +8,8 @@ const dirAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null')
 function dirCard(x){
  return `<article class="card dircard"><div class="dirh"><b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span><small>📍 ${esc(x.d)}</small></div>
- <div class="dirm"><small>📞 ${esc(x.pm)}</small></div>
- <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}${x.c?`<button class="btn ${x.m?'line':'gold'} call" data-act="dirTel" data-id="${x.id}">${svg('phone')} কল</button><button class="btn line" data-act="dirTel" data-id="${x.id}" data-wa="1">WhatsApp</button>`:''}</div></article>`}
+ <div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>
+ <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}
 V.dir=()=>head('ডিলার ও পাইকারের তালিকা','users','home')+`<main><button class="btn gold dir-add" data-act="dirAddOpen">＋ আমার নাম যোগ করুন</button><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'সব জেলা')}</select></div>
 <div id="dirtabs" class="chips scroll"></div><div id="dirtot"></div><div id="dirstat"></div><div id="dirlist"></div></main>`;
 function dirPaint(){const sl=document.getElementById('dirDist');if(sl&&sl.value!==DIR.d)sl.value=DIR.d;
