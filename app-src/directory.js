@@ -7,7 +7,7 @@ const DIR_TYPE={dealer:'ডিলার / ব্যবসায়ী',paikar:'�
 const dirAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{id:l.id,auth:l.auth}:null}catch(e){return null}};
 function dirCard(x){
  return `<article class="card dircard"><div class="dirh"><b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
- <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span><small>📍 ${esc(x.d)}</small></div>
+ <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span>${x.co?`<small>🏢 ${esc(x.co)}</small>`:''}<small>📍 ${esc(x.d)}</small></div>
  <div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>
  <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}
 V.dir=()=>head('ডিলার ও পাইকারের তালিকা','users','home')+`<main><button class="btn gold dir-add" data-act="dirAddOpen">＋ আমার নাম যোগ করুন</button><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'সব জেলা')}</select></div>
@@ -23,7 +23,7 @@ PART.dir=dirPaint;
 async function dirLoad(){const d=DIR.d;DIR.busy=true;DIR.state='loading';DIR.items=[];dirPaint();
  try{const {r,j}=await request(DIR_URL+(d?'&d='+encodeURIComponent(d):'&all=1')+(DIR.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(d!==DIR.d)return;
   if(j.enabled===false){DIR.enabled=false;DIR.state='ok';return}
-  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0}));DIR.state='ok';DIR.fresh=0}
+  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0}));DIR.state='ok';DIR.fresh=0}
  catch(e){if(d===DIR.d)DIR.state='fail'}finally{DIR.busy=false;if(view==='dir')dirPaint()}}
 LOAD.dir=()=>{DIR.enabled=true;DIR.t='all';DIR.items=[];DIR.state='idle';DIR.d='';dirLoad()};
 Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:'';dirLoad()}});
@@ -41,7 +41,7 @@ V.diradd=()=>head('আমার নাম যোগ করুন','users','dir')
  <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:'')}">
  <label for="daD">জেলা</label><select id="daD">${districtOptions(DIRF.row?DIRF.row.d:(typeof myDistrict==='function'?myDistrict():''),'জেলা বাছুন')}</select>
  <div class="chips"><button class="small ${(DIRF.t||'dealer')==='dealer'?'on':''}" data-act="daType" data-id="dealer">ডিলার</button><button class="small ${DIRF.t==='paikar'?'on':''}" data-act="daType" data-id="paikar">পাইকার</button></div>
- <label class="pfls"><input type="checkbox" id="daCl" ${!DIRF.row||DIRF.row.cl?'checked':''}> <span>লগইন করা ইউজাররা কল ও WhatsApp করতে পারবে</span></label>
+ <div id="daCoBox" ${(DIRF.t||'dealer')==='dealer'?'':'hidden'}><label for="daCo">কোন কোম্পানির ডিলার</label><input id="daCo" maxlength="40" placeholder="কোম্পানির নাম লিখুন" value="${esc(DIRF.row&&DIRF.row.co||'')}"></div>
  <button class="btn gold" data-act="daSave" ${DIRF.busy?'disabled':''}>${DIRF.busy?'সংরক্ষণ হচ্ছে…':'তালিকায় যোগ করুন'}</button>
  ${DIRF.row&&DIRF.row.s?'<button class="btn line" data-act="daDel">আমার নাম সরান</button>':''}</div></main>`;
 LOAD.diradd=async()=>{const a=dirAuth();DIRF.loaded=false;if(!a){go('dir');return toast('আগে প্রোফাইলে লগইন করুন')}
@@ -49,11 +49,11 @@ LOAD.diradd=async()=>{const a=dirAuth();DIRF.loaded=false;if(!a){go('dir');retur
  DIRF.loaded=true;if(view==='diradd')render()};
 Object.assign(A,{
  dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t='';go('diradd')},
- daType(e){DIRF.t=e.dataset.id==='paikar'?'paikar':'dealer';document.querySelectorAll('[data-act="daType"]').forEach(b=>b.classList.toggle('on',b.dataset.id===DIRF.t))},
+ daType(e){DIRF.t=e.dataset.id==='paikar'?'paikar':'dealer';document.querySelectorAll('[data-act="daType"]').forEach(b=>b.classList.toggle('on',b.dataset.id===DIRF.t));const cb=document.getElementById('daCoBox');if(cb)cb.hidden=DIRF.t==='paikar'},
  async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=(($('#daP')||{}).value||'').replace(/\D/g,''),d=($('#daD')||{}).value||'';
-  if(n.trim().length<2)return toast('নাম লিখুন');if(!/^01[3-9]\d{8}$/.test(p))return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');
+  if(n.trim().length<2)return toast('নাম লিখুন');if(!/^01[3-9]\d{8}$/.test(p))return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
   DIRF.busy=true;
-  try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:DIRF.t==='paikar'?'paikar':'dealer',cl:!!($('#daCl')||{}).checked},15000);DIRF.busy=false;
+  try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:isP?'paikar':'dealer',co},15000);DIRF.busy=false;
    if(!r.ok)return toast(r.error||'এখন হলো না, আবার চেষ্টা করুন');
    toast('তালিকায় যোগ হয়েছে ✔');DIR.d='';DIR.t='all';DIR.fresh=1;go('dir')}
   catch(x){DIRF.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},

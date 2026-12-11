@@ -49,7 +49,7 @@ export async function dirSync(profileId, doc) {
     if (at >= 0) {
       const old = d.items[at];
       row.v = old.v && old.p === row.p ? 1 : 0; // a new number is not what the admin verified
-      if (old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && !!old.cl === !!row.cl) return; // nothing changed: no write
+      if (old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && (old.co || '') === (row.co || '') && !!old.cl === !!row.cl) return; // nothing changed: no write
       d.items[at] = row;
     } else {
       if (d.items.length >= MAX) return;
@@ -94,7 +94,7 @@ async function selfRow(req, res, body) {
   const at = d.items.findIndex((x) => x.i === i);
   if (body.action === 'mine') {
     const x = at >= 0 ? d.items[at] : null;
-    return res.status(200).json({ success: true, row: x ? { n: x.n, t: x.t, d: x.d, p: x.p, cl: x.cl ? 1 : 0, s: x.s ? 1 : 0 } : null });
+    return res.status(200).json({ success: true, row: x ? { n: x.n, t: x.t, d: x.d, p: x.p, co: x.co || '', cl: x.cl ? 1 : 0, s: x.s ? 1 : 0 } : null });
   }
   const now = Date.now();
   const hits = (selfHits.get(body.id) || []).filter((t) => now - t < 3600000);
@@ -108,12 +108,14 @@ async function selfRow(req, res, body) {
     return res.status(200).json({ success: true });
   }
   const n = clean(body.n, 40); const dt = dtOf(body.d); const p = phOf(body.p);
+  const co = body.t === 'dealer' ? clean(body.co, 40) : '';
+  if (body.t === 'dealer' && co.length < 2) return res.status(400).json({ success: false, error: 'কোন কোম্পানির ডিলার তা লিখুন' });
   if (!n || n.length < 2 || !dt || !p || !DIR_TYPES.includes(body.t)) return res.status(400).json({ success: false, error: 'নাম, ধরন, জেলা ও সঠিক মোবাইল নম্বর দিন' });
   if (d.bl.some((x) => x.i === i)) return res.status(403).json({ success: false, error: 'এই প্রোফাইল তালিকায় যোগ করা যাচ্ছে না' });
   if (d.items.some((x) => x.i !== i && x.p === p && x.t === body.t)) return res.status(409).json({ success: false, error: 'এই নম্বর এই ধরনে আগেই আছে' });
   const old = at >= 0 ? d.items[at] : null;
   if (!old && d.items.length >= MAX) return res.status(400).json({ success: false, error: 'তালিকা পূর্ণ' });
-  const row = { i, n, t: body.t, d: dt, p, v: old && old.p === p ? (old.v ? 1 : 0) : 0, a: 'p', s: 1, u: now, ...(body.cl === false ? {} : { cl: 1 }) };
+  const row = { i, n, t: body.t, d: dt, p, v: old && old.p === p ? (old.v ? 1 : 0) : 0, a: 'p', s: 1, u: now, ...(co ? { co } : {}), ...(body.cl === false ? {} : { cl: 1 }) };
   if (old && old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && !!old.cl === !!row.cl && old.s) return res.status(200).json({ success: true });
   if (old) d.items[at] = row; else d.items.push(row);
   await save(d);
@@ -142,7 +144,7 @@ export default async function dirHandler(req, res) {
       const items = d.items.filter((x) => (all || x.d === dt) && (!t || x.t === t))
         .sort((a, b) => (b.v - a.v) || (b.u - a.u))
         .slice(0, 300)
-        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, pm: maskPhone(x.p), c: x.cl ? 1 : 0, m: x.a === 'p' ? 1 : 0, v: x.v ? 1 : 0 })); // the number itself is never in the list
+        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, co: x.co || '', pm: maskPhone(x.p), c: x.cl ? 1 : 0, m: x.a === 'p' ? 1 : 0, v: x.v ? 1 : 0 })); // the number itself is never in the list
       return res.status(200).json({ success: true, enabled: true, items });
     }
     if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'method not allowed' });
