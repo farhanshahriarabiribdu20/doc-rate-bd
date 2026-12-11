@@ -9,7 +9,8 @@
 //   GET  (admin) &admin=1 same list with the hidden device marks     DELETE (admin) {ids:[...]}
 //   POST (admin) {action:'ban'|'unban', dev, ip} | {action:'admin_post', text, c, re}
 import { createHash, randomBytes } from 'node:crypto';
-import { awardAuth } from './_points.js';
+import { award } from './_points.js';
+import { authProfile, pubId } from './_dirlib.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
@@ -40,7 +41,9 @@ const contactOf = (body) => {
   const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
   return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', ...tally(row.data.voters) });
+const KINDS = ['q', 'd', 'b']; // question / discussion / batch report (the app's post types); '' = plain post
+const kindOf = (v) => (KINDS.includes(v) ? v : '');
+const pub = (row) => ({ k: kindOf(row.data.k), pt: row.data.pt || '', lk: Object.keys(row.data.likes || {}).length, vn: row.data.vn || 0, id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', ...tally(row.data.voters) });
 
 export function magicOk(buf, type) {
   if (type === 'image/jpeg') return buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
@@ -103,6 +106,54 @@ async function vote(req, res, body) {
   return res.status(200).json({ success: true, ...tally(voters), mine: v, who: dev });
 }
 
+// ---- Facebook-style extras (owner, 11 Dec 2026): like, view count, delete own post, report ----
+async function liveRow(res, id) {
+  const key = `${PREFIX}${id}`;
+  const row = await getDoc(key);
+  if (!row || typeof row.text !== 'string' || tsOf(key) < Date.now() - KEEP_DAYS * 864e5) { res.status(404).json({ success: false, error: 'লেখাটি আর নেই' }); return null; }
+  return { key, row };
+}
+async function social(req, res, body) {
+  const devRaw = clean(body.dev, 40);
+  if (!/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'অ্যাপটি নতুন করে খুলুন' });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  const b = await bans();
+  if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন এটা করতে পারবেন না' });
+  if (voteTooMany(`s${dev}`) || voteTooMany(`s${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  if (body.action === 'view') {
+    const ids = (Array.isArray(body.ids) ? body.ids : []).filter((i) => ID_RE.test(String(i))).slice(0, 8);
+    for (const id of ids) {
+      const key = `${PREFIX}${id}`; const row = await getDoc(key);
+      if (row && typeof row.text === 'string' && !row.re) await putDoc(key, { ...row, vn: (row.vn || 0) + 1 });
+    }
+    return res.status(200).json({ success: true });
+  }
+  const id = String(body.id || '');
+  if (!ID_RE.test(id)) return res.status(400).json({ success: false, error: 'পাওয়া যায়নি' });
+  const got = await liveRow(res, id); if (!got) return;
+  const { key, row } = got;
+  if (body.action === 'like') {
+    const likes = { ...(row.likes && typeof row.likes === 'object' ? row.likes : {}) };
+    if (Number(body.v) === 1) likes[dev] = 1; else delete likes[dev];
+    await putDoc(key, { ...row, likes });
+    return res.status(200).json({ success: true, lk: Object.keys(likes).length, who: dev });
+  }
+  if (body.action === 'report') {
+    if (row.dev === dev) return res.status(400).json({ success: false, error: 'নিজের লেখা রিপোর্ট করা যায় না' });
+    const rep = { ...(row.rep && typeof row.rep === 'object' ? row.rep : {}), [dev]: 1 };
+    await putDoc(key, { ...row, rep });
+    return res.status(200).json({ success: true });
+  }
+  if (body.action === 'del') {
+    if (!row.dev || row.dev !== dev) return res.status(403).json({ success: false, error: 'শুধু নিজের লেখা মোছা যায়' });
+    const all = row.re ? [] : (await readDocsRange(PREFIX, { limit: 200 })).filter((r) => r.data?.re === id);
+    await delImages([row.img, ...all.map((r) => r.data?.img)].filter(Boolean));
+    await delDocs([key, ...all.map((r) => r.path)]);
+    return res.status(200).json({ success: true });
+  }
+  return res.status(400).json({ success: false, error: 'অজানা কাজ' });
+}
+
 export default async function communityHandler(req, res) {
   noStore(res);
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
@@ -114,7 +165,7 @@ export default async function communityHandler(req, res) {
       const rows = (await readDocsRange(PREFIX, { limit: 200 })).filter((r) => r.data && typeof r.data.text === 'string' && tsOf(r.path) >= oldest);
       if (!admin) res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=20');
       if (Math.random() < 0.03) await purgeCommunity(1); // a cache miss now and then also tidies up
-      return res.status(200).json({ success: true, enabled: true, keepDays: KEEP_DAYS, items: rows.map((r) => (admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r))) });
+      return res.status(200).json({ success: true, enabled: true, keepDays: KEEP_DAYS, items: rows.filter((r) => admin || Object.keys(r.data.rep || {}).length < 3).map((r) => (admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip, rp: Object.keys(r.data.rep || {}).length } : pub(r))) });
     }
 
     if (req.method === 'POST') {
@@ -130,6 +181,7 @@ export default async function communityHandler(req, res) {
         return res.status(200).json({ success: true });
       }
       if (body.action === 'vote') return vote(req, res, body);
+      if (['like', 'view', 'report', 'del'].includes(body.action)) return social(req, res, body);
       if (body.action === 'admin_post') {
         if (!(await requireAdmin(req, res))) return;
         const text = clean(body.text, MAX_POST);
@@ -166,15 +218,16 @@ export default async function communityHandler(req, res) {
         const parent = await getDoc(`${PREFIX}${re}`);
         if (!parent || typeof parent.text !== 'string' || parent.re || tsOf(`${PREFIX}${re}`) < now - KEEP_DAYS * 864e5) return res.status(404).json({ success: false, error: 'পোস্টটি আর নেই' });
       }
+      const pf = body.gid && body.gauth ? await authProfile(body.gid, body.gauth) : null;
       let url = '';
       if (img) {
         try { url = await putImage(`community/c.${EXT[img.type]}`, img.buf, img.type, 'community'); }
         catch (err) { console.error('community image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
       }
       const key = `${keyAt(now)}-${randomBytes(3).toString('hex')}`;
-      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body) }); }
+      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: ['farmer', 'dealer', 'paikar'].includes(pf.k) ? pf.k : '' } : {}) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
-      await awardAuth(body.gid, body.gauth, re ? 'answer' : 'post'); // leaderboard points (never throws)
+      if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)
       if (Math.random() < 0.1) await purgeCommunity(1);
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
