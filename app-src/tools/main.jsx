@@ -2,7 +2,7 @@
 // FarmTools.jsx (TOOLS) shows up here after the next deploy. The open tool is kept in the URL hash.
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ChevronLeft, Calculator as CalcIcon } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import rooster from '../assets/rooster.webp';
 import clip from '../assets/clip.webp';
 import money from '../assets/money.webp';
@@ -16,7 +16,6 @@ import egg from '../assets/egg.webp';
 import toolIcon from '../assets/tool.webp';
 import './tools.css';
 import { TOOLS } from '../../src/components/FarmTools';
-import Calculator from '../../src/components/Calculator';
 
 // inside the Android app the web clipboard is not available: use the app's own
 if (window.FNApp) document.documentElement.classList.add('apk'); // the APK pads the system bars itself
@@ -46,10 +45,8 @@ const toList = () => { window.location.replace('#'); };
 const back = () => { if (current()) toList(); else window.location.assign('/app'); };
 window.fnBack = () => { back(); return true; }; // Android back button
 
-const PROFIT = { id: 'profit', label: 'লাভ-ক্ষতি ক্যালকুলেটর', icon: CalcIcon, desc: 'বাচ্চা, ফিড ও বিক্রয়দর দিয়ে পুরো ব্যাচের হিসাব' };
-
 // the app's own 3D icons; a new website tool without one gets the general tool icon
-const ICONS = { profit: money, breakeven: money, disease: steth, weight: rooster, fcr: grain, diary: book, vaccine: alarm, brooding: chick, space: clip, risk: graph, layer: egg, mix: grain, mort: rooster };
+const ICONS = { breakeven: money, disease: steth, weight: rooster, fcr: grain, diary: book, vaccine: alarm, brooding: chick, space: clip, risk: graph, layer: egg, mix: grain, mort: rooster };
 const iconOf = (id) => ICONS[id] || toolIcon;
 
 // the same bottom bar as the rest of the app (line icons)
@@ -109,7 +106,7 @@ function Page() {
           <div className="card p-3.5"><Body key={tool.id} /></div>
         ) : (
           <div className="flex flex-col gap-2.5">
-            {[PROFIT, ...TOOLS].filter(shown).map((t) => (
+            {TOOLS.filter(shown).map((t) => (
               <a key={t.id} href={`#${t.id}`} className="card toolrow">
                 <img src={iconOf(t.id)} alt="" />
                 <span><b>{t.label}</b><small>{t.desc}</small></span>
@@ -121,7 +118,6 @@ function Page() {
       </main>
       <AppNav />
       <Fabs />
-      <Calculator isOpen={id === 'profit'} onClose={toList} rates={[]} lang="bn" />
     </div>
   );
 }
