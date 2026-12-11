@@ -1,20 +1,20 @@
-// রোগে সাহায্য (two steps, as in the design), বই, যোগাযোগ and the Android back button.
+// রোগ শনাক্তকরণ ও সমাধান (two steps, as in the design), বই, যোগাযোগ and the Android back button.
 // ---------- রোগে সাহায্য: the website's disease guide data and rules (src/data/diseases.js) ----------
 const HBIRDS=[['ব্রয়লার','broiler'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['দেশি',''],['হাঁস','']];
 const health={bird:-1,age:'',sel:new Set(),shown:false,open:''};
-V.health=()=>head('রোগে সাহায্য','steth','home','দুই ধাপে বেছে নিন')+`<main>
+V.health=()=>head('রোগ শনাক্তকরণ ও সমাধান','steth','home','')+`<main>
 <h2>ধাপ ১: কোন পাখি?</h2><div class="grid3">${HBIRDS.map((b,i)=>`<button class="small ${health.bird===i?'on':''}" data-act="hbird" data-id="${i}" aria-pressed="${health.bird===i}">${b[0]}</button>`).join('')}</div>
 <input data-input="hage" value="${esc(health.age)}" inputmode="numeric" placeholder="বয়স কত দিন? (না জানলে ফাঁকা)" aria-label="মুরগির বয়স (দিন)">
 <h2>ধাপ ২: কী দেখছেন?</h2>${DIS.SYMPTOM_GROUPS.map(g=>`<p class="grp">${g.title}</p><div class="grid2">${g.items.map(([k,l])=>`<button class="small ${health.sel.has(k)?'on':''}" data-act="hsym" data-id="${k}" aria-pressed="${health.sel.has(k)}">${l}</button>`).join('')}</div>`).join('')}
 <div id="halert"></div><button class="btn gold" data-act="hshow">সম্ভাব্য রোগ দেখুন</button><div id="dyn" class="stack"></div>
-<p class="mut">এটি রোগ নির্ণয় নয়। এক লক্ষণ অনেক রোগে মিলে যায়, তাই ভেট বা কোম্পানির টেকনিক্যাল অফিসারকে দেখান। অ্যান্টিবায়োটিক বা ওষুধের মাত্রা এখানে দেখানো হয় না, নিজে আন্দাজে ওষুধ দেবেন না।</p></main>`;
+<div class="card warn dis-note">${DIS.DISCLAIMER}</div></main>`;
 function healthResult(){
  const sel=[...health.sel],type=health.bird<0?'':HBIRDS[health.bird][1];
  fill('#halert',DIS.isEmergency(sel)?'<div class="card warn" role="alert"><b>🚨 জরুরি, দেরি করবেন না</b><br>এখনই ভেট বা কোম্পানির টেকনিক্যাল অফিসারকে ডাকুন। অসুস্থ ও মরা মুরগি অন্য শেডে নেবেন না, মরা মুরগি গর্তে পুঁতুন। বাইরের লোক ও গাড়ি ঢোকা বন্ধ করুন, মুরগি বা ডিম বিক্রি করবেন না। একসাথে অনেক মরলে উপজেলা প্রাণিসম্পদ অফিসে জানান।</div>':'<div class="card warn"><b>বিপদ সতর্কতা</b><br>হঠাৎ অনেক মুরগি মরলে দেরি না করে উপজেলা প্রাণিসম্পদ অফিস বা ভেটকে জানান। মরা মুরগি বিক্রি করবেন না।</div>');
  if(!health.shown)return fill('#dyn','');
  if(!type)return fill('#dyn','<div class="card">দেশি মুরগি ও হাঁসের তথ্য এই গাইডে এখনো নেই। ভেট বা উপজেলা প্রাণিসম্পদ অফিসে দেখান।</div>');
  const res=DIS.diagnose(sel,type,Number(en(health.age))||0);
- fill('#dyn',res.length?'<h2>সম্ভাব্য সমস্যা (বেশি মিল আগে)</h2>'+res.map((d,i)=>`<div class="card"><button class="dhead" data-act="hopen" data-id="${d.id}" aria-expanded="${health.open===d.id}"><b class="rank">${bn(i+1)}</b><span><b>${d.name}${d.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}</b><small>${d.alt}</small><small>${bn(d.matched.length)}টি লক্ষণ মিলেছে: ${d.matched.map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</small>${d.ageNote?`<small class="late">⚠️ ${bn(d.ageNote)}</small>`:''}</span><b class="chev">${health.open===d.id?'▴':'▾'}</b></button>${health.open===d.id?`<div class="dbody"><p>${d.what}</p><b>এখন কী করবেন</b><ul>${d.todo.map(t=>`<li>${t}</li>`).join('')}</ul><b>ভবিষ্যতে ঠেকাতে</b><p>${d.prevent}</p></div>`:''}</div>`).join('')
+ fill('#dyn',res.length?'<h2>সম্ভাব্য সমস্যা (বেশি মিল আগে)</h2>'+res.map((d,i)=>`<div class="card"><button class="dhead" data-act="hopen" data-id="${d.id}" aria-expanded="${health.open===d.id}"><b class="rank">${bn(i+1)}</b><span><b>${d.name}${d.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}</b><small>${d.alt}</small><small>${bn(d.matched.length)}টি লক্ষণ মিলেছে: ${d.matched.map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</small>${d.ageNote?`<small class="late">⚠️ ${bn(d.ageNote)}</small>`:''}</span><b class="chev">${health.open===d.id?'▴':'▾'}</b></button>${health.open===d.id?`<div class="dbody"><p>${d.what}</p><b>এখন কী করবেন</b><ul>${d.todo.map(t=>`<li>${t}</li>`).join('')}</ul><b>🌿 প্রাকৃতিক ও সহায়ক যত্ন (আগে)</b><ul>${(d.natural||[]).map(t=>`<li>${t}</li>`).join('')}</ul><b>💊 ওষুধ (শুধু ডাক্তারের পরামর্শে)</b><ul>${(d.meds||[]).map(t=>`<li>${t}</li>`).join('')}</ul><p class="mut">${DIS.MED_NOTE}</p><b>ভবিষ্যতে ঠেকাতে</b><p>${d.prevent}</p></div>`:''}</div>`).join('')
  :'<div class="card">এই লক্ষণ দিয়ে নির্দিষ্ট কোনো সমস্যা মেলানো গেল না। আরও লক্ষণ বেছে নিন, অথবা সরাসরি ডাক্তারকে দেখান।</div>');
 }
 PART.health=healthResult;
