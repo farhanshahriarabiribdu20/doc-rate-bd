@@ -373,3 +373,6 @@ Dropdown = ব্রয়লার, সোনালী, কালার বা�
 
 ## App Home: "ফসল নেক্সা পরিবার" card removed (owner, 12 Dec 2026)
 `cmHomeCard()` is no longer drawn on Home (`app-src/app.js`); the community board stays reachable from the drawer. Web side only, no new APK.
+
+### Home rate card: feed / DOC list fills after loading (owner, 12 Dec 2026)
+Choosing ফিড or বাচ্চা (DOC) on the Home rate card starts the feed/site read; the card is not repainted by `PART.home`, so `CHANGE.rdF` refills the `#rdT` options itself when the read ends (keeps the chosen value). Before this the dropdown stayed empty ("ফিড বেছে নিন" only). Web side only.
