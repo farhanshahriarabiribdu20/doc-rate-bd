@@ -19,8 +19,8 @@ const savedLabel=()=>'❤ সেভ'+(savedAds().length?' ('+bn(savedAds().lengt
 const REFKEY={broiler:'broilerGrill',sonali:'sonali',color:'colorBird'};
 const refPrice=it=>{const k=REFKEY[it.product];if(!k||it.unit!=='kg'||typeof liveReady!=='function')return 0;try{return Math.round(mean(liveReady(),k)||0)}catch(e){return 0}};
 const nameOf=it=>it.kind==='buy'?'ক্রেতা':'বিক্রেতা';
-const LAYOUTS=[['card','বড় কার্ড'],['grid','দুই কলাম'],['list','তালিকা']];
-let sellLayout=store('fn_app_sell_layout','card');if(!LAYOUTS.some(l=>l[0]===sellLayout))sellLayout='card';
+const LAYOUTS=[['post','পোস্ট'],['card','বড় কার্ড'],['grid','দুই কলাম'],['list','তালিকা']];
+let sellLayout=store('fn_app_sell_layout2','post');if(!LAYOUTS.some(l=>l[0]===sellLayout))sellLayout='post';
 const safetyNote='বিজ্ঞাপন বিক্রেতারা নিজেরা দেন। লেনদেনের আগে পণ্য ও বিক্রেতা যাচাই করুন। দাম, ডেলিভারি ও টাকা ক্রেতা-বিক্রেতার নিজেদের বিষয়, ফসলনেক্সা এর দায় নেয় না।';
 
 V.sell=()=>head('কেনা-বেচা','market','home')+`<main>
@@ -40,6 +40,15 @@ ${ref?`<p class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)}
 ${it.details?`<p class="details">${esc(it.details)}</p>`:''}
 <p class="seller">${nameOf(it)}: <b>${esc(it.sellerName)}</b>${it.verified?' <em class="ok">✔ যাচাইকৃত</em>':''}${it.gv?' <em class="ok">✓ Google যাচাইকৃত</em>':''}<br>${r&&pos(r.count)?'<small>★ '+fmt(Number(r.avg))+' ('+fmt(Number(r.count))+' জন)</small>':''} ${rated?'<small>· আপনি রেটিং দিয়েছেন</small>':sell.rate===it.id?`<span class="stars">${[1,2,3,4,5].map(n=>`<button data-act="rateAd" data-id="${it.id}" data-n="${n}" aria-label="${n} স্টার">★<i>${bn(n)}</i></button>`).join('')}</span>`:`<button class="see" data-act="rateOpen" data-id="${it.id}">রেটিং দিন</button>`}</p>
 ${phoneOk(phone)?`<a class="btn link call" href="tel:${phone}">${svg('phone')} ${buy?'ফোন করে জানান':'ফোন করে দরদাম করুন'}</a><div class="grid2"><a class="small link" href="https://wa.me/88${phone}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="small" data-act="shareAd" data-id="${it.id}">শেয়ার</button></div>`:''}${reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
+// Facebook-style post for an ad (owner, 12 Dec 2026): poster header, tag chip, product box, big picture, call / WhatsApp / share
+function adPost(it){
+ const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),buy=it.kind==='buy',ref=!buy&&pos(it.price)?refPrice(it):0;
+ const msg=`আসসালামু আলাইকুম, ফসলনেক্সায় আপনার "${prodName(it)}" ${buy?'কেনার':'বিক্রির'} বিজ্ঞাপন দেখলাম। বিস্তারিত জানতে চাই।`,place=[it.location,it.district].filter(Boolean).map(esc).join(', ');
+ return `<article class="card wtp adpost">${heart(it.id)}<div class="cmh">${cmAv(it.sellerName||'?')}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(it.sellerName)}</b>${it.verified?'<em class="cmtag">✔ যাচাইকৃত</em>':''}${it.gv?'<em class="cmtag">✓ Google</em>':''}</div><small>${ago(Number(it.createdAt)||Date.now())}${place?' · '+place:''}</small></div></div>
+ <div class="wtbox"><span class="wtchip ${buy?'':'sellc'}">${buy?'কিনতে চাই':'বিক্রি হবে'}</span>${nb(Number(it.createdAt))}<b class="wttl">${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><strong class="wtpr">${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong>${ref?`<small class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)} প্রতি কেজি</small>`:''}${it.details?`<p class="cmtx">${esc(it.details)}</p>`:''}</div>
+ ${imgs[0]?`<button class="adwide adpic1" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:''}
+ ${phoneOk(phone)?`<div class="wtacts"><a class="btn gold wtbtn call" href="tel:${phone}">${svg('phone')} ফোন করুন</a><a class="small link" href="https://wa.me/88${phone}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="small" data-act="shareAd" data-id="${it.id}">শেয়ার</button></div>`:''}
+ ${reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
 // the two small layouts show the essentials; tapping an ad opens the full card in place
 function miniAd(it){const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),pic1=(Array.isArray(it.imgs)?it.imgs:[]).find(okUrl);
  const cost=pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'আলোচনা সাপেক্ষে',qty=fmt(Number(it.quantity)||0)+' '+u[0],place=esc(it.district||it.location);
@@ -47,7 +56,7 @@ function miniAd(it){const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(i
  const open=`data-act="adOpen" data-id="${it.id}" aria-label="${esc(prodName(it))} বিস্তারিত দেখুন"`;
  return sellLayout==='grid'?`<article class="card mini">${heart(it.id)}<button ${open}>${picture}<b>${esc(prodName(it))}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${qty} · ${place}</small></button>${phoneOk(phone)?`<a class="small link" href="tel:${phone}">ফোন করুন</a>`:''}</article>`
   :`<article class="card mrow"><button ${open}>${picture}<span><b>${esc(prodName(it))} · ${qty}${nb(Number(it.createdAt))}</b><strong>${cost}</strong><small>${[it.location,it.district].filter(Boolean).map(esc).join(', ')}</small></span></button>${heart(it.id)}${phoneOk(phone)?`<a class="mcall" href="tel:${phone}" aria-label="ফোন করুন">${svg('phone')}</a>`:''}</article>`}
-function adsHtml(l){if(sellLayout==='card'||!l.length)return l.map(adCard).join('');
+function adsHtml(l){if(sellLayout==='post'||!l.length)return l.map(adPost).join('');if(sellLayout==='card')return l.map(adCard).join('');
  const items=l.map(it=>sell.open===it.id?`<div class="wide">${adCard(it)}<button class="small" data-act="adOpen" data-id="">▴ ছোট করুন</button></div>`:miniAd(it)).join('');
  return sellLayout==='grid'?`<div class="mgrid">${items}</div>`:items}
 function sellList(){if(sell.tab==='buy'&&typeof wtList==='function')return wtList();const saved=sell.tab==='saved',key=sell.tab==='buy'?'wanted':'market',q=sell.q.trim().toLowerCase();
@@ -137,7 +146,7 @@ Object.assign(A,{
   go('post');toast('আগের বিজ্ঞাপনের তথ্য ভরা হয়েছে')},
  async reportAd(e){const id=e.dataset.id;if(adBusy)return;adBusy=true;const r=await postJSON('/api/market',{action:'report',id,dev:(()=>{try{return localStorage.getItem('fn_app_uid')||''}catch(x){return''}})()});adBusy=false;
   if(!r.ok)return toast(r.error||'পাঠানো যায়নি');keep('fn_ad_reported',[id,...reported()].slice(0,100));toast('জানানোর জন্য ধন্যবাদ');sellList()},
- slayout(e){sellLayout=e.dataset.id;sell.open='';keep('fn_app_sell_layout',sellLayout);document.querySelectorAll('[data-act=slayout]').forEach(b=>{const on=b===e;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});sellList()},
+ slayout(e){sellLayout=e.dataset.id;sell.open='';keep('fn_app_sell_layout2',sellLayout);document.querySelectorAll('[data-act=slayout]').forEach(b=>{const on=b===e;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});sellList()},
  adOpen(e){sell.open=e.dataset.id;sell.rate='';sellList()},
  sfilter(e){sell.filter=e.dataset.id;document.querySelectorAll('[data-act=sfilter]').forEach(b=>b.classList.toggle('on',b===e));sellList()},
  rateOpen(e){sell.rate=e.dataset.id;sellList()},

@@ -383,3 +383,7 @@ On the ready and egg rate screens (`PART.rates`, `distBlock` in `app-src/rates.j
 District block look (owner, 12 Dec 2026): the median rows and the "কে কত দর দিয়েছেন" list sit in ONE white card (`.dgbox`); each giver has a round coloured avatar with the first letter of the name (`av()` in `distBlock`, colour from the name) instead of the grey user icon. Looks only, web side.
 
 Chat bubble buttons (owner, 12 Dec 2026): in others' bubbles the private-message button sits at the far LEFT of the bottom row and the reply button at the far RIGHT (time before it); both are 44 px round tap targets with 22 px icons (last CSS block, `.mf2 .reply`, `.dmb`). Web side only.
+
+## Ads as Facebook-style posts (owner, 12 Dec 2026)
+`adPost(it)` in `app-src/market.js`: every "বিক্রি হবে" ad and the old "কিনতে চাই" ads show as a post (avatar + seller name + verified tags, time and place, a "বিক্রি হবে"/"কিনতে চাই" chip, product box with quantity and price, full-width picture, call / WhatsApp / share, report). It is the first and default layout "পোস্ট" (stored in `fn_app_sell_layout2`; the old key was dropped so everybody starts on posts; "বড় কার্ড", "দুই কলাম", "তালিকা" remain as choices). The new "কিনতে চাই" posts with comments (`wtCard`) are unchanged. No requests, no writes, no new APK.
+

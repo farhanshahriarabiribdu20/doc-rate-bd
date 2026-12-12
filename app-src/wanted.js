@@ -45,7 +45,7 @@ function wtList(){
  const s=cmp[sell.sort]||cmp.new,posts=(WT.enabled?WT.posts:[]).filter(ok).sort(s),olds=(old||[]).filter(ok).sort(s);
  const stat=WT.state==='loading'&&!posts.length?'<div class="skel" aria-busy="true" aria-label="পোস্ট আনা হচ্ছে"><i></i><i></i><i></i></div>':WT.state==='fail'&&!WT.posts.length?'<button class="rtdot" data-act="wtRetry" aria-label="আবার আনুন">↻ আবার আনুন</button>':'';
  const empt=!posts.length&&!olds.length&&WT.state!=='loading'&&NET.wanted.state!=='loading';
- fill('#dyn',stat+posts.map(wtCard).join('')+olds.map(adCard).join('')+(empt?empty('cart',(WT.posts.length||(old||[]).length)?'এই বাছাইয়ে কোনো পোস্ট নেই।':'এখনো কেউ কিনতে চান বলে জানাননি।'):''))}
+ fill('#dyn',stat+posts.map(wtCard).join('')+olds.map(typeof adPost==='function'?adPost:adCard).join('')+(empt?empty('cart',(WT.posts.length||(old||[]).length)?'এই বাছাইয়ে কোনো পোস্ট নেই।':'এখনো কেউ কিনতে চান বলে জানাননি।'):''))}
 
 // ---------- compose ----------
 const wdOpt=(l,sel)=>l.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
