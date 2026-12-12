@@ -28,9 +28,9 @@ V.sell=()=>head('কেনা-বেচা','market','home')+`<main>
 <div class="grid3">${[['sell','বিক্রি হবে'],['buy','কিনতে চাই'],['saved',savedLabel()]].map(t=>`<button class="small ${sell.tab===t[0]?'on':''}" data-act="stab" data-id="${t[0]}">${t[1]}</button>`).join('')}</div>
 <div class="grid2"><select data-change="sprod" aria-label="কী ধরনের পণ্য">${[['all','সব ধরনের পণ্য'],...PRODUCTS].map(p=>`<option value="${p[0]}" ${sell.filter===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select><select id="sdist" data-change="sdist" aria-label="জেলা">${districtOptions(sell.district,'সব জেলা')}</select></div>
 <div class="grid2"><input data-input="sq" value="${esc(sell.q)}" placeholder="এলাকা বা বিক্রেতা" aria-label="খুঁজুন"><select data-change="ssort" aria-label="সাজান">${SORTS.map(o=>`<option value="${o[0]}" ${sell.sort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
-<div class="laybar" role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${LAYOUTS.map(l=>`<button class="small ${sellLayout===l[0]?'on':''}" data-act="slayout" data-id="${l[0]}" aria-pressed="${sellLayout===l[0]}">${l[1]}</button>`).join('')}</div>
+<div class="laybar" ${sell.tab==='buy'?'hidden':''} role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${LAYOUTS.map(l=>`<button class="small ${sellLayout===l[0]?'on':''}" data-act="slayout" data-id="${l[0]}" aria-pressed="${sellLayout===l[0]}">${l[1]}</button>`).join('')}</div>
 <div id="dyn" class="stack"></div>
-<div class="grid2"><button class="btn line" data-go="myads">আমার বিজ্ঞাপন</button><button class="btn line" data-act="retry" data-key="${sell.tab==='buy'?'wanted':'market'}">আবার আনুন</button></div>
+<div class="grid2"><button class="btn line" data-go="myads">আমার বিজ্ঞাপন</button><button class="btn line" data-act="${sell.tab==='buy'?'wtRetry':'retry'}" data-key="${sell.tab==='buy'?'wanted':'market'}">আবার আনুন</button></div>
 <p class="mut">${safetyNote}</p></main>`;
 function adCard(it){
  const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),r=it.rating,rated=store('fn_rated_listings',{})[it.id];
@@ -50,7 +50,7 @@ function miniAd(it){const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(i
 function adsHtml(l){if(sellLayout==='card'||!l.length)return l.map(adCard).join('');
  const items=l.map(it=>sell.open===it.id?`<div class="wide">${adCard(it)}<button class="small" data-act="adOpen" data-id="">▴ ছোট করুন</button></div>`:miniAd(it)).join('');
  return sellLayout==='grid'?`<div class="mgrid">${items}</div>`:items}
-function sellList(){const saved=sell.tab==='saved',key=sell.tab==='buy'?'wanted':'market',q=sell.q.trim().toLowerCase();
+function sellList(){if(sell.tab==='buy'&&typeof wtList==='function')return wtList();const saved=sell.tab==='saved',key=sell.tab==='buy'?'wanted':'market',q=sell.q.trim().toLowerCase();
  let all=NET[key].data;
  if(saved){const a=NET.market.data,w=NET.wanted.data;all=a&&w?[...a,...w].filter(i=>savedAds().includes(i.id)):null;
   // an ad that is gone (sold, expired, deleted) drops out of the saved list for good

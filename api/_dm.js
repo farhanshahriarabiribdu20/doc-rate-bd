@@ -31,6 +31,10 @@ async function chatHas(pid) {
   const rows = await readDocsRange('ratechat/', { limit: 400 });
   return rows.some((r) => r.data && r.data.pid === pid);
 }
+async function wantedHas(pid) {
+  const rows = await readDocsRange('wanted/', { limit: 200 });
+  return rows.some((r) => r.data && r.data.pid === pid);
+}
 async function dirHas(pid) {
   const d = await getDoc('dir.json');
   return Array.isArray(d?.items) && d.items.some((x) => x.i === pid && x.a === 'p');
@@ -79,6 +83,7 @@ export default async function dmHandler(req, res) {
       // the receiver must be listed in the directory, or have written in the live chat lately, or this must be an answer to a message in my own box from that person
       let allowed = await dirHas(to);
       if (!allowed) allowed = await chatHas(to);
+      if (!allowed) allowed = await wantedHas(to);
       if (!allowed && re) { const orig = await getDoc(`${BOX(mine)}${re}.json`); allowed = !!orig && orig.f === to; }
       if (!allowed) return res.status(404).json({ success: false, error: 'not found' });
       const key = `${day()}:${mine}`;
