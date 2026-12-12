@@ -35,7 +35,7 @@ function homeDoc(){const s=NET.site.data;if(!s)return '';
 // Home: one compact strip with today's average chick rate per kind and the change since the previous list day (reads only; yesterday = the day archive, CDN cached)
 const KIND3=[['ব্রয়লার',r=>r.category==='broiler'],['সোনালি',r=>r.category==='sonali'],['লেয়ার',r=>String(r.category).startsWith('layer')]];
 const kindAvg=(rates,is)=>{const v=rates.filter(is).map(r=>pos(SITE.rateForRegion(r,'all'))).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
-function homeStrip(){const s=NET.site.data;if(!s)return '';const rd=s.reportDate,now=liveDoc();if(!now.length)return '';
+function homeStrip(){return '';/* removed from Home (owner, 12 Dec 2026): the DOC rates are one tap away on the rates tab */const s=NET.site.data;if(!s)return '';const rd=s.reportDate,now=liveDoc();if(!now.length)return '';
  const prev=rd?docData(dayBefore(rd),rd):null,pr=prev&&prev.state==='ok'&&Array.isArray(prev.rates)?prev.rates:null;
  const cells=KIND3.map(([l,is])=>{const a=kindAvg(now,is);if(!a)return '';const b=pr?kindAvg(pr,is):0,d=b?Math.round((a-b)*10)/10:0;
   return `<button class="hs-c" data-go="rates" data-arg="doc"><small>${l}</small><b>৳ ${fmt(a)}</b><i class="${d>0?'up':d<0?'dn':''}">${!b?'':d>0?'▲ '+fmt(d):d<0?'▼ '+fmt(-d):'— অপরিবর্তিত'}</i></button>`}).join('');
