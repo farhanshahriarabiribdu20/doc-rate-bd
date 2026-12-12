@@ -10,6 +10,7 @@ import cloudBackup from './_cloudbk.js';
 import profileHandler from './_profile.js';
 import dirHandler from './_dir.js';
 import dmHandler from './_dm.js';
+import wantedHandler from './_wanted.js';
 import pointsHandler, { awardAuth } from './_points.js';
 
 // Visitor-submitted rates go live at once, with no admin approval. The site shows them with a
@@ -112,6 +113,7 @@ function validate(body) {
 export default async function handler(req, res) {
   if (req.query?.chat) return chatHandler(req, res); // রেট চ্যাট (see api/_chat.js)
   if (req.query?.cm) return communityHandler(req, res); // কমিউনিটি বোর্ড, ৭ দিন পর সব মুছে যায় (see api/_community.js)
+  if (req.query?.wt) return wantedHandler(req, res); // "কিনতে চাই" পোস্ট ও কমেন্ট, ১৫ দিন (see api/_wanted.js)
   if (req.query?.gl) return googleHandler(req, res); // Google লগইন (see api/_google.js)
   if (req.query?.dm) return dmHandler(req, res); // in-app messages (see api/_dm.js)
   if (req.query?.pt) return pointsHandler(req, res); // লিডারবোর্ড (see api/_points.js)

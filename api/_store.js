@@ -22,7 +22,7 @@ const TIMEOUT_MS = 8000;
 // the busy, short-lived documents (default prefixes below, overridable with SUPABASE2_PREFIXES) and the community pictures live there,
 // everything else stays in the first project. Without the two variables nothing changes.
 const hasTwo = () => !!env('SUPABASE2_URL') && !!env('SUPABASE2_SERVICE_KEY');
-const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/,books/,market/img/,dm/').split(',').map((x) => x.trim()).filter(Boolean);
+const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/,books/,market/img/,dm/,wanted/').split(',').map((x) => x.trim()).filter(Boolean);
 const toB = (path) => hasTwo() && routed().some((x) => String(path || '').startsWith(x));
 const projOf = (path) => (toB(path)
   ? { base: env('SUPABASE2_URL').replace(/\/+$/, ''), key: env('SUPABASE2_SERVICE_KEY') }
