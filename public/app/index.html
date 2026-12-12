@@ -888,6 +888,13 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .wtp .cmrm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .wtp .cmrm .small{min-height:32px;padding:4px 12px;white-space:nowrap}
 .wtp .cmrep.me{border:0}
+
+/* ===== chat "seen" marks (owner, 12 Dec 2026) ===== */
+.chat .msg .seenb{background:none;border:0;padding:0;margin:0 auto 0 0;min-height:0;height:auto;font:inherit;font-size:10.5px;font-weight:600;color:#7a857e;box-shadow:none;line-height:1.2}
+.chat .msg .seenb.on{color:#1d7fb8}
+.chat .crow .msg.me .seenb{color:rgba(255,255,255,.72)}.chat .crow .msg.me .seenb.on{color:#a5e8ff}
+.cm-seen{padding:8px 12px;font-size:14px;font-weight:600;color:#1f2d24;border-bottom:1px solid #eef3ef}.cm-seen:last-child{border-bottom:0}
+.cm-ttl{padding:6px 12px 8px;font-size:13px;font-weight:700;color:#1d7fb8}
 </style>
 </head>
 <body>
@@ -3100,7 +3107,18 @@ function chatBars(){if(CHAT.thread)return `<button class="chip on" data-act="cha
  const flt=`<div class="crw cflt">${FLTS.map(f=>`<button class="chip ${CHAT.flt===f[0]?'on':''}" data-act="chatFlt" data-id="${f[0]}" aria-pressed="${CHAT.flt===f[0]}">${f[1]}${f[0]==='open'&&open?` <i>${bn(open)}</i>`:''}</button>`).join('')}</div>`;
  return strip+flt}
 // the phone remembers the newest message it has shown, so the rate screens can say how many are new
-function chatSeen(){const l=CHAT.items;if(!l.length)return;try{localStorage.setItem('fn_chat_seen',l[l.length-1].id)}catch(e){}if(typeof paintUnread==='function')paintUnread()}
+function chatSeen(){const l=CHAT.items;if(!l.length)return;try{localStorage.setItem('fn_chat_seen',l[l.length-1].id)}catch(e){}if(typeof paintUnread==='function')paintUnread();seenSend()}
+// "দেখেছেন": this phone tells the server up to which message it has shown (one small doc per phone, at most one send per 8 s, only when the newest message changed),
+// and reads everybody's marks (every ~20 s while the chat is open and you have a message in it). Your own message then says how many others have seen it.
+function seenSend(){const l=CHAT.items;if(!l.length||document.hidden||view!=='rchat')return;const id=l[l.length-1].id;if(id===CHAT.sentSeen)return;
+ if(Date.now()-(CHAT.seenSentAt||0)<8000){clearTimeout(CHAT.seenT);CHAT.seenT=setTimeout(seenSend,8000);return}
+ CHAT.sentSeen=id;CHAT.seenSentAt=Date.now();postJSON(CHAT_URL,{action:'seen',id,dev:chatDev(),name:CHAT.name||''},8000).then(r=>{if(!r.ok&&CHAT.sentSeen===id)CHAT.sentSeen=''}).catch(()=>{CHAT.sentSeen=''})}
+async function seenLoad(){try{const {r,j}=await request(CHAT_URL+'&seen=1',{},8000);if(!r.ok||!j||!j.success||!Array.isArray(j.list))return;const m={};
+  for(const e of j.list)if(e&&/^[a-f0-9]{8}$/.test(e.w||'')&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.id||''))m[e.w]={id:e.id,n:txt(e.n,30)};
+  const was=JSON.stringify(CHAT.seen||{}),now=JSON.stringify(m);CHAT.seen=m;if(was!==now&&view==='rchat')PART.rchat()}catch(e){}}
+// other phones whose mark is at or after this message (ids sort by time)
+const seenBy=m=>{const me=chatWho();return Object.entries(CHAT.seen||{}).filter(([w,v])=>w!==me&&v.id>=m.id)};
+function seenTag(m){const l=seenBy(m);return l.length?`<button class="seenb on" data-act="chatSeenWho" data-id="${m.id}" aria-label="কারা দেখেছেন">✓✓ ${bn(l.length)} জন দেখেছেন</button>`:'<span class="seenb">✓ পাঠানো হয়েছে</span>'}
 try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
@@ -3141,7 +3159,7 @@ function chatLine(m,byId,cont){const mine=m.who&&m.who===chatWho(),par=m.re&&byI
  const av=mine?'':cont?'<span class="mav sp"></span>':`<span class="mav" style="background:hsl(${chatHue(m.name)} 70% 88%);color:hsl(${chatHue(m.name)} 60% 28%)">${esc(String(m.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
  return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${av}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?(m.q?'<div class="mh2"><em class="newb ask">প্রশ্ন</em></div>':''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${PTL[m.pt]?`<em class="ptag ${m.pt}">${PTL[m.pt]}</em>`:''}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}${chatTel(m)}</div>${chatMeta(m)}`}
  ${par?`<div class="quote"><b>${esc(par.name)}</b><span>${esc(par.text||'ছবি')}</span></div>`:''}${m.img?`<img class="cimg" loading="lazy" src="${esc(m.img)}" alt="ছবি" data-act="chatPic" data-src="${esc(m.img)}">`:''}${m.rc&&RCL[m.rc.k]?`<div class="rcard"><span class="rcd">📍 ${esc(m.rc.d)}</span><b>${esc(RCL[m.rc.k][1])}</b><strong>${bn(m.rc.p)} <small>টাকা/${RCU[RCL[m.rc.k][2]]}</small></strong></div>`:chatBody(m,par)}
- <div class="mf2">${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button><small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
+ <div class="mf2">${mine?seenTag(m):''}${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button><small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
 function qBar(m,mine){const rs=repliesTo(m.id),me=chatWho(),done=rs.some(r=>r.who&&r.who===me);
  const cnt=rs.length&&CHAT.thread!==m.id?`<button class="qcount" data-act="chatThread" data-id="${m.id}">💬 ${bn(rs.length)} টি উত্তর দেখুন</button>`:'';
  const qk=''; // quick-answer buttons (বাড়বে / কমবে / একই থাকবে) removed, owner 12 Dec 2026
@@ -3227,9 +3245,9 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   const first=!CHAT.items.length;CHAT.items=last?[...CHAT.items,...fresh].slice(-150):add.slice(-150);
   CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(last&&!first){const me=chatWho();CHAT.newN+=fresh.filter(m=>!m.who||m.who!==me).length}if(first||fresh.length||!last||raw.some(e=>e.vote||e.react||e.del))PART.rchat()}
  catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
-function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway){chatLoad();if(!CHAT.presAt||Date.now()-CHAT.presAt>60000){CHAT.presAt=Date.now();presLoad()}}CHAT.timer=setTimeout(chatTick,5000)}
+function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway){chatLoad();if(!CHAT.presAt||Date.now()-CHAT.presAt>60000){CHAT.presAt=Date.now();presLoad()}if(CHAT.items.some(m=>m.who&&m.who===chatWho())&&(!CHAT.seenAt||Date.now()-CHAT.seenAt>20000)){CHAT.seenAt=Date.now();seenLoad()}}CHAT.timer=setTimeout(chatTick,5000)}
 document.addEventListener('visibilitychange',()=>{if(view==='rchat'&&!document.hidden)chatTick()});
-LOAD.rchat=()=>{CHAT.presAt=0;cpushState();CHAT.thread='';CHAT.newN=0;CHAT.rcOpen=false;CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
+LOAD.rchat=()=>{CHAT.presAt=0;CHAT.seenAt=0;CHAT.sentSeen='';CHAT.seen=null;cpushState();CHAT.thread='';CHAT.newN=0;CHAT.rcOpen=false;CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rchat')chatTick()});
 Object.assign(CHANGE,{async chatphoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;
  try{let u=await shrink(f,900,.7);if(u.length>560000)u=await shrink(f,700,.55);if(u.length>560000)return toast('ছবিটি অনেক বড়, অন্য ছবি দিন');CHAT.photo=u;fill('#cform',chatForm())}catch(e){toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন')}}});
@@ -3303,6 +3321,9 @@ function chatMenuOpen(id){const m=CHAT.items.find(x=>x.id===id);if(!m)return;cha
  d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-rx">${RX.map(k=>`<button data-act="chatReact" data-id="${id}" data-e="${k}">${k}</button>`).join('')}</div><button class="cm-i" data-act="chatReplyM" data-id="${id}">↪ জবাব দিন</button>${m.pid&&!(m.who&&m.who===chatWho())?`<button class="cm-i" data-act="chatDm" data-id="${id}">💬 ব্যক্তিগত চ্যাট</button>`:''}${m.text?`<button class="cm-i" data-act="chatCopy" data-id="${id}">📋 কপি করুন</button>`:''}${m.who&&m.who===chatWho()?`<button class="cm-i del" data-act="chatDel" data-id="${id}">🗑 মুছে ফেলুন</button>`:''}</div>`;
  document.body.appendChild(d);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 Object.assign(A,{chatMenuX(){chatMenuClose()},
+ chatSeenWho(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);if(!m)return;const l=seenBy(m);chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
+  const names=l.map(([w,v])=>esc(v.n||'একজন ব্যবহারকারী')),show=names.slice(0,30);
+  d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-ttl">✓✓ যারা দেখেছেন (${bn(l.length)})</div>${show.map(n=>`<div class="cm-seen">${n}</div>`).join('')}${names.length>show.length?`<div class="cm-seen">… আরও ${bn(names.length-show.length)} জন</div>`:''}</div>`;document.body.appendChild(d)},
  showTel(e){const ph=e.dataset.ph;if(!/^01[3-9]\d{8}$/.test(ph||''))return;const a=document.createElement('a');a.href='tel:'+ph;a.dataset.nolink='1';a.className='telnum';a.textContent='📞 '+bn(ph);e.replaceWith(a)}});
 {let tm=0,sx=0,sy=0;const msgId=t=>{const el=t.closest&&t.closest('#clist .msg');return el?el.id.slice(2):''};
  document.addEventListener('touchstart',e=>{const id=msgId(e.target);if(!id||e.target.closest('a,button,img'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;clearTimeout(tm);tm=setTimeout(()=>chatMenuOpen(id),480)},{passive:true});
