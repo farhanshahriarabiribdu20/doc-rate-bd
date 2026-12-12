@@ -341,6 +341,8 @@ Found by rendering both screens at 360 px with mock data. (1) The chat's new mes
 
 The admin DOC tab is hidden (`SHOW_RATE_TABS=false` in `AdminModal.jsx`), so the "ভুল রেট দ্রুত মুছুন" card is also shown at the top of the "ইউজার রেট" tab (the tab the admin opens first) while the DOC tab is hidden (owner, 11 Dec 2026: could not find it). Web side only.
 
+## Website marketplace: product filter is a dropdown (owner, 11 Dec 2026)
+`MarketSection.jsx`: the row of product chips (all farm products) was replaced by one "পণ্য" `<select>` ("সব পণ্য" + `PRODUCT_OPTIONS`) above the district select; same `filter` state. Web side only, no API change.
 ## Chat bubble layout (owner, 11 Dec 2026: "too messy, make it professional")
 Others' bubbles (`chatLine` in `app-src/chat.js`): row 1 = name, type tag, "প্রশ্ন" chip and a round phone button on the right (`chatTel`, line SVG; a tap shows the number); row 2 = small grey meta line with a pin icon + district and the green/red active dot (`chatMeta`); then the quote, then the text. Quick answers (বাড়বে / কমবে / একই থাকবে, `QUICK`) are shown as a coloured pill with a line arrow icon instead of the emoji (`chatBody`, `.qa.k0|k1|k2`); the stored text is unchanged. CSS block "chat bubble layout" at the end of `app.tpl.html`. `contactLine()` is still used by the community screen. Web side only, no new APK.
 
