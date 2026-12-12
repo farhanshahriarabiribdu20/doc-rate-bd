@@ -381,3 +381,5 @@ Choosing ফিড or বাচ্চা (DOC) on the Home rate card starts the 
 On the ready and egg rate screens (`PART.rates`, `distBlock` in `app-src/rates.js`) the block right under "আপনার জেলা" lists today's reports of the chosen district: the median per product (`rateRow`) and "কে কত দর দিয়েছেন" (newest first: first name the sender typed, time, their prices). Ready tab shows bird fields, egg tab egg fields. Data = the existing `NET.reports` (`/api/feedback?reports=1`, first names only, no phone/IP). No new requests or writes. Web side only, no new APK.
 
 District block look (owner, 12 Dec 2026): the median rows and the "কে কত দর দিয়েছেন" list sit in ONE white card (`.dgbox`); each giver has a round coloured avatar with the first letter of the name (`av()` in `distBlock`, colour from the name) instead of the grey user icon. Looks only, web side.
+
+Chat bubble buttons (owner, 12 Dec 2026): in others' bubbles the private-message button sits at the far LEFT of the bottom row and the reply button at the far RIGHT (time before it); both are 44 px round tap targets with 22 px icons (last CSS block, `.mf2 .reply`, `.dmb`). Web side only.

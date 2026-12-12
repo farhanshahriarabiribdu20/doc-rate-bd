@@ -917,6 +917,14 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .dgav{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:700;font-size:17px;box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(31,122,77,.25)}
 .dgb{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
 .dgn{display:flex;flex-direction:column;line-height:1.3}
+
+/* ===== chat bubble: bigger message / reply buttons (owner, 12 Dec 2026) ===== */
+.chat .crow .msg .mf2{gap:6px;margin-top:4px}
+.chat .crow .msg .mf2 .reply{width:44px;height:44px;border-radius:50%;order:2;margin:-6px -4px -6px 0;-webkit-tap-highlight-color:rgba(22,114,58,.18)}
+.chat .crow .msg .mf2 .reply svg{width:22px;height:22px}
+.chat .crow .msg .mf2 .tm{order:1}
+.chat .crow .msg .mf2 .reply.dmb{order:0;margin:-6px auto -6px -6px;background:rgba(22,71,138,.08)}
+.chat .crow .msg .mf2 .reply:active{background:rgba(22,114,58,.18)}
 </style>
 </head>
 <body>
