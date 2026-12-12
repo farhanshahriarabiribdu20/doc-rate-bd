@@ -35,7 +35,7 @@ function homeDoc(){const s=NET.site.data;if(!s)return '';
 // Home: one compact strip with today's average chick rate per kind and the change since the previous list day (reads only; yesterday = the day archive, CDN cached)
 const KIND3=[['ব্রয়লার',r=>r.category==='broiler'],['সোনালি',r=>r.category==='sonali'],['লেয়ার',r=>String(r.category).startsWith('layer')]];
 const kindAvg=(rates,is)=>{const v=rates.filter(is).map(r=>pos(SITE.rateForRegion(r,'all'))).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
-function homeStrip(){const s=NET.site.data;if(!s)return '';const rd=s.reportDate,now=liveDoc();if(!now.length)return '';
+function homeStrip(){return '';/* removed from Home (owner, 12 Dec 2026): the DOC rates are one tap away on the rates tab */const s=NET.site.data;if(!s)return '';const rd=s.reportDate,now=liveDoc();if(!now.length)return '';
  const prev=rd?docData(dayBefore(rd),rd):null,pr=prev&&prev.state==='ok'&&Array.isArray(prev.rates)?prev.rates:null;
  const cells=KIND3.map(([l,is])=>{const a=kindAvg(now,is);if(!a)return '';const b=pr?kindAvg(pr,is):0,d=b?Math.round((a-b)*10)/10:0;
   return `<button class="hs-c" data-go="rates" data-arg="doc"><small>${l}</small><b>৳ ${fmt(a)}</b><i class="${d>0?'up':d<0?'dn':''}">${!b?'':d>0?'▲ '+fmt(d):d<0?'▼ '+fmt(-d):'— অপরিবর্তিত'}</i></button>`}).join('');
@@ -55,7 +55,7 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
 LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
-PART.home=()=>{fill('#homeStrip',homeStrip());fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
+PART.home=()=>{fill('#homeStrip',homeStrip());rdStatPaint();fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
@@ -286,7 +286,7 @@ addEventListener('online',fnResume);
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
 const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
-const ALSO={send:['site'],sell:['market'],feed:['feed'],books:['books'],givers:['top']}; // these only retry after a failure
+const ALSO={send:['site'],sell:['market'],feed:['feed','live'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;
  if(dhakaDay()!==screenDay&&WATCH[view])return fnResume();
@@ -296,6 +296,52 @@ function autoRefresh(){if(document.hidden)return;
   if(n.state==='fail'?age>=Math.min(15000*2**((n.fails||1)-1),120000):watched.includes(k)&&n.at&&age>=EVERY[k])need(k,{force:true,quiet:true})}
  if(view==='rates'&&Date.now()-dayTried>=60000&&[docArch,readyArch].some(s=>Object.values(s).some(x=>x.state==='fail'))){dayTried=Date.now();dropFailed();softRedraw()}}
 setInterval(autoRefresh,5000);
+
+
+// ---------- Home: "আজকের রেডি মুরগির দর দিন" (one number, 10 seconds) ----------
+// Posts to the existing district report API (/api/feedback?reports=1), so the rate is on the website and in the app at once.
+// The server (check:true) asks the sender to look again when the number is far from what others sent today; `again` sends it anyway.
+// One voice per person per district and bird per day (a later rate replaces the earlier one). Leaderboard points when logged in.
+const RD={f:'broiler',busy:false,done:null,err:'',far:false};
+const RD_TYPES=[['broiler','ব্রয়লার'],['sonali','সোনালী'],['colorBird','কালার বার্ড'],['eggBrown','লাল ডিম'],['eggWhite','সাদা ডিম'],['doc','বাচ্চা (DOC)'],['feed','ফিড']];
+const rdPer=f=>f==='doc'?'প্রতি পিস বাচ্চা':f==='feed'?'প্রতি বস্তা':per(f);
+const rdTarget=()=>RD.f==='doc'?(NET.site.data?.chicks||[]).map(c=>[c.id,c.label]):RD.f==='feed'?(NET.feed.data?.list||[]).filter(x=>x.id).map(x=>[x.id,x.company+' — '+x.product]):[];
+const rdLabel=f=>(RD_TYPES.find(t=>t[0]===f)||[,FIELD[f]||f])[1];
+function rdStatHtml(){if(RD.f==='doc'||RD.f==='feed')return '';const d=($('#rdD')&&$('#rdD').value)||myDistrict();
+ if(!d)return 'জেলা বেছে নিলে এখানে সবার দেওয়া দর দেখাবে';
+ if(NET.reports.state!=='ok'&&!NET.reports.data)return '';
+ const v=(todaysReports()[d]||[]).map(r=>pos(r.f&&r.f[RD.f])).filter(Boolean);
+ return v.length?`${esc(d)} জেলায় আজ <b>${bn(v.length)} জন</b> দিয়েছেন · মধ্যম <b>৳${fmt(median(v))}</b>`:`${esc(d)} জেলায় আজ এখনো কেউ দেননি। প্রথম দরটি আপনি দিন।`}
+function rdStatPaint(){const e=$('#rdStat');if(e)e.innerHTML=rdStatHtml()}
+function rdDone(){const x=RD.done,s=x.stats||{},dd=s.district,cc=s.country;
+ return `<div class="card rdc rdok"><h2>✓ ধন্যবাদ! আপনার ${rdLabel(x.f)} দর সাইটে উঠে গেছে</h2>
+${dd?`<p class="rdstat">${esc(x.d)} জেলায় আজ <b>${bn(dd.n)} জন</b> দিয়েছেন · মধ্যম <b>৳${fmt(dd.med)}</b>${dd.n>1?` <small>(${fmt(dd.min)} – ${fmt(dd.max)})</small>`:''}</p>`:''}
+${cc&&cc.n>(dd?dd.n:0)?`<p class="rdstat">সারা দেশে <b>${bn(cc.n)} জন</b> · মধ্যম <b>৳${fmt(cc.med)}</b></p>`:''}
+<button class="btn gold" data-act="rdMore">আরেক ধরনের দর দিন</button>${x.f==='feed'?'<button class="btn line" data-go="feed">ফিডের দাম দেখুন</button>':`<button class="btn line" data-go="urates" data-arg="${x.f==='doc'?'doc':'ready'}">সবার দেওয়া দর দেখুন</button>`}</div>`}
+function rdCard(){if(RD.done)return rdDone();
+ return `<div class="card rdc"><div class="lrow cardhead"><span><b>আপনার এলাকার আজকের বাজারদর কত?</b><small>মুরগি, ডিম, বাচ্চা ও ফিডের দর দিলেই সাইট ও অ্যাপে উঠে যাবে</small></span></div>
+<div class="rdrow"><select id="rdF" data-change="rdF" aria-label="পণ্য">${RD_TYPES.map(t=>`<option value="${t[0]}" ${t[0]===RD.f?'selected':''}>${t[1]}</option>`).join('')}</select>${RD.f==='feed'?'':RD.f==='doc'?`<select id="rdZ" aria-label="জোন"><option value="">সারা দেশ</option>${ZONES.map(z=>`<option value="${z.id}">${z.bn}</option>`).join('')}</select>`:`<select id="rdD" data-change="rdD" aria-label="জেলা">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select>`}</div>
+${RD.f==='doc'||RD.f==='feed'?`<div class="rdrow"><select id="rdT" aria-label="${RD.f==='doc'?'কোম্পানি ও ব্রিড':'ফিডের নাম'}"><option value="">${RD.f==='doc'?'কোম্পানি ও ব্রিড বেছে নিন':'ফিড বেছে নিন'}</option>${rdTarget().map(t=>`<option value="${esc(t[0])}">${esc(t[1])}</option>`).join('')}</select></div>`:''}
+<div class="rdrow"><input id="rdV" inputmode="decimal" placeholder="${rdPer(RD.f)} ৳" aria-label="দর (টাকা, ${rdPer(RD.f)})" maxlength="7"><button class="btn gold" data-act="rdSend" id="rdGo">${RD.busy?'পাঠানো হচ্ছে…':'দর পাঠান'}</button></div>
+<p class="rdstat" id="rdStat">${rdStatHtml()}</p>
+${RD.err?`<div class="rderr" role="alert">${esc(RD.err)}${RD.far?'<button class="small" data-act="rdAgain">তবুও এই দর পাঠান</button>':''}</div>`:''}</div>`}
+function rdPaint(){fill('#homeSend',rdCard())}
+async function rdSend(again){
+ if(RD.busy)return;
+ const f=RD.f,sp=f==='doc'||f==='feed',d=$('#rdD')?$('#rdD').value:'',v=en($('#rdV')?$('#rdV').value:''),t=$('#rdT')?$('#rdT').value:'';
+ if(sp&&!t){RD.err=f==='doc'?'কোম্পানি ও ব্রিড বেছে নিন':'ফিড বেছে নিন';RD.far=false;return rdKeep()}
+ if(!sp&&!d){RD.err='জেলা বেছে নিন';RD.far=false;return rdKeep()}
+ if(!(Number(v)>0)){RD.err='দর লিখুন';RD.far=false;return rdKeep()}
+ RD.busy=true;RD.err='';RD.far=false;rdKeep();
+ const a=typeof ptAuth==='function'&&ptAuth(),nm=typeof pfChatName==='function'?pfChatName():'',au=a?{gid:a.id,gauth:a.auth}:{};
+ const r=sp?await postJSON('/api/rate-submissions',{kind:f,targetId:t,targetLabel:$('#rdT').selectedOptions[0].textContent,rate:v,zoneId:f==='doc'?($('#rdZ')?$('#rdZ').value:''):'',name:nm,...au})
+  :await postJSON('/api/feedback?reports=1',{district:d,values:{[f]:v},name:nm,check:true,again:!!again,...au});
+ RD.busy=false;
+ if(r.ok){if(!sp)setDistrict(d);recordRate(r.who);NET.reports.at=NET.ufeed.at=0;need(sp?'ufeed':'reports',{fresh:true});if(sp)need('live',{fresh:true});RD.done={f,d,stats:r.stats};rdPaint();return}
+ RD.err=r.error||NETFAIL;RD.far=!sp&&r.code==='FAR';rdKeep()}
+// redraw the card but keep what was typed
+function rdKeep(){const g=i=>$(i)?$(i).value:'',v=g('#rdV'),d=g('#rdD'),t=g('#rdT'),z=g('#rdZ');rdPaint();if($('#rdV'))$('#rdV').value=v;if($('#rdD')&&d)$('#rdD').value=d;if($('#rdT')&&t)$('#rdT').value=t;if($('#rdZ')&&z)$('#rdZ').value=z;rdStatPaint()}
+Object.assign(A,{rdSend:()=>rdSend(false),rdAgain:()=>rdSend(true),rdMore(){RD.done=null;RD.err='';RD.far=false;rdPaint()}});
 
 // ---------- রেট পাঠান ----------
 const kindOf=()=>['mokam','chick'].includes(arg)?arg:'district';
@@ -352,12 +398,13 @@ LOAD.givers=()=>need('top');
 // ---------- ফিডের দাম ----------
 const feedFilter={q:'',company:'',type:''};
 V.feed=()=>head('পোল্ট্রি ফিডের দাম','feed','rates','বস্তা প্রতি পাইকারি দাম')+`<main><div class="card"><input id="fq" data-input="feedq" value="${esc(feedFilter.q)}" placeholder="কোম্পানি বা পণ্য খুঁজুন" aria-label="খুঁজুন" style="margin:0"><div class="grid2"><select id="fc" data-change="feedc" aria-label="কোম্পানি"></select><select id="ft" data-change="feedt" aria-label="ধরন"></select></div></div><div id="dyn" class="stack"></div></main>`;
+const feedUser=id=>{const u=((NET.live.data&&NET.live.data.feed)||[]).find(y=>y.targetId===id);return u?`<small class="late">ইউজারদের দেওয়া দাম ৳${fmt(u.value)} · ${bn(u.n)} জন</small>`:''};
 function feedList(){const f=NET.feed.data,l=f?.list||[],q=feedFilter.q.trim().toLowerCase();
  const shown=l.filter(x=>(!feedFilter.company||x.company===feedFilter.company)&&(!feedFilter.type||x.type===feedFilter.type)&&(!q||(x.company+' '+x.product).toLowerCase().includes(q))).sort((a,b)=>a.company.localeCompare(b.company,'bn')||a.price-b.price);
  const last=l.reduce((m,x)=>x.changed>m?x.changed:m,'');
- fill('#dyn',status('feed','ফিডের দাম')+(last?`<p class="mut">সর্বশেষ বদল: ${dt(last)}${nb(f.at)}</p>`:'')+(shown.map(x=>{const d=x.prev?x.price-x.prev:0;return `<div class="card item">${img('feed')}<span><b>${esc(x.product)}</b><small>${esc(x.company)} · ${esc(x.type)}${x.weight?' · '+esc(x.weight):''}</small>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲ বেড়েছে':'▼ কমেছে'} ৳${fmt(Math.abs(d))} (আগে ৳${fmt(x.prev)})</small>`:''}</span>${price(x.price)}</div>`}).join('')||(f&&NET.feed.state!=='loading'?`<div class="card">${l.length?'কিছু পাওয়া যায়নি':'ফিডের দাম এখনো দেওয়া হয়নি।'}</div>`:'')))}
+ fill('#dyn',status('feed','ফিডের দাম')+(last?`<p class="mut">সর্বশেষ বদল: ${dt(last)}${nb(f.at)}</p>`:'')+(shown.map(x=>{const d=x.prev?x.price-x.prev:0;return `<div class="card item">${img('feed')}<span><b>${esc(x.product)}</b><small>${esc(x.company)} · ${esc(x.type)}${x.weight?' · '+esc(x.weight):''}</small>${d?`<small class="${d>0?'late':'down'}">${d>0?'▲ বেড়েছে':'▼ কমেছে'} ৳${fmt(Math.abs(d))} (আগে ৳${fmt(x.prev)})</small>`:''}${feedUser(x.id)}</span>${price(x.price)}</div>`}).join('')||(f&&NET.feed.state!=='loading'?`<div class="card">${l.length?'কিছু পাওয়া যায়নি':'ফিডের দাম এখনো দেওয়া হয়নি।'}</div>`:'')))}
 PART.feed=()=>{const l=NET.feed.data?.list||[];for(const [id,key,all] of [['#fc','company','সব কোম্পানি'],['#ft','type','সব ধরন']]){const sel=$(id),opts=[...new Set(l.map(x=>x[key]).filter(Boolean))];if(sel&&sel.options.length!==opts.length+1){sel.innerHTML=`<option value="">${all}</option>`+opts.map(o=>`<option ${o===feedFilter[key]?'selected':''}>${esc(o)}</option>`).join('')}}feedList()};
-LOAD.feed=()=>need('feed');
+LOAD.feed=()=>{need('feed');need('live')};
 
 // ---------- full-screen viewer and follow step (outside #app, so a redraw does not close them) ----------
 let shot=null, big=false, gate=null;
@@ -408,7 +455,7 @@ Object.assign(A,{
 // follow links open normally; we only note the tap and unlock the next step
 document.addEventListener('click',e=>{const a=e.target.closest('[data-follow]');if(a&&gate){gate[a.dataset.follow]=true;setTimeout(paint,100)}});
 document.addEventListener('change',e=>{if(e.target.id==='agree'&&gate){gate.ok=e.target.checked;paint()}});
-const CHANGE={docday(el){pickDay('doc',el.value)},readyday(el){pickDay('ready',el.value)},docZone(el){docZone=el.value;setPref('fn_app_doc_zone',docZone);redraw()},dsort(el){docF.sort=el.value;fill('#rlist',docListHtml())},ritem(el){readyItem=el.value;fill('#rlist',readyListHtml())},titem(el){trendItem=el.value;redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
+const CHANGE={rdF(el){RD.f=el.value;RD.err='';RD.far=false;if(RD.f==='feed'||RD.f==='doc'){need(RD.f==='feed'?'feed':'site')}const v=$('#rdV')?$('#rdV').value:'';rdPaint();if($('#rdV'))$('#rdV').value=v;rdStatPaint()},rdD(el){RD.err='';RD.far=false;rdStatPaint()},docday(el){pickDay('doc',el.value)},readyday(el){pickDay('ready',el.value)},docZone(el){docZone=el.value;setPref('fn_app_doc_zone',docZone);redraw()},dsort(el){docF.sort=el.value;fill('#rlist',docListHtml())},ritem(el){readyItem=el.value;fill('#rlist',readyListHtml())},titem(el){trendItem=el.value;redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
 const INPUT={feedq(el){feedFilter.q=el.value;feedList()},dq(el){docF.q=el.value;shown=PAGE;fill('#rlist',docListHtml())},rq(el){readyQ=el.value;shown=PAGE;fill('#rlist',readyListHtml())}};
 document.addEventListener('change',e=>{const k=e.target.dataset?.change;if(k&&CHANGE[k])CHANGE[k](e.target)});
 document.addEventListener('input',e=>{const k=e.target.dataset?.input;if(k&&INPUT[k])INPUT[k](e.target)});

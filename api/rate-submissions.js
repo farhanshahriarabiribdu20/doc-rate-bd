@@ -37,6 +37,8 @@ const READY_FIELDS = {
   sonali: [30, 700], sonaliSuper: [30, 700], eggBrown: [1, 30], eggWhite: [1, 30], psCull: [30, 700]
 };
 const DOC_RATE = [1, 200];
+const FEED_RATE = [100, 20000]; // feed price per bag (visitor-sent, kind 'feed')
+const FEED_PATH = 'feed-prices.json';
 
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const dhakaToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
@@ -63,9 +65,15 @@ async function readPublishedSafe() {
 const farFrom = (ref, next) => Number(ref) > 0 && Math.abs(Number(next) - Number(ref)) / Number(ref) > MAX_DEVIATION;
 
 async function typoError(v) {
-  const pub = await readPublishedSafe();
+  const pub = v.kind === 'feed' ? {} : await readPublishedSafe();
   if (!pub) return '';
   const msg = 'এই রেটটি সাইটের বর্তমান রেটের থেকে অনেক আলাদা। সংখ্যাটি আবার দেখে লিখুন।';
+  if (v.kind === 'feed') {
+    let feeds = [];
+    try { feeds = (await getDoc(FEED_PATH))?.feeds || []; } catch { return ''; }
+    const f = feeds.find((x) => x.id === v.targetId);
+    return f && farFrom(f.price, v.values.rate) ? 'এই দামটি ফিডের বর্তমান দামের থেকে অনেক আলাদা। সংখ্যাটি আবার দেখে লিখুন।' : '';
+  }
   if (v.kind === 'doc') {
     const item = (pub.rates || []).find((r) => r.id === v.targetId);
     if (!item) return '';
@@ -85,8 +93,8 @@ async function readItems() {
 }
 
 function validate(body) {
-  const kind = body.kind === 'doc' ? 'doc' : body.kind === 'ready' ? 'ready' : null;
-  if (!kind) return { error: 'kind must be ready or doc' };
+  const kind = body.kind === 'doc' ? 'doc' : body.kind === 'ready' ? 'ready' : body.kind === 'feed' ? 'feed' : null;
+  if (!kind) return { error: 'kind must be ready, doc or feed' };
   const targetId = str(body.targetId, 64);
   if (!/^[\w.-]{1,64}$/.test(targetId)) return { error: 'targetId is required' };
 
@@ -101,6 +109,12 @@ function validate(body) {
     }
     if (!Object.keys(values).length) return { error: 'at least one rate is required' };
     return { kind, targetId, values, zoneId: '' };
+  }
+
+  if (kind === 'feed') {
+    const f = Number(body.rate);
+    if (!Number.isFinite(f) || f < FEED_RATE[0] || f > FEED_RATE[1]) return { error: `rate must be between ${FEED_RATE[0]} and ${FEED_RATE[1]}` };
+    return { kind, targetId, values: { rate: Math.round(f) }, zoneId: '' };
   }
 
   const n = Number(body.rate);
@@ -210,9 +224,13 @@ export default async function handler(req, res) {
       // newest report of each person (ip hash) for each rate, then the median of those
       const docGroups = new Map();
       const readyGroups = new Map();
+      const feedGroups = new Map();
       for (const e of entries) {
         const who = e.id.split('-')[1];
-        if (e.kind === 'doc') {
+        if (e.kind === 'feed') {
+          if (!feedGroups.has(e.targetId)) feedGroups.set(e.targetId, { targetId: e.targetId, byWho: new Map() });
+          feedGroups.get(e.targetId).byWho.set(who, { v: Number(e.values?.rate), at: e.createdAt });
+        } else if (e.kind === 'doc') {
           const key = `${e.targetId}|${e.zoneId || ''}`;
           if (!docGroups.has(key)) docGroups.set(key, { targetId: e.targetId, zoneId: e.zoneId || '', byWho: new Map() });
           docGroups.get(key).byWho.set(who, { v: Number(e.values?.rate), at: e.createdAt });
@@ -230,6 +248,7 @@ export default async function handler(req, res) {
         return list.length ? { value: Math.round(median(list.map((x) => x.v)) * 100) / 100, n: list.length, at: list.map((x) => x.at).sort().pop() } : null;
       };
       const doc = [...docGroups.values()].map((g) => ({ targetId: g.targetId, zoneId: g.zoneId, ...agg(g.byWho) })).filter((x) => x.value);
+      const feed = [...feedGroups.values()].map((g) => ({ targetId: g.targetId, ...agg(g.byWho) })).filter((x) => x.value);
       const ready = [...readyGroups.values()].map((g) => {
         const values = {}; const counts = {}; let at = '';
         for (const [f, byWho] of g.fields) {
@@ -238,7 +257,7 @@ export default async function handler(req, res) {
         }
         return { targetId: g.targetId, values, counts, at };
       }).filter((x) => Object.keys(x.values).length);
-      return res.status(200).json({ success: true, date: today, doc, ready, people: new Set(entries.map((e) => e.id.split('-')[1])).size, recent: new Set(allItems.map((e) => e.id.split('-')[1])).size });
+      return res.status(200).json({ success: true, date: today, doc, ready, feed, people: new Set(entries.map((e) => e.id.split('-')[1])).size, recent: new Set(allItems.map((e) => e.id.split('-')[1])).size });
     }
 
     if (req.method === 'GET') {
