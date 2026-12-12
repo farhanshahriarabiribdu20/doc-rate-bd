@@ -3144,7 +3144,7 @@ function chatLine(m,byId,cont){const mine=m.who&&m.who===chatWho(),par=m.re&&byI
  <div class="mf2">${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button><small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
 function qBar(m,mine){const rs=repliesTo(m.id),me=chatWho(),done=rs.some(r=>r.who&&r.who===me);
  const cnt=rs.length&&CHAT.thread!==m.id?`<button class="qcount" data-act="chatThread" data-id="${m.id}">💬 ${bn(rs.length)} টি উত্তর দেখুন</button>`:'';
- const qk=!mine&&!done&&m.c==='rate'?`<div class="qquick">${QUICK.map((t,i)=>`<button class="chip" data-act="chatQuick" data-id="${m.id}" data-i="${i}">${t}</button>`).join('')}</div>`:'';
+ const qk=''; // quick-answer buttons (বাড়বে / কমবে / একই থাকবে) removed, owner 12 Dec 2026
  const st=rs.length?`<span class="qst ok">✅ উত্তর হয়েছে</span>`:`<span class="qst wait">⏳ উত্তর বাকি</span>`;
  return st+cnt+qk}
 function chatList(){const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='',pm=null;
