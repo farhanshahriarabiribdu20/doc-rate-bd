@@ -2391,7 +2391,7 @@ function summary(l){const o={};for(const k of DFIELDS){const v=(l||[]).map(r=>po
 const price=v=>`<b class="price">৳ ${v?fmt(v):'——'}</b>`;
 const rateRow=(k,v)=>`<div class="card item">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)}${v?' · '+bn(v.n)+' জনের দেওয়া':''}</small></span>${price(v&&v.v)}</div>`;
 const pills=vals=>Object.entries(vals).filter(([,v])=>pos(v)).map(([k,v])=>`<span class="pill">${FIELD[k]||esc(k)} <b>৳${fmt(Number(v))}</b>${k==='rate'?'':`<small>/${isEgg(k)?'পিস':'কেজি'}</small>`}</span>`).join('');
-const repNote='ভিজিটরদের পাঠানো রেট, সরকারি বা কোম্পানির রেট নয়। একজন দিলে তাঁর রেট, বেশি জন দিলে মধ্যমান।';
+const repNote='ভিজিটরদের পাঠানো রেট, সরকারি বা কোম্পানির রেট নয়। একজন দিলে তাঁর রেট, বেশি জন দিলে সবার গড় দর।';
 
 // ---------- the home screen's "আজকের বাজার দর" card, notice and channels ----------
 function noticeText(){const n=NET.site.data?.notice||'';if(/শীর্ষ কোম্পানিগুলোর অফিসিয়াল বাজারদর/.test(n))return '';
@@ -2621,7 +2621,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  const distBlock=()=>{if(t==='doc')return '';const egg=t==='egg',keys=DFIELDS.filter(k=>isEgg(k)===egg);
   if(!d)return `<div class="card">উপরে আপনার জেলা বেছে নিন, ওই জেলায় আজ কে কত রেট দিয়েছেন দেখা যাবে।</div>`;
   const rows=[...(todaysReports()[d]||[])].sort((a,b)=>b.t-a.t).map(r=>({r,v:Object.fromEntries(keys.filter(k=>pos(r.f[k])).map(k=>[k,r.f[k]]))})).filter(x=>Object.keys(x.v).length);
-  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?keys.filter(k=>sum[k]).map(k=>rateRow(k,sum[k])).join('')+`<div class="card dgv"><b>কে কত দর দিয়েছেন</b>${rows.map(x=>`<div class="dgr"><span class="dgn">${img('user')}<span><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span></span><div class="pills">${pills(x.v)}</div></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
+  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?keys.filter(k=>sum[k]).map(k=>rateRow(k,sum[k]).replace('জনের দেওয়া','জনের গড় দর')).join('')+`<div class="card dgv"><b>কে কত দর দিয়েছেন</b>${rows.map(x=>`<div class="dgr"><span class="dgn">${img('user')}<span><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span></span><div class="pills">${pills(x.v)}</div></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',distBlock()+(t==='egg'?eggView()
   :t==='ready'?pictures('ready')+readyView_()+trendView()
@@ -2688,12 +2688,12 @@ function rdStatHtml(){if(RD.f==='doc'||RD.f==='feed')return '';const d=($('#rdD'
  if(!d)return 'জেলা বেছে নিলে এখানে সবার দেওয়া দর দেখাবে';
  if(NET.reports.state!=='ok'&&!NET.reports.data)return '';
  const v=(todaysReports()[d]||[]).map(r=>pos(r.f&&r.f[RD.f])).filter(Boolean);
- return v.length?`${esc(d)} জেলায় আজ <b>${bn(v.length)} জন</b> দিয়েছেন · মধ্যম <b>৳${fmt(median(v))}</b>`:`${esc(d)} জেলায় আজ এখনো কেউ দেননি। প্রথম দরটি আপনি দিন।`}
+ return v.length?`${esc(d)} জেলায় আজ <b>${bn(v.length)} জন</b> দিয়েছেন · গড় দর <b>৳${fmt(median(v))}</b>`:`${esc(d)} জেলায় আজ এখনো কেউ দেননি। প্রথম দরটি আপনি দিন।`}
 function rdStatPaint(){const e=$('#rdStat');if(e)e.innerHTML=rdStatHtml()}
 function rdDone(){const x=RD.done,s=x.stats||{},dd=s.district,cc=s.country;
  return `<div class="card rdc rdok"><h2>✓ ধন্যবাদ! আপনার ${rdLabel(x.f)} দর সাইটে উঠে গেছে</h2>
-${dd?`<p class="rdstat">${esc(x.d)} জেলায় আজ <b>${bn(dd.n)} জন</b> দিয়েছেন · মধ্যম <b>৳${fmt(dd.med)}</b>${dd.n>1?` <small>(${fmt(dd.min)} – ${fmt(dd.max)})</small>`:''}</p>`:''}
-${cc&&cc.n>(dd?dd.n:0)?`<p class="rdstat">সারা দেশে <b>${bn(cc.n)} জন</b> · মধ্যম <b>৳${fmt(cc.med)}</b></p>`:''}
+${dd?`<p class="rdstat">${esc(x.d)} জেলায় আজ <b>${bn(dd.n)} জন</b> দিয়েছেন · গড় দর <b>৳${fmt(dd.med)}</b>${dd.n>1?` <small>(${fmt(dd.min)} – ${fmt(dd.max)})</small>`:''}</p>`:''}
+${cc&&cc.n>(dd?dd.n:0)?`<p class="rdstat">সারা দেশে <b>${bn(cc.n)} জন</b> · গড় দর <b>৳${fmt(cc.med)}</b></p>`:''}
 <button class="btn gold" data-act="rdMore">আরেক ধরনের দর দিন</button>${x.f==='feed'?'<button class="btn line" data-go="feed">ফিডের দাম দেখুন</button>':`<button class="btn line" data-go="urates" data-arg="${x.f==='doc'?'doc':'ready'}">সবার দেওয়া দর দেখুন</button>`}</div>`}
 function rdCard(){if(RD.done)return rdDone();
  return `<div class="card rdc"><div class="lrow cardhead"><span><b>আপনার এলাকার আজকের বাজারদর কত?</b><small>মুরগি, ডিম, বাচ্চা ও ফিডের দর দিলেই সাইট ও অ্যাপে উঠে যাবে</small></span></div>
