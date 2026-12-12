@@ -376,3 +376,6 @@ Dropdown = ব্রয়লার, সোনালী, কালার বা�
 
 ### Home rate card: feed / DOC list fills after loading (owner, 12 Dec 2026)
 Choosing ফিড or বাচ্চা (DOC) on the Home rate card starts the feed/site read; the card is not repainted by `PART.home`, so `CHANGE.rdF` refills the `#rdT` options itself when the read ends (keeps the chosen value). Before this the dropdown stayed empty ("ফিড বেছে নিন" only). Web side only.
+
+## District rates with giver names under the district select (owner, 12 Dec 2026: "so givers get motivated")
+On the ready and egg rate screens (`PART.rates`, `distBlock` in `app-src/rates.js`) the block right under "আপনার জেলা" lists today's reports of the chosen district: the median per product (`rateRow`) and "কে কত দর দিয়েছেন" (newest first: first name the sender typed, time, their prices). Ready tab shows bird fields, egg tab egg fields. Data = the existing `NET.reports` (`/api/feedback?reports=1`, first names only, no phone/IP). No new requests or writes. Web side only, no new APK.
