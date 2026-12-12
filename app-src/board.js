@@ -1,5 +1,5 @@
 // Leaderboard: points for rates, answers, posts and messages (server: api/_points.js, /api/rate-submissions?pt=1). Reads only here.
-const PT_URL='/api/rate-submissions?pt=1',PT_TYPE={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার'};
+const PT_URL='/api/rate-submissions?pt=1',PT_TYPE={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার',vet:'পশু চিকিৎসক',visitor:'ভিজিটর'};
 const PT_LV=[[1000,'প্লাটিনাম','💎'],[500,'গোল্ড','🥇'],[200,'সিলভার','🥈'],[50,'ব্রোঞ্জ','🥉'],[0,'নতুন সদস্য','🌱']];
 const BD={tab:'week',data:null,me:null,state:'idle',enabled:true};
 const ptLevel=n=>PT_LV.find(l=>n>=l[0]);

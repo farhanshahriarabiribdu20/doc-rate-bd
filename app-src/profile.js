@@ -5,7 +5,7 @@
 const PF={v:{name:'',phone:'',rec:''},mode:'menu',type:'',busy:false,err:'',rec:'',g:null,gw:0,gb:0,gcfg:null,local:null,at:0,state:'idle',timer:0,busyPush:false};
 try{PF.local=JSON.parse(localStorage.getItem('fn_pf')||'null');PF.at=Number(localStorage.getItem('fn_pf_at'))||0}catch(e){}
 if(PF.local&&!(PF.local.id&&PF.local.auth&&PF.local.k))PF.local=null;
-const PF_TYPES=[['farmer','🧑‍🌾','খামারি','নিজের খামারের হিসাব'],['dealer','🏪','ডিলার / ব্যবসায়ী','DOC ও বিক্রির হিসাব'],['paikar','🚚','পাইকার','রেডি মুরগি ও ডিমের কেনাবেচা'],['company','🏢','কোম্পানির প্রতিনিধি','রেট ও ডিলার যোগাযোগ']];
+const PF_TYPES=[['farmer','🧑‍🌾','খামারি','নিজের খামারের হিসাব'],['dealer','🏪','ডিলার / ব্যবসায়ী','DOC ও বিক্রির হিসাব'],['paikar','🚚','পাইকার','রেডি মুরগি ও ডিমের কেনাবেচা'],['company','🏢','কোম্পানির প্রতিনিধি','রেট ও ডিলার যোগাযোগ'],['vet','🩺','পশু চিকিৎসক','রোগ শনাক্তকরণ ও পরামর্শ'],['visitor','👀','ভিজিটর','শুধু দেখতে ও জানতে']];
 const PF_LAB=Object.fromEntries(PF_TYPES.map(x=>[x[0],x[2]]));
 const pfPhone=s=>{const m=en(s).replace(/\D/g,'').replace(/^88/,'');return /^01[3-9]\d{8}$/.test(m)?m:''};
 const pfPin=s=>{const p=en(s).replace(/\D/g,'');return p};

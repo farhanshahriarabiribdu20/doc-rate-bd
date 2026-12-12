@@ -2,7 +2,7 @@ function gpic(l){try{const u=localStorage.getItem('fn_gpic')||'';return l&&Strin
 // ---------- পাশের মেনু (ড্রয়ার): প্রোফাইল + ধরন অনুযায়ী তালিকা ----------
 // Opens from the ☰ button at the top left (Home hero and the header of every bottom-bar tab; deeper screens keep their back arrow). The header shows the profile (initial, name, type); the list depends on the profile
 // type (owner's table, 5 Dec 2026). Without a profile everybody sees the full list. The bottom bar stays the five tabs for everybody, so nothing is hidden.
-const DR_ALL=['farmer','dealer','paikar','company'];
+const DR_ALL=['farmer','dealer','paikar','company','vet','visitor'];
 const DR_ITEMS=[
  ['home','#fde7e3','হোম',{go:'home'},DR_ALL,0],
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
@@ -12,11 +12,11 @@ const DR_ITEMS=[
  ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],
  ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
  ['broiler','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
- ['graph','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company'],2],
- ['drumstick','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar'],2],
+ ['graph','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company','visitor'],2],
+ ['drumstick','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
- ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer'],1],
- ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar'],2],
+ ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer','vet'],1],
+ ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
  ['books','#f3ecdf','বই',{go:'books'},DR_ALL,3],
  ['cog','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
 const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';

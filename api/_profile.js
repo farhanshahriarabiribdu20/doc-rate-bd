@@ -28,7 +28,7 @@ const contactOf = (body) => {
   return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 
-const TYPES = ['farmer', 'dealer', 'paikar', 'company'];
+const TYPES = ['farmer', 'dealer', 'paikar', 'company', 'vet', 'visitor'];
 const MAX_B = 300000;
 const ID_RE = /^(g-)?[a-f0-9]{32}$/; // "g-" = Google profile (api/_google.js): reg/login/recovery also need the Google ticket
 const TOK_RE = /^[a-f0-9]{64}$/;
