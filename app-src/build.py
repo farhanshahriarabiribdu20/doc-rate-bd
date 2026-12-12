@@ -82,7 +82,7 @@ def rate_rules():
         out+='Object.assign(SITE,(()=>{\n'+use+re.sub(r'^export ','',c,flags=re.M)+f"\nreturn {{{','.join(names)}}}}})());\n"
         have+=names
     return out
-modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js','chat.js','community.js','directory.js','board.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
+modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js','chat.js','community.js','wanted.js','directory.js','board.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)
