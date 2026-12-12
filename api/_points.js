@@ -31,7 +31,7 @@ export async function award(profileDoc, profileId, kind) {
     const week = old.wk?.k === wk ? old.wk : { k: wk, p: 0 };
     const c = { ...(old.c || {}) }; c[kind] = (c[kind] || 0) + 1;
     await putDoc(path, {
-      n: first(profileDoc.n), t: ['farmer', 'dealer', 'paikar', 'company'].includes(profileDoc.k) ? profileDoc.k : 'farmer', d: clean(profileDoc.dt, 20),
+      n: first(profileDoc.n), t: ['farmer', 'dealer', 'paikar', 'company', 'vet', 'visitor'].includes(profileDoc.k) ? profileDoc.k : 'farmer', d: clean(profileDoc.dt, 20),
       tot: (old.tot || 0) + add, wk: { k: wk, p: week.p + add }, day: { k: dk, p: day.p + add }, c, u: Date.now()
     });
     return add;

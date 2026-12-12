@@ -390,3 +390,6 @@ Chat bubble buttons (owner, 12 Dec 2026): in others' bubbles the private-message
 
 ## Drawer button (owner, 12 Dec 2026)
 Without a profile the drawer header button says "লগ ইন করুন ›" (was "প্রোফাইল খুলুন ›"). Text only, web side.
+
+## Profile types 5 and 6: vet and visitor (owner, 12 Dec 2026)
+New profile types `vet` (পশু চিকিৎসক) and `visitor` (ভিজিটর) after company in `PF_TYPES` (`app-src/profile.js`, icons `pt_vet`/`pt_visitor` = Fluent Emoji 3D, 128 px). Server whitelists: `TYPES` in `api/_profile.js`, point types in `api/_points.js`. Home tiles (`TILE_TOP`): vet = health, rates, sell, books, dir, tools; visitor = rates, sell, books, tools, dir, contact. Drawer (`DR_ITEMS`): both see the common items + কেনা-বেচা; vet also sees রোগ শনাক্তকরণ; visitor also sees DOC and ready rates. Like "company", these are open to everybody and unverified, so chat/community/wanted posts show no type tag for them. Not in the dealer/paikar directory. Web side only, no new APK.
