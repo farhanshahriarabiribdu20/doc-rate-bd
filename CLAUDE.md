@@ -387,3 +387,6 @@ Chat bubble buttons (owner, 12 Dec 2026): in others' bubbles the private-message
 ## Ads as Facebook-style posts (owner, 12 Dec 2026)
 `adPost(it)` in `app-src/market.js`: every "বিক্রি হবে" ad and the old "কিনতে চাই" ads show as a post (avatar + seller name + verified tags, time and place, a "বিক্রি হবে"/"কিনতে চাই" chip, product box with quantity and price, full-width picture, call / WhatsApp / share, report). It is the first and default layout "পোস্ট" (stored in `fn_app_sell_layout2`; the old key was dropped so everybody starts on posts; "বড় কার্ড", "দুই কলাম", "তালিকা" remain as choices). The new "কিনতে চাই" posts with comments (`wtCard`) are unchanged. No requests, no writes, no new APK.
 
+
+## Drawer button (owner, 12 Dec 2026)
+Without a profile the drawer header button says "লগ ইন করুন ›" (was "প্রোফাইল খুলুন ›"). Text only, web side.
