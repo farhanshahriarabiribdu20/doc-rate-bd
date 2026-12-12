@@ -361,3 +361,6 @@ Morning reminder: `GET /api/site-history?cron=morning` (same `CRON_SECRET` auth,
 
 ## App Home: "আজকের বাচ্চার দর" strip removed (owner, 12 Dec 2026)
 `homeStrip()` in `app-src/rates.js` now returns '' (the small broiler / sonali tiles at the top of Home); the "আজকের বাচ্চার (DOC) দর" card (`homeDoc()`) below stays. `#homeStrip:empty` is hidden so no gap is left. Web side only, no new APK.
+
+## Home rate card: eggs added, new title (owner, 12 Dec 2026)
+`rdCard()` (`RD_TYPES` in `app-src/rates.js`) now also offers লাল ডিম and সাদা ডিম (district-report fields `eggBrown` / `eggWhite`, already accepted by `REPORT_FIELDS` in `api/feedback.js`, price per piece; the placeholder follows `per(RD.f)`). Title: "আপনার এলাকার আজকের বাজারদর কত?". DOC chick prices and feed prices are NOT visitor-sendable yet (they have no visitor-report path); adding them needs a new pipeline. Web side only, no new APK.
