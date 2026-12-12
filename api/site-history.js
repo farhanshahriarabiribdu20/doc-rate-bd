@@ -5,6 +5,7 @@ import { count, getMeter } from './_budget.js';
 import { timingSafeEqual } from 'node:crypto';
 import { requireAdmin, snapshotTime } from './_lib.js';
 import { readFresh } from './_fresh.js';
+import { announce } from './_news.js';
 
 const HISTORY_PREFIX = 'history/';
 const ID_RE = /^history\/[0-9TZ-]+-[A-Za-z0-9]+\.json$/;
@@ -26,6 +27,7 @@ const BACKUP_KEEP_DAYS = 14;
 const BACKUP_MIN_GAP_MS = 20 * 3600 * 1000;
 const CRON_THROTTLE_MS = 15 * 60 * 1000;
 let lastCronCheck = 0;
+let lastMorning = 0;
 
 const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600 * 1000).toISOString().slice(0, 10);
 const backupDay = (pathname) => pathname.slice(BACKUP_PREFIX.length, BACKUP_PREFIX.length + 10);
@@ -112,6 +114,16 @@ export default async function handler(req, res) {
   try {
     res.setHeader('Cache-Control', 'no-store');
     const q = req.query || {};
+
+    // Morning reminder (08:00 Dhaka, GitHub Actions): one notification asking for today's ready-bird rate. Respects the admin's auto switch
+    // for notifications; at most one per 20 h. Writes: one news item (Supabase free; Blob counts it as 'news').
+    if (req.method === 'GET' && q.cron === 'morning') {
+      if (!cronAllowed(req)) return res.status(401).json({ success: false, error: 'Unauthorized' });
+      if (Date.now() - lastMorning < 20 * 3600 * 1000) return res.status(200).json({ success: true, skipped: 'throttled' });
+      lastMorning = Date.now();
+      const sent = await announce({ k: 'note', title: 'আজকের রেডি মুরগির দর কত?', body: 'আপনার এলাকার দরটা জানান: ১০ সেকেন্ডেই হবে, সবাই উপকার পাবে।', url: '/?tab=ready', immediate: true });
+      return res.status(200).json({ success: true, sent: !!sent?.ok, skipped: sent?.skipped || '' });
+    }
 
     // Vercel Cron (once a day)
     if (req.method === 'GET' && q.cron) {
