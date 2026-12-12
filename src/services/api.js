@@ -266,7 +266,7 @@ export async function fetchLiveUserRates() {
   try {
     const res = await fetch('/api/rate-submissions?live=1');
     const body = await json(res);
-    return res.ok && body?.success ? { doc: body.doc || [], ready: body.ready || [], people: Number(body.people) || 0, recent: Number(body.recent) || 0 } : null;
+    return res.ok && body?.success ? { doc: body.doc || [], ready: body.ready || [], feed: body.feed || [], people: Number(body.people) || 0, recent: Number(body.recent) || 0 } : null;
   } catch { return null; }
 }
 

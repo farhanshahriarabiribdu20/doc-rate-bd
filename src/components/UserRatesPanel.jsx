@@ -40,7 +40,7 @@ export default function UserRatesPanel({ kind = 'ready' }) {
 
   const rows = useMemo(() => {
     const out = [];
-    (feed || []).filter((e) => (kind === 'doc' ? e.kind === 'doc' : e.kind !== 'doc')).forEach((e) => {
+    (feed || []).filter((e) => (kind === 'doc' ? e.kind === 'doc' : e.kind === 'ready')).forEach((e) => {
       const fields = e.kind === 'doc'
         ? [{ k: 'rate', bn: 'রেট', v: e.values?.rate, unit: '' }]
         : Object.entries(e.values || {}).map(([k, v]) => ({ k, bn: FIELD_BN[k] || k, v, unit: isEgg(k) ? '/পিস' : '/কেজি' }));

@@ -5,7 +5,7 @@ const toBn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮
 /** Poultry feed price list (public). Renders nothing until the admin adds prices. */
 import NewBadge from './NewBadge';
 
-export default function FeedPrices({ feeds, updatedAt }) {
+export default function FeedPrices({ feeds, updatedAt, liveFeed }) {
   const [company, setCompany] = useState('');
   const [type, setType] = useState('');
   const [q, setQ] = useState('');
@@ -67,6 +67,7 @@ export default function FeedPrices({ feeds, updatedAt }) {
                     </span>
                   )}
                 </div>
+                {(liveFeed || []).filter((x) => x.targetId === f.id)[0] && (() => { const u = liveFeed.find((x) => x.targetId === f.id); return <p className="text-[11px] font-bold text-emerald-700 mt-1">ইউজারদের দেওয়া দাম ৳{toBn(Math.round(u.value).toLocaleString('en-US'))} · {toBn(u.n)} জন</p>; })()}
                 {diff !== 0 && <p className="text-[10px] text-slate-400 mt-1">আগে ৳{toBn(f.prevPrice)} · {toBn(f.changed)}</p>}
               </div>
             );
