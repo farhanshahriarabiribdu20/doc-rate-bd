@@ -5,6 +5,7 @@ on:
   schedule:
     - cron: '0 21 * * *'   # daily backup + cleanup (also keeps both Supabase projects awake)
     - cron: '0 14 * * 5'   # weekly Telegram summary (Fridays)
+    - cron: '0 2 * * *'    # 08:00 Dhaka: "আজকের রেডি মুরগির দর কত?" reminder notification
   workflow_dispatch: {}
 jobs:
   call:
@@ -15,5 +16,5 @@ jobs:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SCHEDULE: ${{ github.event.schedule }}
         run: |
-          if [ "$SCHEDULE" = "0 14 * * 5" ]; then P="/api/telegram?cron=weekly"; else P="/api/site-history?cron=1"; fi
+          if [ "$SCHEDULE" = "0 14 * * 5" ]; then P="/api/telegram?cron=weekly"; elif [ "$SCHEDULE" = "0 2 * * *" ]; then P="/api/site-history?cron=morning"; else P="/api/site-history?cron=1"; fi
           curl -fsS --retry 3 -H "Authorization: Bearer $CRON_SECRET" "https://fosholnexa.com$P"

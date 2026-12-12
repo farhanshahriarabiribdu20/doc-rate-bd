@@ -1,10 +1,11 @@
 import { list, del } from '@vercel/blob';
-import { putDoc, listDocs, readDocs, delDocs, isSupabase } from './_store.js';
+import { putDoc, getDoc, listDocs, readDocs, delDocs, isSupabase } from './_store.js';
 import { randomBytes, createHash } from 'node:crypto';
 import { DISTRICTS as DISTRICTS_BN } from '../src/data/districts.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow, count } from './_budget.js';
+import { awardAuth } from './_points.js';
 
 // ---- "is this rate correct?" votes (?votes=1) ----
 // One small blob holds today's counts: { date, c: { 'Company|Breed': [up, down] }, flushedAt }.
@@ -86,6 +87,40 @@ const clientHash = (req) => {
   return createHash('sha256').update(`fn-rp:${fwd}`).digest('hex').slice(0, 10);
 };
 
+const medianOf = (nums) => { const a = [...nums].sort((x, y) => x - y); const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+// Ready-market sheet field that matches a district-report field (only a rough guide for the typo check).
+const SHEET_FIELD = { broiler: 'broilerBig', colorBird: 'colorBird', sonali: 'sonali' };
+const REPORT_FAR = 0.25; // more than 25 % away from what others sent today = "check the number again"
+const SHEET_FAR = 0.5;
+
+// Typo / wrong-bird check for ONE rate field. Reference, in order: the district's median (2+ other people),
+// today's national median (3+ other people), the admin's ready-market sheet. No reference = accept.
+// The person can confirm with `again:true` (a real, unusual price); the median still protects the shown value.
+async function farFromOthers(field, n, district, d, h) {
+  const others = (list) => (list || []).filter((r) => r.h !== h).map((r) => Number(r.f?.[field])).filter((x) => x > 0);
+  const inDistrict = others(d[district]);
+  const nation = Object.values(d).flatMap((list) => others(list));
+  let ref = 0; let tol = REPORT_FAR;
+  if (inDistrict.length >= 2) ref = medianOf(inDistrict);
+  else if (nation.length >= 3) ref = medianOf(nation);
+  else if (SHEET_FIELD[field]) {
+    try {
+      const pub = await getDoc('site-data.json');
+      const v = (pub?.readyRates || []).map((r) => Number(r[SHEET_FIELD[field]])).filter((x) => x > 0);
+      if (v.length >= 3) { ref = medianOf(v); tol = SHEET_FAR; }
+    } catch { /* no reference: accept */ }
+  }
+  return ref > 0 && Math.abs(n - ref) / ref > tol ? Math.round(ref) : 0;
+}
+
+// What the sender sees right after sending: how many people reported this rate in the district / the country today, and the median.
+function reportStats(field, district, d) {
+  const mine = (d[district] || []).map((r) => Number(r.f?.[field])).filter((x) => x > 0);
+  const all = Object.values(d).flatMap((list) => list.map((r) => Number(r.f?.[field])).filter((x) => x > 0));
+  const pack = (a) => (a.length ? { n: a.length, med: Math.round(medianOf(a) * 10) / 10, min: Math.min(...a), max: Math.max(...a) } : null);
+  return { district: pack(mine), country: pack(all) };
+}
+
 async function reportsHandler(req, res, districts) {
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
@@ -125,11 +160,24 @@ async function reportsHandler(req, res, districts) {
   if (!gate.ok) return res.status(429).json({ success: false, error: gate.error });
   const stored = await readFresh(REPORTS_PATH);
   const d = stored?.date === today ? { ...(stored.d || {}) } : {};
+  // wrong-looking number: ask the sender to look again (once); `again:true` sends it anyway
+  if (body.check === true && body.again !== true) {
+    for (const [field, n] of Object.entries(f)) {
+      if (field.startsWith('egg')) continue;
+      const ref = await farFromOthers(field, n, district, d, h);
+      if (ref) return res.status(400).json({ success: false, code: 'FAR', ref, error: `আজ অন্যরা প্রায় ৳${String(ref).replace(/\d/g, (c) => '০১২৩৪৫৬৭৮৯'[c])} দিয়েছেন। আপনার দর অনেক আলাদা, সংখ্যাটি আবার দেখে লিখুন।` });
+    }
+  }
+  const prev = (d[district] || []).find((r) => r.h === h);
+  const firstToday = Object.keys(f).some((k) => prev?.f?.[k] === undefined);
+  // the same person sending another bird keeps the earlier ones; the same field is replaced (one voice per person)
   const list = (d[district] || []).filter((r) => r.h !== h);
-  list.push({ f, t: Date.now(), h, n: name });
+  list.push({ f: { ...(prev?.f || {}), ...f }, t: Date.now(), h, n: name || prev?.n || '' });
   d[district] = list.slice(-REPORT_KEEP);
   await writeFresh(REPORTS_PATH, { date: today, d }, stored?.v);
-  return res.status(201).json({ success: true });
+  if (firstToday) await awardAuth(body.gid, body.gauth, 'rate'); // leaderboard points, once per rate per day (never throws)
+  const field = Object.keys(f)[0];
+  return res.status(201).json({ success: true, field, stats: reportStats(field, district, d) });
 }
 
 async function votesHandler(req, res) {

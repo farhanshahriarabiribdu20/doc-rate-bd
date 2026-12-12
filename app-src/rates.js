@@ -55,7 +55,7 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
 LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
-PART.home=()=>{fill('#homeStrip',homeStrip());fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
+PART.home=()=>{fill('#homeStrip',homeStrip());rdStatPaint();fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
@@ -297,6 +297,47 @@ function autoRefresh(){if(document.hidden)return;
  if(view==='rates'&&Date.now()-dayTried>=60000&&[docArch,readyArch].some(s=>Object.values(s).some(x=>x.state==='fail'))){dayTried=Date.now();dropFailed();softRedraw()}}
 setInterval(autoRefresh,5000);
 
+
+// ---------- Home: "আজকের রেডি মুরগির দর দিন" (one number, 10 seconds) ----------
+// Posts to the existing district report API (/api/feedback?reports=1), so the rate is on the website and in the app at once.
+// The server (check:true) asks the sender to look again when the number is far from what others sent today; `again` sends it anyway.
+// One voice per person per district and bird per day (a later rate replaces the earlier one). Leaderboard points when logged in.
+const RD={f:'broiler',busy:false,done:null,err:'',far:false};
+const RD_TYPES=[['broiler','ব্রয়লার'],['sonali','সোনালী'],['colorBird','কালার বার্ড']];
+const rdLabel=f=>(RD_TYPES.find(t=>t[0]===f)||[,FIELD[f]||f])[1];
+function rdStatHtml(){const d=($('#rdD')&&$('#rdD').value)||myDistrict();
+ if(!d)return 'জেলা বেছে নিলে এখানে সবার দেওয়া দর দেখাবে';
+ if(NET.reports.state!=='ok'&&!NET.reports.data)return '';
+ const v=(todaysReports()[d]||[]).map(r=>pos(r.f&&r.f[RD.f])).filter(Boolean);
+ return v.length?`${esc(d)} জেলায় আজ <b>${bn(v.length)} জন</b> দিয়েছেন · মধ্যম <b>৳${fmt(median(v))}</b>`:`${esc(d)} জেলায় আজ এখনো কেউ দেননি। প্রথম দরটি আপনি দিন।`}
+function rdStatPaint(){const e=$('#rdStat');if(e)e.innerHTML=rdStatHtml()}
+function rdDone(){const x=RD.done,s=x.stats||{},dd=s.district,cc=s.country;
+ return `<div class="card rdc rdok"><h2>✓ ধন্যবাদ! আপনার ${rdLabel(x.f)} দর সাইটে উঠে গেছে</h2>
+${dd?`<p class="rdstat">${esc(x.d)} জেলায় আজ <b>${bn(dd.n)} জন</b> দিয়েছেন · মধ্যম <b>৳${fmt(dd.med)}</b>${dd.n>1?` <small>(${fmt(dd.min)} – ${fmt(dd.max)})</small>`:''}</p>`:''}
+${cc&&cc.n>(dd?dd.n:0)?`<p class="rdstat">সারা দেশে <b>${bn(cc.n)} জন</b> · মধ্যম <b>৳${fmt(cc.med)}</b></p>`:''}
+<button class="btn gold" data-act="rdMore">আরেক ধরনের দর দিন</button><button class="btn line" data-go="urates" data-arg="ready">সবার দেওয়া দর দেখুন</button></div>`}
+function rdCard(){if(RD.done)return rdDone();
+ return `<div class="card rdc"><div class="lrow cardhead"><span><b>আপনার এলাকায় আজ রেডি মুরগির দর কত?</b><small>দর দিলেই সাইট ও অ্যাপে উঠে যাবে</small></span></div>
+<div class="rdrow"><select id="rdF" data-change="rdF" aria-label="মুরগির ধরন">${RD_TYPES.map(t=>`<option value="${t[0]}" ${t[0]===RD.f?'selected':''}>${t[1]}</option>`).join('')}</select><select id="rdD" data-change="rdD" aria-label="জেলা">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>
+<div class="rdrow"><input id="rdV" inputmode="decimal" placeholder="প্রতি কেজি ৳" aria-label="দর (টাকা, প্রতি কেজি)" maxlength="7"><button class="btn gold" data-act="rdSend" id="rdGo">${RD.busy?'পাঠানো হচ্ছে…':'দর পাঠান'}</button></div>
+<p class="rdstat" id="rdStat">${rdStatHtml()}</p>
+${RD.err?`<div class="rderr" role="alert">${esc(RD.err)}${RD.far?'<button class="small" data-act="rdAgain">তবুও এই দর পাঠান</button>':''}</div>`:''}</div>`}
+function rdPaint(){fill('#homeSend',rdCard())}
+async function rdSend(again){
+ if(RD.busy)return;
+ const d=$('#rdD')?$('#rdD').value:'',v=en($('#rdV')?$('#rdV').value:'');
+ if(!d){RD.err='জেলা বেছে নিন';RD.far=false;return rdKeep()}
+ if(!(Number(v)>0)){RD.err='দর লিখুন';RD.far=false;return rdKeep()}
+ RD.busy=true;RD.err='';RD.far=false;rdKeep();
+ const a=typeof ptAuth==='function'&&ptAuth(),nm=typeof pfChatName==='function'?pfChatName():'';
+ const r=await postJSON('/api/feedback?reports=1',{district:d,values:{[RD.f]:v},name:nm,check:true,again:!!again,...(a?{gid:a.id,gauth:a.auth}:{})});
+ RD.busy=false;
+ if(r.ok){setDistrict(d);recordRate();NET.reports.at=0;need('reports',{fresh:true});RD.done={f:RD.f,d,stats:r.stats};rdPaint();return}
+ RD.err=r.error||NETFAIL;RD.far=r.code==='FAR';rdKeep()}
+// redraw the card but keep what was typed
+function rdKeep(){const v=$('#rdV')?$('#rdV').value:'',d=$('#rdD')?$('#rdD').value:'';rdPaint();if($('#rdV'))$('#rdV').value=v;if($('#rdD')&&d)$('#rdD').value=d;rdStatPaint()}
+Object.assign(A,{rdSend:()=>rdSend(false),rdAgain:()=>rdSend(true),rdMore(){RD.done=null;RD.err='';RD.far=false;rdPaint()}});
+
 // ---------- রেট পাঠান ----------
 const kindOf=()=>['mokam','chick'].includes(arg)?arg:'district';
 const rnum=(id,label)=>`<div><label for="r-${id}">${label}</label><input id="r-${id}" data-rate="${id}" inputmode="decimal" placeholder="৳"></div>`;
@@ -408,7 +449,7 @@ Object.assign(A,{
 // follow links open normally; we only note the tap and unlock the next step
 document.addEventListener('click',e=>{const a=e.target.closest('[data-follow]');if(a&&gate){gate[a.dataset.follow]=true;setTimeout(paint,100)}});
 document.addEventListener('change',e=>{if(e.target.id==='agree'&&gate){gate.ok=e.target.checked;paint()}});
-const CHANGE={docday(el){pickDay('doc',el.value)},readyday(el){pickDay('ready',el.value)},docZone(el){docZone=el.value;setPref('fn_app_doc_zone',docZone);redraw()},dsort(el){docF.sort=el.value;fill('#rlist',docListHtml())},ritem(el){readyItem=el.value;fill('#rlist',readyListHtml())},titem(el){trendItem=el.value;redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
+const CHANGE={rdF(el){RD.f=el.value;RD.err='';RD.far=false;rdStatPaint()},rdD(el){RD.err='';RD.far=false;rdStatPaint()},docday(el){pickDay('doc',el.value)},readyday(el){pickDay('ready',el.value)},docZone(el){docZone=el.value;setPref('fn_app_doc_zone',docZone);redraw()},dsort(el){docF.sort=el.value;fill('#rlist',docListHtml())},ritem(el){readyItem=el.value;fill('#rlist',readyListHtml())},titem(el){trendItem=el.value;redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
 const INPUT={feedq(el){feedFilter.q=el.value;feedList()},dq(el){docF.q=el.value;shown=PAGE;fill('#rlist',docListHtml())},rq(el){readyQ=el.value;shown=PAGE;fill('#rlist',readyListHtml())}};
 document.addEventListener('change',e=>{const k=e.target.dataset?.change;if(k&&CHANGE[k])CHANGE[k](e.target)});
 document.addEventListener('input',e=>{const k=e.target.dataset?.input;if(k&&INPUT[k])INPUT[k](e.target)});
