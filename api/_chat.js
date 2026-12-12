@@ -4,6 +4,8 @@
 //   POST (public)          {text, name, q, re, dev, website} -> one message
 //   GET  (admin) &admin=1  latest 200 with the hidden device marks
 //   GET  (public) &meta=1  the newest 60 message ids + sender marks (edge cached 15 s, with an ETag): the app counts "unread" from it
+//   POST (public) {action:'seen', id, dev, name}: "this phone has read up to message <id>" (one small doc chatseen/<mark>.json per phone, overwritten)
+//   GET  (public) &seen=1  every phone's read mark [{w,id,n}] (edge cached 10 s): the app shows "N জন দেখেছেন" under your own messages
 //   DELETE (admin)         {ids:[...]}      POST (admin) {action:'ban'|'unban', dev} | {action:'admin_post', text, c} | {action:'pin', text}
 import { createHash, randomBytes } from 'node:crypto';
 import { getDoc, putDoc, delDocs, readDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
@@ -147,6 +149,26 @@ async function delOwn(req, res, body) {
   return res.status(200).json({ success: true });
 }
 
+// "দেখেছেন": each phone keeps ONE small doc (overwritten, never grows) saying up to which message it has shown on screen. A message counts as seen by
+// every other phone whose mark is at or after it. Supabase only; no Blob; the app sends at most one mark per 8 s and only when the newest message changed.
+const SEEN_PREFIX = 'chatseen/';
+async function seenMark(req, res, body) {
+  const id = String(body.id || '');
+  const devRaw = str(body.dev, 40);
+  if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  const b = await bans();
+  if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(200).json({ success: true });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false });
+  let n = str(body.name, 30);
+  if (RESERVED_NAME.test(n) || LINK_RE.test(n)) n = '';
+  await putDoc(`${SEEN_PREFIX}${dev}.json`, { id, n, t: Date.now() });
+  if (Math.random() < 0.03) { // now and then forget marks of phones that were quiet for a week
+    readDocs(SEEN_PREFIX, 600).then((rows) => delDocs(rows.filter((r) => Date.now() - (Date.parse(r.updatedAt) || 0) > KEEP_DAYS * 864e5).map((r) => r.path))).catch(() => {});
+  }
+  return res.status(200).json({ success: true });
+}
+
 export default async function chatHandler(req, res) {
   noStore(res);
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
@@ -161,6 +183,16 @@ export default async function chatHandler(req, res) {
           const id = String(r.path || '').replace(/^appuse\//, '').replace(/\.json$/, '');
           const age = Math.round((now - (Date.parse(r.updatedAt) || 0)) / 1000);
           return /^[a-z0-9]{16,40}$/.test(id) && age >= 0 && age < 7 * 86400 ? [hash(id), age] : null;
+        }).filter(Boolean);
+        return res.status(200).json({ success: true, enabled: true, list });
+      }
+      if (req.query?.seen) {
+        const rows = await readDocs(SEEN_PREFIX, 600); // throws when it cannot be read: a failed read is never shown as "nobody saw it"
+        res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=10');
+        const list = rows.map((r) => {
+          const w = String(r.path || '').replace(SEEN_PREFIX, '').replace(/\.json$/, '');
+          const age = Date.now() - (Date.parse(r.updatedAt) || 0);
+          return /^[a-f0-9]{8}$/.test(w) && /^m-\d{13}-[a-f0-9]{6}$/.test(r.data?.id || '') && age < KEEP_DAYS * 864e5 ? { w, id: r.data.id, n: str(r.data.n, 30) } : null;
         }).filter(Boolean);
         return res.status(200).json({ success: true, enabled: true, list });
       }
@@ -206,6 +238,7 @@ export default async function chatHandler(req, res) {
         banCache.at = 0;
         return res.status(200).json({ success: true });
       }
+      if (body.action === 'seen') return seenMark(req, res, body);
       if (body.action === 'vote') return vote(req, res, body);
       if (body.action === 'react') return react(req, res, body);
       if (body.action === 'del') return delOwn(req, res, body);
