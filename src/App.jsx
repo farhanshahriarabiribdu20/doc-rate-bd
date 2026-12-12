@@ -536,7 +536,7 @@ export default function App() {
             <ReportBanner kind="doc" onDocRate={() => setSubmitKind('doc')} people={userRates?.people} recent={userRates?.recent} />
             {SHOW_RATE_PICTURES && DOC_IMAGE_ONLY && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} emptyNote="আজকের বাচ্চার রেটের ছবি শীঘ্রই এখানে দেওয়া হবে।" />}
             <UserRatesPanel kind="doc" />
-            <FeedPrices feeds={feedPrices} updatedAt={feedPrices.updatedAt} />
+            <FeedPrices feeds={feedPrices} updatedAt={feedPrices.updatedAt} liveFeed={userRates?.feed} />
             {!DOC_IMAGE_ONLY && (
             <>
             {SHOW_RATE_PICTURES && <GallerySection images={gallery} kind="doc" lang={lang} settings={settings} />}
