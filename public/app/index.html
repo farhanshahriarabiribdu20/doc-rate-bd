@@ -910,14 +910,18 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 #rdT{grid-column:1/-1}
 .rdc .rdrow:has(#rdT){grid-template-columns:1fr}
 
-/* ===== district rates with giver names (owner, 12 Dec 2026) ===== */
-.dgv{display:flex;flex-direction:column;gap:0;padding:6px 14px}
-.dgv>b{padding:8px 0 6px;font-size:14px}
-.dgr{padding:10px 0;border-top:1px solid #eef3ef;display:flex;flex-direction:column;gap:6px}
-.dgn{display:flex;align-items:center;gap:10px}
-.dgn img{width:28px;height:28px;flex:none}
-.dgn>span{display:flex;flex-direction:column;line-height:1.3}
-.dgn small{font-size:12px;color:#6b776f}
+/* ===== district rates with giver names (owner, 12 Dec 2026): one box ===== */
+.dgbox{display:flex;flex-direction:column;padding:6px 14px 8px;gap:0}
+.dgs{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eef3ef}
+.dgs>img{width:34px;height:34px;flex:none}
+.dgs>span{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.3}
+.dgs small,.dgn small{font-size:12px;color:#6b776f}
+.dgh{padding:12px 0 4px;font-size:14px;font-weight:700;color:#1f2d24}
+.dgr{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid #eef3ef}
+.dgh+.dgr{border-top:0}
+.dgav{flex:none;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:700;font-size:17px;box-shadow:0 0 0 2px #fff,0 0 0 3.5px rgba(31,122,77,.25)}
+.dgb{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.dgn{display:flex;flex-direction:column;line-height:1.3}
 </style>
 </head>
 <body>
@@ -2621,7 +2625,8 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  const distBlock=()=>{if(t==='doc')return '';const egg=t==='egg',keys=DFIELDS.filter(k=>isEgg(k)===egg);
   if(!d)return `<div class="card">উপরে আপনার জেলা বেছে নিন, ওই জেলায় আজ কে কত রেট দিয়েছেন দেখা যাবে।</div>`;
   const rows=[...(todaysReports()[d]||[])].sort((a,b)=>b.t-a.t).map(r=>({r,v:Object.fromEntries(keys.filter(k=>pos(r.f[k])).map(k=>[k,r.f[k]]))})).filter(x=>Object.keys(x.v).length);
-  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?keys.filter(k=>sum[k]).map(k=>rateRow(k,sum[k]).replace('জনের দেওয়া','জনের গড় দর')).join('')+`<div class="card dgv"><b>কে কত দর দিয়েছেন</b>${rows.map(x=>`<div class="dgr"><span class="dgn">${img('user')}<span><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span></span><div class="pills">${pills(x.v)}</div></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
+  const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
+  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',distBlock()+(t==='egg'?eggView()
   :t==='ready'?pictures('ready')+readyView_()+trendView()
