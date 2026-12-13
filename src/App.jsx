@@ -38,6 +38,7 @@ import UserRatesPanel from './components/UserRatesPanel';
 import ErrorBoundary from './components/ErrorBoundary';
 import Footer from './components/Footer';
 import AdSlot from './components/AdSlot';
+import GuideCard from './components/GuideCard';
 import { fetchSiteData, fetchRateDates, fetchRateDay, fetchGallery, fetchLiveUserRates } from './services/api';
 import { applyUserDocRates, applyUserReadyRates } from './utils/userRates';
 import { ageInDays, formatBn, formatEn, toBnDigits } from './utils/date';
@@ -717,6 +718,7 @@ export default function App() {
 
 
             <HomeSection docImageOnly={DOC_IMAGE_ONLY} readyImageOnly={READY_IMAGE_ONLY} docRates={liveRates} readyRates={liveReadyRates} docDate={settings.reportDateBn} readyDate={settings.readyDateISO ? formatBn(settings.readyDateISO) : ''} onTool={(id) => { if (id === 'profit') setIsCalculatorOpen(true); else { setToolStart(id); setIsToolsOpen(true); } }} onGo={(t) => { setActiveTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+            <GuideCard />
           </div>
         )}
 
