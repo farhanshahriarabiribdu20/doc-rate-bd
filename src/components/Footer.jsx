@@ -157,6 +157,7 @@ export default function Footer({ lang, isStale = false, settings }) {
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px]">
+          <a href="/guide/" className="hover:text-emerald-400 py-1">পালন গাইড</a>
           <a href="/about.html" className="hover:text-emerald-400 py-1">আমাদের সম্পর্কে</a>
           <a href="/contact.html" className="hover:text-emerald-400 py-1">যোগাযোগ</a>
           <a href="/privacy.html" className="hover:text-emerald-400 py-1">গোপনীয়তা নীতি</a>

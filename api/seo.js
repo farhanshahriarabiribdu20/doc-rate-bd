@@ -1,4 +1,5 @@
 import { getDoc } from './_store.js';
+import { GUIDE_SLUGS, GUIDE_DATE } from './_guideSlugs.js';
 import { INITIAL_RATES, SITE_SETTINGS, DIVISIONS } from '../src/data/initialData.js';
 import { rateForRegion } from '../src/data/zones.js';
 import { formatBn, toBnDigits } from '../src/utils/date.js';
@@ -135,9 +136,9 @@ ${same.length ? `<h2>একই ধরনের অন্যান্য কো�
 
 export function renderSitemap(rates, settings) {
   const last = settings.reportDateISO || new Date().toISOString().slice(0, 10);
-  const urls = [{ loc: `${SITE_URL}/`, pri: '1.0' }, ...rates.map((r) => ({ loc: `${SITE_URL}/rate/${r.slug}`, pri: '0.8' }))];
+  const urls = [{ loc: `${SITE_URL}/`, pri: '1.0' }, { loc: `${SITE_URL}/guide/`, pri: '0.7', last: GUIDE_DATE }, ...GUIDE_SLUGS.map((g) => ({ loc: `${SITE_URL}/guide/${g}.html`, pri: '0.7', last: GUIDE_DATE })), ...rates.map((r) => ({ loc: `${SITE_URL}/rate/${r.slug}`, pri: '0.8' }))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${esc(last)}</lastmod><changefreq>daily</changefreq><priority>${u.pri}</priority></url>`)
+    .map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${esc(u.last || last)}</lastmod><changefreq>${u.last ? 'monthly' : 'daily'}</changefreq><priority>${u.pri}</priority></url>`)
     .join('\n')}\n</urlset>\n`;
 }
 
