@@ -89,9 +89,10 @@ export default async function handler(req, res) {
       if (doc) return res.status(409).json({ success: false, error: 'exists' });
       const c = contactOf(body);
       if (!c.ph || !c.dt) return res.status(400).json({ success: false, error: 'bad data' });
+      if (body.type === 'dealer' && clean(body.cn, 40).length < 2) return res.status(400).json({ success: false, error: 'কোন কোম্পানির ডিলার তা লিখুন' });
       const s = randomBytes(12).toString('hex'), gauth = randomBytes(32).toString('hex'), gk = randomBytes(32).toString('base64');
       const ls = body.ls === true && DIR_TYPES.includes(body.type) ? 1 : 0;
-      const fresh = { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, ...(body.type === 'company' && clean(body.cn, 40) ? { cn: clean(body.cn, 40) } : {}), ...(ls ? { ls } : {}), ...(ls && body.cl === true ? { cl: 1 } : {}), b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() };
+      const fresh = { n: name, k: body.type, s, a: sha(gauth + s), gauth, gk, ph: c.ph, dt: c.dt, ...((body.type === 'company' || body.type === 'dealer') && clean(body.cn, 40) ? { cn: clean(body.cn, 40) } : {}), ...(ls ? { ls } : {}), ...(ls && body.cl === true ? { cl: 1 } : {}), b: '', f: 0, lu: 0, c: Date.now(), t: Date.now() };
       await putDoc(path, fresh);
       if (ls) await dirSync(body.id, fresh);
       await ticketDrop(body.ticket);
