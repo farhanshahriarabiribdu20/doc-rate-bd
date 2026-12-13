@@ -29,19 +29,19 @@ export default function FeedFcr() {
 
       <Grid>
         <NumField label="বাচ্চা তোলা হয়েছিল (পিস)" value={chicks} onChange={setChicks} />
-        {mode === 'fcr' && <NumField label="মৃত্যু (পিস)" value={dead} onChange={setDead} />}
+        {mode === 'fcr' && <NumField label="কতটা মুরগি মারা গেছে (পিস)" value={dead} onChange={setDead} />}
       </Grid>
 
       {mode === 'fcr' ? (
         <>
           <Grid>
-            <NumField label="গড় ওজন (কেজি)" value={avgW} onChange={setAvgW} step="0.05" />
+            <NumField label="একটা মুরগির গড় ওজন (কেজি)" value={avgW} onChange={setAvgW} step="0.05" />
             <NumField label="এ পর্যন্ত মোট ফিড খাওয়ানো (কেজি)" value={feedKg} onChange={setFeedKg} hint="৫০ কেজির বস্তা × বস্তার সংখ্যা" />
-            <NumField label="বয়স (দিন)" value={age} onChange={setAge} />
+            <NumField label="মুরগির বয়স কত দিন" value={age} onChange={setAge} />
           </Grid>
           <Grid cols={3}>
-            <Stat label="আপনার এফসিআর (FCR)" value={fix(fcr)} tone={fcr === 0 ? 'plain' : diff <= 0.05 ? 'good' : diff <= 0.2 ? 'warn' : 'bad'} />
-            <Stat label={`${n(age)} দিনে আদর্শ এফসিআর (আনুমানিক)`} value={fix(ref)} />
+            <Stat label="১ কেজি ওজনে কত কেজি ফিড লেগেছে (FCR)" value={fix(fcr)} tone={fcr === 0 ? 'plain' : diff <= 0.05 ? 'good' : diff <= 0.2 ? 'warn' : 'bad'} />
+            <Stat label={`${n(age)} দিনে ভালো খামারে (আনুমানিক) ১ কেজি ওজনে ফিড`} value={fix(ref)} />
             <Stat label="বাড়তি ফিড খরচ" value={wastedKg > 0 ? `${Math.round(wastedKg)} কেজি` : 'নেই'} tone={wastedKg > 0 ? 'bad' : 'good'} sub={wastedKg > 0 ? `≈ ${fix(wastedKg / 50, 1)} বস্তা` : undefined} />
           </Grid>
           <Note>এফসিআর (খাবার রূপান্তর হার) = মোট ফিড ÷ মোট জীবিত ওজন। যত কম, তত ভালো। এফসিআর ০.১ বাড়লে ১০০০ মুরগিতে প্রায় ১৮০ কেজি বেশি ফিড লাগে।</Note>
@@ -50,7 +50,7 @@ export default function FeedFcr() {
         <>
           <Grid>
             <NumField label="কত দিন পর্যন্ত পালবেন" value={target} onChange={setTarget} />
-            <NumField label="মৃত্যু ধরে নিন (পিস)" value={dead} onChange={setDead} />
+            <NumField label="কতটা মারা যাবে বলে ধরছেন (পিস)" value={dead} onChange={setDead} />
           </Grid>
           <Grid cols={3}>
             <Stat label="মোট ফিড" value={`${Math.round(plan.totalKg).toLocaleString('en-US')} কেজি`} />

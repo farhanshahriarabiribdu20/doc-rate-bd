@@ -402,3 +402,6 @@ AdSense said "Low value content / ads on screens without publisher-content" beca
 
 ## Home tab: guide card (owner, 13 Dec 2026)
 `src/components/GuideCard.jsx` sits under `HomeSection` on the website Home tab: "📚 মুরগি পালন গাইড", 4 plain `<a>` links to `/guide/<slug>.html` and "সব লেখা →" to `/guide/` (crawlable, no API, no writes). The slugs/titles are hard-coded there; update them with `scripts/guides-data.mjs` when articles change. Website only, not in the app (AdSense is not allowed in the app).
+
+## Tools: plain-language field names (owner, 13 Dec 2026: "everybody must understand without help")
+Labels in `src/components/tools/*.jsx` say what to type in full words, not short forms: e.g. "একটা মুরগির মোট ফিড (কেজি)" with the hint "বাচ্চা থেকে বিক্রি পর্যন্ত, পুরো ব্যাচে" (was "ফিড/মুরগি (কেজি)"), "কত শতাংশ মুরগি মারা যাবে (%)", "একটা ফিডের বস্তার দাম (৫০ কেজি, টাকা)", "যে দরে বেচলে লাভ-ক্ষতি সমান". New tool fields: name the thing and the unit in everyday Bengali (no "/মুরগি", "হেন-ডে", "ব্রেক-ইভেন" shorthand; keep an English term only in brackets when farmers know it, like FCR). Website and app tools page share these components, so one change covers both. Needs `npm run build`; no new APK.
