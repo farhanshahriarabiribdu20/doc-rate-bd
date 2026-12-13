@@ -10,11 +10,11 @@ export default function LayerEggs() {
     <div className="space-y-5">
       <Grid cols={3}>
         <NumField label="মুরগির সংখ্যা" value={s.birds} onChange={set('birds')} />
-        <NumField label="হেন-ডে ডিম (%)" value={s.henDay} onChange={set('henDay')} hint="যত % মুরগি আজ ডিম দিচ্ছে" />
-        <NumField label="ডিমের দাম (৳/পিস)" value={s.eggPrice} onChange={set('eggPrice')} step="0.5" />
-        <NumField label="ফিড/মুরগি/দিন (গ্রাম)" value={s.feedG} onChange={set('feedG')} />
-        <NumField label="ফিড বস্তা ৫০ কেজি (৳)" value={s.bag} onChange={set('bag')} />
-        <NumField label="অন্য খরচ/মুরগি/দিন (৳)" value={s.other} onChange={set('other')} step="0.1" hint="ওষুধ, শ্রমিক, বিদ্যুৎ" />
+        <NumField label="কত শতাংশ মুরগি রোজ ডিম দিচ্ছে (%)" value={s.henDay} onChange={set('henDay')} hint="যত % মুরগি আজ ডিম দিচ্ছে" />
+        <NumField label="একটা ডিমের দাম (টাকা)" value={s.eggPrice} onChange={set('eggPrice')} step="0.5" />
+        <NumField label="একটা মুরগি দিনে কত গ্রাম ফিড খায়" value={s.feedG} onChange={set('feedG')} />
+        <NumField label="একটা ফিডের বস্তার দাম (৫০ কেজি, টাকা)" value={s.bag} onChange={set('bag')} />
+        <NumField label="একটা মুরগির দিনে অন্য খরচ (টাকা)" value={s.other} onChange={set('other')} step="0.1" hint="ওষুধ, শ্রমিক, বিদ্যুৎ" />
       </Grid>
       <Grid cols={3}>
         <Stat label="প্রতিদিন ডিম" value={`${Math.round(r.eggs).toLocaleString('en-US')} টি`} sub={`${fix(r.eggs / 12, 1)} ডজন`} />

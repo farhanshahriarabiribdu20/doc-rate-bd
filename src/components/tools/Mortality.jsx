@@ -13,10 +13,10 @@ export default function Mortality() {
   return (
     <div className="space-y-5">
       <Grid cols={4}>
-        <NumField label="বাচ্চা (পিস)" value={s.chicks} onChange={set('chicks')} />
-        <NumField label="বাচ্চার দাম (৳)" value={s.chickPrice} onChange={set('chickPrice')} />
-        <NumField label="ফিড বস্তা ৫০ কেজি (৳)" value={s.bag} onChange={set('bag')} />
-        <NumField label="ওষুধ/মুরগি (৳)" value={s.med} onChange={set('med')} />
+        <NumField label="কতগুলো বাচ্চা তুলেছেন (পিস)" value={s.chicks} onChange={set('chicks')} />
+        <NumField label="একটা বাচ্চার দাম (টাকা)" value={s.chickPrice} onChange={set('chickPrice')} />
+        <NumField label="একটা ফিডের বস্তার দাম (৫০ কেজি, টাকা)" value={s.bag} onChange={set('bag')} />
+        <NumField label="একটা মুরগির ওষুধ খরচ (টাকা)" value={s.med} onChange={set('med')} />
       </Grid>
       <div>
         <p className="text-xs font-bold text-slate-700 mb-2">কোন সপ্তাহে কয়টি মারা গেছে</p>

@@ -24,19 +24,19 @@ export default function PriceRisk() {
   return (
     <div className="space-y-5">
       <Grid cols={4}>
-        <NumField label="বাচ্চা (পিস)" value={chicks} onChange={setChicks} />
-        <NumField label="বাচ্চার দাম (৳)" value={chickPrice} onChange={setChickPrice} />
-        <NumField label="ফিড বস্তা ৫০ কেজি (৳)" value={bag} onChange={setBag} />
-        <NumField label="ফিড/মুরগি (কেজি)" value={feedPer} onChange={setFeedPer} step="0.1" />
-        <NumField label="ওষুধ/মুরগি (৳)" value={med} onChange={setMed} />
-        <NumField label="মৃত্যুহার (%)" value={mort} onChange={setMort} />
-        <NumField label="গড় ওজন (কেজি)" value={wt} onChange={setWt} step="0.05" />
-        <NumField label="বিক্রয় দর (৳/কেজি)" value={sale} onChange={setSale} />
+        <NumField label="কতগুলো বাচ্চা তুলেছেন (পিস)" value={chicks} onChange={setChicks} />
+        <NumField label="একটা বাচ্চার দাম (টাকা)" value={chickPrice} onChange={setChickPrice} />
+        <NumField label="একটা ফিডের বস্তার দাম (৫০ কেজি, টাকা)" value={bag} onChange={setBag} />
+        <NumField label="একটা মুরগির মোট ফিড (কেজি)" hint="বাচ্চা থেকে বিক্রি পর্যন্ত, পুরো ব্যাচে" value={feedPer} onChange={setFeedPer} step="0.1" />
+        <NumField label="একটা মুরগির ওষুধ খরচ (টাকা)" value={med} onChange={setMed} />
+        <NumField label="কত শতাংশ মুরগি মারা যাবে (%)" value={mort} onChange={setMort} />
+        <NumField label="একটা মুরগির গড় ওজন (কেজি)" value={wt} onChange={setWt} step="0.05" />
+        <NumField label="মুরগি বিক্রির দর (টাকা/কেজি)" value={sale} onChange={setSale} />
       </Grid>
       <Grid cols={3}>
-        <Stat label="ব্রেক-ইভেন বিক্রয় দর" value={`${money(r.breakEvenPerKg)}/কেজি`} tone="warn" />
+        <Stat label="যে দরে বেচলে লাভ-ক্ষতি সমান (কেজি)" value={`${money(r.breakEvenPerKg)}/কেজি`} tone="warn" />
         <Stat label="বর্তমান লাভ/ক্ষতি" value={signed(r.profit)} tone={r.profit >= 0 ? 'good' : 'bad'} />
-        <Stat label="মোট বিনিয়োগ" value={money(r.invest)} />
+        <Stat label="মোট কত টাকা খরচ হবে" value={money(r.invest)} />
       </Grid>
       <div>
         <p className="text-xs font-bold text-slate-700 mb-2">ফিডের বস্তার দাম বনাম মুরগি বিক্রির দর — লাভ/ক্ষতি (৳)</p>

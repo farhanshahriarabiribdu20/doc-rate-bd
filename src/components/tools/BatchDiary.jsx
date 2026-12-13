@@ -56,8 +56,8 @@ export default function BatchDiary() {
           <Field label="ব্যাচের নাম"><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="যেমন: ডিসেম্বর ব্যাচ-১" className={inputCls} autoFocus /></Field>
           <Field label="বাচ্চা তোলার তারিখ"><input type="date" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} className={inputCls} /></Field>
           <NumField label="বাচ্চার সংখ্যা" value={form.chicks} onChange={(v) => setForm({ ...form, chicks: v })} />
-          <NumField label="বাচ্চার দাম (৳/পিস)" value={form.chickPrice} onChange={(v) => setForm({ ...form, chickPrice: v })} />
-          <NumField label="ফিড বস্তা ৫০ কেজি (৳)" value={form.bag} onChange={(v) => setForm({ ...form, bag: v })} />
+          <NumField label="একটা বাচ্চার দাম (টাকা)" value={form.chickPrice} onChange={(v) => setForm({ ...form, chickPrice: v })} />
+          <NumField label="একটা ফিডের বস্তার দাম (৫০ কেজি, টাকা)" value={form.bag} onChange={(v) => setForm({ ...form, bag: v })} />
         </Grid>
         <div className="flex gap-2">
           <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold cursor-pointer">ব্যাচ শুরু করুন</button>
@@ -91,9 +91,9 @@ export default function BatchDiary() {
             <p className="text-xs font-black text-slate-800">আজকের হিসাব লিখুন</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <Field label="তারিখ"><input type="date" value={entry.date} onChange={(e) => setEntry({ ...entry, date: e.target.value })} className={inputCls} /></Field>
-              <NumField label="ফিড (কেজি)" value={entry.feedKg} onChange={(v) => setEntry({ ...entry, feedKg: v })} />
-              <NumField label="মৃত্যু (পিস)" value={entry.dead} onChange={(v) => setEntry({ ...entry, dead: v })} />
-              <NumField label="অন্য খরচ (৳)" value={entry.expense} onChange={(v) => setEntry({ ...entry, expense: v })} />
+              <NumField label="আজ কত কেজি ফিড দিয়েছেন" value={entry.feedKg} onChange={(v) => setEntry({ ...entry, feedKg: v })} />
+              <NumField label="কতটা মুরগি মারা গেছে (পিস)" value={entry.dead} onChange={(v) => setEntry({ ...entry, dead: v })} />
+              <NumField label="অন্য কোনো খরচ (টাকা)" value={entry.expense} onChange={(v) => setEntry({ ...entry, expense: v })} />
             </div>
             <div className="flex gap-2">
               <input value={entry.note} onChange={(e) => setEntry({ ...entry, note: e.target.value })} placeholder="নোট (ওষুধ, টিকা, ইত্যাদি)" className={inputCls} />
@@ -121,7 +121,7 @@ export default function BatchDiary() {
             <p className="text-xs font-black text-emerald-900">বিক্রির পর (ব্যাচ শেষ)</p>
             <Grid>
               <NumField label="মোট বিক্রি (কেজি)" value={batch.sale?.kg ?? ''} onChange={(v) => patch(batch.id, (b) => ({ ...b, sale: { ...b.sale, kg: v } }))} />
-              <NumField label="বিক্রয় দর (৳/কেজি)" value={batch.sale?.rate ?? ''} onChange={(v) => patch(batch.id, (b) => ({ ...b, sale: { ...b.sale, rate: v } }))} />
+              <NumField label="মুরগি বিক্রির দর (টাকা/কেজি)" value={batch.sale?.rate ?? ''} onChange={(v) => patch(batch.id, (b) => ({ ...b, sale: { ...b.sale, rate: v } }))} />
             </Grid>
             {soldKg > 0 && (
               <Grid cols={3}>
