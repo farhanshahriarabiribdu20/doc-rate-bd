@@ -45,7 +45,7 @@ export async function dirSync(profileId, doc) {
     if (at >= 0 && d.items[at].s) return; // the person added this row by hand ("আমার নাম যোগ করুন"): the profile opt-in must not overwrite or remove it
     const ok = doc && doc.ls && DIR_TYPES.includes(doc.k) && phOf(doc.ph) && dtOf(doc.dt) && clean(doc.n, 40) && !d.bl.some((x) => x.i === i);
     if (!ok) { if (at < 0) return; d.items.splice(at, 1); return void (await save(d)); }
-    const row = { i, n: clean(doc.n, 40), t: doc.k, d: dtOf(doc.dt), p: phOf(doc.ph), v: 0, a: 'p', u: Date.now(), ...(doc.cl ? { cl: 1 } : {}) };
+    const row = { i, n: clean(doc.n, 40), t: doc.k, d: dtOf(doc.dt), p: phOf(doc.ph), v: 0, a: 'p', u: Date.now(), ...(doc.k === 'dealer' && clean(doc.cn, 40) ? { co: clean(doc.cn, 40) } : {}), ...(doc.cl ? { cl: 1 } : {}) };
     if (at >= 0) {
       const old = d.items[at];
       row.v = old.v && old.p === row.p ? 1 : 0; // a new number is not what the admin verified
