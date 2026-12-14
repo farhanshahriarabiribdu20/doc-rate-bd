@@ -6,6 +6,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { requireAdmin, snapshotTime } from './_lib.js';
 import { readFresh } from './_fresh.js';
 import { announce } from './_news.js';
+import { readReadyTrend } from './_readyTrend.js';
+import { weeklyTop } from './_points.js';
 
 const HISTORY_PREFIX = 'history/';
 const ID_RE = /^history\/[0-9TZ-]+-[A-Za-z0-9]+\.json$/;
@@ -28,6 +30,7 @@ const BACKUP_MIN_GAP_MS = 20 * 3600 * 1000;
 const CRON_THROTTLE_MS = 15 * 60 * 1000;
 let lastCronCheck = 0;
 let lastMorning = 0;
+let lastWeekly = 0;
 
 const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600 * 1000).toISOString().slice(0, 10);
 const backupDay = (pathname) => pathname.slice(BACKUP_PREFIX.length, BACKUP_PREFIX.length + 10);
@@ -107,6 +110,26 @@ const getId = (req) => {
   try { return new URL(req.url || '', 'http://x').searchParams.get('id'); } catch { return null; }
 };
 
+const BN = '০১২৩৪৫৬৭৮৯';
+const bn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
+/** Morning notification text. With real numbers (last two archived ready days, broiler "বড়" average) a notification gets opened far more than a
+ *  generic question; if the trend cannot be read, or has fewer than two days, the old generic text is used. Reads one small doc, writes nothing. */
+async function morningText() {
+  const generic = { title: 'আজকের রেডি মুরগির দর কত?', body: 'আপনার এলাকার দরটা জানান: ১০ সেকেন্ডেই হবে, সবাই উপকার পাবে।' };
+  try {
+    const { days } = await readReadyTrend();
+    const keys = Object.keys(days).sort();
+    const val = (d) => Number(days[d]?.broilerBig) || Number(days[d]?.broilerGrill) || 0;
+    const last = keys[keys.length - 1];
+    const now = val(last);
+    if (!now || Date.now() - Date.parse(`${last}T00:00:00+06:00`) > 4 * 86400e3) return generic; // empty or stale history: do not print old numbers as news
+    const prevKey = [...keys].reverse().slice(1).find((d) => val(d));
+    const diff = prevKey ? Math.round(now - val(prevKey)) : 0;
+    const dir = diff > 0 ? `আগের দিনের চেয়ে ৳${bn(diff)} বেশি` : diff < 0 ? `আগের দিনের চেয়ে ৳${bn(-diff)} কম` : 'আগের দিনের মতোই';
+    return { title: `রেডি ব্রয়লার গড় ৳${bn(Math.round(now))}/কেজি`, body: `${dir}। আজ আপনার এলাকার দর কত? ১০ সেকেন্ডে জানান।` };
+  } catch (err) { console.error('morning text failed', err); return generic; }
+}
+
 // Admin only.
 // GET            -> list of earlier published versions (newest first) with a short summary
 // GET ?id=<id>   -> the full data of one earlier version (the admin panel then re-publishes it)
@@ -121,7 +144,21 @@ export default async function handler(req, res) {
       if (!cronAllowed(req)) return res.status(401).json({ success: false, error: 'Unauthorized' });
       if (Date.now() - lastMorning < 20 * 3600 * 1000) return res.status(200).json({ success: true, skipped: 'throttled' });
       lastMorning = Date.now();
-      const sent = await announce({ k: 'note', title: 'আজকের রেডি মুরগির দর কত?', body: 'আপনার এলাকার দরটা জানান: ১০ সেকেন্ডেই হবে, সবাই উপকার পাবে।', url: '/?tab=ready', immediate: true });
+      const { title, body } = await morningText();
+      const sent = await announce({ k: 'note', title, body, url: '/?tab=ready', immediate: true });
+      return res.status(200).json({ success: true, sent: !!sent?.ok, skipped: sent?.skipped || '' });
+    }
+
+    // Sunday evening (21:00 Dhaka, GitHub Actions): this week's top 3 rate-givers as one notification (names are first names the people typed themselves).
+    // Respects the admin's auto switch; at most one per 5 days; nothing is sent when fewer than 2 people earned points. One news item written (free on Supabase).
+    if (req.method === 'GET' && q.cron === 'weekly') {
+      if (!cronAllowed(req)) return res.status(401).json({ success: false, error: 'Unauthorized' });
+      if (Date.now() - lastWeekly < 5 * 86400e3) return res.status(200).json({ success: true, skipped: 'throttled' });
+      lastWeekly = Date.now();
+      const top = await weeklyTop(3).catch(() => []);
+      if (top.length < 2) return res.status(200).json({ success: true, skipped: 'few' });
+      const medal = ['🥇', '🥈', '🥉'];
+      const sent = await announce({ k: 'note', title: 'এই সপ্তাহের সেরা ৩ জন', body: `${top.map((t, i) => `${medal[i]} ${t.n} (${bn(t.p)} পয়েন্ট)`).join('  ')}। দর দিয়ে আপনিও এগিয়ে যান!`, url: '/app#board', immediate: true });
       return res.status(200).json({ success: true, sent: !!sent?.ok, skipped: sent?.skipped || '' });
     }
 
