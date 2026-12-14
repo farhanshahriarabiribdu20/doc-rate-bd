@@ -318,13 +318,18 @@ function rdStatHtml(){if(RD.f==='doc'||RD.f==='feed')return '';const d=($('#rdD'
  const v=(todaysReports()[d]||[]).map(r=>pos(r.f&&r.f[RD.f])).filter(Boolean);
  return v.length?`${esc(d)} জেলায় আজ <b>${bn(v.length)} জন</b> দিয়েছেন · গড় দর <b>৳${fmt(median(v))}</b>`:`${esc(d)} জেলায় আজ এখনো কেউ দেননি। প্রথম দরটি আপনি দিন।`}
 function rdStatPaint(){const e=$('#rdStat');if(e)e.innerHTML=rdStatHtml()}
+const rdStreak=()=>{const n=streak(Array.isArray(contrib().days)?contrib().days:[]);return n>0?`<b class="stk">${img('fire')}${bn(n)} দিন টানা</b>`:''};
+const APPLINK='https://fosholnexa.com/app';
+function fnShareText(t){if(navigator.share&&!window.FNApp){navigator.share({text:t}).catch(()=>{});return}openExt('https://wa.me/?text='+encodeURIComponent(t))}
+A.rdShare=()=>{const x=RD.done;if(!x)return;const s=x.stats||{},dd=s.district,cc=s.country,L=rdLabel(x.f);
+ fnShareText(`📊 আজকের ${L} দর${x.d?' ('+x.d+')':''}${dd?`\n${x.d} জেলায় ${bn(dd.n)} জনের গড় দর ৳${fmt(dd.med)}`:''}${cc&&cc.n>(dd?dd.n:0)?`\nসারা দেশে ${bn(cc.n)} জনের গড় দর ৳${fmt(cc.med)}`:''}\n\nআপনার এলাকার দর দেখুন ও দিন, ফসল নেক্সা অ্যাপে: ${APPLINK}`)};
 function rdDone(){const x=RD.done,s=x.stats||{},dd=s.district,cc=s.country;
- return `<div class="card rdc rdok"><h2>✓ ধন্যবাদ! আপনার ${rdLabel(x.f)} দর সাইটে উঠে গেছে</h2>
+ return `<div class="card rdc rdok"><h2>✓ ধন্যবাদ! আপনার ${rdLabel(x.f)} দর সাইটে উঠে গেছে</h2>${rdStreak()}
 ${dd?`<p class="rdstat">${esc(x.d)} জেলায় আজ <b>${bn(dd.n)} জন</b> দিয়েছেন · গড় দর <b>৳${fmt(dd.med)}</b>${dd.n>1?` <small>(${fmt(dd.min)} – ${fmt(dd.max)})</small>`:''}</p>`:''}
 ${cc&&cc.n>(dd?dd.n:0)?`<p class="rdstat">সারা দেশে <b>${bn(cc.n)} জন</b> · গড় দর <b>৳${fmt(cc.med)}</b></p>`:''}
-<button class="btn gold" data-act="rdMore">আরেক ধরনের দর দিন</button>${x.f==='feed'?'<button class="btn line" data-go="feed">ফিডের দাম দেখুন</button>':`<button class="btn line" data-go="urates" data-arg="${x.f==='doc'?'doc':'ready'}">সবার দেওয়া দর দেখুন</button>`}</div>`}
+<button class="btn gold" data-act="rdMore">আরেক ধরনের দর দিন</button><button class="btn line" data-act="rdShare">WhatsApp-এ শেয়ার করুন</button>${x.f==='feed'?'<button class="btn line" data-go="feed">ফিডের দাম দেখুন</button>':`<button class="btn line" data-go="urates" data-arg="${x.f==='doc'?'doc':'ready'}">সবার দেওয়া দর দেখুন</button>`}</div>`}
 function rdCard(){if(RD.done)return rdDone();
- return `<div class="card rdc"><div class="lrow cardhead"><span><b>আপনার এলাকার আজকের বাজারদর কত?</b><small>মুরগি, ডিম, বাচ্চা ও ফিডের দর দিলেই সাইট ও অ্যাপে উঠে যাবে</small></span></div>
+ return `<div class="card rdc"><div class="lrow cardhead"><span><b>আপনার এলাকার আজকের বাজারদর কত?</b><small>মুরগি, ডিম, বাচ্চা ও ফিডের দর দিলেই সাইট ও অ্যাপে উঠে যাবে</small></span>${rdStreak()}</div>
 <div class="rdrow"><select id="rdF" data-change="rdF" aria-label="পণ্য">${RD_TYPES.map(t=>`<option value="${t[0]}" ${t[0]===RD.f?'selected':''}>${t[1]}</option>`).join('')}</select>${RD.f==='feed'?'':RD.f==='doc'?`<select id="rdZ" aria-label="জোন"><option value="">সারা দেশ</option>${ZONES.map(z=>`<option value="${z.id}">${z.bn}</option>`).join('')}</select>`:`<select id="rdD" data-change="rdD" aria-label="জেলা">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select>`}</div>
 ${RD.f==='doc'||RD.f==='feed'?`<div class="rdrow"><select id="rdT" aria-label="${RD.f==='doc'?'কোম্পানি ও ব্রিড':'ফিডের নাম'}"><option value="">${RD.f==='doc'?'কোম্পানি ও ব্রিড বেছে নিন':'ফিড বেছে নিন'}</option>${rdTarget().map(t=>`<option value="${esc(t[0])}">${esc(t[1])}</option>`).join('')}</select></div>`:''}
 <div class="rdrow"><input id="rdV" inputmode="decimal" placeholder="${rdPer(RD.f)} ৳" aria-label="দর (টাকা, ${rdPer(RD.f)})" maxlength="7"><button class="btn gold" data-act="rdSend" id="rdGo">${RD.busy?'পাঠানো হচ্ছে…':'দর পাঠান'}</button></div>

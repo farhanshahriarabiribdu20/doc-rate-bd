@@ -48,6 +48,11 @@ async function board() {
   const wk = weekKey();
   return rows.map((r) => ({ i: r.path.slice(PREFIX.length, -5), ...r.data })).filter((x) => x && x.tot > 0).map((x) => ({ ...x, w: x.wk?.k === wk ? x.wk.p : 0 }));
 }
+/** Top `n` of the running week (first names + points). Used by the Sunday-evening announcement; reads only. */
+export async function weeklyTop(n = 3) {
+  const all = await board();
+  return all.filter((x) => x.w > 0).sort((a, b) => b.w - a.w || b.tot - a.tot).slice(0, n).map((x) => ({ n: first(x.n), p: x.w }));
+}
 const pubRow = (x, rank, pts) => ({ r: rank, i: x.i, n: x.n, t: x.t, d: x.d, p: pts });
 
 export default async function pointsHandler(req, res) {

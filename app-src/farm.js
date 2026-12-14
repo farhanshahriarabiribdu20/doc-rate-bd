@@ -73,7 +73,7 @@ ${cum.length?`<div class="card"><h2>মোট মৃত্যু (টি)</h2>${
 ${eggs.length?`<div class="card"><h2>প্রতিদিনের ডিম (টি)</h2>${chart('e',{points:eggs,unit:'টি',bars:true,label:'প্রতিদিনের ডিম'})}</div>`:''}
 ${!wp.length&&!feed.length&&!cum.length&&!eggs.length?'<div class="card">প্রতিদিনের হিসাব লিখলে এখানে গ্রাফ দেখাবে।</div>':''}
 <p class="mut">সব হিসাব আপনার লেখা তথ্য থেকে। যে খরচ বা খাবার লেখেননি তা ধরা হয়নি। আদর্শ ওজন ও এফসিআর প্রচলিত আনুমানিক মান, জাত ও খামারভেদে আলাদা হয়।</p>
-<button class="btn gold" data-act="shareReport">রিপোর্ট ছবি করে পাঠান</button><button class="btn line" data-go="report">পুরো রিপোর্ট দেখুন</button></main>`};
+<button class="btn gold" data-act="shareReport">রিপোর্ট ছবি করে পাঠান</button><button class="btn line" data-act="shareReportText">WhatsApp-এ লেখা পাঠান</button><button class="btn line" data-go="report">পুরো রিপোর্ট দেখুন</button></main>`};
 A.tip=e=>{const t=$('#tip-'+e.dataset.tip);if(t){t.textContent=e.dataset.text;t.classList.add('on')}};
 
 // ---------- বাকির খাতা ----------
@@ -121,7 +121,12 @@ A.addVaccines=()=>{const b=batch(),todo=vacTodo(b);for(const v of todo)db.remind
 
 // ---------- ফোনের নোটিফিকেশন (শুধু Android অ্যাপে) ----------
 const nativeNotes=()=>!!(window.FNApp&&FNApp.setReminders);
-function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,100).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')}))))}catch(e){console.error(e)}}
+// Daily habit nudge: for each running batch, the next 7 mornings (08:00, the time the phone app already uses) ask "did you write yesterday's feed and deaths?".
+// Built from the batch itself (nothing stored, nothing sent to a server); a morning is skipped when that day is already written. Max 3 batches, 60 reminders for real tasks stay first.
+function habitNudges(){try{const out=[],t=today(),add=(d,n)=>new Date(Date.parse(d)+n*dayMs).toISOString().slice(0,10);
+ for(const b of db.batches.filter(b=>!b.closed&&stats(b).live>0).slice(0,3))for(let k=0;k<7;k++){const wrote=add(t,k);if(b.logs.some(l=>l.date===wrote))continue;out.push({date:add(t,k+1),title:'ফিড ও মৃত্যুর হিসাব লিখেছেন? ('+b.name+')'})}
+ return out}catch(e){return []}}
+function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,70).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')})).concat(habitNudges())))}catch(e){console.error(e)}}
 function notifCard(){if(!nativeNotes())return '';
  const on=FNApp.notifState()==='on';
  return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন DOC/রেডি রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে (প্রায় ২০ মিনিটের মধ্যে), আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
@@ -147,6 +152,7 @@ function reportCanvas(b){const a=analyse(b),s=a.s,p=s.income-s.cost;
  font(500,28);x.fillStyle='#4b5d52';x.fillText('খামারির নিজের লেখা তথ্য থেকে হিসাব। না লেখা খরচ ধরা হয়নি।',60,c.height-92);x.fillText('fosholnexa.com',60,c.height-44);
  return c}
 let sharing=false;
+A.shareReportText=()=>{const t=typeof cmBatchText==='function'?cmBatchText():'';if(!t){toast('চলমান ব্যাচ নেই');return}fnShareText(t+'\n\nফসল নেক্সা অ্যাপ: '+APPLINK)};
 A.shareReport=async()=>{const b=batch();if(!b||sharing)return;sharing=true;
  try{try{await document.fonts.load("700 40px 'Noto Sans Bengali'",'ব্যাচ');await document.fonts.load("500 40px 'Noto Sans Bengali'",'ব্যাচ')}catch(e){}
   const c=reportCanvas(b),name=`fosholnexa-report-${today()}.png`;
