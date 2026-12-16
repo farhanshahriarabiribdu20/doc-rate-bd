@@ -16,7 +16,7 @@ import { decodeImage, EXT } from './_community.js';
 
 const PREFIX = 'wanted/';
 export const KEEP_DAYS = 15;
-const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'doc', 'feed', 'litter', 'crop', 'veg', 'fruit', 'cow', 'goat', 'fish', 'milk', 'seed', 'equip', 'other'];
+const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'quail', 'quailegg', 'doc', 'feed', 'litter', 'crop', 'veg', 'fruit', 'cow', 'goat', 'fish', 'milk', 'seed', 'equip', 'other'];
 const UNITS = ['kg', 'pcs', 'hali', 'dozen', 'bag', 'mon', 'litre'];
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
 const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|xyz|info|bd|me|top|click|link)\b)/i;

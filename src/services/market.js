@@ -79,6 +79,8 @@ export const PRODUCT_OPTIONS = [
   { key: 'layer_hen', bn: 'লেয়ার মুরগি (পুরনো/কাল)', emoji: '🐥' },
   { key: 'egg', bn: 'ডিম', emoji: '🥚' },
   { key: 'duck', bn: 'হাঁস', emoji: '🦆' },
+  { key: 'quail', bn: 'কোয়েল পাখি', emoji: '🐦' },
+  { key: 'quailegg', bn: 'কোয়েলের ডিম', emoji: '🥚' },
   { key: 'doc', bn: 'বাচ্চা (DOC)', emoji: '🐤' },
   { key: 'feed', bn: 'ফিড', emoji: '🌽' },
   { key: 'litter', bn: 'মুরগির বিষ্ঠা / লিটার', emoji: '🌱' },

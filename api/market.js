@@ -40,9 +40,9 @@ const MAX_VOTERS = 100; // per seller
 const MIN_FORM_MS = 2500;
 const REPORT_HIDE_AT = 3; // distinct devices that must report an ad before it is hidden (admin still sees it)
 
-const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'doc', 'feed', 'litter', 'crop', 'veg', 'fruit', 'cow', 'goat', 'fish', 'milk', 'seed', 'equip', 'other'];
+const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'quail', 'quailegg', 'doc', 'feed', 'litter', 'crop', 'veg', 'fruit', 'cow', 'goat', 'fish', 'milk', 'seed', 'equip', 'other'];
 let lastAdFcm = 0;
-const AD_LABEL = { broiler: 'ব্রয়লার মুরগি', sonali: 'সোনালী মুরগি', color: 'কালার মুরগি', layer_hen: 'লেয়ার মুরগি', egg: 'ডিম', duck: 'হাঁস', doc: 'বাচ্চা', feed: 'ফিড', litter: 'লিটার', crop: 'ধান/চাল/ডাল', veg: 'সবজি', fruit: 'ফল', cow: 'গরু', goat: 'ছাগল', fish: 'মাছ', milk: 'দুধ', seed: 'সার/বীজ', equip: 'সরঞ্জাম', other: 'অন্যান্য' };
+const AD_LABEL = { broiler: 'ব্রয়লার মুরগি', sonali: 'সোনালী মুরগি', color: 'কালার মুরগি', layer_hen: 'লেয়ার মুরগি', egg: 'ডিম', duck: 'হাঁস', quail: 'কোয়েল পাখি', quailegg: 'কোয়েলের ডিম', doc: 'বাচ্চা', feed: 'ফিড', litter: 'লিটার', crop: 'ধান/চাল/ডাল', veg: 'সবজি', fruit: 'ফল', cow: 'গরু', goat: 'ছাগল', fish: 'মাছ', milk: 'দুধ', seed: 'সার/বীজ', equip: 'সরঞ্জাম', other: 'অন্যান্য' };
 const UNITS = ['kg', 'pcs', 'hali', 'dozen', 'bag', 'mon', 'litre'];
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
