@@ -41,8 +41,8 @@ function homeStrip(){const c=NET.chick&&NET.chick.data;if(!c||!c.t||Date.now()-c
  const rows=CK.filter(k=>c.r[k[0]]).map(k=>{const n=c.r[k[0]],o=c.p[k[0]],d=o?Math.round((n-o)*10)/10:0;
   return `<div class="ckrow">${img(k[2])}<b>${k[1]}</b><span class="ckp">৳${fmt(n)}</span>${d?`<small class="${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${bn(Math.abs(d))}</small>`:'<small></small>'}</div>`}).join('');
  if(!rows)return '';
- const tm=new Date(c.t).toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Dhaka'});
- return `<div class="card ckcard"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>আপডেট: ${c.d===dhakaDay()?'আজ ':c.d+' '}${tm}</small></span></div>${rows}</div>`}
+ const tm=new Date(c.t).toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Dhaka'});
+ return `<div class="card ckcard"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>${tm}</small></span></div>${rows}</div>`}
 function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]),notice=noticeText();
  const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
