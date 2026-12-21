@@ -415,3 +415,6 @@ Web side only, no new APK, no new function, no Blob, no new writes beyond one ne
 
 ## Marketplace: quail products (owner, 17 Dec 2026)
 New product keys `quail` (কোয়েল পাখি) and `quailegg` (কোয়েলের ডিম) after `duck` in `PRODUCTS` of `api/market.js` and `api/_wanted.js`, `AD_LABEL`, `PRODUCT_OPTIONS` (`src/services/market.js`) and `PRODUCTS` (`app-src/market.js`; icon `quail` = Fluent Emoji bird, quail egg reuses the egg icon). Keep all lists in step. Web side only, no new APK.
+
+## Chick (DOC) price per breed: admin box + Home card (owner, 21 Dec 2026)
+`?chick=1` in `api/gallery.js` (no new function): doc `chick-rates.json` `{r:{broiler,color,sonali,layer}, p:{previous earlier-Dhaka-day values}, d, t}`. Admin POST (one write per save; Supabase free, Blob counts it as a normal write) from `ChickRatesCard.jsx` (top of the admin "ইউজার রেট" tab, 4 number boxes); public GET edge cached 30 s. App: `homeStrip()` in `app-src/rates.js` draws the "আজকের বাচ্চার (DOC) দর" card above the rate-send card (`NET.chick`, watched on Home every 60 s, hidden until a price exists and when the last save is older than 3 days), with ▲/▼ against the earlier day and the update time. Independent of the company-wise DOC sheet and its `homeDoc()` average card. Web side only, no new APK.

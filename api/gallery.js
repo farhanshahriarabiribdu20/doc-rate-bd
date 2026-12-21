@@ -25,6 +25,31 @@ async function feedHandler(req, res) {
   return res.status(200).json({ success: true, feeds });
 }
 
+// ?chick=1: today's chick (DOC) price per breed, typed by the admin in one small box (no company list).
+// GET public (edge cached 30 s) -> { r:{broiler,color,sonali,layer}, p:{same, the last earlier day}, d:'YYYY-MM-DD' (Dhaka), t:ms }
+// POST admin {rates:{...}} -> one write; the stored 'p' is the newest value from an earlier Dhaka day, so the app can show up/down arrows.
+const CHICK_PATH = 'chick-rates.json';
+const CHICK_KEYS = ['broiler', 'color', 'sonali', 'layer'];
+const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
+const pickRates = (o) => { const r = {}; for (const k of CHICK_KEYS) { const n = Number(o?.[k]); if (Number.isFinite(n) && n > 0 && n <= 5000) r[k] = Math.round(n * 100) / 100; } return r; };
+async function chickHandler(req, res) {
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+    const data = await readFresh(CHICK_PATH);
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0 });
+  }
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (!(await requireAdmin(req, res))) return;
+  const r = pickRates(parseBody(req)?.rates);
+  if (!Object.keys(r).length) return res.status(400).json({ success: false, error: 'অন্তত একটা দর লিখুন' });
+  const prev = await readFresh(CHICK_PATH);
+  const today = dhakaDay();
+  // keep the earlier day's values as the comparison; on the same day keep the comparison already stored
+  const p = prev?.d && prev.d < today ? (prev.r || {}) : (prev?.p || {});
+  await writeFresh(CHICK_PATH, { r, p, d: today, t: Date.now() }, prev?.v);
+  return res.status(200).json({ success: true, r, p, d: today });
+}
+
 // Rate pictures (rate charts, price lists, photos) the admin uploads. They show in a gallery above the
 // rates on the DOC tab, the Ready tab, or both.
 //   GET  (public) -> the gallery list (CDN cached)
@@ -248,6 +273,7 @@ export default async function handler(req, res) {
   noStore(res);
   try {
     if (req.query?.feed) return await feedHandler(req, res);
+    if (req.query?.chick) return await chickHandler(req, res);
     if (req.query?.books) return await booksHandler(req, res);
     if (req.query?.push) return await pushHandler(req, res);
     if (req.query?.news) return await newsHandler(req, res);
