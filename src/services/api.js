@@ -463,6 +463,24 @@ export async function newsAdmin(key, payload) {
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Today's chick price per breed ({ r, p, d, t }) or null. */
+export async function fetchChickRates() {
+  try {
+    const res = await fetch(`/api/gallery?chick=1&t=${Date.now()}`, { cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? body : null;
+  } catch { return null; }
+}
+
+/** Admin: save today's chick price per breed. */
+export async function saveChickRates(key, rates) {
+  try {
+    const res = await fetch('/api/gallery?chick=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ rates }) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, error: body?.error || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Admin: the rate chat's latest messages (with the hidden device marks) or null. */
 export async function fetchChatAdmin(key) {
   try {

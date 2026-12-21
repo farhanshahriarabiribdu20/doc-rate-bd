@@ -22,6 +22,7 @@ import TwoFactorSetup from './TwoFactorSetup';
 import BlobMeter from './BlobMeter';
 import DataStoreCard from './DataStoreCard';
 import QuickDeleteRates from './QuickDeleteRates';
+import ChickRatesCard from './ChickRatesCard';
 import { applyReadyPlan } from '../utils/readyExcel';
 
 // Region label shown on a rate card (what the company's rate covers). Free text; these are the usual choices.
@@ -1110,6 +1111,7 @@ function AdminModalContent({
             {activeTab === 'submissions' && (
               <div className="space-y-4">
               {/* the DOC tab is hidden (SHOW_RATE_TABS=false), so the quick delete of a wrong sheet rate lives here too */}
+              <ChickRatesCard adminKey={adminKey} showToast={showToast} />
               {!SHOW_RATE_TABS && <QuickDeleteRates rates={rates} onDelete={quickDeleteDoc} trashed={trashedDocs} onRestore={restoreDoc} />}
               <SubmissionsPanel
                 subs={subs}

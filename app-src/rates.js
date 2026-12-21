@@ -35,11 +35,14 @@ function homeDoc(){const s=NET.site.data;if(!s)return '';
 // Home: one compact strip with today's average chick rate per kind and the change since the previous list day (reads only; yesterday = the day archive, CDN cached)
 const KIND3=[['ব্রয়লার',r=>r.category==='broiler'],['সোনালি',r=>r.category==='sonali'],['লেয়ার',r=>String(r.category).startsWith('layer')]];
 const kindAvg=(rates,is)=>{const v=rates.filter(is).map(r=>pos(SITE.rateForRegion(r,'all'))).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
-function homeStrip(){return '';/* removed from Home (owner, 12 Dec 2026): the DOC rates are one tap away on the rates tab */const s=NET.site.data;if(!s)return '';const rd=s.reportDate,now=liveDoc();if(!now.length)return '';
- const prev=rd?docData(dayBefore(rd),rd):null,pr=prev&&prev.state==='ok'&&Array.isArray(prev.rates)?prev.rates:null;
- const cells=KIND3.map(([l,is])=>{const a=kindAvg(now,is);if(!a)return '';const b=pr?kindAvg(pr,is):0,d=b?Math.round((a-b)*10)/10:0;
-  return `<button class="hs-c" data-go="rates" data-arg="doc"><small>${l}</small><b>৳ ${fmt(a)}</b><i class="${d>0?'up':d<0?'dn':''}">${!b?'':d>0?'▲ '+fmt(d):d<0?'▼ '+fmt(-d):'— অপরিবর্তিত'}</i></button>`}).join('');
- return cells?`<div class="hs"><div class="hs-h"><b>আজকের বাচ্চার দর</b><small>${rd&&rd!==dhakaDay()?dt(rd):'আজ'}</small></div><div class="hs-g">${cells}</div></div>`:''}
+const CK=[['broiler','ব্রয়লার','broiler'],['color','কালার','colorbird'],['sonali','সোনালী','sonali'],['layer','লেয়ার','layer']];
+// Home: today's chick (DOC) price per breed, typed by the admin. Hidden until a price exists and when the newest save is older than 3 days.
+function homeStrip(){const c=NET.chick&&NET.chick.data;if(!c||!c.t||Date.now()-c.t>3*864e5)return '';
+ const rows=CK.filter(k=>c.r[k[0]]).map(k=>{const n=c.r[k[0]],o=c.p[k[0]],d=o?Math.round((n-o)*10)/10:0;
+  return `<div class="ckrow">${img(k[2])}<b>${k[1]}</b><span class="ckp">৳${fmt(n)}</span>${d?`<small class="${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${bn(Math.abs(d))}</small>`:'<small></small>'}</div>`}).join('');
+ if(!rows)return '';
+ const tm=new Date(c.t).toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Dhaka'});
+ return `<div class="card ckcard"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>আপডেট: ${c.d===dhakaDay()?'আজ ':c.d+' '}${tm}</small></span></div>${rows}</div>`}
 function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]),notice=noticeText();
  const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
@@ -54,7 +57,7 @@ ${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
-LOAD.home=()=>{need('reports');need('site');need('live');need('online');need('chatmeta')};
+LOAD.home=()=>{need('chick');need('reports');need('site');need('live');need('online');need('chatmeta')};
 PART.home=()=>{fill('#homeStrip',homeStrip());rdStatPaint();fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
@@ -279,7 +282,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['chick','site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -290,7 +293,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
+const EVERY={chick:60000,site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed','live'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;
