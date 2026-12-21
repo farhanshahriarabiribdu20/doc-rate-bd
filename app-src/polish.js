@@ -12,7 +12,12 @@ window.empty=(ic,msg,btn)=>`<div class="emptyst">${img(ic||'inbox')}<p>${msg}</p
  document.addEventListener('click',e=>{if(e.target.closest('button,.tile,.dr-item'))buzz(8)},{passive:true});
  // pull down on any screen = always refresh it: rate screens force a re-read (CDN copy), other screens re-run their loader
  function fnPull(){if(view==='rchat'||document.querySelector('#askbox,.vclose'))return;
-  if(typeof WATCH==='object'&&WATCH[view]){dropFailed();WATCH[view]().forEach(k=>need(k,{force:true,quiet:true}));return}
+  // pull = refresh the whole app: every source this phone has already loaded is read again (still the CDN copies, no cache skipping), then the open screen reloads
+  if(typeof dropFailed==='function')dropFailed();
+  const ks=new Set(typeof WATCH==='object'&&WATCH[view]?WATCH[view]():[]);
+  if(typeof NET==='object')Object.keys(NET).forEach(k=>{if(NET[k]&&NET[k].at&&typeof SRC==='object'&&SRC[k])ks.add(k)});
+  ks.forEach(k=>need(k,{force:true,quiet:true}));
+  if(typeof WATCH==='object'&&WATCH[view])return;
   if(typeof LOAD==='object'&&LOAD[view])LOAD[view]();else{const y=scrollY;render();scrollTo(0,y)}}
  // pull to refresh on rate screens (reuses fnResume, i.e. the CDN-cached reads)
  let y0=null,pull=0,busy=false;const ptr=document.createElement('div');ptr.id='ptr';

@@ -418,3 +418,5 @@ New product keys `quail` (কোয়েল পাখি) and `quailegg` (ক�
 
 ## Chick (DOC) price per breed: admin box + Home card (owner, 21 Dec 2026)
 `?chick=1` in `api/gallery.js` (no new function): doc `chick-rates.json` `{r:{broiler,color,sonali,layer,cock}, p:{previous earlier-Dhaka-day values}, d, t}`. Admin POST (one write per save; Supabase free, Blob counts it as a normal write) from `ChickRatesCard.jsx` (top of the admin "ইউজার রেট" tab, 4 number boxes); public GET edge cached 30 s. App: `homeStrip()` in `app-src/rates.js` draws the "আজকের বাচ্চার (DOC) দর" card above the rate-send card (`NET.chick`, watched on Home every 60 s, hidden until a price exists and when the last save is older than 3 days), with ▲/▼ against the earlier day and the update time. Independent of the company-wise DOC sheet and its `homeDoc()` average card. Web side only, no new APK.
+
+Pull down now refreshes the whole app (owner, 21 Dec 2026): `fnPull()` re-reads every `NET` source this phone has already loaded (plus the open screen's `WATCH` list), then reloads the open screen; reads still use the CDN copies, so no cache skipping and no new load limits. Web side only, no new APK.
