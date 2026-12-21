@@ -35,7 +35,7 @@ function homeDoc(){const s=NET.site.data;if(!s)return '';
 // Home: one compact strip with today's average chick rate per kind and the change since the previous list day (reads only; yesterday = the day archive, CDN cached)
 const KIND3=[['ব্রয়লার',r=>r.category==='broiler'],['সোনালি',r=>r.category==='sonali'],['লেয়ার',r=>String(r.category).startsWith('layer')]];
 const kindAvg=(rates,is)=>{const v=rates.filter(is).map(r=>pos(SITE.rateForRegion(r,'all'))).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:0};
-const CK=[['broiler','ব্রয়লার','chick_broiler'],['color','কালার','chick_color'],['sonali','সোনালী','chick_sonali'],['layer','লেয়ার','chick_layer']];
+const CK=[['broiler','ব্রয়লার','chick_broiler'],['color','কালার','chick_color'],['sonali','সোনালী','chick_sonali'],['layer','লেয়ার','chick_layer'],['cock','কক','chick_cock']];
 // Home: today's chick (DOC) price per breed, typed by the admin. Hidden until a price exists and when the newest save is older than 3 days.
 function homeStrip(){const c=NET.chick&&NET.chick.data;if(!c||!c.t||Date.now()-c.t>3*864e5)return '';
  const rows=CK.filter(k=>c.r[k[0]]).map(k=>{const n=c.r[k[0]],o=c.p[k[0]],d=o?Math.round((n-o)*10)/10:0;

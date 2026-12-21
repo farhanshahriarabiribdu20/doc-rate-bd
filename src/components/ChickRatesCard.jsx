@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Loader2, Egg } from 'lucide-react';
 import { fetchChickRates, saveChickRates } from '../services/api';
 
-const ROWS = [['broiler', 'ব্রয়লার'], ['color', 'কালার'], ['sonali', 'সোনালী'], ['layer', 'লেয়ার (ঐচ্ছিক)']];
+const ROWS = [['broiler', 'ব্রয়লার'], ['color', 'কালার'], ['sonali', 'সোনালী'], ['layer', 'লেয়ার (ঐচ্ছিক)'], ['cock', 'কক (ঐচ্ছিক)']];
 const input = 'w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500';
 
 /** Admin: today's chick (DOC) price per breed. One save = one write; the app Home and the website show it at once. */
 export default function ChickRatesCard({ adminKey, showToast }) {
-  const [v, setV] = useState({ broiler: '', color: '', sonali: '', layer: '' });
+  const [v, setV] = useState({ broiler: '', color: '', sonali: '', layer: '', cock: '' });
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState('');
   useEffect(() => {
