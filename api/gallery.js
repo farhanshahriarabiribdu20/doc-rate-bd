@@ -29,7 +29,7 @@ async function feedHandler(req, res) {
 // GET public (edge cached 30 s) -> { r:{broiler,color,sonali,layer}, p:{same, the last earlier day}, d:'YYYY-MM-DD' (Dhaka), t:ms }
 // POST admin {rates:{...}} -> one write; the stored 'p' is the newest value from an earlier Dhaka day, so the app can show up/down arrows.
 const CHICK_PATH = 'chick-rates.json';
-const CHICK_KEYS = ['broiler', 'color', 'sonali', 'layer'];
+const CHICK_KEYS = ['broiler', 'color', 'sonali', 'layer', 'cock'];
 const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
 const pickRates = (o) => { const r = {}; for (const k of CHICK_KEYS) { const n = Number(o?.[k]); if (Number.isFinite(n) && n > 0 && n <= 5000) r[k] = Math.round(n * 100) / 100; } return r; };
 async function chickHandler(req, res) {

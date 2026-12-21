@@ -49,7 +49,7 @@ const SRC={
    mokams:arr(d.readyRates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.regionBn||r.regionEn,80)})),
    chicks:arr(d.rates).filter(r=>okId(r.id)).map(r=>({id:r.id,label:txt(r.company,80)+' — '+txt(r.breed,60)}))}}},
  // chick price per breed typed by the admin (Home card)
- chick:{u:'/api/gallery?chick=1',pick:j=>{const o=x=>{const r={};for(const k of ['broiler','color','sonali','layer']){const n=Number(x&&x[k]);if(n>0&&n<5000)r[k]=n}return r};return {r:o(j.r),p:o(j.p),d:txt(j.d,10),t:ts(j.t)}}},
+ chick:{u:'/api/gallery?chick=1',pick:j=>{const o=x=>{const r={};for(const k of ['broiler','color','sonali','layer','cock']){const n=Number(x&&x[k]);if(n>0&&n<5000)r[k]=n}return r};return {r:o(j.r),p:o(j.p),d:txt(j.d,10),t:ts(j.t)}}},
  // today's visitor rates, laid over the admin's sheet
  live:{u:'/api/rate-submissions?live=1',keep:'fn_app_live',pick:j=>({date:day(j.date),doc:arr(j.doc),ready:arr(j.ready),feed:arr(j.feed)})},
  trend:{u:'/api/rate-trend?kind=ready',pick:j=>Object.fromEntries(Object.entries(obj(j.days)).filter(([d,v])=>isDate(d)&&v&&typeof v==='object'))},
