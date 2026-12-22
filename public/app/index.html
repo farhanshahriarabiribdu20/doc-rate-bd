@@ -3239,10 +3239,10 @@ function chatBars(){if(CHAT.thread)return `<button class="chip on" data-act="cha
  const flt=`<div class="crw cflt">${FLTS.map(f=>`<button class="chip ${CHAT.flt===f[0]?'on':''}" data-act="chatFlt" data-id="${f[0]}" aria-pressed="${CHAT.flt===f[0]}">${f[1]}${f[0]==='open'&&open?` <i>${bn(open)}</i>`:''}</button>`).join('')}</div>`;
  return strip+flt}
 // the phone remembers the newest message it has shown, so the rate screens can say how many are new
-function chatSeen(){const l=CHAT.items;if(!l.length)return;try{localStorage.setItem('fn_chat_seen',l[l.length-1].id)}catch(e){}if(typeof paintUnread==='function')paintUnread();seenSend()}
+function chatSeen(){const l=CHAT.items.filter(m=>!m.pending);if(!l.length)return;try{localStorage.setItem('fn_chat_seen',l[l.length-1].id)}catch(e){}if(typeof paintUnread==='function')paintUnread();seenSend()}
 // "দেখেছেন": this phone tells the server up to which message it has shown (one small doc per phone, at most one send per 8 s, only when the newest message changed),
 // and reads everybody's marks (every ~20 s while the chat is open and you have a message in it). Your own message then says how many others have seen it.
-function seenSend(){const l=CHAT.items;if(!l.length||document.hidden||view!=='rchat')return;const id=l[l.length-1].id;if(id===CHAT.sentSeen)return;
+function seenSend(){const l=CHAT.items.filter(m=>!m.pending);if(!l.length||document.hidden||view!=='rchat')return;const id=l[l.length-1].id;if(id===CHAT.sentSeen)return;
  if(Date.now()-(CHAT.seenSentAt||0)<8000){clearTimeout(CHAT.seenT);CHAT.seenT=setTimeout(seenSend,8000);return}
  CHAT.sentSeen=id;CHAT.seenSentAt=Date.now();postJSON(CHAT_URL,{action:'seen',id,dev:chatDev(),name:CHAT.name||''},8000).then(r=>{if(!r.ok&&CHAT.sentSeen===id)CHAT.sentSeen=''}).catch(()=>{CHAT.sentSeen=''})}
 async function seenLoad(){try{const {r,j}=await request(CHAT_URL+'&seen=1',{},8000);if(!r.ok||!j||!j.success||!Array.isArray(j.list))return;const m={};
@@ -3250,7 +3250,7 @@ async function seenLoad(){try{const {r,j}=await request(CHAT_URL+'&seen=1',{},80
   const was=JSON.stringify(CHAT.seen||{}),now=JSON.stringify(m);CHAT.seen=m;if(was!==now&&view==='rchat')PART.rchat()}catch(e){}}
 // other phones whose mark is at or after this message (ids sort by time)
 const seenBy=m=>{const me=chatWho();return Object.entries(CHAT.seen||{}).filter(([w,v])=>w!==me&&v.id>=m.id)};
-function seenTag(m){const l=seenBy(m);return l.length?`<button class="seenb on" data-act="chatSeenWho" data-id="${m.id}" aria-label="কারা দেখেছেন">✓✓ ${bn(l.length)} জন দেখেছেন</button>`:'<span class="seenb">✓ পাঠানো হয়েছে</span>'}
+function seenTag(m){if(m.pending)return `<span class="seenb">পাঠানো হচ্ছে…</span>`;const l=seenBy(m);return l.length?`<button class="seenb on" data-act="chatSeenWho" data-id="${m.id}" aria-label="কারা দেখেছেন">✓✓ ${bn(l.length)} জন দেখেছেন</button>`:'<span class="seenb">✓ পাঠানো হয়েছে</span>'}
 try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
@@ -3287,7 +3287,7 @@ const QSV=[SV('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',15),SV('<path
 function chatTel(m){const ph=/^01[3-9]\d{8}$/.test(m.ph||'')?m.ph:'';return ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">${PH_SVG}</button>`:''}
 function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,20)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
 function chatBody(m,par){const qi=par?QUICK.indexOf(m.text):-1;if(qi>=0)return `<p class="qa k${qi}">${QSV[qi]}${esc(m.text.replace(/^\S+\s+/,''))}</p>`;return m.text?`<p>${chatText(m.text)}</p>`:''}
-function chatLine(m,byId,cont){const mine=m.who&&m.who===chatWho(),par=m.re&&byId.get(m.re);
+function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),par=m.re&&byId.get(m.re);
  const av=mine?'':cont?'<span class="mav sp"></span>':`<span class="mav" style="background:hsl(${chatHue(m.name)} 70% 88%);color:hsl(${chatHue(m.name)} 60% 28%)">${esc(String(m.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
  return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${av}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?(m.q?'<div class="mh2"><em class="newb ask">প্রশ্ন</em></div>':''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${PTL[m.pt]?`<em class="ptag ${m.pt}">${PTL[m.pt]}</em>`:''}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}${chatTel(m)}</div>${chatMeta(m)}`}
  ${par?`<div class="quote"><b>${esc(par.name)}</b><span>${esc(par.text||'ছবি')}</span></div>`:''}${m.img?`<img class="cimg" loading="lazy" src="${esc(m.img)}" alt="ছবি" data-act="chatPic" data-src="${esc(m.img)}">`:''}${m.rc&&RCL[m.rc.k]?`<div class="rcard"><span class="rcd">📍 ${esc(m.rc.d)}</span><b>${esc(RCL[m.rc.k][1])}</b><strong>${bn(m.rc.p)} <small>টাকা/${RCU[RCL[m.rc.k][2]]}</small></strong></div>`:chatBody(m,par)}
@@ -3414,10 +3414,12 @@ Object.assign(A,{
  chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
  chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus()},
  chatNoReply(){CHAT.re='';fill('#cform',chatForm())},
- async chatSend(){if(CHAT.sending)return;const text=CHAT.text.trim(),name=CHAT.name.trim();
+ async chatSend(){const text=CHAT.text.trim(),name=CHAT.name.trim();
+  if(!text&&!CHAT.photo&&CHAT.justSent&&Date.now()-CHAT.justSent<1500)return;
   if(!name)throw 'আপনার নাম লিখুন';if(badName(name)){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus();throw 'নামে "এডমিন" বা "admin" চলবে না। শুধু আপনার নাম লিখুন'}if(!text&&!CHAT.photo)throw 'কিছু লিখুন';
-  if(!await chatPost({text,img:CHAT.photo||'',q:!CHAT.re&&/[?？]|প্রশ্ন/.test(text),re:CHAT.re,c:CHAT.re?((CHAT.items.find(m=>m.id===CHAT.re)||{}).c||'rate'):curTopic()}))return;
-  CHAT.text='';CHAT.photo='';CHAT.re=CHAT.thread||'';CHAT.editName=false;await chatAfter()},
+  const sv={text:CHAT.text,photo:CHAT.photo,re:CHAT.re,edit:CHAT.editName},th=CHAT.thread||'';CHAT.justSent=Date.now();
+  if(!await chatPost({text,img:CHAT.photo||'',q:!CHAT.re&&/[?？]|প্রশ্ন/.test(text),re:CHAT.re,c:CHAT.re?((CHAT.items.find(m=>m.id===CHAT.re)||{}).c||'rate'):curTopic()},{clear(){CHAT.text='';CHAT.photo='';CHAT.re=th;CHAT.editName=false},restore(){CHAT.text=sv.text;CHAT.photo=sv.photo;CHAT.re=sv.re;CHAT.editName=sv.edit}}))return;
+  await chatAfter()},
  chatRc(){CHAT.rcOpen=!CHAT.rcOpen;CHAT.q=false;fill('#cform',chatForm())},
  async chatRcSend(){if(CHAT.sending)return;const r=CHAT.rc,p=Math.round(Number(String(r.p).replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)))*100)/100;
   if(!DISTRICTS.includes(r.d))throw 'জেলা বাছুন';if(!(p>=1&&p<=5000))throw 'দাম লিখুন';
@@ -3464,14 +3466,20 @@ Object.assign(A,{chatMenuX(){chatMenuClose()},
  document.addEventListener('contextmenu',e=>{const id=msgId(e.target);if(id){e.preventDefault();chatMenuOpen(id)}})}
 
 // one poster for every kind of message: name from the profile (or typed), the phone's mark and its contact line
-async function chatPost(o){const name=(pfChatName()||CHAT.name).trim();
+async function chatPost(o,fx){const name=(pfChatName()||CHAT.name).trim();
  if(!name){CHAT.more=true;CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus();toast('আপনার নাম লিখুন');return false}
  if(badName(name)){CHAT.editName=true;fill('#cform',chatForm());toast('নামে "এডমিন" বা "admin" চলবে না');return false}
- CHAT.sending=true;const sb=$('#csend');if(sb){sb.disabled=true;sb.textContent='…'}
- const a=dmAuth(),r=await postJSON(CHAT_URL,{name,img:'',...o,dev:chatDev(),...myContact(),...(a?{gid:a.id,gauth:a.auth}:{}),website:$('#hp')?.value||''},40000);
- CHAT.sending=false;const sb2=$('#csend');if(sb2){sb2.disabled=false;sb2.innerHTML=CI.send}
- if(!r.ok){toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
- try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}return true}
+ // optimistic: the message shows at once (greyed "পাঠানো হচ্ছে") while the server saves it; a failure takes it back and restores the text
+ const pend={id:'p-'+Date.now(),pending:true,t:Date.now(),name,text:o.text||'',img:o.img||'',q:!!o.q,re:o.re||'',c:o.c||'rate',who:chatWho()||'',mod:false,rc:o.rc||null,rx:{},up:0,down:0,pt:'',pid:'',ph:'',dt:''};
+ const body={name,img:'',...o,dev:chatDev(),...myContact(),...(dmAuth()?{gid:dmAuth().id,gauth:dmAuth().auth}:{}),website:$('#hp')?.value||''};
+ CHAT.items=[...CHAT.items,pend];if(fx&&fx.clear)fx.clear();CHAT.fresh=true;CHAT.sending=(CHAT.sending||0)+1;
+ if(view==='rchat'){PART.rchat();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
+ const r=await postJSON(CHAT_URL,body,40000);
+ CHAT.sending=Math.max(0,(CHAT.sending||1)-1);
+ if(!r.ok){CHAT.items=CHAT.items.filter(x=>x!==pend);if(fx&&fx.restore)fx.restore();if(view==='rchat'){PART.rchat();fill('#cform',chatForm())}toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
+ try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
+ if(r.id&&/^m-\d{13}-[a-f0-9]{6}$/.test(r.id)){pend.id=r.id;pend.who=r.who||chatWho();pend.pending=false;if(CHAT.items.some(x=>x!==pend&&x.id===r.id))CHAT.items=CHAT.items.filter(x=>x!==pend)}else CHAT.items=CHAT.items.filter(x=>x!==pend);
+ return true}
 async function chatAfter(stay){CHAT.fresh=true;CHAT.state='idle';await chatLoad(true);fill('#cform',chatForm());if(!stay)scrollTo(0,document.body.scrollHeight)}
 async function chatDelDo(id){const r=await postJSON(CHAT_URL,{action:'del',id,dev:chatDev()},12000);
  if(!r.ok&&r.status!==404)return toast(r.error||'মোছা যায়নি।');

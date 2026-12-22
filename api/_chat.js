@@ -266,10 +266,11 @@ export default async function chatHandler(req, res) {
       if (RESERVED_NAME.test(name)) return res.status(400).json({ success: false, error: 'এই নামটি ব্যবহার করা যাবে না, অন্য নাম লিখুন' });
       if (LINK_RE.test(text) || LINK_RE.test(name)) return res.status(400).json({ success: false, error: 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না' });
       const dev = hash(devRaw); const ip = ipHash(ipOf(req));
-      const b = await bans();
+      // the three reads are independent: run them together instead of one after another (faster send)
+      const profileJob = (body.gid && body.gauth) ? authProfile(body.gid, body.gauth).catch((err) => { console.error('chat profile check failed', err); return null; }) : Promise.resolve(null);
+      const [b, recent] = await Promise.all([bans(), readDocsRange(PREFIX, { limit: 40 })]);
       if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মেসেজ পাঠাতে পারবেন না' });
       const now = Date.now();
-      const recent = await readDocsRange(PREFIX, { limit: 40 });
       const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
       if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 15) return res.status(429).json({ success: false, error: 'অনেক মেসেজ হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
@@ -285,18 +286,18 @@ export default async function chatHandler(req, res) {
       // a logged-in app profile (id + the phone's own token, checked on the server) adds its type tag and its one-way public id,
       // so others can see "ডিলার / পাইকার / খামারি" and write a private message; one extra read, no extra write
       let who = {}; let pfDoc = null;
-      if (body.gid && body.gauth) {
-        try { const pf = await authProfile(body.gid, body.gauth); if (pf) { pfDoc = pf; who = { ...(['farmer', 'dealer', 'paikar', 'company'].includes(pf.k) ? { pt: pf.k } : {}), pid: pubId(body.gid) }; } } catch (err) { console.error('chat profile check failed', err); }
+      {
+        try { const pf = await profileJob; if (pf) { pfDoc = pf; who = { ...(['farmer', 'dealer', 'paikar', 'company'].includes(pf.k) ? { pt: pf.k } : {}), pid: pubId(body.gid) }; } } catch (err) { console.error('chat profile check failed', err); }
       }
       try { await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c), img: url, ...(rcOf(body.rc) ? { rc: rcOf(body.rc) } : {}), ...contactOf(body), ...who }); }
       catch (err) { if (url) await delImages([url]); throw err; }
-      if (pfDoc) await award(pfDoc, body.gid, rcOf(body.rc) ? 'rc' : re ? 'answer' : 'msg'); // leaderboard points (never throws)
+      const awardJob = pfDoc ? award(pfDoc, body.gid, rcOf(body.rc) ? 'rc' : re ? 'answer' : 'msg').catch(() => {}) : null; // leaderboard points (never throws), done after the answer
       if (Math.random() < 0.05) { // now and then, forget old messages together with their pictures
         readDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`, 100).then(async (old) => { await delImages(old.map((r) => r.data?.img).filter(Boolean)); await delDocs(old.map((r) => r.path)); }).catch(() => {});
       }
       // the push is sent after the answer (Cloudflare waitUntil), so sending feels instant; elsewhere it is still awaited
       const pushJob = notify({ name, text, q: body.q === true, re, dev, key, recent, now }); // never throws
-      if (typeof req.waitUntil === 'function') req.waitUntil(pushJob); else await pushJob;
+      if (typeof req.waitUntil === 'function') { req.waitUntil(pushJob); if (awardJob) req.waitUntil(awardJob); } else { await pushJob; if (awardJob) await awardJob; }
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
 
