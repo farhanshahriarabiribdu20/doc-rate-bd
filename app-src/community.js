@@ -1,7 +1,7 @@
-// ---------- কমিউনিটি বোর্ড: প্রশ্ন, অভিজ্ঞতা ও ছবি; ৭ দিন পর সব নিজে থেকে মুছে যায় ----------
+// ---------- কমিউনিটি বোর্ড: প্রশ্ন, অভিজ্ঞতা ও ছবি; ৩০ দিন পর সব নিজে থেকে মুছে যায় ----------
 // /api/rate-submissions?cm=1 (Supabase only). No polling: the list loads when the screen opens, after you post/vote, and with the
-// manual refresh button removed (owner, 7 Dec 2026). The server never returns rows older than 7 days and really deletes them (with their pictures).
-const CM={items:[],state:'idle',enabled:true,tab:'all',open:'',compose:false,re:'',text:'',name:'',topic:'other',photo:'',sending:false,keep:7,kind:'',q:'',find:false,bell:false,menu:'',flt:'all'};
+// manual refresh button removed (owner, 7 Dec 2026). The server never returns rows older than 30 days and really deletes them (with their pictures).
+const CM={items:[],state:'idle',enabled:true,tab:'all',open:'',compose:false,re:'',text:'',name:'',topic:'other',photo:'',sending:false,keep:30,kind:'',q:'',find:false,bell:false,menu:'',flt:'all'};
 try{CM.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const CM_URL='/api/rate-submissions?cm=1',CM_ID=/^p-\d{13}-[a-f0-9]{6}$/;
 const CM_TOPICS=[['rate','রেট'],['dis','রোগ'],['feed','ফিড'],['sell','কেনাবেচা'],['other','অন্যান্য']],CM_LAB=Object.fromEntries(CM_TOPICS);
@@ -97,7 +97,7 @@ async function cmFlush(){const ids=cmQ.splice(0,8);if(!ids.length)return;const r
 async function cmLoad(){if(CM.busy||!CM.enabled)return;CM.busy=true;if(!CM.items.length){CM.state='loading';cmPaint()}
  try{const {r,j}=await request(CM_URL+(CM.bust?'&n='+Date.now():''),{},12000);CM.bust=false;if(!r.ok||!j||!j.success)throw 0;
   if(j.enabled===false){CM.enabled=false;CM.state='ok';return cmPaint()}
-  CM.keep=pos(j.keepDays)||7;
+  CM.keep=pos(j.keepDays)||30;
   CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
   CM.state='ok'}catch(e){CM.state='fail'}finally{CM.busy=false;if(view==='comm')cmPaint()}}
 LOAD.comm=()=>{CM.items=[];CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad()};
