@@ -17,7 +17,7 @@ import { devHash } from './_push.js';
 
 const PREFIX = 'community/';
 const BAN_PATH = 'community-ban.json';
-export const KEEP_DAYS = 7;
+export const KEEP_DAYS = 30;
 const TOPICS = ['rate', 'dis', 'feed', 'sell', 'other'];
 const topicOf = (v) => (TOPICS.includes(v) ? v : 'other');
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
