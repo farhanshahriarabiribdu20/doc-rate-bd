@@ -423,3 +423,6 @@ Pull down now refreshes the whole app (owner, 21 Dec 2026): `fnPull()` re-reads 
 
 ## App Home: company-wise DOC card and ready-bird card removed (owner, 21 Dec 2026)
 `homeDyn()` in `app-src/rates.js` no longer draws `homeDoc()` ("আজকের বাচ্চার (DOC) দর", company averages) or the "রেডি মুরগি ও ডিমের দর" card; Home keeps the breed chick-price card (`homeStrip`), the rate-send card, notice, WhatsApp and YouTube cards. `homeDoc()` stays unused. Web side only, no new APK.
+
+## Chat: instant send (owner, 22 Dec 2026: "messages send too slowly")
+`chatPost` in `app-src/chat.js` is optimistic: the message appears at once as a pending bubble (`pending:true`, "পাঠানো হচ্ছে…"), the input is cleared and the screen scrolls; on success it takes the server id, on failure the bubble is removed, the text is restored and the error toast shows. Several messages can be in flight (`CHAT.sending` is a counter). Server (`api/_chat.js` POST): bans, last-40 rows and the profile check now run together (`Promise.all`), and the leaderboard award runs after the answer (`req.waitUntil`) like the push. No new writes or requests. Web side only, no new APK.
