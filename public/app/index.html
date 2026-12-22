@@ -965,6 +965,10 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .hmrow .chatTop img{background:#fff}
 .hmrow .chatTop em{margin:0;font-size:11px}
 .hmrow .chatTop .unr{white-space:normal;line-height:1.25}
+
+/* home: community card glows like the live chat card, with the FosholNexa logo (owner, 22 Dec 2026) */
+.hmrow .hmcm{background:linear-gradient(135deg,#0f5223,#1b7a2f);color:#fff;border:2px solid #ffd964}
+.hmrow .hmcm img.hmlogo{width:48px;height:48px;border-radius:50%;padding:0;background:#fff;object-fit:cover;border:2px solid #ffd964}
 </style>
 </head>
 <body>
@@ -1058,7 +1062,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div class="hmrow"><button class="hmc hmcm" data-go="comm">${img('users')}<b>কমিউনিটি পোস্ট</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="nw">নতুন</em><em class="unr" hidden></em></button></div><div id="homeSend">${typeof rdCard==='function'?rdCard():''}</div>${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>কমিউনিটি পোস্ট</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="nw">নতুন</em><em class="unr" hidden></em></button></div><div id="homeSend">${typeof rdCard==='function'?rdCard():''}</div>${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>

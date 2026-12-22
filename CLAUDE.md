@@ -429,3 +429,5 @@ Pull down now refreshes the whole app (owner, 21 Dec 2026): `fnPull()` re-reads 
 
 ## Home: live chat card (owner, 22 Dec 2026)
 Two half-width cards side by side (`.hmrow` in `V.home`, `app-src/app.js`): LEFT "কমিউনিটি পোস্ট" (opens `comm`), RIGHT "লাইভ চ্যাট" (green, class `chatTop` so `paintUnread` still fills its red unread count; opens `rchat`). They sit on app Home right under the chick-price card and above the rate-send card (`app-src/app.js`, V.home). It shows the red unread count ("N টি নতুন মেসেজ") from the existing `chatmeta` read that Home already makes. No new requests or writes. Web side only, no new APK.
+
+Home community card look (owner, 22 Dec 2026): the left "কমিউনিটি পোস্ট" card shows the FosholNexa round logo (`IMG.logo`, class `hmlogo`) instead of the users icon, and has the same green gradient, gold border and pulse as the live chat card (it carries the `chatTop` class; `paintUnread` ignores it because it has no unread element). Looks only, web side, no new APK.
