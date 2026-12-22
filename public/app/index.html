@@ -1602,10 +1602,33 @@ const BROILER_REF = [
   { day: 42, weight: 2.85, fcr: 1.7 }
 ];
 
-// feed per bird per day (g) for each week of age
+// feed per bird per day (g) for each week of age, by bird type (approximate field figures; the last value repeats after the table ends)
 const BROILER_DAILY_G = [20, 55, 95, 135, 170, 200];
+const DAILY_G = {
+  broiler: BROILER_DAILY_G,
+  color: [14, 30, 48, 66, 82, 96, 104, 110],
+  sonali: [10, 19, 31, 40, 50, 57, 64],
+  layer: [9, 15, 21, 27, 33, 38, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79, 83, 87, 91, 95]
+};
 
-const refFcrAt = (day) => {
+/** The bird types the tools know, with a Bengali label and the age (days) a flock is usually kept / reared to. */
+const BIRD_TYPES = {
+  broiler: { label: 'ব্রয়লার', short: '🐔 ব্রয়লার', cycle: 42, saleDay: 32 },
+  color: { label: 'কালার বার্ড', short: '🐓 কালার বার্ড', cycle: 49, saleDay: 35 },
+  sonali: { label: 'সোনালী', short: '🐥 সোনালী', cycle: 70, saleDay: 63 },
+  layer: { label: 'লেয়ার (বাচ্চা থেকে ২০ সপ্তাহ)', short: '🥚 লেয়ার', cycle: 140, saleDay: 140 }
+};
+const typeKey = (t) => (DAILY_G[t] ? t : 'broiler');
+const dailyG = (type, day) => {
+  const t = DAILY_G[typeKey(type)];
+  return t[Math.min(t.length - 1, Math.floor((day - 1) / 7))];
+};
+
+const refFcrAt = (day, type = 'broiler') => {
+  if (typeKey(type) !== 'broiler') {
+    const i = idealAt(type, day);
+    return i.w > 0 ? i.f / i.w : 0;
+  }
   const d = Math.max(1, n(day));
   if (d <= BROILER_REF[0].day) return BROILER_REF[0].fcr;
   for (let i = 1; i < BROILER_REF.length; i++) {
@@ -1617,9 +1640,9 @@ const refFcrAt = (day) => {
 };
 
 /** Cumulative feed (kg) one bird eats up to and including `day`. */
-const cumulativeFeedKg = (day) => {
+const cumulativeFeedKg = (day, type = 'broiler') => {
   let g = 0;
-  for (let d = 1; d <= Math.floor(n(day)); d++) g += BROILER_DAILY_G[Math.min(5, Math.floor((d - 1) / 7))];
+  for (let d = 1; d <= Math.floor(n(day)); d++) g += dailyG(type, d);
   return g / 1000;
 };
 
@@ -1627,21 +1650,22 @@ const cumulativeFeedKg = (day) => {
 const fcrOf = (feedKg, totalWeightKg) => (n(totalWeightKg) > 0 ? n(feedKg) / n(totalWeightKg) : 0);
 
 /** Feed plan: kg and 50kg bags needed per week for `chicks` birds up to `targetDay`. */
-const feedPlan = (chicks, targetDay) => {
+const feedPlan = (chicks, targetDay, type = 'broiler') => {
   const rows = [];
   let total = 0;
   const days = Math.max(0, Math.floor(n(targetDay)));
   for (let w = 0; w * 7 < days; w++) {
     const daysInWeek = Math.min(7, days - w * 7);
-    const kg = (n(chicks) * BROILER_DAILY_G[Math.min(5, w)] * daysInWeek) / 1000;
+    const g = dailyG(type, w * 7 + 1);
+    const kg = (n(chicks) * g * daysInWeek) / 1000;
     total += kg;
-    rows.push({ week: w + 1, perDayKg: (n(chicks) * BROILER_DAILY_G[Math.min(5, w)]) / 1000, kg, bags: kg / 50 });
+    rows.push({ week: w + 1, perDayKg: (n(chicks) * g) / 1000, kg, bags: kg / 50 });
   }
   return { rows, totalKg: total, totalBags: total / 50 };
 };
 
 // ---- Shed space ----
-const SPACE_PER_BIRD_SQFT = { broiler: 1.0, sonali: 1.5, layer: 2.0, breeder: 3.0 };
+const SPACE_PER_BIRD_SQFT = { broiler: 1.0, color: 1.25, sonali: 1.5, desi: 2.0, layer: 2.0, breeder: 3.0 };
 
 function shedCapacity({ lengthFt, widthFt, type, summer }) {
   const area = n(lengthFt) * n(widthFt);
@@ -1688,6 +1712,9 @@ const VACCINES = {
     { day: 112, name: 'রাণীক্ষেত + আইবি + ইডিএস (কিল্ড)', note: 'ডিম পাড়ার আগে, ইনজেকশন' }
   ]
 };
+
+VACCINES.color = VACCINES.sonali;
+VACCINES.desi = VACCINES.sonali;
 
 const addDays = (iso, days) => {
   const d = new Date(`${iso}T00:00:00`);
@@ -1764,6 +1791,22 @@ const FEED_TARGETS = {
   finisher: { label: 'ফিনিশার (২৫+ দিন)', cp: [17, 19], me: [3150, 3250] }
 };
 
+// Typical protein (%) and energy (kcal ME/kg) ranges by bird type. Approximate: use the company's feed chart when you have one.
+const FEED_TARGETS_BY = {
+  broiler: FEED_TARGETS,
+  sonali: {
+    starter: { label: 'স্টার্টার (১–২১ দিন)', cp: [20, 22], me: [2900, 3000] },
+    grower: { label: 'গ্রোয়ার (৪–৮ সপ্তাহ)', cp: [18, 20], me: [2900, 3050] },
+    finisher: { label: 'ফিনিশার (৯ সপ্তাহ+)', cp: [16, 18], me: [3000, 3100] }
+  },
+  layer: {
+    starter: { label: 'স্টার্টার (০–৬ সপ্তাহ)', cp: [19, 21], me: [2850, 2950] },
+    grower: { label: 'গ্রোয়ার (৭–১৮ সপ্তাহ)', cp: [15, 17], me: [2700, 2800] },
+    laying: { label: 'ডিম পাড়া (১৯ সপ্তাহ+)', cp: [16, 18], me: [2650, 2800] }
+  }
+};
+FEED_TARGETS_BY.color = FEED_TARGETS_BY.sonali;
+
 function feedMix(rows) {
   const total = rows.reduce((s, r) => s + n(r.pct), 0);
   let cp = 0;
@@ -1781,13 +1824,14 @@ function feedMix(rows) {
 
 // ---- Mortality loss ----
 /** deaths: array of { day, count }. Cost of a dead bird = chick + feed eaten until then + medicine. */
-function mortalityLoss({ chicks, chickPrice, feedPricePerKg, medPerBird, deaths }) {
+function mortalityLoss({ chicks, chickPrice, feedPricePerKg, medPerBird, deaths, type = 'broiler' }) {
+  const cycle = (BIRD_TYPES[typeKey(type)] || BIRD_TYPES.broiler).cycle;
   let dead = 0;
   let loss = 0;
   (deaths || []).forEach((d) => {
     const c = n(d.count);
     dead += c;
-    const per = n(chickPrice) + cumulativeFeedKg(d.day) * n(feedPricePerKg) + n(medPerBird) * Math.min(1, n(d.day) / 42);
+    const per = n(chickPrice) + cumulativeFeedKg(d.day, type) * n(feedPricePerKg) + n(medPerBird) * Math.min(1, n(d.day) / cycle);
     loss += c * per;
   });
   const mortalityPct = n(chicks) > 0 ? (dead / n(chicks)) * 100 : 0;
@@ -1806,8 +1850,20 @@ const GROWTH_REF = {
     { day: 0, w: 0.035, f: 0 }, { day: 7, w: 0.075, f: 0.07 }, { day: 14, w: 0.16, f: 0.2 }, { day: 21, w: 0.26, f: 0.42 },
     { day: 28, w: 0.38, f: 0.7 }, { day: 35, w: 0.5, f: 1.05 }, { day: 42, w: 0.62, f: 1.45 }, { day: 49, w: 0.74, f: 1.9 },
     { day: 56, w: 0.85, f: 2.35 }, { day: 63, w: 0.95, f: 2.8 }, { day: 70, w: 1.05, f: 3.25 }
+  ],
+  // Colour birds (Tiger/Kuroiler-type): weight is a typical field figure, feed follows DAILY_G.color
+  color: [
+    { day: 0, w: 0.038 }, { day: 7, w: 0.1 }, { day: 14, w: 0.25 }, { day: 21, w: 0.46 }, { day: 28, w: 0.7 },
+    { day: 35, w: 0.98 }, { day: 42, w: 1.3 }, { day: 49, w: 1.58 }
+  ],
+  // Layer pullets, rearing 0-20 weeks (brown egg type; white types run a little lighter)
+  layer: [
+    { day: 0, w: 0.04 }, { day: 7, w: 0.07 }, { day: 14, w: 0.13 }, { day: 21, w: 0.2 }, { day: 28, w: 0.3 }, { day: 42, w: 0.46 },
+    { day: 56, w: 0.62 }, { day: 70, w: 0.78 }, { day: 84, w: 0.94 }, { day: 98, w: 1.1 }, { day: 112, w: 1.26 }, { day: 126, w: 1.4 }, { day: 140, w: 1.5 }
   ]
 };
+// feed per bird for the colour and layer tables comes from the weekly figures above
+['color', 'layer'].forEach((k) => GROWTH_REF[k].forEach((r) => { r.f = cumulativeFeedKg(r.day, k); }));
 
 /** Ideal weight (kg) and cumulative feed per bird (kg) at `day`, straight-line between the table points. */
 function idealAt(type, day) {

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NumField, Stat, Note, Grid, money, signed } from './ui';
 import { batchProfit, n } from '../../utils/farmCalc';
+import { PRESETS } from './BreakEven';
 
 const loadSaved = () => { try { return JSON.parse(localStorage.getItem('fn_calc_inputs')) || {}; } catch { return {}; } };
 
@@ -15,6 +16,10 @@ export default function PriceRisk() {
   const [wt, setWt] = useState(sv.targetWeightKg ?? 1.8);
   const [sale, setSale] = useState(sv.sellingPricePerKg ?? 185);
 
+  const preset = (k) => {
+    const p = PRESETS[k];
+    setChickPrice(p.doc); setWt(p.w); setSale(p.sale); setFeedPer(Math.round(p.fcr * p.w * 100) / 100);
+  };
   const base = { chicks, chickPrice, feedBagPrice: bag, feedPerBirdKg: feedPer, medPerBird: med, mortalityPct: mort, weightKg: wt, salePerKg: sale };
   const r = batchProfit(base);
   const saleSteps = [-20, -10, 0, 10, 20];
@@ -23,6 +28,12 @@ export default function PriceRisk() {
 
   return (
     <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-bold text-slate-500 mr-1">নমুনা মান বসান:</span>
+        {Object.entries(PRESETS).map(([k, p]) => (
+          <button key={k} onClick={() => preset(k)} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">{p.name}</button>
+        ))}
+      </div>
       <Grid cols={4}>
         <NumField label="কতগুলো বাচ্চা তুলেছেন (পিস)" value={chicks} onChange={setChicks} />
         <NumField label="একটা বাচ্চার দাম (টাকা)" value={chickPrice} onChange={setChickPrice} />

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Note, Stat, Grid, fix, money, inputCls, useSaved } from './ui';
-import { INGREDIENTS, FEED_TARGETS, feedMix } from '../../utils/farmCalc';
+import { INGREDIENTS, FEED_TARGETS_BY, BIRD_TYPES, feedMix } from '../../utils/farmCalc';
 
 const DEFAULT_ROWS = [
   { key: 'maize', pct: 58.5, price: 30 },
@@ -17,10 +17,17 @@ const status = (v, [lo, hi]) => (v < lo ? ['কম', 'bad'] : v > hi ? ['বে�
 export default function FeedMix() {
   const [rows, setRows] = useSaved('fn_tools_feedmix', DEFAULT_ROWS);
   const r = feedMix(rows);
+  const [type, setType] = useSaved('fn_tools_feedmix_type', { v: 'broiler' });
+  const targets = FEED_TARGETS_BY[type.v] || FEED_TARGETS_BY.broiler;
   const upd = (i, k, v) => setRows(rows.map((x, j) => (j === i ? { ...x, [k]: v === '' ? '' : k === 'key' ? v : Number(v) } : x)));
   const unused = Object.keys(INGREDIENTS).filter((k) => !rows.some((x) => x.key === k));
   return (
     <div className="space-y-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+        {Object.entries(BIRD_TYPES).map(([k, t]) => (
+          <button key={k} onClick={() => setType({ v: k })} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type.v === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
+        ))}
+      </div>
       <div className="space-y-2">
         <div className="grid grid-cols-[1fr_4.5rem_4.5rem_2rem] gap-2 text-[11px] font-bold text-slate-500 px-1"><span>উপাদান</span><span className="text-center">%</span><span className="text-center">৳/কেজি</span><span /></div>
         {rows.map((row, i) => (
@@ -45,7 +52,7 @@ export default function FeedMix() {
         <Stat label="প্রতি কেজি খরচ" value={`৳${fix(r.costPerKg, 1)}`} sub={`বস্তা (৫০ কেজি): ${money(r.costPerBag)}`} tone="warn" />
       </Grid>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        {Object.entries(FEED_TARGETS).map(([k, t]) => {
+        {Object.entries(targets).map(([k, t]) => {
           const [cs, ct] = status(r.cp, t.cp);
           const [es, et] = status(r.me, t.me);
           const tone = { good: 'bg-emerald-50 border-emerald-200', bad: 'bg-rose-50 border-rose-200', warn: 'bg-amber-50 border-amber-200' };
@@ -58,7 +65,7 @@ export default function FeedMix() {
           );
         })}
       </div>
-      <Note>উপাদানের পুষ্টিমান সাধারণ গড় ধরা হয়েছে। এই হিসাবে ক্যালসিয়াম, ফসফরাস, অ্যামাইনো অ্যাসিড ধরা হয়নি, তাই ফর্মুলা চালুর আগে পুষ্টিবিদের পরামর্শ নিন।</Note>
+      <Note>উপাদানের পুষ্টিমান সাধারণ গড় ধরা হয়েছে। এই হিসাবে ক্যালসিয়াম, ফসফরাস, অ্যামাইনো অ্যাসিড ধরা হয়নি, তাই ফর্মুলা চালুর আগে পুষ্টিবিদের পরামর্শ নিন।{type.v === 'layer' ? ' ডিম পাড়া লেয়ারে ডিমের খোসার জন্য পাথর গুঁড়া (ক্যালসিয়াম) অনেক বেশি লাগে, প্রায় ৮–৯%।' : ''}</Note>
     </div>
   );
 }

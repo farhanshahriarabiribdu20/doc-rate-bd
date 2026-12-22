@@ -15,7 +15,7 @@ export default function VaccineSchedule() {
         <Field label="বাচ্চা তোলার তারিখ (১ম দিন)"><input type="date" value={s.hatch} onChange={(e) => setS({ ...s, hatch: e.target.value })} className={inputCls} /></Field>
         <Field label="মুরগির ধরন">
           <select value={s.type} onChange={(e) => setS({ ...s, type: e.target.value })} className={inputCls}>
-            <option value="broiler">ব্রয়লার</option><option value="sonali">সোনালী/কালার</option><option value="layer">লেয়ার</option>
+            <option value="broiler">ব্রয়লার</option><option value="color">কালার বার্ড</option><option value="sonali">সোনালী</option><option value="desi">দেশি মুরগি</option><option value="layer">লেয়ার</option>
           </select>
         </Field>
       </div>
