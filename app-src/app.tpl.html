@@ -948,6 +948,18 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .ckp{font-weight:800;font-size:17px;color:#14532d}
 .ckrow small{min-width:48px;text-align:right;font-size:12px;font-weight:700}
 .ckrow small.up{color:#15803d}.ckrow small.dn{color:#b91c1c}
+
+/* home: community post + live chat side by side (owner, 22 Dec 2026) */
+.hmrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hmrow .hmc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:112px;margin:0;padding:12px 8px;border-radius:18px;text-align:center;position:relative;font-family:inherit}
+.hmrow .hmc img{width:44px;height:44px;border-radius:14px;padding:5px;flex:none}
+.hmrow .hmc b{display:block;font-size:15px;font-weight:700;line-height:1.25}
+.hmrow .hmcm{background:#fff;color:#14532d;border:2px solid #cfe6d3;box-shadow:0 6px 16px rgba(15,82,35,.12)}
+.hmrow .hmcm img{background:#e8f5ea}
+.hmrow .chatTop{width:auto;gap:6px;padding:12px 8px}
+.hmrow .chatTop img{background:#fff}
+.hmrow .chatTop em{margin:0;font-size:11px}
+.hmrow .chatTop .unr{white-space:normal;line-height:1.25}
 </style>
 </head>
 <body>
