@@ -426,3 +426,6 @@ Pull down now refreshes the whole app (owner, 21 Dec 2026): `fnPull()` re-reads 
 
 ## Chat: instant send (owner, 22 Dec 2026: "messages send too slowly")
 `chatPost` in `app-src/chat.js` is optimistic: the message appears at once as a pending bubble (`pending:true`, "পাঠানো হচ্ছে…"), the input is cleared and the screen scrolls; on success it takes the server id, on failure the bubble is removed, the text is restored and the error toast shows. Several messages can be in flight (`CHAT.sending` is a counter). Server (`api/_chat.js` POST): bans, last-40 rows and the profile check now run together (`Promise.all`), and the leaderboard award runs after the answer (`req.waitUntil`) like the push. No new writes or requests. Web side only, no new APK.
+
+## Home: live chat card (owner, 22 Dec 2026)
+`CHATTOP(true)` (the same green card as on the rate screens, without the helper sentence) sits on app Home right under the chick-price card and above the rate-send card (`app-src/app.js`, V.home). It shows the red unread count ("N টি নতুন মেসেজ") from the existing `chatmeta` read that Home already makes. No new requests or writes. Web side only, no new APK.
