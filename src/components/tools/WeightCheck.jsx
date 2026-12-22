@@ -1,6 +1,6 @@
 import React from 'react';
 import { NumField, Stat, Note, Grid, fix, useSaved } from './ui';
-import { weightCheck, idealAt, GROWTH_REF, n } from '../../utils/farmCalc';
+import { weightCheck, idealAt, GROWTH_REF, BIRD_TYPES, n } from '../../utils/farmCalc';
 import { toBnDigits } from '../../utils/date';
 
 const bn = (v) => toBnDigits(String(v));
@@ -21,22 +21,27 @@ export default function WeightCheck() {
   const set = (k) => (x) => setV((o) => ({ ...o, [k]: x }));
   const { type, day, weightG, birds, feedKg, saleDay } = v;
   const [setDay, setWeightG, setBirds, setFeedKg, setSaleDay] = ['day', 'weightG', 'birds', 'feedKg', 'saleDay'].map(set);
-  const setType = (k) => setV((o) => ({ ...o, type: k, saleDay: k === 'sonali' ? 63 : 32 }));
+  // switching the bird type re-fills the sample numbers with that type's typical figures, so they never look absurd
+  const setType = (k) => setV((o) => {
+    const day = Math.min(n(o.day) || 1, GROWTH_REF[k].slice(-1)[0].day);
+    const id = idealAt(k, day);
+    return { ...o, type: k, saleDay: BIRD_TYPES[k].saleDay, day, weightG: Math.round(id.w * 1000), feedKg: Math.round(id.f * n(o.birds)) };
+  });
 
-  const maxDay = GROWTH_REF[type === 'sonali' ? 'sonali' : 'broiler'].slice(-1)[0].day;
+  const maxDay = GROWTH_REF[type].slice(-1)[0].day;
   const r = weightCheck({ type, day, weightG, feedKg, birds });
   const a = ADVICE[r.status];
   // projection: keep today's ratio to the ideal curve up to the sale day
   const ratio = r.ideal.w > 0 && r.w > 0 ? r.w / r.ideal.w : 0;
   const saleIdeal = idealAt(type, saleDay).w;
   const saleProj = saleIdeal * ratio;
-  const rows = GROWTH_REF[type === 'sonali' ? 'sonali' : 'broiler'].filter((x) => x.day > 0);
+  const rows = GROWTH_REF[type].filter((x) => x.day > 0);
 
   return (
     <div className="space-y-5">
-      <div className="flex bg-slate-100 p-1 rounded-xl">
-        {[['broiler', '🐔 ব্রয়লার'], ['sonali', '🐓 সোনালী']].map(([k, l]) => (
-          <button key={k} onClick={() => setType(k)} className={`flex-1 py-2 text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{l}</button>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+        {Object.entries(BIRD_TYPES).map(([k, t]) => (
+          <button key={k} onClick={() => setType(k)} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
         ))}
       </div>
 
@@ -78,7 +83,7 @@ export default function WeightCheck() {
       )}
 
       <Grid>
-        <NumField label="কত দিনে বিক্রি করবেন" value={saleDay} onChange={setSaleDay} />
+        <NumField label={type === 'layer' ? 'কত দিন বয়সে ডিম পাড়া শুরু হবে' : 'কত দিনে বিক্রি করবেন'} value={saleDay} onChange={setSaleDay} />
         <Stat
           label={`${bn(n(saleDay))} দিনে আনুমানিক ওজন (এই গতিতে)`}
           value={r.w > 0 ? g(saleProj) : '—'}
@@ -100,7 +105,7 @@ export default function WeightCheck() {
         </table>
       </div>
 
-      <Note>আদর্শ ওজন ও খাবারের হিসাব আনুমানিক ({type === 'sonali' ? 'সোনালীর সাধারণ মাঠের হিসাব' : 'ব্রয়লার কোম্পানির সাধারণ লক্ষ্যমাত্রা'})। জাত, ফিড, আবহাওয়া ও যত্ন অনুযায়ী কিছুটা কম-বেশি হতে পারে। সকালে খাবার দেওয়ার আগে বিভিন্ন জায়গা থেকে ১০–২০টা মুরগি মেপে গড় নিন।</Note>
+      <Note>আদর্শ ওজন ও খাবারের হিসাব আনুমানিক ({{ broiler: 'ব্রয়লার কোম্পানির সাধারণ লক্ষ্যমাত্রা', color: 'কালার বার্ডের সাধারণ মাঠের হিসাব', sonali: 'সোনালীর সাধারণ মাঠের হিসাব', layer: 'লেয়ার বাচ্চার ০–২০ সপ্তাহের সাধারণ লক্ষ্যমাত্রা, সাদা ডিমের জাত একটু হালকা হয়' }[type]})। জাত, ফিড, আবহাওয়া ও যত্ন অনুযায়ী কিছুটা কম-বেশি হতে পারে। সকালে খাবার দেওয়ার আগে বিভিন্ন জায়গা থেকে ১০–২০টা মুরগি মেপে গড় নিন।</Note>
     </div>
   );
 }

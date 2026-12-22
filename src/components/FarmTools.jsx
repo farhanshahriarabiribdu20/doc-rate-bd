@@ -19,16 +19,16 @@ import { updateTime } from '../data/siteUpdates';
 export const TOOLS = [
   { id: 'breakeven', label: 'লাভ ও ব্রেক-ইভেন', icon: CalcIcon, desc: 'বাচ্চা, ফিড ও বিক্রয় দর দিয়ে লাভ-ক্ষতি, ন্যূনতম বিক্রয় দর আর সর্বোচ্চ নিরাপদ বাচ্চার দাম', C: BreakEven },
   { id: 'disease', label: 'রোগ শনাক্তকরণ ও সমাধান', icon: Stethoscope, desc: 'মুরগির লক্ষণ বেছে নিন, সম্ভাব্য রোগ আর এখন কী করবেন জানুন', C: DiseaseGuide },
-  { id: 'weight', label: 'ওজন যাচাই', icon: Scale, desc: 'মুরগির ওজন আদর্শ ওজনের সাথে মিলান: কত খাবারে কত ওজন হলো, কম না বেশি', C: WeightCheck },
-  { id: 'fcr', label: 'এফসিআর ও ফিড', icon: Wheat, desc: 'এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন', C: FeedFcr },
+  { id: 'weight', label: 'ওজন যাচাই', icon: Scale, desc: 'ব্রয়লার, কালার, সোনালী বা লেয়ার বাচ্চার ওজন আদর্শ ওজনের সাথে মিলান: কত খাবারে কত ওজন হলো, কম না বেশি', C: WeightCheck },
+  { id: 'fcr', label: 'এফসিআর ও ফিড', icon: Wheat, desc: 'যেকোনো ধরনের মুরগির এফসিআর বের করুন, ব্যাচে কত বস্তা ফিড লাগবে জানুন', C: FeedFcr },
   { id: 'diary', label: 'ব্যাচ ডায়েরি', icon: BookOpen, desc: 'প্রতিদিনের ফিড, মৃত্যু, খরচ লিখুন; শেষে লাভ-ক্ষতি', C: BatchDiary },
-  { id: 'vaccine', label: 'টিকা সূচি', icon: Syringe, desc: 'বাচ্চা তোলার তারিখ দিলে টিকার তারিখ', C: VaccineSchedule },
-  { id: 'brooding', label: 'ব্রুডিং গাইড', icon: Thermometer, desc: 'বয়স অনুযায়ী তাপমাত্রা, আর্দ্রতা ও আলো', C: Brooding },
-  { id: 'space', label: 'শেড ও জায়গা', icon: Ruler, desc: 'শেডে কয়টি মুরগি ধরবে, ফিডার-ড্রিংকার কয়টি', C: ShedSpace },
+  { id: 'vaccine', label: 'টিকা সূচি', icon: Syringe, desc: 'ব্রয়লার, কালার, সোনালী, দেশি বা লেয়ার: বাচ্চা তোলার তারিখ দিলে টিকার তারিখ', C: VaccineSchedule },
+  { id: 'brooding', label: 'ব্রুডিং গাইড', icon: Thermometer, desc: 'সব ধরনের বাচ্চার বয়স অনুযায়ী তাপমাত্রা, আর্দ্রতা ও আলো', C: Brooding },
+  { id: 'space', label: 'শেড ও জায়গা', icon: Ruler, desc: 'ব্রয়লার, কালার, সোনালী, দেশি, লেয়ার বা ব্রিডার: শেডে কয়টি ধরবে, ফিডার-ড্রিংকার কয়টি', C: ShedSpace },
   { id: 'risk', label: 'দামের ঝুঁকি', icon: TrendingUp, desc: 'ফিড ও বিক্রয়দর বদলালে লাভ-ক্ষতির ছক', C: PriceRisk },
   { id: 'layer', label: 'লেয়ার ডিম', icon: Egg, desc: 'হেন-ডে, প্রতি ডিমের খরচ, দৈনিক লাভ', C: LayerEggs },
-  { id: 'mix', label: 'ফিড মিক্স', icon: FlaskConical, desc: 'নিজের ফিড ফর্মুলার প্রোটিন, শক্তি ও খরচ', C: FeedMix },
-  { id: 'mort', label: 'মৃত্যুহার ক্ষতি', icon: HeartPulse, desc: 'মুরগি মরলে কত টাকা ক্ষতি', C: Mortality }
+  { id: 'mix', label: 'ফিড মিক্স', icon: FlaskConical, desc: 'ব্রয়লার, সোনালী, কালার বা লেয়ারের নিজের ফিড ফর্মুলার প্রোটিন, শক্তি ও খরচ', C: FeedMix },
+  { id: 'mort', label: 'মৃত্যুহার ক্ষতি', icon: HeartPulse, desc: 'যেকোনো ধরনের মুরগি মরলে কত টাকা ক্ষতি', C: Mortality }
 ];
 
 export default function FarmTools({ isOpen, onClose, onOpenProfit, initialTool }) {

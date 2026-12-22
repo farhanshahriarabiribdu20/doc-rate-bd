@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { NumField, Stat, Note, Grid, fix } from './ui';
-import { fcrOf, refFcrAt, feedPlan, n } from '../../utils/farmCalc';
+import { fcrOf, refFcrAt, feedPlan, BIRD_TYPES, n } from '../../utils/farmCalc';
 
 export default function FeedFcr() {
   const [mode, setMode] = useState('fcr');
+  const [type, setType] = useState('broiler');
   const [chicks, setChicks] = useState(1000);
   const [dead, setDead] = useState(40);
   const [avgW, setAvgW] = useState(1.8);
@@ -14,13 +15,20 @@ export default function FeedFcr() {
   const alive = Math.max(0, n(chicks) - n(dead));
   const totalW = alive * n(avgW);
   const fcr = fcrOf(feedKg, totalW);
-  const ref = refFcrAt(age);
+  const ref = refFcrAt(age, type);
   const diff = fcr - ref;
   const wastedKg = diff > 0 ? diff * totalW : 0;
-  const plan = feedPlan(alive || chicks, target);
+  const plan = feedPlan(alive || chicks, target, type);
+  const pick = (k) => { setType(k); setTarget(BIRD_TYPES[k].saleDay + 3); setAge(BIRD_TYPES[k].saleDay); setAvgW({ broiler: 1.8, color: 1.1, sonali: 0.9, layer: 1.4 }[k]); };
 
   return (
     <div className="space-y-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+        {Object.entries(BIRD_TYPES).map(([k, t]) => (
+          <button key={k} onClick={() => pick(k)} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
+        ))}
+      </div>
+
       <div className="flex bg-slate-100 p-1 rounded-xl">
         {[['fcr', 'এফসিআর বের করুন'], ['plan', 'ফিড কত লাগবে']].map(([k, l]) => (
           <button key={k} onClick={() => setMode(k)} className={`flex-1 py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${mode === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{l}</button>
@@ -44,7 +52,7 @@ export default function FeedFcr() {
             <Stat label={`${n(age)} দিনে ভালো খামারে (আনুমানিক) ১ কেজি ওজনে ফিড`} value={fix(ref)} />
             <Stat label="বাড়তি ফিড খরচ" value={wastedKg > 0 ? `${Math.round(wastedKg)} কেজি` : 'নেই'} tone={wastedKg > 0 ? 'bad' : 'good'} sub={wastedKg > 0 ? `≈ ${fix(wastedKg / 50, 1)} বস্তা` : undefined} />
           </Grid>
-          <Note>এফসিআর (খাবার রূপান্তর হার) = মোট ফিড ÷ মোট জীবিত ওজন। যত কম, তত ভালো। এফসিআর ০.১ বাড়লে ১০০০ মুরগিতে প্রায় ১৮০ কেজি বেশি ফিড লাগে।</Note>
+          <Note>এফসিআর (খাবার রূপান্তর হার) = মোট ফিড ÷ মোট জীবিত ওজন। যত কম, তত ভালো। {totalW > 0 ? ` এফসিআর ০.১ বাড়লে আপনার ${Math.round(alive)} মুরগিতে প্রায় ${Math.round(totalW * 0.1)} কেজি বেশি ফিড লাগে।` : ''}</Note>
         </>
       ) : (
         <>
@@ -69,7 +77,7 @@ export default function FeedFcr() {
               </tbody>
             </table>
           </div>
-          <Note>ব্রয়লারের ক্যাটালগভিত্তিক গড় খাবারের হিসাব (আনুমানিক)। জাত, আবহাওয়া ও ফিডের মানে কমবেশি হয়।</Note>
+          <Note>{{ broiler: 'ব্রয়লারের ক্যাটালগভিত্তিক', color: 'কালার বার্ডের সাধারণ মাঠের', sonali: 'সোনালীর সাধারণ মাঠের', layer: 'লেয়ার বাচ্চার ০–২০ সপ্তাহের' }[type]} গড় খাবারের হিসাব (আনুমানিক)। জাত, আবহাওয়া ও ফিডের মানে কমবেশি হয়।</Note>
         </>
       )}
     </div>
