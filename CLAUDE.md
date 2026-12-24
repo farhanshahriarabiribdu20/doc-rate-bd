@@ -444,3 +444,6 @@ Farm tools: দেশি and ফাওমি added (owner, 24 Dec 2026): `BIRD_T
 
 ## Chat: edit your own message (owner, 24 Dec 2026)
 Long-press (or right-click) your own text message -> "✏ এডিট করুন" puts the text in the composer with a "মেসেজ এডিট করছেন" bar (✕ cancels); sending calls `POST ?chat=1 {action:'edit', id, text, dev}` (`editOwn` in `api/_chat.js`: own message only, same 300-char / no-link rules, rate cards and picture-only messages refused). The row is updated in place (`ed:true`, shown as "এডিট করা" next to the time) and ONE tiny `{t:'edit', m, nt}` row is written so phones that only poll newer rows (`&after=`) pick up the new text; it is never counted as a message (filtered from lists, meta and unread). Supabase only, no Blob, no new function. Web side only, no new APK.
+
+## Chat: "কপি করুন" fixed (owner, 24 Dec 2026: pasted text showed "undefined")
+`copyText()` in `app.js` takes an input ELEMENT (reads `.value`); the chat menu passed it a string, so `undefined` was copied. The chat now uses `chatCopyStr(text)` in `app-src/chat.js` (APK `FNApp.copy` if present, else `navigator.clipboard`, else a hidden-textarea `execCommand` fallback). Never pass a string to `copyText()`. Web side only, no new APK.
