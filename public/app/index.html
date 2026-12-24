@@ -978,6 +978,7 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .hmrow .hmc b{font-size:13px}
 .hmrow .chatTop em.nw{position:absolute;top:6px;right:6px;margin:0;padding:1px 6px;font-size:10px}
 .hmrow .chatTop .unr{font-size:11px}
+.chat .crow .mf2 .edt{font-size:10.5px;color:#7a857e;font-style:italic;order:1}.chat .crow .msg.me .edt{color:#d7f0de}
 </style>
 </head>
 <body>
@@ -3390,7 +3391,7 @@ function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),
  const av=mine?'':cont?'<span class="mav sp"></span>':`<span class="mav" style="background:hsl(${chatHue(m.name)} 70% 88%);color:hsl(${chatHue(m.name)} 60% 28%)">${esc(String(m.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
  return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${av}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?(m.q?'<div class="mh2"><em class="newb ask">প্রশ্ন</em></div>':''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${PTL[m.pt]?`<em class="ptag ${m.pt}">${PTL[m.pt]}</em>`:''}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}${chatTel(m)}</div>${chatMeta(m)}`}
  ${par?`<div class="quote"><b>${esc(par.name)}</b><span>${esc(par.text||'ছবি')}</span></div>`:''}${m.img?`<img class="cimg" loading="lazy" src="${esc(m.img)}" alt="ছবি" data-act="chatPic" data-src="${esc(m.img)}">`:''}${m.rc&&RCL[m.rc.k]?`<div class="rcard"><span class="rcd">📍 ${esc(m.rc.d)}</span><b>${esc(RCL[m.rc.k][1])}</b><strong>${bn(m.rc.p)} <small>টাকা/${RCU[RCL[m.rc.k][2]]}</small></strong></div>`:chatBody(m,par)}
- <div class="mf2">${mine?seenTag(m):''}${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button><small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
+ <div class="mf2">${mine?seenTag(m):''}${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button>${m.ed?'<small class="edt">এডিট করা</small>':''}<small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
 function qBar(m,mine){const rs=repliesTo(m.id),me=chatWho(),done=rs.some(r=>r.who&&r.who===me);
  const cnt=rs.length&&CHAT.thread!==m.id?`<button class="qcount" data-act="chatThread" data-id="${m.id}">💬 ${bn(rs.length)} টি উত্তর দেখুন</button>`:'';
  const qk=''; // quick-answer buttons (বাড়বে / কমবে / একই থাকবে) removed, owner 12 Dec 2026
@@ -3407,7 +3408,8 @@ function voteBar(m,mine){if(!m.re)return '';const t=CHAT.tally[m.id]||{up:m.up||
 function chatForm(){const r=CHAT.re&&CHAT.items.find(m=>m.id===CHAT.re),pn=pfChatName();if(pn){CHAT.name=pn;CHAT.editName=false}
  if(!CHAT.name.trim()&&!CHAT.nameTried){CHAT.nameTried=1;try{const pn=String((JSON.parse(localStorage.getItem('fn_pf')||'null')||{}).name||'').trim().split(/\s+/).filter(x=>!/^(md\.?|মোঃ|মো:|মোহাম্মদ)$/i.test(x))[0]||'';if(pn&&!badName(pn))CHAT.name=pn}catch(e){}}
  const hasName=!!CHAT.name.trim()&&!CHAT.editName,opt=CHAT.rcOpen&&!CHAT.re||CHAT.editName;
- return `${r?`<div class="replying">↪ ${esc(r.name)}-কে জবাব: ${esc(r.text.slice(0,60))}<button class="x" data-act="chatNoReply" aria-label="বাতিল">${IC_X}</button></div>`:''}
+ const ed=CHAT.ed&&CHAT.items.find(m=>m.id===CHAT.ed);
+ return `${ed?`<div class="replying">✏ মেসেজ এডিট করছেন<button class="x" data-act="chatEditX" aria-label="বাতিল">${IC_X}</button></div>`:''}${r?`<div class="replying">↪ ${esc(r.name)}-কে জবাব: ${esc(r.text.slice(0,60))}<button class="x" data-act="chatNoReply" aria-label="বাতিল">${IC_X}</button></div>`:''}
  <div class="cbar">
  ${CHAT.rcOpen&&!CHAT.re?rcPanel():''}
  ${hasName?'':`<input id="cnamein" class="cnamein" data-input="cname" maxlength="30" value="${esc(CHAT.name)}" placeholder="আপনার নাম লিখুন (সবাই দেখবে)" aria-label="আপনার নাম">`}
@@ -3468,13 +3470,14 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   const raw=arr(j.items).filter(m=>/^m-\d{13}-[a-f0-9]{6}$/.test(m.id));
   if(raw.length)CHAT.cursor=raw[raw.length-1].id;
   for(const e of raw)if(e.del&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.items=CHAT.items.filter(x=>x.id!==e.m);
+  for(const e of raw)if(e.edit&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||'')){const x=CHAT.items.find(y=>y.id===e.m);if(x){x.text=txt(e.text,300);x.ed=true}}
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del).map(m=>({img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   const first=!CHAT.items.length;CHAT.items=last?[...CHAT.items,...fresh].slice(-150):add.slice(-150);
-  CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(last&&!first){const me=chatWho();CHAT.newN+=fresh.filter(m=>!m.who||m.who!==me).length}if(first||fresh.length||!last||raw.some(e=>e.vote||e.react||e.del))PART.rchat()}
+  CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(last&&!first){const me=chatWho();CHAT.newN+=fresh.filter(m=>!m.who||m.who!==me).length}if(first||fresh.length||!last||raw.some(e=>e.vote||e.react||e.del||e.edit))PART.rchat()}
  catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
 function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway){chatLoad();if(!CHAT.presAt||Date.now()-CHAT.presAt>60000){CHAT.presAt=Date.now();presLoad()}if(CHAT.items.some(m=>m.who&&m.who===chatWho())&&(!CHAT.seenAt||Date.now()-CHAT.seenAt>20000)){CHAT.seenAt=Date.now();seenLoad()}}CHAT.timer=setTimeout(chatTick,5000)}
 document.addEventListener('visibilitychange',()=>{if(view==='rchat'&&!document.hidden)chatTick()});
@@ -3509,11 +3512,13 @@ Object.assign(A,{
  chatCopy(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m)return;const t=m.text||'';try{(typeof copyText==='function'?copyText(t):navigator.clipboard.writeText(t));toast('কপি হয়েছে')}catch(x){toast('কপি করা যায়নি')}},
  chatDel(e){const id=e.dataset.id;chatMenuClose();askYesNo('chatdel',{title:'মেসেজটি মুছবেন?',text:'এটা সবার কাছ থেকে মুছে যাবে।',yes:'হ্যাঁ, মুছুন',no:'না, থাক',danger:true},()=>chatDelDo(id))},
  chatReplyM(e){chatMenuClose();A.chatReply(e)},
+ chatEdit(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m||!m.text)return;CHAT.ed=m.id;CHAT.text=m.text;CHAT.re='';CHAT.photo='';CHAT.rcOpen=false;fill('#cform',chatForm());const t=$('#ctext');if(t){t.value=m.text;t.focus()}},
+ chatEditX(){CHAT.ed='';CHAT.text='';fill('#cform',chatForm())},
  chatMore(){CHAT.rcOpen=!CHAT.rcOpen;CHAT.editName=false;CHAT.q=false;if(CHAT.re&&CHAT.rcOpen)CHAT.re='';fill('#cform',chatForm())},
  chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
  chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus()},
  chatNoReply(){CHAT.re='';fill('#cform',chatForm())},
- async chatSend(){const text=CHAT.text.trim(),name=CHAT.name.trim();
+ async chatSend(){if(CHAT.ed)return chatEditDo();const text=CHAT.text.trim(),name=CHAT.name.trim();
   if(!text&&!CHAT.photo&&CHAT.justSent&&Date.now()-CHAT.justSent<1500)return;
   if(!name)throw 'আপনার নাম লিখুন';if(badName(name)){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus();throw 'নামে "এডমিন" বা "admin" চলবে না। শুধু আপনার নাম লিখুন'}if(!text&&!CHAT.photo)throw 'কিছু লিখুন';
   const sv={text:CHAT.text,photo:CHAT.photo,re:CHAT.re,edit:CHAT.editName},th=CHAT.thread||'';CHAT.justSent=Date.now();
@@ -3551,7 +3556,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.targe
 // press and hold a message (or right-click) -> reactions, reply, copy
 function chatMenuClose(){const m=document.getElementById('cmenu');if(m)m.remove()}
 function chatMenuOpen(id){const m=CHAT.items.find(x=>x.id===id);if(!m)return;chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
- d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-rx">${RX.map(k=>`<button data-act="chatReact" data-id="${id}" data-e="${k}">${k}</button>`).join('')}</div><button class="cm-i" data-act="chatReplyM" data-id="${id}">↪ জবাব দিন</button>${m.pid&&!(m.who&&m.who===chatWho())?`<button class="cm-i" data-act="chatDm" data-id="${id}">💬 ব্যক্তিগত চ্যাট</button>`:''}${m.text?`<button class="cm-i" data-act="chatCopy" data-id="${id}">📋 কপি করুন</button>`:''}${m.who&&m.who===chatWho()?`<button class="cm-i del" data-act="chatDel" data-id="${id}">🗑 মুছে ফেলুন</button>`:''}</div>`;
+ d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-rx">${RX.map(k=>`<button data-act="chatReact" data-id="${id}" data-e="${k}">${k}</button>`).join('')}</div><button class="cm-i" data-act="chatReplyM" data-id="${id}">↪ জবাব দিন</button>${m.pid&&!(m.who&&m.who===chatWho())?`<button class="cm-i" data-act="chatDm" data-id="${id}">💬 ব্যক্তিগত চ্যাট</button>`:''}${m.text&&!m.rc&&!m.pending&&/^m-/.test(m.id)&&m.who&&m.who===chatWho()?`<button class="cm-i" data-act="chatEdit" data-id="${id}">✏ এডিট করুন</button>`:''}${m.text?`<button class="cm-i" data-act="chatCopy" data-id="${id}">📋 কপি করুন</button>`:''}${m.who&&m.who===chatWho()?`<button class="cm-i del" data-act="chatDel" data-id="${id}">🗑 মুছে ফেলুন</button>`:''}</div>`;
  document.body.appendChild(d);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 Object.assign(A,{chatMenuX(){chatMenuClose()},
  chatSeenWho(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);if(!m)return;const l=seenBy(m);chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
@@ -3580,6 +3585,13 @@ async function chatPost(o,fx){const name=(pfChatName()||CHAT.name).trim();
  if(r.id&&/^m-\d{13}-[a-f0-9]{6}$/.test(r.id)){pend.id=r.id;pend.who=r.who||chatWho();pend.pending=false;if(CHAT.items.some(x=>x!==pend&&x.id===r.id))CHAT.items=CHAT.items.filter(x=>x!==pend)}else CHAT.items=CHAT.items.filter(x=>x!==pend);
  return true}
 async function chatAfter(stay){CHAT.fresh=true;CHAT.state='idle';await chatLoad(true);fill('#cform',chatForm());if(!stay)scrollTo(0,document.body.scrollHeight)}
+async function chatEditDo(){const id=CHAT.ed,text=CHAT.text.trim(),m=CHAT.items.find(x=>x.id===id);
+ if(!m){CHAT.ed='';return fill('#cform',chatForm())}
+ if(!text)throw 'কিছু লিখুন';
+ if(text===m.text){CHAT.ed='';CHAT.text='';return fill('#cform',chatForm())}
+ const r=await postJSON(CHAT_URL,{action:'edit',id,text,dev:chatDev()},12000);
+ if(!r.ok)return toast(r.error||'এডিট করা যায়নি।');
+ m.text=text;m.ed=true;CHAT.ed='';CHAT.text='';PART.rchat();fill('#cform',chatForm());toast('এডিট হয়েছে')}
 async function chatDelDo(id){const r=await postJSON(CHAT_URL,{action:'del',id,dev:chatDev()},12000);
  if(!r.ok&&r.status!==404)return toast(r.error||'মোছা যায়নি।');
  CHAT.items=CHAT.items.filter(x=>x.id!==id);PART.rchat();toast('মুছে ফেলা হয়েছে')}
