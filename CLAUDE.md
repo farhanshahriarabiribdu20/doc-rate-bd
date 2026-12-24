@@ -447,3 +447,6 @@ Long-press (or right-click) your own text message -> "✏ এডিট করু
 
 ## Chat: "কপি করুন" fixed (owner, 24 Dec 2026: pasted text showed "undefined")
 `copyText()` in `app.js` takes an input ELEMENT (reads `.value`); the chat menu passed it a string, so `undefined` was copied. The chat now uses `chatCopyStr(text)` in `app-src/chat.js` (APK `FNApp.copy` if present, else `navigator.clipboard`, else a hidden-textarea `execCommand` fallback). Never pass a string to `copyText()`. Web side only, no new APK.
+
+## Chat send speed (owner, 24 Dec 2026: "messages go very late")
+The chat POST checked the sender's profile with `authProfile`, which downloads the WHOLE `pf/<id>.json` (it carries the farm-accounts backup, tens of KB) on every message. `authProfileLite` (`api/_dirlib.js`) now reads only `s,a,k,n,dt` through `getDocFields` (`api/_store.js`, PostgREST `data->>field`) and remembers a good check for 5 minutes in memory. Use it on hot paths; keep `authProfile` where the full doc is needed. Web side only, no new APK. If sending is still slow, measure the three Supabase calls (spam-check read, profile read, row write) from Cloudflare logs: the Supabase project region vs the Cloudflare edge is the next suspect.

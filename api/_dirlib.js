@@ -1,6 +1,6 @@
 // Small helpers shared by the directory (api/_dir.js) and the in-app messages (api/_dm.js).
 import { createHash } from 'node:crypto';
-import { getDoc } from './_store.js';
+import { getDoc, getDocFields } from './_store.js';
 
 export const clean = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 export const dtOf = (v) => String(v || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
@@ -13,6 +13,24 @@ const PID_RE = /^(g-)?[a-f0-9]{32}$/;
 const TOK_RE = /^[a-f0-9]{64}$/;
 
 /** The stored profile when `id` + `auth` (the phone's own token) are right, else null. Read only: no lock-out bookkeeping here. */
+// Light check for hot paths (chat send): reads only the few fields needed instead of the whole profile (which carries the accounts backup),
+// and remembers a successful check for 5 minutes in memory. Returns {s,a,k,n,dt} or null.
+const liteCache = new Map();
+export async function authProfileLite(id, token) {
+  if (!PID_RE.test(String(id || '')) || !TOK_RE.test(String(token || ''))) return null;
+  const ck = `${id}|${sha(token)}`;
+  const hit = liteCache.get(ck);
+  if (hit && Date.now() - hit.at < 300000) return hit.doc;
+  const doc = await getDocFields(`pf/${id}.json`, ['s', 'a', 'k', 'n', 'dt']);
+  if (!doc || !doc.s || !doc.a) return null;
+  const a = Buffer.from(sha(token + doc.s)); const b = Buffer.from(String(doc.a));
+  const { timingSafeEqual } = await import('node:crypto');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  if (liteCache.size > 500) liteCache.clear();
+  liteCache.set(ck, { at: Date.now(), doc });
+  return doc;
+}
+
 export async function authProfile(id, token) {
   if (!PID_RE.test(String(id || '')) || !TOK_RE.test(String(token || ''))) return null;
   const doc = await getDoc(`pf/${id}.json`);
