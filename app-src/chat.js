@@ -201,7 +201,7 @@ Object.assign(A,{
   if(!r.ok)return toast(r.error||'পাঠানো যায়নি।');
   if(r.mine)my[id]=r.mine;else delete my[id];const ks=Object.keys(my);if(ks.length>300)ks.slice(0,ks.length-300).forEach(x=>delete my[x]);try{localStorage.setItem('fn_chat_rx',JSON.stringify(my));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   CHAT.rxT[id]=r.r||{};PART.rchat()},
- chatCopy(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m)return;const t=m.text||'';try{(typeof copyText==='function'?copyText(t):navigator.clipboard.writeText(t));toast('কপি হয়েছে')}catch(x){toast('কপি করা যায়নি')}},
+ chatCopy(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m)return;chatCopyStr(m.text||'')},
  chatDel(e){const id=e.dataset.id;chatMenuClose();askYesNo('chatdel',{title:'মেসেজটি মুছবেন?',text:'এটা সবার কাছ থেকে মুছে যাবে।',yes:'হ্যাঁ, মুছুন',no:'না, থাক',danger:true},()=>chatDelDo(id))},
  chatReplyM(e){chatMenuClose();A.chatReply(e)},
  chatEdit(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m||!m.text)return;CHAT.ed=m.id;CHAT.text=m.text;CHAT.re='';CHAT.photo='';CHAT.rcOpen=false;fill('#cform',chatForm());const t=$('#ctext');if(t){t.value=m.text;t.focus()}},
@@ -284,6 +284,11 @@ async function chatEditDo(){const id=CHAT.ed,text=CHAT.text.trim(),m=CHAT.items.
  const r=await postJSON(CHAT_URL,{action:'edit',id,text,dev:chatDev()},12000);
  if(!r.ok)return toast(r.error||'এডিট করা যায়নি।');
  m.text=text;m.ed=true;CHAT.ed='';CHAT.text='';PART.rchat();fill('#cform',chatForm());toast('এডিট হয়েছে')}
+// copies a plain string (the app's copyText() wants an input element, so passing it text copied "undefined")
+function chatCopyStr(t){t=String(t||'');if(!t)return toast('কপি করার মতো লেখা নেই');
+ const ok=()=>toast('কপি হয়েছে'),old=()=>{try{const x=document.createElement('textarea');x.value=t;x.setAttribute('readonly','');x.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(x);x.select();x.setSelectionRange(0,t.length);const r=document.execCommand('copy');x.remove();r?ok():toast('কপি করা যায়নি')}catch(e){toast('কপি করা যায়নি')}};
+ if(window.FNApp&&typeof FNApp.copy==='function'){try{FNApp.copy(t);return ok()}catch(e){}}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,old)}else old()}
 async function chatDelDo(id){const r=await postJSON(CHAT_URL,{action:'del',id,dev:chatDev()},12000);
  if(!r.ok&&r.status!==404)return toast(r.error||'মোছা যায়নি।');
  CHAT.items=CHAT.items.filter(x=>x.id!==id);PART.rchat();toast('মুছে ফেলা হয়েছে')}
