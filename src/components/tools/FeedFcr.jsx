@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NumField, Stat, Note, Grid, fix } from './ui';
+import { NumField, Stat, Note, Grid, fix, TypeSelect } from './ui';
 import { fcrOf, refFcrAt, feedPlan, BIRD_TYPES, n } from '../../utils/farmCalc';
 
 export default function FeedFcr() {
@@ -23,11 +23,7 @@ export default function FeedFcr() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-        {Object.entries(BIRD_TYPES).map(([k, t]) => (
-          <button key={k} onClick={() => pick(k)} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
-        ))}
-      </div>
+      <TypeSelect value={type} onChange={(k) => pick(k)} options={Object.entries(BIRD_TYPES).map(([k, t]) => [k, t.short])} />
 
       <div className="flex bg-slate-100 p-1 rounded-xl">
         {[['fcr', 'এফসিআর বের করুন'], ['plan', 'ফিড কত লাগবে']].map(([k, l]) => (

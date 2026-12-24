@@ -1,5 +1,5 @@
 import React from 'react';
-import { Note, Stat, Grid, fix, money, inputCls, useSaved } from './ui';
+import { Note, Stat, Grid, fix, money, inputCls, useSaved, TypeSelect } from './ui';
 import { INGREDIENTS, FEED_TARGETS_BY, BIRD_TYPES, feedMix } from '../../utils/farmCalc';
 
 const DEFAULT_ROWS = [
@@ -23,11 +23,7 @@ export default function FeedMix() {
   const unused = Object.keys(INGREDIENTS).filter((k) => !rows.some((x) => x.key === k));
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-        {Object.entries(BIRD_TYPES).map(([k, t]) => (
-          <button key={k} onClick={() => setType({ v: k })} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type.v === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
-        ))}
-      </div>
+      <TypeSelect value={type.v} onChange={(k) => setType({ v: k })} options={Object.entries(BIRD_TYPES).map(([k, t]) => [k, t.short])} />
       <div className="space-y-2">
         <div className="grid grid-cols-[1fr_4.5rem_4.5rem_2rem] gap-2 text-[11px] font-bold text-slate-500 px-1"><span>উপাদান</span><span className="text-center">%</span><span className="text-center">৳/কেজি</span><span /></div>
         {rows.map((row, i) => (

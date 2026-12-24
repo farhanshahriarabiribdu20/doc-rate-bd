@@ -1,5 +1,5 @@
 import React from 'react';
-import { NumField, Stat, Note, Grid, money, fix, useSaved } from './ui';
+import { NumField, Stat, Note, Grid, money, fix, useSaved, TypeSelect } from './ui';
 import { mortalityLoss, BIRD_TYPES, n } from '../../utils/farmCalc';
 
 // [average age in days of the period, label] per bird type
@@ -24,11 +24,7 @@ export default function Mortality() {
   const tone = r.mortalityPct <= OK_PCT[type][0] ? 'good' : r.mortalityPct <= OK_PCT[type][1] ? 'warn' : 'bad';
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-        {Object.entries(BIRD_TYPES).map(([k, t]) => (
-          <button key={k} onClick={() => setS({ ...s, type: k })} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
-        ))}
-      </div>
+      <TypeSelect value={type} onChange={(k) => setS({ ...s, type: k })} options={Object.entries(BIRD_TYPES).map(([k, t]) => [k, t.short])} />
       <Grid cols={4}>
         <NumField label="কতগুলো বাচ্চা তুলেছেন (পিস)" value={s.chicks} onChange={set('chicks')} />
         <NumField label="একটা বাচ্চার দাম (টাকা)" value={s.chickPrice} onChange={set('chickPrice')} />
