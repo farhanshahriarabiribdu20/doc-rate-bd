@@ -39,7 +39,7 @@ export default function WeightCheck() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
         {Object.entries(BIRD_TYPES).map(([k, t]) => (
           <button key={k} onClick={() => setType(k)} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
         ))}
@@ -83,7 +83,7 @@ export default function WeightCheck() {
       )}
 
       <Grid>
-        <NumField label={type === 'layer' ? 'কত দিন বয়সে ডিম পাড়া শুরু হবে' : 'কত দিনে বিক্রি করবেন'} value={saleDay} onChange={setSaleDay} />
+        <NumField label={type === 'layer' || type === 'fayoumi' ? 'কত দিন বয়সে ডিম পাড়া শুরু হবে' : 'কত দিনে বিক্রি করবেন'} value={saleDay} onChange={setSaleDay} />
         <Stat
           label={`${bn(n(saleDay))} দিনে আনুমানিক ওজন (এই গতিতে)`}
           value={r.w > 0 ? g(saleProj) : '—'}
@@ -105,7 +105,7 @@ export default function WeightCheck() {
         </table>
       </div>
 
-      <Note>আদর্শ ওজন ও খাবারের হিসাব আনুমানিক ({{ broiler: 'ব্রয়লার কোম্পানির সাধারণ লক্ষ্যমাত্রা', color: 'কালার বার্ডের সাধারণ মাঠের হিসাব', sonali: 'সোনালীর সাধারণ মাঠের হিসাব', layer: 'লেয়ার বাচ্চার ০–২০ সপ্তাহের সাধারণ লক্ষ্যমাত্রা, সাদা ডিমের জাত একটু হালকা হয়' }[type]})। জাত, ফিড, আবহাওয়া ও যত্ন অনুযায়ী কিছুটা কম-বেশি হতে পারে। সকালে খাবার দেওয়ার আগে বিভিন্ন জায়গা থেকে ১০–২০টা মুরগি মেপে গড় নিন।</Note>
+      <Note>আদর্শ ওজন ও খাবারের হিসাব আনুমানিক ({{ broiler: 'ব্রয়লার কোম্পানির সাধারণ লক্ষ্যমাত্রা', color: 'কালার বার্ডের সাধারণ মাঠের হিসাব', sonali: 'সোনালীর সাধারণ মাঠের হিসাব', layer: 'লেয়ার বাচ্চার ০–২০ সপ্তাহের সাধারণ লক্ষ্যমাত্রা, সাদা ডিমের জাত একটু হালকা হয়', desi: 'উন্নত দেশি মুরগির সাধারণ মাঠের হিসাব, খোলা পালনে ওজন আরও কম হয়', fayoumi: 'ফাওমি বাচ্চার ০–২০ সপ্তাহের সাধারণ হিসাব, ছোট আকারের ডিমপাড়া জাত' }[type]})। জাত, ফিড, আবহাওয়া ও যত্ন অনুযায়ী কিছুটা কম-বেশি হতে পারে। সকালে খাবার দেওয়ার আগে বিভিন্ন জায়গা থেকে ১০–২০টা মুরগি মেপে গড় নিন।</Note>
     </div>
   );
 }

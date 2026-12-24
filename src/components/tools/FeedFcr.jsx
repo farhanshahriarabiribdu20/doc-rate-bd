@@ -19,11 +19,11 @@ export default function FeedFcr() {
   const diff = fcr - ref;
   const wastedKg = diff > 0 ? diff * totalW : 0;
   const plan = feedPlan(alive || chicks, target, type);
-  const pick = (k) => { setType(k); setTarget(BIRD_TYPES[k].saleDay + 3); setAge(BIRD_TYPES[k].saleDay); setAvgW({ broiler: 1.8, color: 1.1, sonali: 0.9, layer: 1.4 }[k]); };
+  const pick = (k) => { setType(k); setTarget(BIRD_TYPES[k].saleDay + 3); setAge(BIRD_TYPES[k].saleDay); setAvgW({ broiler: 1.8, color: 1.1, sonali: 0.9, layer: 1.4, desi: 0.85, fayoumi: 1.15 }[k]); };
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
         {Object.entries(BIRD_TYPES).map(([k, t]) => (
           <button key={k} onClick={() => pick(k)} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
         ))}
@@ -77,7 +77,7 @@ export default function FeedFcr() {
               </tbody>
             </table>
           </div>
-          <Note>{{ broiler: 'ব্রয়লারের ক্যাটালগভিত্তিক', color: 'কালার বার্ডের সাধারণ মাঠের', sonali: 'সোনালীর সাধারণ মাঠের', layer: 'লেয়ার বাচ্চার ০–২০ সপ্তাহের' }[type]} গড় খাবারের হিসাব (আনুমানিক)। জাত, আবহাওয়া ও ফিডের মানে কমবেশি হয়।</Note>
+          <Note>{{ broiler: 'ব্রয়লারের ক্যাটালগভিত্তিক', color: 'কালার বার্ডের সাধারণ মাঠের', sonali: 'সোনালীর সাধারণ মাঠের', layer: 'লেয়ার বাচ্চার ০–২০ সপ্তাহের', desi: 'দেশি মুরগির সাধারণ মাঠের', fayoumi: 'ফাওমি বাচ্চার ০–২০ সপ্তাহের' }[type]} গড় খাবারের হিসাব (আনুমানিক)। জাত, আবহাওয়া ও ফিডের মানে কমবেশি হয়।</Note>
         </>
       )}
     </div>

@@ -23,7 +23,7 @@ export default function FeedMix() {
   const unused = Object.keys(INGREDIENTS).filter((k) => !rows.some((x) => x.key === k));
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl">
+      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
         {Object.entries(BIRD_TYPES).map(([k, t]) => (
           <button key={k} onClick={() => setType({ v: k })} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type.v === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
         ))}
@@ -65,7 +65,7 @@ export default function FeedMix() {
           );
         })}
       </div>
-      <Note>উপাদানের পুষ্টিমান সাধারণ গড় ধরা হয়েছে। এই হিসাবে ক্যালসিয়াম, ফসফরাস, অ্যামাইনো অ্যাসিড ধরা হয়নি, তাই ফর্মুলা চালুর আগে পুষ্টিবিদের পরামর্শ নিন।{type.v === 'layer' ? ' ডিম পাড়া লেয়ারে ডিমের খোসার জন্য পাথর গুঁড়া (ক্যালসিয়াম) অনেক বেশি লাগে, প্রায় ৮–৯%।' : ''}</Note>
+      <Note>উপাদানের পুষ্টিমান সাধারণ গড় ধরা হয়েছে। এই হিসাবে ক্যালসিয়াম, ফসফরাস, অ্যামাইনো অ্যাসিড ধরা হয়নি, তাই ফর্মুলা চালুর আগে পুষ্টিবিদের পরামর্শ নিন।{type.v === 'layer' || type.v === 'fayoumi' ? ' ডিম পাড়া লেয়ারে ডিমের খোসার জন্য পাথর গুঁড়া (ক্যালসিয়াম) অনেক বেশি লাগে, প্রায় ৮–৯%।' : ''}</Note>
     </div>
   );
 }

@@ -19,7 +19,10 @@ export const DAILY_G = {
   broiler: BROILER_DAILY_G,
   color: [14, 30, 48, 66, 82, 96, 104, 110],
   sonali: [10, 19, 31, 40, 50, 57, 64],
-  layer: [9, 15, 21, 27, 33, 38, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79, 83, 87, 91, 95]
+  layer: [9, 15, 21, 27, 33, 38, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79, 83, 87, 91, 95],
+  // Desi (improved/backyard-type kept on feed): slow growth, 16 weeks. Fayoumi: small egg-type, rearing 0-20 weeks.
+  desi: [7, 12, 17, 22, 27, 32, 37, 41, 45, 48, 51, 54, 57, 60, 62, 64],
+  fayoumi: [8, 14, 19, 24, 29, 34, 38, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78]
 };
 
 /** The bird types the tools know, with a Bengali label and the age (days) a flock is usually kept / reared to. */
@@ -27,7 +30,9 @@ export const BIRD_TYPES = {
   broiler: { label: 'ব্রয়লার', short: '🐔 ব্রয়লার', cycle: 42, saleDay: 32 },
   color: { label: 'কালার বার্ড', short: '🐓 কালার বার্ড', cycle: 49, saleDay: 35 },
   sonali: { label: 'সোনালী', short: '🐥 সোনালী', cycle: 70, saleDay: 63 },
-  layer: { label: 'লেয়ার (বাচ্চা থেকে ২০ সপ্তাহ)', short: '🥚 লেয়ার', cycle: 140, saleDay: 140 }
+  layer: { label: 'লেয়ার (বাচ্চা থেকে ২০ সপ্তাহ)', short: '🥚 লেয়ার', cycle: 140, saleDay: 140 },
+  desi: { label: 'দেশি মুরগি', short: '🐔 দেশি', cycle: 112, saleDay: 90 },
+  fayoumi: { label: 'ফাওমি (বাচ্চা থেকে ২০ সপ্তাহ)', short: '🐓 ফাওমি', cycle: 140, saleDay: 126 }
 };
 export const typeKey = (t) => (DAILY_G[t] ? t : 'broiler');
 const dailyG = (type, day) => {
@@ -76,7 +81,7 @@ export const feedPlan = (chicks, targetDay, type = 'broiler') => {
 };
 
 // ---- Shed space ----
-export const SPACE_PER_BIRD_SQFT = { broiler: 1.0, color: 1.25, sonali: 1.5, desi: 2.0, layer: 2.0, breeder: 3.0 };
+export const SPACE_PER_BIRD_SQFT = { broiler: 1.0, color: 1.25, sonali: 1.5, desi: 2.0, fayoumi: 1.5, layer: 2.0, breeder: 3.0 };
 
 export function shedCapacity({ lengthFt, widthFt, type, summer }) {
   const area = n(lengthFt) * n(widthFt);
@@ -126,6 +131,7 @@ export const VACCINES = {
 
 VACCINES.color = VACCINES.sonali;
 VACCINES.desi = VACCINES.sonali;
+VACCINES.fayoumi = VACCINES.sonali;
 
 export const addDays = (iso, days) => {
   const d = new Date(`${iso}T00:00:00`);
@@ -217,6 +223,8 @@ export const FEED_TARGETS_BY = {
   }
 };
 FEED_TARGETS_BY.color = FEED_TARGETS_BY.sonali;
+FEED_TARGETS_BY.desi = FEED_TARGETS_BY.sonali;
+FEED_TARGETS_BY.fayoumi = FEED_TARGETS_BY.layer;
 
 export function feedMix(rows) {
   const total = rows.reduce((s, r) => s + n(r.pct), 0);
@@ -271,10 +279,20 @@ export const GROWTH_REF = {
   layer: [
     { day: 0, w: 0.04 }, { day: 7, w: 0.07 }, { day: 14, w: 0.13 }, { day: 21, w: 0.2 }, { day: 28, w: 0.3 }, { day: 42, w: 0.46 },
     { day: 56, w: 0.62 }, { day: 70, w: 0.78 }, { day: 84, w: 0.94 }, { day: 98, w: 1.1 }, { day: 112, w: 1.26 }, { day: 126, w: 1.4 }, { day: 140, w: 1.5 }
+  ],
+  // Desi, 0-16 weeks (typical field figures for improved desi on feed; pure backyard birds grow slower)
+  desi: [
+    { day: 0, w: 0.035 }, { day: 7, w: 0.06 }, { day: 14, w: 0.11 }, { day: 21, w: 0.17 }, { day: 28, w: 0.24 }, { day: 42, w: 0.38 },
+    { day: 56, w: 0.52 }, { day: 70, w: 0.66 }, { day: 84, w: 0.8 }, { day: 98, w: 0.93 }, { day: 112, w: 1.05 }
+  ],
+  // Fayoumi pullets, 0-20 weeks (small egg-type, lighter than brown layers)
+  fayoumi: [
+    { day: 0, w: 0.035 }, { day: 7, w: 0.07 }, { day: 14, w: 0.14 }, { day: 21, w: 0.22 }, { day: 28, w: 0.31 }, { day: 42, w: 0.5 },
+    { day: 56, w: 0.68 }, { day: 70, w: 0.82 }, { day: 84, w: 0.94 }, { day: 98, w: 1.04 }, { day: 112, w: 1.12 }, { day: 126, w: 1.18 }, { day: 140, w: 1.22 }
   ]
 };
 // feed per bird for the colour and layer tables comes from the weekly figures above
-['color', 'layer'].forEach((k) => GROWTH_REF[k].forEach((r) => { r.f = cumulativeFeedKg(r.day, k); }));
+['color', 'layer', 'desi', 'fayoumi'].forEach((k) => GROWTH_REF[k].forEach((r) => { r.f = cumulativeFeedKg(r.day, k); }));
 
 /** Ideal weight (kg) and cumulative feed per bird (kg) at `day`, straight-line between the table points. */
 export function idealAt(type, day) {
