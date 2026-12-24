@@ -15,7 +15,7 @@ export default function ShedSpace() {
         <NumField label="শেডের প্রস্থ (ফুট)" value={wid} onChange={setWid} />
         <Field label="মুরগির ধরন">
           <select value={type} onChange={(e) => setType(e.target.value)} className={inputCls}>
-            <option value="broiler">ব্রয়লার</option><option value="color">কালার বার্ড</option><option value="sonali">সোনালী</option><option value="desi">দেশি মুরগি</option><option value="layer">লেয়ার (ডিপ লিটার)</option><option value="breeder">ব্রিডার</option>
+            <option value="broiler">ব্রয়লার</option><option value="color">কালার বার্ড</option><option value="sonali">সোনালী</option><option value="desi">দেশি মুরগি</option><option value="fayoumi">ফাওমি</option><option value="layer">লেয়ার (ডিপ লিটার)</option><option value="breeder">ব্রিডার</option>
           </select>
         </Field>
         <Field label="মৌসুম">
