@@ -1,9 +1,13 @@
+import { EXTRA1 } from './guides-extra1.mjs';
+import { EXTRA2 } from './guides-extra2.mjs';
+import { NEW_GUIDES } from './guides-new.mjs';
+import { EXTRA3 } from './guides-extra3.mjs';
 // Original Bengali farming guides for fosholnexa.com/guide (static HTML, built by scripts/build-guides.mjs).
 // Each section: [heading, [paragraph or {ul:[...]}, ...]]. No drug doses on purpose: the vet decides.
-export const UPDATED = '১৩ ডিসেম্বর ২০২৬';
-export const UPDATED_ISO = '2026-12-13';
+export const UPDATED = '২৪ ডিসেম্বর ২০২৬';
+export const UPDATED_ISO = '2026-12-24';
 
-export const GUIDES = [
+const BASE = [
   {
     slug: 'broiler-palon-guide',
     title: 'ব্রয়লার মুরগি পালনের সম্পূর্ণ গাইড: বাচ্চা তোলা থেকে বিক্রি পর্যন্ত',
@@ -383,3 +387,7 @@ export const GUIDES = [
     ],
   },
 ];
+
+const EXTRA = { ...EXTRA1, ...EXTRA2 };
+const add = (g) => ({ ...g, sections: [...g.sections, ...(EXTRA3[g.slug] || [])] });
+export const GUIDES = [...BASE.map((g) => ({ ...g, sections: [...g.sections, ...(EXTRA[g.slug] || [])] })), ...NEW_GUIDES].map(add);
