@@ -84,7 +84,7 @@ function rcOf(v) {
   if (!RC_KINDS.includes(k) || !(p >= 1 && p <= 5000) || !d) return null;
   return { k, p, d };
 }
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', ...(row.data.rc ? { rc: row.data.rc } : {}), rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...(row.data.pt ? { pt: row.data.pt } : {}), ...(row.data.pid ? { pid: row.data.pid } : {}), ...tally(row.data.voters) });
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ...(row.data.ed ? { ed: true } : {}), ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', ...(row.data.rc ? { rc: row.data.rc } : {}), rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...(row.data.pt ? { pt: row.data.pt } : {}), ...(row.data.pid ? { pid: row.data.pid } : {}), ...tally(row.data.voters) });
 
 // "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
 // also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
@@ -149,6 +149,29 @@ async function delOwn(req, res, body) {
   return res.status(200).json({ success: true });
 }
 
+// a person may edit the text of their own message. The row is updated in place and a tiny "edit" row (field `nt`, no `text`, so it never counts as a
+// message) tells phones that only ask for newer rows. Rate cards and picture-only messages cannot be edited.
+async function editOwn(req, res, body) {
+  const id = String(body.id || ''); const text = str(body.text, MAX_TEXT);
+  const devRaw = str(body.dev, 40);
+  if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'এডিট করা যায়নি' });
+  if (!text) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
+  if (LINK_RE.test(text)) return res.status(400).json({ success: false, error: 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না' });
+  const dev = hash(devRaw); const ip = ipHash(ipOf(req));
+  const b = await bans();
+  if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন এটা করতে পারবেন না' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  const key = `${PREFIX}${id}`;
+  const msg = await getDoc(key);
+  if (!msg || typeof msg.text !== 'string' || msg.t === 'vote' || msg.t === 'react' || msg.t === 'del' || msg.t === 'edit') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
+  if (!msg.dev || msg.dev !== dev) return res.status(403).json({ success: false, error: 'শুধু নিজের মেসেজ এডিট করা যায়' });
+  if (msg.rc || !msg.text) return res.status(400).json({ success: false, error: 'এই মেসেজ এডিট করা যায় না' });
+  if (msg.text === text) return res.status(200).json({ success: true, text, ed: !!msg.ed });
+  await putDoc(key, { ...msg, text, ed: true });
+  await putDoc(`${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`, { t: 'edit', m: id, nt: text });
+  return res.status(200).json({ success: true, text, ed: true });
+}
+
 // "দেখেছেন": each phone keeps ONE small doc (overwritten, never grows) saying up to which message it has shown on screen. A message counts as seen by
 // every other phone whose mark is at or after it. Supabase only; no Blob; the app sends at most one mark per 8 s and only when the newest message changed.
 const SEEN_PREFIX = 'chatseen/';
@@ -199,7 +222,7 @@ export default async function chatHandler(req, res) {
       if (req.query?.meta) {
         const rows = await readDocsRange(PREFIX, { limit: 80 });
         res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=10');
-        const list = rows.filter((r) => r.data && r.data.t !== 'vote' && r.data.t !== 'react' && r.data.t !== 'del' && typeof r.data.text === 'string').slice(-60).map((r) => ({ id: idOf(r.path), w: r.data.dev || '' }));
+        const list = rows.filter((r) => r.data && r.data.t !== 'vote' && r.data.t !== 'react' && r.data.t !== 'del' && r.data.t !== 'edit' && typeof r.data.text === 'string').slice(-60).map((r) => ({ id: idOf(r.path), w: r.data.dev || '' }));
         // an ETag lets the Android fast mode (every 30 s) get an empty "304 not modified" while nothing is new
         const etag = `"${createHash('sha1').update(JSON.stringify(list)).digest('hex').slice(0, 16)}"`;
         res.setHeader('ETag', etag);
@@ -215,6 +238,7 @@ export default async function chatHandler(req, res) {
       for (const r of rows) {
         if (!r.data) continue;
         if (r.data.t === 'del') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), del: true, m: r.data.m }); continue; }
+        if (r.data.t === 'edit') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), edit: true, m: r.data.m, text: String(r.data.nt || '').slice(0, MAX_TEXT) }); continue; }
         if (r.data.t === 'react') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), react: true, m: r.data.m, r: r.data.r || {} }); continue; }
         if (r.data.t === 'vote') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), vote: true, m: r.data.m, up: r.data.up | 0, down: r.data.down | 0 }); continue; }
         if (typeof r.data.text === 'string') items.push(admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r));
@@ -242,6 +266,7 @@ export default async function chatHandler(req, res) {
       if (body.action === 'vote') return vote(req, res, body);
       if (body.action === 'react') return react(req, res, body);
       if (body.action === 'del') return delOwn(req, res, body);
+      if (body.action === 'edit') return editOwn(req, res, body);
       if (body.action === 'admin_post' || body.action === 'pin') {
         if (!(await requireAdmin(req, res))) return;
         const text = String(body.text || '').replace(/[ \t]+/g, ' ').trim().slice(0, body.action === 'pin' ? 600 : 500);
