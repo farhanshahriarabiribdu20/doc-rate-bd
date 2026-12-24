@@ -50,16 +50,18 @@ async function notify({ name, text, q, re, dev, key, recent, now }) {
   try {
     let askerDev = '';
     let parentDev = '';
+    let askerJob = null; // runs beside the Firebase message, so a reply's phone notification does not wait for the web push
     if (re) {
-      const parent = await getDoc(`${PREFIX}${re}`);
+      const parent = recent.find((r) => r.path === `${PREFIX}${re}`)?.data || await getDoc(`${PREFIX}${re}`);
       parentDev = parent?.dev || '';
       if (parent?.dev && parent.dev !== dev) {
-        askerDev = parent.dev; // already told above, not twice
-        await sendToAll({ kind: 'chat', title: 'আপনার প্রশ্নের উত্তর এসেছে', body: `${name}: ${text}`, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === parent.dev });
+        askerDev = parent.dev; // told here, not twice
+        askerJob = sendToAll({ kind: 'chat', title: 'আপনার প্রশ্নের উত্তর এসেছে', body: `${name}: ${text}`, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === parent.dev }).catch((err) => console.error('chat reply push failed', err));
       }
     }
     // Android app: instant Firebase message to everybody (the phone skips its own and shows "answer arrived" when `to` is its mark)
     await sendChatFcm({ title: q ? 'নতুন প্রশ্ন' : 'ফসল নেক্সা লাইভ চ্যাট', body: `${name}: ${clip(text, 110)}`, d: dev, to: parentDev });
+    await askerJob;
     // every message tells every other chat subscriber, like a WhatsApp group (owner, 10 Dec 2026); the shared tag makes a new
     // one replace the old one on the phone, and at most one send per 15 s keeps a busy room from flooding anyone
     if (recent.some((r) => r.path !== key && r.data?.text && now - tsOf(r.path) < 15000)) return;
@@ -296,13 +298,16 @@ export default async function chatHandler(req, res) {
       const [b, recent] = await Promise.all([bans(), readDocsRange(PREFIX, { limit: 40 })]);
       if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মেসেজ পাঠাতে পারবেন না' });
       const now = Date.now();
+      // the phone sends again when the first answer got lost: same cid = same message, answer with the saved one (never twice)
+      const cid = /^[a-f0-9]{16}$/.test(String(body.cid || '')) ? String(body.cid) : '';
+      const again = cid && recent.find((r) => r.data?.cid === cid && r.data.dev === dev);
+      if (again) return res.status(200).json({ success: true, id: idOf(again.path), who: dev });
       const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
       if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 15) return res.status(429).json({ success: false, error: 'অনেক মেসেজ হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
       if (text && mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই মেসেজ আপনি একটু আগেই পাঠিয়েছেন' });
       if (img && mine.filter((r) => r.data.img && now - tsOf(r.path) < 864e5).length >= 10) return res.status(429).json({ success: false, error: 'আজ অনেক ছবি দেওয়া হয়ে গেছে, কাল আবার দিন' });
       const re = /^m-\d{13}-[a-f0-9]{6}$/.test(String(body.re || '')) ? String(body.re) : '';
-      const key = `${PREFIX}m-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
       let url = '';
       if (img) {
         try { url = await putImage(`community/c.${EXT[img.type]}`, img.buf, img.type, 'community'); }
@@ -314,7 +319,10 @@ export default async function chatHandler(req, res) {
       {
         try { const pf = await profileJob; if (pf) { pfDoc = pf; who = { ...(['farmer', 'dealer', 'paikar', 'company'].includes(pf.k) ? { pt: pf.k } : {}), pid: pubId(body.gid) }; } } catch (err) { console.error('chat profile check failed', err); }
       }
-      try { await putDoc(key, { name, text, q: body.q === true, re, dev, ip, c: topicOf(body.c), img: url, ...(rcOf(body.rc) ? { rc: rcOf(body.rc) } : {}), ...contactOf(body), ...who }); }
+      // the id is made right before saving (after the slow picture upload): phones ask only for ids newer than the last one they saw,
+      // so an id with an older time would never reach a phone that had already seen a later message
+      const key = `${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
+      try { await putDoc(key, { name, text, q: body.q === true, re, dev, ip, ...(cid ? { cid } : {}), c: topicOf(body.c), img: url, ...(rcOf(body.rc) ? { rc: rcOf(body.rc) } : {}), ...contactOf(body), ...who }); }
       catch (err) { if (url) await delImages([url]); throw err; }
       const awardJob = pfDoc ? award(pfDoc, body.gid, rcOf(body.rc) ? 'rc' : re ? 'answer' : 'msg').catch(() => {}) : null; // leaderboard points (never throws), done after the answer
       if (Math.random() < 0.05) { // now and then, forget old messages together with their pictures
