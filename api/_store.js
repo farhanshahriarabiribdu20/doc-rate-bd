@@ -78,6 +78,14 @@ export async function putDoc(path, data, { suffix = false } = {}) {
   return blob.pathname;
 }
 
+/** Only some top-level fields of a document (Supabase: the database sends just those, not the whole JSON, e.g. a profile with a big accounts backup). */
+export async function getDocFields(path, fields) {
+  if (!isSupabase()) { const d = await getDoc(path); return d ? Object.fromEntries(fields.map((f) => [f, d[f]])) : null; }
+  const sel = fields.filter((f) => /^[a-z]{1,8}$/i.test(f)).map((f) => `${f}:data->>${f}`).join(',');
+  const rows = await rest('GET', `?key=eq.${enc(path)}&select=${sel}`, undefined, {}, path);
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
+}
+
 /** All documents whose path starts with `prefix`: [{ path, updatedAt, url? }] (newest first). */
 export async function listDocs(prefix) {
   if (isSupabase()) {

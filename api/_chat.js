@@ -13,7 +13,7 @@ import { decodeImage, EXT } from './_community.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
 import { sendChatFcm } from './_fcm.js';
-import { authProfile, pubId } from './_dirlib.js';
+import { authProfileLite, pubId } from './_dirlib.js';
 import { award } from './_points.js';
 
 const PREFIX = 'ratechat/';
@@ -292,7 +292,7 @@ export default async function chatHandler(req, res) {
       if (LINK_RE.test(text) || LINK_RE.test(name)) return res.status(400).json({ success: false, error: 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না' });
       const dev = hash(devRaw); const ip = ipHash(ipOf(req));
       // the three reads are independent: run them together instead of one after another (faster send)
-      const profileJob = (body.gid && body.gauth) ? authProfile(body.gid, body.gauth).catch((err) => { console.error('chat profile check failed', err); return null; }) : Promise.resolve(null);
+      const profileJob = (body.gid && body.gauth) ? authProfileLite(body.gid, body.gauth).catch((err) => { console.error('chat profile check failed', err); return null; }) : Promise.resolve(null);
       const [b, recent] = await Promise.all([bans(), readDocsRange(PREFIX, { limit: 40 })]);
       if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মেসেজ পাঠাতে পারবেন না' });
       const now = Date.now();
