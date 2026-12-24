@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { ChevronDown, Copy, Share2, Save, RotateCcw, Trash2, Check, TrendingUp, TrendingDown, Download } from 'lucide-react';
-import { Field, inputCls, NumField, Note } from './ui';
+import { Field, inputCls, NumField, Note, TypeSelect } from './ui';
 import { n } from '../../utils/farmCalc';
 
 const fmt = (v, d = 0) => (Number.isFinite(v) ? v : 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -116,12 +116,9 @@ export default function BreakEven({ initialLiveRates }) {
 
   return (
     <div className="space-y-5">
-      <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist">
-        {Object.entries(PRESETS).map(([k, p]) => (
-          <button key={k} role="tab" aria-selected={s.cat === k} onClick={() => pick(k)}
-            className={`shrink-0 whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-black border cursor-pointer ${s.cat === k ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 border-slate-200'}`}>{p.name}</button>
-        ))}
-        <button onClick={liveRates} disabled={busyLive} className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black border border-amber-300 bg-amber-50 text-amber-800 cursor-pointer disabled:opacity-60"><Download className="w-3.5 h-3.5" />আজকের বাজারদর বসান</button>
+      <div className="space-y-2">
+        <TypeSelect label="কোন মুরগির হিসাব" value={s.cat} onChange={pick} options={Object.entries(PRESETS).map(([k, p]) => [k, p.name])} />
+        <button onClick={liveRates} disabled={busyLive} className="w-full flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-black border border-amber-300 bg-amber-50 text-amber-800 cursor-pointer disabled:opacity-60"><Download className="w-3.5 h-3.5" />আজকের বাজারদর বসান</button>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NumField, Stat, Note, Grid, money, signed } from './ui';
+import { NumField, Stat, Note, Grid, money, signed, TypeSelect } from './ui';
 import { batchProfit, n } from '../../utils/farmCalc';
 import { PRESETS } from './BreakEven';
 
@@ -28,12 +28,7 @@ export default function PriceRisk() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-bold text-slate-500 mr-1">নমুনা মান বসান:</span>
-        {Object.entries(PRESETS).map(([k, p]) => (
-          <button key={k} onClick={() => preset(k)} className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">{p.name}</button>
-        ))}
-      </div>
+      <TypeSelect label="নমুনা মান বসান" value="" onChange={(k) => k && preset(k)} options={[['', '— মুরগির ধরন বেছে নিন —'], ...Object.entries(PRESETS).map(([k, p]) => [k, p.name])]} />
       <Grid cols={4}>
         <NumField label="কতগুলো বাচ্চা তুলেছেন (পিস)" value={chicks} onChange={setChicks} />
         <NumField label="একটা বাচ্চার দাম (টাকা)" value={chickPrice} onChange={setChickPrice} />

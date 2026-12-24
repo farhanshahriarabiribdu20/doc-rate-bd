@@ -78,3 +78,15 @@ export function useSaved(key, initial) {
   }, [key, val]);
   return [val, setVal];
 }
+
+// মুরগির ধরন বা নমুনা বাছাইয়ের ড্রপডাউন (সব টুলে একই চেহারা)
+export function TypeSelect({ label = 'মুরগির ধরন', value, onChange, options }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-bold text-slate-700 mb-1">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
+        {options.map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+      </select>
+    </label>
+  );
+}

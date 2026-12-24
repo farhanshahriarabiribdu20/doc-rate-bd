@@ -1,5 +1,5 @@
 import React from 'react';
-import { NumField, Stat, Note, Grid, fix, useSaved } from './ui';
+import { NumField, Stat, Note, Grid, fix, useSaved, TypeSelect } from './ui';
 import { weightCheck, idealAt, GROWTH_REF, BIRD_TYPES, n } from '../../utils/farmCalc';
 import { toBnDigits } from '../../utils/date';
 
@@ -39,11 +39,7 @@ export default function WeightCheck() {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-        {Object.entries(BIRD_TYPES).map(([k, t]) => (
-          <button key={k} onClick={() => setType(k)} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
-        ))}
-      </div>
+      <TypeSelect value={type} onChange={(k) => setType(k)} options={Object.entries(BIRD_TYPES).map(([k, t]) => [k, t.short])} />
 
       <Grid>
         <NumField label="মুরগির বয়স (দিন)" value={day} onChange={setDay} hint={`১ থেকে ${bn(maxDay)} দিন`} />

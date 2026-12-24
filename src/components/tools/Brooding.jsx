@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NumField, Stat, Note, Grid } from './ui';
+import { NumField, Stat, Note, Grid, TypeSelect } from './ui';
 import { BROODING, brooderFor, cToF, n, BIRD_TYPES } from '../../utils/farmCalc';
 
 // Warmth is the same for every chick. Light is not: layer pullets are kept on short days so they do not start laying too early.
@@ -15,11 +15,7 @@ export default function Brooding() {
   const area = Math.round(n(chicks) * 0.3);
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
-        {Object.entries(BIRD_TYPES).map(([k, t]) => (
-          <button key={k} onClick={() => setType(k)} className={`py-2 text-xs sm:text-sm font-bold rounded-lg cursor-pointer ${type === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}>{t.short}</button>
-        ))}
-      </div>
+      <TypeSelect value={type} onChange={(k) => setType(k)} options={Object.entries(BIRD_TYPES).map(([k, t]) => [k, t.short])} />
       <Grid>
         <NumField label="বাচ্চার বয়স (দিন)" value={age} onChange={setAge} />
         <NumField label="বাচ্চার সংখ্যা" value={chicks} onChange={setChicks} />

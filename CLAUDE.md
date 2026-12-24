@@ -450,3 +450,6 @@ Long-press (or right-click) your own text message -> "✏ এডিট করু
 
 ## Chat send speed (owner, 24 Dec 2026: "messages go very late")
 The chat POST checked the sender's profile with `authProfile`, which downloads the WHOLE `pf/<id>.json` (it carries the farm-accounts backup, tens of KB) on every message. `authProfileLite` (`api/_dirlib.js`) now reads only `s,a,k,n,dt` through `getDocFields` (`api/_store.js`, PostgREST `data->>field`) and remembers a good check for 5 minutes in memory. Use it on hot paths; keep `authProfile` where the full doc is needed. Web side only, no new APK. If sending is still slow, measure the three Supabase calls (spam-check read, profile read, row write) from Cloudflare logs: the Supabase project region vs the Cloudflare edge is the next suspect.
+
+## Tools: bird type and preset pickers are dropdowns (owner, 24 Dec 2026: "more professional")
+The 3 x 2 button grid for the bird type (ওজন যাচাই, এফসিআর ও ফিড, মৃত্যুহার ক্ষতি, ব্রুডিং গাইড, ফিড মিক্স) and the preset chips of লাভ ও ব্রেক-ইভেন and দামের ঝুঁকি are now one shared `<TypeSelect>` (`src/components/tools/ui.jsx`, a labelled `<select>`). New tool with a type/preset choice: use `TypeSelect`, not button rows. Needs `npm run build`; web side only, no new APK.
