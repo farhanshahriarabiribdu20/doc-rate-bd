@@ -3476,10 +3476,13 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
   const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
+  // an own message that arrives through the list before the answer to its send: it replaces the waiting bubble (no double)
+  for(const f of fresh){const w=CHAT.items.find(x=>x.pending&&!x.done&&x.text===f.text&&x.re===f.re&&(chatWho()?f.who===chatWho():f.name===x.name));if(w){w.done=true;CHAT.items=CHAT.items.filter(x=>x!==w)}}
+  if(last&&fresh.length)CHAT.hot=Date.now();
   const first=!CHAT.items.length;CHAT.items=last?[...CHAT.items,...fresh].slice(-150):add.slice(-150);
   CHAT.state='ok';CHAT.fresh=first||fresh.length>0;if(last&&!first){const me=chatWho();CHAT.newN+=fresh.filter(m=>!m.who||m.who!==me).length}if(first||fresh.length||!last||raw.some(e=>e.vote||e.react||e.del||e.edit))PART.rchat()}
  catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
-function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway){chatLoad();if(!CHAT.presAt||Date.now()-CHAT.presAt>60000){CHAT.presAt=Date.now();presLoad()}if(CHAT.items.some(m=>m.who&&m.who===chatWho())&&(!CHAT.seenAt||Date.now()-CHAT.seenAt>20000)){CHAT.seenAt=Date.now();seenLoad()}}CHAT.timer=setTimeout(chatTick,5000)}
+function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway){chatLoad();if(!CHAT.presAt||Date.now()-CHAT.presAt>60000){CHAT.presAt=Date.now();presLoad()}if(CHAT.items.some(m=>m.who&&m.who===chatWho())&&(!CHAT.seenAt||Date.now()-CHAT.seenAt>20000)){CHAT.seenAt=Date.now();seenLoad()}}CHAT.timer=setTimeout(chatTick,Date.now()-(CHAT.hot||0)<60000?2500:5000)} // 2.5 s for a minute after any message (people are talking), else 5 s
 document.addEventListener('visibilitychange',()=>{if(view==='rchat'&&!document.hidden)chatTick()});
 LOAD.rchat=()=>{CHAT.presAt=0;CHAT.seenAt=0;CHAT.sentSeen='';CHAT.seen=null;cpushState();CHAT.thread='';CHAT.newN=0;CHAT.rcOpen=false;CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rchat')chatTick()});
@@ -3574,15 +3577,20 @@ async function chatPost(o,fx){const name=(pfChatName()||CHAT.name).trim();
  if(!name){CHAT.more=true;CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus();toast('আপনার নাম লিখুন');return false}
  if(badName(name)){CHAT.editName=true;fill('#cform',chatForm());toast('নামে "এডমিন" বা "admin" চলবে না');return false}
  // optimistic: the message shows at once (greyed "পাঠানো হচ্ছে") while the server saves it; a failure takes it back and restores the text
- const pend={id:'p-'+Date.now(),pending:true,t:Date.now(),name,text:o.text||'',img:o.img||'',q:!!o.q,re:o.re||'',c:o.c||'rate',who:chatWho()||'',mod:false,rc:o.rc||null,rx:{},up:0,down:0,pt:'',pid:'',ph:'',dt:''};
+ const pend={id:'p-'+Date.now(),cid:Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join(''),pending:true,t:Date.now(),name,text:o.text||'',img:o.img||'',q:!!o.q,re:o.re||'',c:o.c||'rate',who:chatWho()||'',mod:false,rc:o.rc||null,rx:{},up:0,down:0,pt:'',pid:'',ph:'',dt:''};
  const body={name,img:'',...o,dev:chatDev(),...myContact(),...(dmAuth()?{gid:dmAuth().id,gauth:dmAuth().auth}:{}),website:$('#hp')?.value||''};
  CHAT.items=[...CHAT.items,pend];if(fx&&fx.clear)fx.clear();CHAT.fresh=true;CHAT.sending=(CHAT.sending||0)+1;
  if(view==='rchat'){PART.rchat();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
- const r=await postJSON(CHAT_URL,body,40000);
+ // a phone whose mobile data stalls used to wait up to 40 s: give up after 10 s and send again by itself (2 more tries). `cid` is the same on every try,
+ // so the server answers with the already saved message instead of saving it twice
+ body.cid=pend.cid;const pic=!!body.img;let r;
+ for(let i=0;;i++){r=await postJSON(CHAT_URL,body,pic?40000:10000);if(r.ok||pend.done||i>=2||(r.status>0&&r.status<500))break;await new Promise(z=>setTimeout(z,800))}
+ if(!r.ok&&pend.done)r={ok:true}; // the answer got lost, but the list already brought the saved message
  CHAT.sending=Math.max(0,(CHAT.sending||1)-1);
  if(!r.ok){CHAT.items=CHAT.items.filter(x=>x!==pend);if(fx&&fx.restore)fx.restore();if(view==='rchat'){PART.rchat();fill('#cform',chatForm())}toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
  try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
  if(r.id&&/^m-\d{13}-[a-f0-9]{6}$/.test(r.id)){pend.id=r.id;pend.who=r.who||chatWho();pend.pending=false;if(CHAT.items.some(x=>x!==pend&&x.id===r.id))CHAT.items=CHAT.items.filter(x=>x!==pend)}else CHAT.items=CHAT.items.filter(x=>x!==pend);
+ CHAT.hot=Date.now();if(view==='rchat')PART.rchat(); // show "পাঠানো হয়েছে" now: the reload after a send brings nothing new, so it does not repaint
  return true}
 async function chatAfter(stay){CHAT.fresh=true;CHAT.state='idle';await chatLoad(true);fill('#cform',chatForm());if(!stay)scrollTo(0,document.body.scrollHeight)}
 async function chatEditDo(){const id=CHAT.ed,text=CHAT.text.trim(),m=CHAT.items.find(x=>x.id===id);
