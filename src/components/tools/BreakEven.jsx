@@ -12,7 +12,11 @@ const STATE_KEY = 'fn_breakeven_state';
 export const PRESETS = {
   broiler: { name: 'ব্রয়লার', w: 2.0, fcr: 1.55, doc: 40, sale: 175 },
   color: { name: 'কালার বার্ড / টাইগার', w: 1.25, fcr: 1.85, doc: 30, sale: 220 },
-  sonali: { name: 'সোনালী', w: 0.9, fcr: 2.05, doc: 28, sale: 260 }
+  sonali: { name: 'সোনালী', w: 0.9, fcr: 2.05, doc: 28, sale: 260 },
+  // বাকি ধরনের মান: সাধারণ খামার-গড় (আনুমানিক), নিজের হিসাব বসিয়ে নিন
+  layer: { name: 'লেয়ার (২০ সপ্তাহ পর্যন্ত)', w: 1.5, fcr: 5.2, doc: 55, sale: 250 },
+  desi: { name: 'দেশি', w: 0.85, fcr: 3.6, doc: 45, sale: 450 },
+  fayoumi: { name: 'ফাওমি (২০ সপ্তাহ পর্যন্ত)', w: 1.15, fcr: 4.7, doc: 35, sale: 300 }
 };
 const DEFAULTS = { cat: 'broiler', chicks: 1000, bag: 3800, mort: 3, med: 13, other: 12, mode: 'fcr', bags: 0, ...{ w: 2.0, fcr: 1.55, doc: 40, sale: 175 } };
 
@@ -75,7 +79,7 @@ export default function BreakEven({ initialLiveRates }) {
       if (!L) {
         const res = await fetch('/api/rate-trend?kind=ready'); const j = await res.json();
         const days = Object.keys(j?.days || {}).sort(); const d = j?.days?.[days[days.length - 1]] || {};
-        const price = s.cat === 'broiler' ? d.broilerGrill : s.cat === 'color' ? d.colorBird : d.sonali;
+        const price = { broiler: d.broilerGrill, color: d.colorBird, sonali: d.sonali }[s.cat];
         L = price > 0 ? { sale: Math.round(price) } : null;
       }
       if (!L) { setMsg('আজকের দর পাওয়া যায়নি, নিজে লিখুন'); return; }
