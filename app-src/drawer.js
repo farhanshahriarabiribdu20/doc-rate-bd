@@ -17,6 +17,7 @@ const DR_ITEMS=[
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
  ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer','vet'],1],
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
+ ['book','#e1effa','খামার পরিচালনা গাইড',{go:'guide'},DR_ALL,1],
  ['books','#f3ecdf','বই',{go:'books'},DR_ALL,3],
  ['cog','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
 const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';

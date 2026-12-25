@@ -3,7 +3,7 @@
 // Content: rates = the admin's last save (site-data updatedAt), books = newest book, sell = newest ad (GET /api/market?latest=1,
 // one shared CDN copy). New app features: add {k:<tile/tab key>, t:'YYYY-MM-DD'} to APP_NEW; shown for 7 days or until opened.
 // Reads only, no writes. First run: only things from the last 24 h count as new.
-const APP_NEW=[];
+const APP_NEW=[{k:'guide',t:'2026-12-26'}];
 SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0})};NET.mkt={data:null,state:'idle',at:0};
 const NM={seen:{}};
 try{NM.seen=JSON.parse(localStorage.getItem('fn_app_seen')||'{}')||{};if(!NM.seen._0){NM.seen._0=Date.now()-86400000;localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}}catch(e){NM.seen={_0:Date.now()-86400000}}
