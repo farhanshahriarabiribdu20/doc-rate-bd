@@ -31,8 +31,9 @@ export function applyUserDocRates(items, reports, updatedAt) {
   });
 }
 
-/** Ready-market (mokam) items + visitor reports -> items with the visitor values in place, flagged with userFields. */
-export function applyUserReadyRates(items, reports, updatedAt) {
+/** Ready-market (mokam) items + visitor reports -> items with the visitor values in place, flagged with userFields (and `by` = the approved giver's name).
+ *  `oldSheet`: the admin's mokam list is not today's. Reports are always today's, so then they win even if the admin published something else later. */
+export function applyUserReadyRates(items, reports, updatedAt, oldSheet = false) {
   if (!reports?.length) return items;
   const byItem = new Map(reports.map((r) => [r.targetId, r]));
   return items.map((item) => {
@@ -42,10 +43,10 @@ export function applyUserReadyRates(items, reports, updatedAt) {
     const fields = {};
     for (const [key, value] of Object.entries(r.values || {})) {
       if (!valid(value)) continue;
-      if (valid(item[key]) && !newer(r.at, updatedAt)) continue;
+      if (!oldSheet && valid(item[key]) && !newer(r.at, updatedAt)) continue;
       patch[key] = Number(value);
       fields[key] = true;
     }
-    return Object.keys(fields).length ? { ...item, ...patch, userFields: fields } : item;
+    return Object.keys(fields).length ? { ...item, ...patch, userFields: fields, ...(r.by ? { by: r.by } : {}) } : item;
   });
 }

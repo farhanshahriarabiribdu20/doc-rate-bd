@@ -555,6 +555,26 @@ export async function fetchDirAdmin(key) {
   } catch { return null; }
 }
 
+/** Admin: the trusted mokam rate givers (waiting + approved) or null. */
+export async function fetchTrusted(key) {
+  try {
+    const res = await fetch('/api/rate-submissions?tr=1&admin=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? body : null;
+  } catch { return null; }
+}
+
+/** Admin: { action:'ok'|'del', i, mk }. Returns { ok, error }. */
+export async function trustedAction(key, payload) {
+  try {
+    const res = await fetch('/api/rate-submissions?tr=1', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(payload)
+    });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, error: body?.error || '' };
+  } catch { return { ok: false, error: '' }; }
+}
+
 /** Admin: { action:'verify', id, v } | { action:'remove', id } | { action:'unblock', id } | { action:'add', n, t, d, p }. Returns { ok, error }. */
 export async function dirAdminAction(key, payload) {
   try {
