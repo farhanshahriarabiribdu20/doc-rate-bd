@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import NumInput from './NumInput';
 import { MapPin, Send, X, Loader2, CheckCircle2, AlertTriangle, Search } from 'lucide-react';
 import { DISTRICT_GROUPS } from '../data/districts';
 import { fetchReports, sendReport, fetchReportPeople } from '../services/reports';
@@ -95,7 +96,7 @@ export function ReportModal({ initialDistrict, onClose, onSent }) {
               {REPORT_FIELDS.map((f) => (
                 <div key={f.key}>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">{f.bn} <span className="font-normal text-slate-500">({f.unit})</span></label>
-                  <input type="number" inputMode="decimal" step="any" min="0" value={values[f.key] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} className={input} />
+                  <NumInput inputMode="decimal" step="any" min="0" value={values[f.key] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} className={input} />
                 </div>
               ))}
             </div>

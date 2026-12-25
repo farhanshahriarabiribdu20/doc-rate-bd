@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import NumInput from './NumInput';
 import { X, Send, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import { submitRate } from '../services/api';
 import { ZONES, ZONE_GROUPS } from '../data/zones';
@@ -34,7 +35,7 @@ function Stepper({ value, base, steps, onChange, className }) {
   return (
     <div className="flex items-stretch gap-1">
       {steps.slice().reverse().map((d) => <button type="button" key={`-${d}`} onClick={() => bump(-d)} className={btn}>−{d}</button>)}
-      <input type="number" inputMode="decimal" step="any" min="0" value={value} placeholder={base ? fmt(base) : ''} onChange={(e) => onChange(e.target.value)} className={`min-w-0 flex-1 text-center font-black ${className}`} />
+      <NumInput inputMode="decimal" step="any" min="0" value={value} placeholder={base ? fmt(base) : ''} onChange={(e) => onChange(e.target.value)} className={`min-w-0 flex-1 text-center font-black ${className}`} />
       {steps.map((d) => <button type="button" key={`+${d}`} onClick={() => bump(d)} className={btn}>+{d}</button>)}
     </div>
   );

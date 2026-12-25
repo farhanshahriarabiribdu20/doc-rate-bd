@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import NumInput from './NumInput';
 import { X, Calculator as CalcIcon, Coins, Copy, Check } from 'lucide-react';
 
 export default function Calculator(props) {
@@ -141,8 +142,8 @@ function CalculatorContent({ onClose, rates, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'বাচ্চার সংখ্যা (পিস)' : 'Number of Chicks'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 value={chickCount}
                 onChange={(e) => setChickCount(Number(e.target.value))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -164,8 +165,8 @@ function CalculatorContent({ onClose, rates, lang }) {
                     : `📈 Today's live average: ৳${chickType === 'broiler' ? liveBroiler : liveSonali} — use it`}
                 </button>
               )}
-              <input
-                type="number"
+              <NumInput
+                
                 value={chickPrice}
                 onChange={(e) => setChickPrice(Number(e.target.value))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -176,8 +177,8 @@ function CalculatorContent({ onClose, rates, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'ফিড প্রতি ৫০ কেজি বস্তা (৳)' : 'Feed 50kg Bag Price (৳)'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 value={feedBagPrice}
                 onChange={(e) => setFeedBagPrice(Number(e.target.value))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -188,8 +189,8 @@ function CalculatorContent({ onClose, rates, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'প্রতি মুরগিতে ফিড খাবে (কেজি)' : 'Feed per bird (kg)'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 step="0.1"
                 value={feedPerBirdKg}
                 onChange={(e) => setFeedPerBirdKg(Number(e.target.value))}
@@ -201,8 +202,8 @@ function CalculatorContent({ onClose, rates, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'ওষুধ, টিকা ও অন্যান্য (৳/মুরগি)' : 'Medicine/Misc cost (৳/bird)'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 value={medCostPerBird}
                 onChange={(e) => setMedCostPerBird(Number(e.target.value))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -213,8 +214,8 @@ function CalculatorContent({ onClose, rates, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'মর্টালিটি বা মৃত্যুহার (%)' : 'Expected Mortality (%)'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 value={mortalityRate}
                 onChange={(e) => setMortalityRate(Number(e.target.value))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -225,8 +226,8 @@ function CalculatorContent({ onClose, rates, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'বিক্রয়কালীন গড় ওজন (কেজি)' : 'Avg Weight per Bird (kg)'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 step="0.05"
                 value={targetWeightKg}
                 onChange={(e) => setTargetWeightKg(Number(e.target.value))}
@@ -238,8 +239,8 @@ function CalculatorContent({ onClose, rates, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'প্রত্যাশিত বিক্রয় রেডি দর (৳/কেজি)' : 'Expected Sale Rate (৳/kg)'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 value={sellingPricePerKg}
                 onChange={(e) => setSellingPricePerKg(Number(e.target.value))}
                 className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none"

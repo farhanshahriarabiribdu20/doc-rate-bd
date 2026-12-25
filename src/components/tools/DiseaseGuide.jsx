@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import NumInput from '../NumInput';
 import { Field, Note, inputCls, useSaved } from './ui';
 import { SYMPTOM_GROUPS, SYMPTOM_LABEL, diagnose, isEmergency, DISCLAIMER, MED_NOTE } from '../../data/diseases';
 import { toBnDigits } from '../../utils/date';
@@ -22,7 +23,7 @@ export default function DiseaseGuide() {
           </select>
         </Field>
         <Field label="মুরগির বয়স (দিন)" hint="না জানলে ফাঁকা রাখুন">
-          <input type="number" inputMode="numeric" min="0" value={s.age} onChange={(e) => setS({ ...s, age: e.target.value === '' ? '' : Number(e.target.value) })} className={inputCls} />
+          <NumInput inputMode="numeric" min="0" value={s.age} onChange={(e) => setS({ ...s, age: e.target.value === '' ? '' : Number(e.target.value) })} className={inputCls} />
         </Field>
       </div>
 

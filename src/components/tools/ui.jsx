@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import NumInput from '../NumInput';
 
 export const inputCls =
   'w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold bg-white focus:ring-2 focus:ring-emerald-500 outline-none';
@@ -16,8 +17,8 @@ export function Field({ label, hint, children }) {
 export function NumField({ label, value, onChange, step, hint, min = 0 }) {
   return (
     <Field label={label} hint={hint}>
-      <input
-        type="number"
+      <NumInput
+        
         inputMode="decimal"
         min={min}
         step={step}

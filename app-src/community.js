@@ -37,7 +37,7 @@ const cmShare=m=>{const t=`${m.name}: ${m.text.slice(0,200)}${m.text.length>200?
 V.comm=()=>head('কমিউনিটি','users','home')+`<main class="cmmain">
 <div class="cmbar"><button class="cmib" data-act="cmFind" aria-label="খুঁজুন">${CMI.search}</button><button class="cmib" data-act="cmBell" aria-label="নোটিফিকেশন">${CMI.bell}<i id="cmbadge" class="cmbd" hidden></i></button><button class="cmib" data-go="inbox" aria-label="বার্তা">${CMI.msg}</button><button class="cmib" data-go="dir" aria-label="ডিলার ও পাইকার">${CMI.people}</button></div>
 <div id="cmsearch"></div><div id="cmbell"></div><div id="cmtop"></div><div id="cmtabs" class="ctabs"></div><div id="cmstat"></div><div id="cmlist" class="cmlist"></div></main>`;
-function cmComposer(re){const hasName=!!CM.name.trim()&&!CM.editName;
+function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!CM.name.trim()&&!CM.editName;
  const ph=re?'আপনার উত্তর লিখুন…':CM.kind==='q'?'আপনার প্রশ্নটি লিখুন…':CM.kind==='b'?'ব্যাচ রিপোর্ট':'আপনার মনে কী আছে? লিখুন…';
  return `<div class="card cmform">${re?'':`<b>${CM.kind==='q'?'❓ প্রশ্ন করুন':CM.kind==='b'?'📊 ব্যাচ রিপোর্ট':'✍ নতুন পোস্ট'}</b>`}
  ${hasName?`<button class="chip" data-act="cmName">✏ ${esc(CM.name)}</button>`:`<input class="cnamein" data-input="cmname" maxlength="30" value="${esc(CM.name)}" placeholder="আপনার নাম লিখুন (সবাই দেখবে)" aria-label="আপনার নাম">`}
@@ -139,7 +139,7 @@ Object.assign(A,{
   if(!r.ok)return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');
   try{const all=cmVotes();if(send)all[id]=send;else delete all[id];const ks=Object.keys(all);if(ks.length>300)ks.slice(0,ks.length-300).forEach(k=>delete all[k]);localStorage.setItem('fn_cm_votes',JSON.stringify(all));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   const m=CM.items.find(x=>x.id===id);if(m){m.up=pos(r.up);m.down=pos(r.down)}cmPaint()},
- async cmSend(){if(CM.sending)return;const text=CM.text.trim(),name=CM.name.trim(),re=CM.re;
+ async cmSend(){if(CM.sending)return;const text=CM.text.trim(),name=(CM.name.trim()||pfChatName()),re=CM.re;
   if(!name)throw 'আপনার নাম লিখুন';if(badName(name)){CM.editName=true;cmPaint();const n=$('.cmform .cnamein');if(n)n.focus();throw 'নামে "এডমিন" বা "admin" চলবে না। শুধু আপনার নাম লিখুন'}if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
   CM.sending=true;const b=$('#cmsend');if(b){b.disabled=true;b.textContent='পাঠানো হচ্ছে…'}
   const r=await postJSON(CM_URL,{text,name,c:CM.topic,k:re?'':CM.kind,re,img:CM.photo||'',dev:cmDev(),...myContact(),...(typeof ptAuth==='function'&&ptAuth()?{gid:ptAuth().id,gauth:ptAuth().auth}:{}),website:$('#hp')?.value||''},40000);

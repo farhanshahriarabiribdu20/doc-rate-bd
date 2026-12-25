@@ -1,4 +1,5 @@
 import React from 'react';
+import NumInput from '../NumInput';
 import { Note, Stat, Grid, fix, money, inputCls, useSaved, TypeSelect } from './ui';
 import { INGREDIENTS, FEED_TARGETS_BY, BIRD_TYPES, feedMix } from '../../utils/farmCalc';
 
@@ -31,8 +32,8 @@ export default function FeedMix() {
             <select value={row.key} onChange={(e) => upd(i, 'key', e.target.value)} className={inputCls}>
               {Object.entries(INGREDIENTS).filter(([k]) => k === row.key || unused.includes(k)).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
             </select>
-            <input type="number" step="0.1" value={row.pct} onChange={(e) => upd(i, 'pct', e.target.value)} className={`${inputCls} text-center px-1`} />
-            <input type="number" value={row.price} onChange={(e) => upd(i, 'price', e.target.value)} className={`${inputCls} text-center px-1`} />
+            <NumInput step="0.1" value={row.pct} onChange={(e) => upd(i, 'pct', e.target.value)} className={`${inputCls} text-center px-1`} />
+            <NumInput value={row.price} onChange={(e) => upd(i, 'price', e.target.value)} className={`${inputCls} text-center px-1`} />
             <button onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label="মুছুন" className="text-slate-400 hover:text-rose-600 cursor-pointer text-lg">×</button>
           </div>
         ))}

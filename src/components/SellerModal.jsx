@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import NumInput from './NumInput';
 import { DISTRICT_GROUPS } from '../data/districts';
 import { compressImage } from '../utils/compressImage';
 import { X, Loader2, ImagePlus, CheckCircle2, AlertTriangle, Trash2, RefreshCw, BadgeCheck, PlusCircle } from 'lucide-react';
@@ -148,7 +149,7 @@ export default function SellerModal({ onClose, onChanged }) {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className={label}>পরিমাণ *</label>
-                      <input type="number" min="1" step="any" className={input} value={form.quantity} onChange={setF('quantity')} required placeholder="যেমন: 500" />
+                      <NumInput min="1" step="any" className={input} value={form.quantity} onChange={setF('quantity')} required placeholder="যেমন: 500" />
                     </div>
                     <div>
                       <label className={label}>একক *</label>
@@ -160,7 +161,7 @@ export default function SellerModal({ onClose, onChanged }) {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className={label}>বয়স <span className="font-normal text-slate-500">(ঐচ্ছিক)</span></label>
-                      <input type="number" min="0" step="1" className={input} value={form.age} onChange={setF('age')} placeholder="যেমন: 25" />
+                      <NumInput min="0" step="1" className={input} value={form.age} onChange={setF('age')} placeholder="যেমন: 25" />
                     </div>
                     <div>
                       <label className={label}>বয়সের একক</label>
@@ -171,7 +172,7 @@ export default function SellerModal({ onClose, onChanged }) {
                   </div>
                   <div>
                     <label className={label}>{UNIT_BN[form.unit].per} দাম (৳) <span className="font-normal text-slate-500">— ফাঁকা রাখলে "দর আলোচনা সাপেক্ষে"</span></label>
-                    <input type="number" min="0" step="any" className={input} value={form.price} onChange={setF('price')} placeholder="যেমন: 145" />
+                    <NumInput min="0" step="any" className={input} value={form.price} onChange={setF('price')} placeholder="যেমন: 145" />
                   </div>
                   <div>
                     <label className={label}>জেলা *</label>
