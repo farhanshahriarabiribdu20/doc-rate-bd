@@ -276,17 +276,35 @@ export async function fetchRateSubmissions(key) {
   try {
     const res = await fetch(`/api/rate-submissions?t=${Date.now()}`, { headers: adminHeaders(key), cache: 'no-store' });
     const body = await json(res);
-    if (res.ok && body?.success && Array.isArray(body.submissions)) return body.submissions;
-    return { status: res.status || 0 };
+    if (!(res.ok && body?.success && Array.isArray(body.submissions))) return { status: res.status || 0 };
+    // rates sent for a district (Home card of the app, district form of the site) live in their own document
+    const res2 = await fetch('/api/feedback?reports=1&admin=1', { headers: adminHeaders(key), cache: 'no-store' });
+    const rep = await json(res2);
+    if (!(res2.ok && rep?.success && Array.isArray(rep.items))) return { status: res2.status || 0 };
+    return [
+      ...body.submissions,
+      ...rep.items.map((r) => ({ id: `rp|${r.district}|${r.h}`, kind: 'report', district: r.district, h: r.h, values: r.values, name: r.name || 'ভিজিটর', createdAt: new Date(r.t || 0).toISOString(), rateDate: rep.date, ed: r.ed }))
+    ].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   } catch { return { status: 0 }; }
 }
 
-/** Admin: delete visitor rates (wrong or spam). */
-export async function deleteRateSubmissions(key, ids) {
+/** Admin: delete one visitor rate (wrong or spam), of any kind. */
+export async function deleteUserRate(key, sub) {
+  const rep = sub.kind === 'report';
   try {
-    const res = await fetch('/api/rate-submissions', { method: 'DELETE', headers: adminHeaders(key), body: JSON.stringify({ ids }) });
+    const res = await fetch(rep ? '/api/feedback?reports=1' : '/api/rate-submissions', { method: 'DELETE', headers: adminHeaders(key), body: JSON.stringify(rep ? { district: sub.district, h: sub.h } : { ids: [sub.id] }) });
     return res.ok;
   } catch { return false; }
+}
+
+/** Admin: correct the numbers of one visitor rate. Returns { ok, values, error }. */
+export async function editUserRate(key, sub, values) {
+  const rep = sub.kind === 'report';
+  try {
+    const res = await fetch(rep ? '/api/feedback?reports=1' : '/api/rate-submissions', { method: 'PUT', headers: adminHeaders(key), body: JSON.stringify(rep ? { district: sub.district, h: sub.h, values } : { id: sub.id, values }) });
+    const body = await json(res);
+    return { ok: res.ok && !!body?.success, values: body?.values, error: body?.error || '' };
+  } catch { return { ok: false, error: '' }; }
 }
 
 /** Heartbeat for the "online now" counter. Returns { enabled, count } (enabled=false when the server has no store for it). */

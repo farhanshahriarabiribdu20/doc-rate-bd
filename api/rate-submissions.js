@@ -20,6 +20,7 @@ import trustedHandler, { trustedFor } from './_trusted.js';
 //   POST   (public)         -> store a submission (it is live straight away)
 //   GET ?live=1 (public)    -> today's user rates, one value per rate (the median when several people sent one)
 //   GET    (admin)          -> list all stored submissions with name / phone
+//   PUT    (admin)          -> correct the number(s) of one: {id, values}
 //   DELETE (admin)          -> remove one (e.g. a wrong or spam rate)
 // The last few days of submissions live in ONE small blob. A submission is then a single storage write and
 // reading them never needs list() (on the free Vercel Blob plan every put / list counts against 2,000 a month).
@@ -273,6 +274,20 @@ export default async function handler(req, res) {
       const submissions = (await readItems()).items
         .sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
       return res.status(200).json({ success: true, submissions });
+    }
+
+    // admin corrects a wrong number in one submission (same limits as a visitor's; an emptied field is dropped)
+    if (req.method === 'PUT') {
+      if (!(await requireAdmin(req, res))) return;
+      const body = parseBody(req);
+      if (typeof body?.id !== 'string' || !ID_RE.test(body.id)) return res.status(400).json({ success: false, error: 'valid id required' });
+      const { v: prevV, items } = await readItems();
+      const old = items.find((e) => e.id === body.id);
+      if (!old) return res.status(404).json({ success: false, error: 'রেটটি আর নেই। রিফ্রেশ করুন।' });
+      const v = validate({ kind: old.kind, targetId: old.targetId, zoneId: old.zoneId, values: body.values, rate: body.values?.rate });
+      if (v.error) return res.status(400).json({ success: false, error: 'সংখ্যাটি ঠিক নয়। আবার দেখে লিখুন।' });
+      await writeFresh(RECENT_PATH, { items: items.map((e) => (e.id === old.id ? { ...e, values: v.values, ed: true } : e)) }, prevV, 'admin');
+      return res.status(200).json({ success: true, values: v.values });
     }
 
     if (req.method === 'DELETE') {

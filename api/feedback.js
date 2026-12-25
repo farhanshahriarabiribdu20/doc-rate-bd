@@ -121,7 +121,41 @@ function reportStats(field, district, d) {
   return { district: pack(mine), country: pack(all) };
 }
 
+// Admin: list (GET &admin=1), correct (PUT {district, h, values}) or remove (DELETE {district, h}) one district report.
+async function reportsAdmin(req, res) {
+  if (!(await requireAdmin(req, res))) return undefined;
+  const stored = await readFresh(REPORTS_PATH);
+  const d = { ...(stored?.d || {}) };
+  if (req.method === 'GET') {
+    const items = Object.entries(d).flatMap(([district, list]) => list.map((r) => ({ district, h: r.h, values: r.f || {}, name: r.n || '', t: r.t, ed: !!r.ed })));
+    return res.status(200).json({ success: true, date: stored?.date || '', items });
+  }
+  const body = parseBody(req) || {};
+  const list = Object.hasOwn(d, String(body.district)) ? d[body.district] : [];
+  const old = list.find((r) => r.h === body.h);
+  if (!old) return res.status(404).json({ success: false, error: 'রেটটি আর নেই। রিফ্রেশ করুন।' });
+  if (req.method === 'DELETE') {
+    const left = list.filter((r) => r !== old);
+    if (left.length) d[body.district] = left; else delete d[body.district];
+    await writeFresh(REPORTS_PATH, { date: stored.date, d }, stored.v, 'admin');
+    return res.status(200).json({ success: true });
+  }
+  const f = {};
+  for (const [field, [min, max]] of Object.entries(REPORT_FIELDS)) {
+    const raw = body.values?.[field];
+    if (raw === undefined || raw === null || String(raw).trim() === '') continue;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < min || n > max) return res.status(400).json({ success: false, error: `রেট ${min}–${max} এর মধ্যে হতে হবে।` });
+    f[field] = Math.round(n * 100) / 100;
+  }
+  if (!Object.keys(f).length) return res.status(400).json({ success: false, error: 'অন্তত একটি রেট লিখুন।' });
+  d[body.district] = list.map((r) => (r === old ? { ...r, f, ed: true } : r));
+  await writeFresh(REPORTS_PATH, { date: stored.date, d }, stored.v, 'admin');
+  return res.status(200).json({ success: true, values: f });
+}
+
 async function reportsHandler(req, res, districts) {
+  if (req.method === 'PUT' || req.method === 'DELETE' || (req.method === 'GET' && req.query?.admin)) return reportsAdmin(req, res);
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
     const stored = await readFresh(REPORTS_PATH);
