@@ -37,20 +37,22 @@ Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে
 
 // ---- "আমার নাম যোগ করুন": a logged-in user adds / changes / removes his own row (name, mobile, district, type) ----
 const DIRF={row:null,busy:false,loaded:false};
-V.diradd=()=>head('আমার নাম যোগ করুন','handshake','dir')+`<main><div class="card"><label for="daN">নাম</label><input id="daN" maxlength="40" autocomplete="name" value="${esc(DIRF.row?DIRF.row.n:(dirAuth()?(JSON.parse(localStorage.getItem('fn_pf')||'{}').name||''):''))}">
- <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:'')}">
- <label for="daD">জেলা</label><select id="daD">${districtOptions(DIRF.row?DIRF.row.d:(typeof myDistrict==='function'?myDistrict():''),'জেলা বাছুন')}</select>
+// a new row starts with what the profile already knows (number, district, company, type)
+const dirPf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return {}}};
+V.diradd=()=>head('আমার নাম যোগ করুন','handshake','dir')+`<main><div class="card"><label for="daN">নাম</label><input id="daN" maxlength="40" autocomplete="name" value="${esc(DIRF.row?DIRF.row.n:(dirPf().name||''))}">
+ <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
+ <label for="daD">জেলা</label><select id="daD">${districtOptions(DIRF.row?DIRF.row.d:(dirPf().dt||(typeof myDistrict==='function'?myDistrict():'')),'জেলা বাছুন')}</select>
  <div class="chips"><button class="small ${(DIRF.t||'dealer')==='dealer'?'on':''}" data-act="daType" data-id="dealer">ডিলার</button><button class="small ${DIRF.t==='paikar'?'on':''}" data-act="daType" data-id="paikar">পাইকার</button></div>
- <div id="daCoBox" ${(DIRF.t||'dealer')==='dealer'?'':'hidden'}><label for="daCo">কোন কোম্পানির ডিলার</label><input id="daCo" maxlength="40" placeholder="কোম্পানির নাম লিখুন" value="${esc(DIRF.row&&DIRF.row.co||'')}"></div>
+ <div id="daCoBox" ${(DIRF.t||'dealer')==='dealer'?'':'hidden'}><label for="daCo">কোন কোম্পানির ডিলার</label><input id="daCo" maxlength="40" placeholder="কোম্পানির নাম লিখুন" value="${esc(DIRF.row?DIRF.row.co||'':(dirPf().type==='dealer'&&dirPf().cn||''))}"></div>
  <button class="btn gold" data-act="daSave" ${DIRF.busy?'disabled':''}>${DIRF.busy?'সংরক্ষণ হচ্ছে…':'তালিকায় যোগ করুন'}</button>
  ${DIRF.row&&DIRF.row.s?'<button class="btn line" data-act="daDel">আমার নাম সরান</button>':''}</div></main>`;
 LOAD.diradd=async()=>{const a=dirAuth();DIRF.loaded=false;if(!a){go('dir');return toast('আগে প্রোফাইলে লগইন করুন')}
  try{const r=await postJSON(DIR_URL,{action:'mine',...a},12000);if(r.ok&&r.row){DIRF.row=r.row;DIRF.t=r.row.t}else{DIRF.row=null}}catch(e){DIRF.row=null}
- DIRF.loaded=true;if(view==='diradd')render()};
+ DIRF.loaded=true;if(view==='diradd'&&DIRF.row&&!DIRF.busy)render()};
 Object.assign(A,{
- dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t='';go('diradd')},
+ dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t=dirPf().type==='paikar'?'paikar':'';go('diradd')},
  daType(e){DIRF.t=e.dataset.id==='paikar'?'paikar':'dealer';document.querySelectorAll('[data-act="daType"]').forEach(b=>b.classList.toggle('on',b.dataset.id===DIRF.t));const cb=document.getElementById('daCoBox');if(cb)cb.hidden=DIRF.t==='paikar'},
- async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=(($('#daP')||{}).value||'').replace(/\D/g,''),d=($('#daD')||{}).value||'';
+ async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=en(($('#daP')||{}).value||'').replace(/\D/g,''),d=($('#daD')||{}).value||'';
   if(n.trim().length<2)return toast('নাম লিখুন');if(!/^01[3-9]\d{8}$/.test(p))return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
   DIRF.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:isP?'paikar':'dealer',co},15000);DIRF.busy=false;

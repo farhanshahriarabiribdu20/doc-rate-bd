@@ -1,4 +1,5 @@
 import React from 'react';
+import NumInput from '../NumInput';
 import { NumField, Stat, Note, Grid, money, fix, useSaved, TypeSelect } from './ui';
 import { mortalityLoss, BIRD_TYPES, n } from '../../utils/farmCalc';
 
@@ -37,7 +38,7 @@ export default function Mortality() {
           {WEEKS.map(([, label], i) => (
             <label key={label} className="block text-center">
               <span className="block text-[11px] text-slate-500 mb-1">{label}</span>
-              <input type="number" min="0" value={s.w[i]} onChange={(e) => setS({ ...s, w: s.w.map((x, j) => (j === i ? (e.target.value === '' ? '' : Number(e.target.value)) : x)) })} className="w-full px-2 py-2 border border-slate-200 rounded-xl text-sm font-bold text-center focus:ring-2 focus:ring-emerald-500 outline-none" />
+              <NumInput min="0" value={s.w[i]} onChange={(e) => setS({ ...s, w: s.w.map((x, j) => (j === i ? (e.target.value === '' ? '' : Number(e.target.value)) : x)) })} className="w-full px-2 py-2 border border-slate-200 rounded-xl text-sm font-bold text-center focus:ring-2 focus:ring-emerald-500 outline-none" />
             </label>
           ))}
         </div>

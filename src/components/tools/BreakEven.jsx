@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import NumInput from '../NumInput';
 import { ChevronDown, Copy, Share2, Save, RotateCcw, Trash2, Check, TrendingUp, TrendingDown, Download } from 'lucide-react';
 import { Field, inputCls, NumField, Note, TypeSelect } from './ui';
 import { n } from '../../utils/farmCalc';
@@ -138,8 +139,8 @@ export default function BreakEven({ initialLiveRates }) {
             ))}
           </div>
           {s.mode === 'fcr'
-            ? <Field hint={`≈ ${fmt(r.feedBags, 1)} বস্তা ফিড`}><input type="number" inputMode="decimal" step="0.01" min="0" value={s.fcr} onChange={(e) => set('fcr')(e.target.value === '' ? '' : Number(e.target.value))} className={inputCls} /></Field>
-            : <Field hint={`≈ FCR ${fmt(r.fcrNow, 2)}`}><input type="number" inputMode="decimal" step="0.5" min="0" value={s.bags} onChange={(e) => set('bags')(e.target.value === '' ? '' : Number(e.target.value))} className={inputCls} /></Field>}
+            ? <Field hint={`≈ ${fmt(r.feedBags, 1)} বস্তা ফিড`}><NumInput inputMode="decimal" step="0.01" min="0" value={s.fcr} onChange={(e) => set('fcr')(e.target.value === '' ? '' : Number(e.target.value))} className={inputCls} /></Field>
+            : <Field hint={`≈ FCR ${fmt(r.fcrNow, 2)}`}><NumInput inputMode="decimal" step="0.5" min="0" value={s.bags} onChange={(e) => set('bags')(e.target.value === '' ? '' : Number(e.target.value))} className={inputCls} /></Field>}
         </div>
       </div>
 

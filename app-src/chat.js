@@ -113,7 +113,7 @@ function chatForm(){const r=CHAT.re&&CHAT.items.find(m=>m.id===CHAT.re),pn=pfCha
  ${CHAT.photo?`<div class="cph"><img src="${esc(CHAT.photo)}" alt="বাছাই করা ছবি"><button class="x" data-act="chatDrop" aria-label="ছবি সরান">${IC_X}</button></div>`:''}<div class="cin"><button class="cplus ${opt?'on':''}" data-act="chatMore" aria-label="আরও অপশন" aria-expanded="${!!opt}">${CI.plus}</button><div class="cpill"><textarea id="ctext" rows="1" class="plain chatin" data-input="ctext" maxlength="300" placeholder="মেসেজ লিখুন…" aria-label="মেসেজ">${esc(CHAT.text)}</textarea><label class="cam" aria-label="ছবি দিন">${CI.cam}<input type="file" accept="image/*" data-change="chatphoto" hidden></label></div><button class="csendbtn" data-act="chatSend" id="csend" aria-label="পাঠান">${CHAT.sending?'…':CI.send}</button></div>${hp}</div>`}
 function rcPanel(){const r=CHAT.rc;if(!r.d)r.d=myDistrict();const u=RCU[RCL[r.k][2]];
  return `<div class="rcpanel"><button class="x rcx" data-act="chatRc" aria-label="বন্ধ করুন">${IC_X}</button><div class="rcrow"><select data-input="rck" aria-label="কিসের দর">${RCK.map(k=>`<option value="${k[0]}" ${r.k===k[0]?'selected':''}>${k[1]}</option>`).join('')}</select><select data-input="rcd" aria-label="জেলা"><option value="">জেলা বাছুন</option>${DISTRICTS.map(d=>`<option ${r.d===d?'selected':''}>${d}</option>`).join('')}</select></div>
- <div class="rcrow"><input id="rcp" type="number" inputmode="decimal" min="1" max="5000" data-input="rcp" value="${esc(r.p)}" placeholder="দাম (টাকা/${u})" aria-label="দাম"><button class="btn" data-act="chatRcSend">পাঠান</button></div></div>`}
+ <div class="rcrow"><input id="rcp" inputmode="decimal" maxlength="7" autocomplete="off" data-input="rcp" value="${esc(r.p)}" placeholder="দাম (টাকা/${u})" aria-label="দাম"><button class="btn" data-act="chatRcSend">পাঠান</button></div></div>`}
 // ---- phone notifications for the chat (browser / installed web app; the Android APK's WebView has no web push) ----
 const CPUSH_OK=()=>!window.FNApp&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const cpush={on:false,busy:false,denied:false,ready:false};
@@ -229,7 +229,7 @@ Object.assign(A,{
   if(!await chatPost({text,img:CHAT.photo||'',q:!CHAT.re&&/[?？]|প্রশ্ন/.test(text),re:CHAT.re,c:CHAT.re?((CHAT.items.find(m=>m.id===CHAT.re)||{}).c||'rate'):curTopic()},{clear(){CHAT.text='';CHAT.photo='';CHAT.re=th;CHAT.editName=false},restore(){CHAT.text=sv.text;CHAT.photo=sv.photo;CHAT.re=sv.re;CHAT.editName=sv.edit}}))return;
   await chatAfter()},
  chatRc(){CHAT.rcOpen=!CHAT.rcOpen;CHAT.q=false;fill('#cform',chatForm())},
- async chatRcSend(){if(CHAT.sending)return;const r=CHAT.rc,p=Math.round(Number(String(r.p).replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c)))*100)/100;
+ async chatRcSend(){if(CHAT.sending)return;const r=CHAT.rc,p=Math.round(Number(en(r.p))*100)/100;
   if(!DISTRICTS.includes(r.d))throw 'জেলা বাছুন';if(!(p>=1&&p<=5000))throw 'দাম লিখুন';
   const rc={k:r.k,p,d:r.d};if(!await chatPost({text:rcText(rc),rc,c:'rate',q:false,re:''}))return;
   CHAT.rc.p='';CHAT.rcOpen=false;CHAT.more=false;await chatAfter()},

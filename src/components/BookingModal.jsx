@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import NumInput from './NumInput';
 import { X, MessageCircle, Phone, CheckCircle2 } from 'lucide-react';
 
 export default function BookingModal(props) {
@@ -92,8 +93,8 @@ function BookingModalContent({ onClose, selectedItem, settings, lang }) {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 {lang === 'bn' ? 'বাচ্চার পরিমাণ (পিস)' : 'Quantity (pcs)'}
               </label>
-              <input
-                type="number"
+              <NumInput
+                
                 min={selectedItem.minBooking || 100}
                 step={50}
                 required
