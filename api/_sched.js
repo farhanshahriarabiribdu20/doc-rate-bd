@@ -29,16 +29,17 @@ async function morningText() {
   } catch (err) { console.error('morning text failed', err); return generic; }
 }
 
-// 10:00 Dhaka: today's ready rate is still missing (neither the five-box price nor the mokam list is of today) -> one Telegram message to the
+// 10:00 Dhaka: today's ready rate is still missing (no picture for the ready market uploaded today and no five-box price) -> one Telegram message to the
 // OWNER only (never the public channel). A failed read sends nothing. Reads only.
 async function readyReminder() {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chat = process.env.TELEGRAM_ADMIN_CHAT_ID;
   if (!token || !chat) return { skipped: 'not_configured' };
   const today = dhakaDay();
-  const [quick, site] = await Promise.all([getDoc('ready-quick.json'), getDoc('site-data.json')]);
-  if (quick?.d === today || site?.settings?.readyDateISO === today) return { skipped: 'done' };
-  const text = '🐔 আজকের রেডি মুরগির দর এখনো দেওয়া হয়নি।\nfosholnexa.com → অ্যাডমিন → "ইউজার রেট" ট্যাবের উপরের ৫টা ঘরে লিখে সেভ করুন।';
+  const [quick, pics] = await Promise.all([getDoc('ready-quick.json'), getDoc('gallery/index.json')]);
+  const picToday = (pics?.images || []).some((i) => i?.target !== 'doc' && dhakaDay(Number(i?.createdAt) || 0) === today);
+  if (quick?.d === today || picToday) return { skipped: 'done' };
+  const text = '🐔 আজকের রেডি মুরগির দরের ছবি এখনো দেওয়া হয়নি।\nfosholnexa.com → অ্যাডমিন → ছবির ট্যাব থেকে "রেডি মুরগি" বেছে আপলোড করুন।';
   const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) });
   return { sent: r.ok };
 }
