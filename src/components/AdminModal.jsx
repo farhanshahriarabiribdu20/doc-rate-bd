@@ -35,7 +35,7 @@ import { applyExcelPlan } from '../utils/excelRates';
 import { clearZoneRates } from '../data/zones';
 import {
   adminLogin, publishSiteData, fetchFeedbacks, deleteFeedback, clearAllFeedbacks, saveRateDays,
-  fetchRateSubmissions, fetchGalleryFull, deleteRateSubmissions, sendTelegram
+  fetchRateSubmissions, fetchGalleryFull, deleteUserRate, editUserRate, sendTelegram
 } from '../services/api';
 import { todayISO } from '../utils/date';
 import { buildShareText } from '../utils/shareText';
@@ -225,11 +225,21 @@ function AdminModalContent({
   }, [adminKey, onSubsTab, loadSubs]);
 
   const handleDeleteSub = async (sub) => {
-    const ok = await deleteRateSubmissions(adminKey, [sub.id]);
+    if (!window.confirm('এই রেটটি মুছে ফেলবেন? সাইট ও অ্যাপ থেকে সরে যাবে।')) return;
+    const ok = await deleteUserRate(adminKey, sub);
     if (ok) {
       setSubs((prev) => prev.filter((x) => x.id !== sub.id));
-      showToast('রেটটি মুছে ফেলা হয়েছে, সাইট থেকে কিছুক্ষণের মধ্যে সরে যাবে।');
-    } else showToast('মুছতে পারিনি। আবার চেষ্টা করুন।', 'error');
+      showToast('রেটটি মুছে ফেলা হয়েছে, কয়েক মিনিটের মধ্যে সবার ফোন থেকে সরে যাবে।');
+    } else showToast('মুছতে পারিনি। "রিফ্রেশ" চেপে আবার চেষ্টা করুন।', 'error');
+  };
+
+  const handleEditSub = async (sub, values) => {
+    const r = await editUserRate(adminKey, sub, values);
+    if (r.ok) {
+      setSubs((prev) => prev.map((x) => (x.id === sub.id ? { ...x, values: r.values || values, ed: true } : x)));
+      showToast('রেট ঠিক করা হয়েছে, কয়েক মিনিটের মধ্যে সবাই নতুনটা দেখবে।');
+    } else showToast(r.error || 'সেভ হয়নি। "রিফ্রেশ" চেপে আবার চেষ্টা করুন।', 'error');
+    return r.ok;
   };
 
   // ---- rate pictures (gallery) ----
@@ -1126,6 +1136,7 @@ function AdminModalContent({
                 rates={rates}
                 onReload={loadSubs}
                 onDelete={handleDeleteSub}
+                onEdit={handleEditSub}
               />
               </div>
             )}
