@@ -954,6 +954,8 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .ckrow small{min-width:48px;text-align:right;font-size:12px;font-weight:700}
 .zhead .zavg small{color:#e6f4ec}
 .tdv{display:inline-block;white-space:nowrap;padding:1px 6px;border-radius:8px;background:#d3f0db;color:#0b4a1f;font-weight:700}
+.dgok{font-style:normal;font-size:12px;font-weight:700;color:#15803d}
+.dgbox>.dgr:first-child{border-top:0}
 .hubby{display:block;color:#15803d;font-weight:600}
 .trst{margin:8px 0 0;color:#0f5223;font-weight:700;font-size:13.5px}
 .ckrow small.up{color:#15803d}.ckrow small.dn{color:#b91c1c}
@@ -2468,7 +2470,7 @@ const SRC={
  feed:{u:'/api/gallery?feed=1',keep:'fn_app_feed',pick:j=>({at:ts(j.updatedAt),list:list(j,'feeds').map(f=>({id:txt(f.id,40),company:txt(f.company,80),product:txt(f.product,100),type:txt(f.type,40),weight:txt(f.weight,30),price:pos(f.price),prev:pos(f.prevPrice),changed:day(f.changed)})).filter(f=>f.price)})},
  books:{u:'/api/gallery?books=1',keep:'fn_app_books',pick:j=>list(j,'books').filter(b=>okId(b.id)&&okUrl(b.pdfUrl)).map(b=>({id:b.id,title:txt(b.title),author:txt(b.author,100),desc:txt(b.desc,500),cover:okUrl(b.cover)?b.cover:'',pdfUrl:b.pdfUrl,pdfKb:pos(b.pdfKb),downloads:pos(b.downloads),createdAt:ts(b.createdAt)}))},
  reports:{u:'/api/feedback?reports=1',pick:j=>{if(!j.d||typeof j.d!=='object')throw 0;return {date:txt(j.date,10),d:Object.fromEntries(Object.entries(j.d).map(([k,l])=>[txt(k,40),arr(l).map(r=>({f:r.f||{},t:ts(r.t),n:txt(r.n,40)}))]))}}},
- ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':e.kind==='feed'?'feed':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t)}))},
+ ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':e.kind==='feed'?'feed':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t),ok:e.ok===true}))},
  top:{u:'/api/rate-submissions?top=1',pick:j=>({days:pos(j.days),people:pos(j.people),top:list(j,'top').map(g=>({who:txt(g.who,10),name:txt(g.name,40),count:pos(g.count),today:pos(g.today)}))})},
  market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
  wanted:{u:'/api/market?kind=buy',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
@@ -2523,6 +2525,9 @@ const badName=n=>/admin|moderator|fosholnexa|ফসলনেক্সা|অ্�
 
 // বাজার দর: the admin's rate pictures, the rates visitors send (by district, mokam or chick company), feed prices.
 // Viewing and zoom are open to everyone; downloading asks for the YouTube + Facebook follow, like the website.
+// owner, 25 Dec 2026: the ready tab = who gave a rate today, the admin's picture, the live-chat card. Everything that comes from the mokam SHEET
+// (zone / mokam boxes, averages, 7-day trend, date picker) is hidden in the app. The data is not deleted: `true` brings it all back.
+const SHOW_READY_SHEET=false;
 const SHOW_RATE_PICTURES=false; // as on the website (owner, 30 Nov 2026). true shows the admin's rate pictures again.
 const FOLLOW_KEY='fn_follow_ok'; // same follow key as the website
 const FIELD={broiler:'ব্রয়লার',broilerGrill:'ব্রয়লার (গ্রিল)',broilerMedium:'ব্রয়লার (মিডিয়াম)',broilerBig:'ব্রয়লার (বড়)',colorBird:'কালার বার্ড',sonali:'সোনালী',sonaliSuper:'সোনালী সুপার',eggBrown:'লাল ডিম',eggWhite:'সাদা ডিম',psCull:'পিএস কাল',rate:'বাচ্চার রেট'};
@@ -2592,11 +2597,11 @@ function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
  document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr'),w=b.querySelector('.nw');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}if(w)w.hidden=!!c});
  document.querySelectorAll('nav [data-go="rchat"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);const m=b.querySelector('.nmk');if(m)m.remove()})}
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
-V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${CHATTOP()}
+V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${SHOW_READY_SHEET?CHATTOP():''}
 <div class="grid3 seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],['egg','ডিম']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
-${t==='egg'?'':dayCard(t)}
-${t==='doc'?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
-<div id="dyn" class="stack"></div></main>`};
+${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)?'':dayCard(t)}
+${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
+<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
 const dayWarn=ms=>{if(!ms)return '';const age=Math.round((Date.parse(dhakaDay())-Date.parse(dhakaDay(ms)))/864e5);return `<div class="mut">আপলোড: ${dt(dhakaDay(ms))}</div>${age>=2?`<div class="testbar warn"><b>${bn(age)} দিন আগে আপলোড করা।</b> ছবিতে লেখা তারিখ দেখে নিন।</div>`:''}`};
 const title=i=>esc(i.caption||'রেট চার্ট');
 const shotCard=(i,t,old)=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}" loading="lazy"><span>🔍 বড় করে দেখুন</span></button><b>${title(i)}${nb(i.createdAt)}</b>${old?`<div class="mut">আপলোড: ${dt(dhakaDay(i.createdAt))}</div>`:dayWarn(i.createdAt)}<div class="grid2"><button class="btn" data-act="download" data-id="${i.id}">⬇ ডাউনলোড</button><button class="btn line" data-act="shareRates" data-kind="${t}">লিংক পাঠান</button></div></div>`;
@@ -2604,6 +2609,20 @@ function pictures(t){if(!SHOW_RATE_PICTURES)return '';const all=NET.gallery.data
  return status('gallery','রেটের ছবি')+(l.map(i=>shotCard(i,t)).join('')
  ||(all&&NET.gallery.state!=='loading'?'<div class="card">আজকের রেটের ছবি এখনো দেওয়া হয়নি।</div>':''))
  +(l.length&&pos(v?.today?.[t])?`<p class="mut">আজ ${bn(pos(v.today[t]))} জন দেখেছেন · মোট ${bn(pos(v.total?.[t]))}</p>`:'')}
+
+// ---------- রেডি মুরগির পাতা ----------
+// everybody who sent a ready-bird rate today (district rates + mokam rates), newest first
+function readyGivers(){const keep=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>FIELD[k]&&!isEgg(k)&&pos(v)));
+ const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f)}))),
+  ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
+ if(!l.length)return '';
+ return `<h2>আজ যাঁরা রেট দিয়েছেন</h2><div class="card dgbox">${l.slice(0,8).map(x=>`<div class="dgr"><span class="dgb"><span class="dgn"><b>${x.n?esc(x.n):'একজন ভিজিটর'}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}</b><small>${x.where?esc(x.where)+' · ':''}${ago(x.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>${l.length>8?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
+// the admin's picture(s) for the ready market: only those of the newest upload day, with that day in the title
+function readyPicture(){const l=(NET.gallery.data||[]).filter(i=>i.target==='ready'||i.target==='all').sort((a,b)=>b.createdAt-a.createdAt);
+ if(!l.length)return status('gallery','রেটের ছবি');
+ const d=dhakaDay(l[0].createdAt),old=Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5);
+ return `<h2>${old?'রেডি মুরগির দর':'আজকের রেডি মুরগির দর'} · ${longDay(d)}</h2>${old>=2?`<div class="testbar warn"><b>ছবিটি ${bn(old)} দিন আগের</b></div>`:''}`
+  +l.filter(i=>dhakaDay(i.createdAt)===d).map(i=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}"></button>${i.caption?`<b>${esc(i.caption)}</b>`:''}</div>`).join('')}
 
 // ---------- তারিখ: today's list is the live one, an earlier day comes from the website's day archive ----------
 let docDay='', readyDay=''; // '' = today
@@ -2653,7 +2672,10 @@ const liveNow=()=>NET.live.data?.date===dhakaDay()?NET.live.data:null; // yester
 function liveNote(){if(NET.live.state!=='fail')return '';
  return `<div class="testbar warn"><b>ইউজারদের দেওয়া নতুন রেট আনা যায়নি।</b> ${liveNow()?'আজ আগে আনা ইউজার রেট দেখানো হচ্ছে, তাই কিছু দাম সাইটের সাথে আলাদা হতে পারে।':'এখন অ্যাডমিনের তালিকার দাম দেখানো হচ্ছে, তাই কিছু দাম সাইটের সাথে আলাদা হতে পারে।'} <button class="small" data-act="retry" data-key="live">আবার আনুন</button></div>`}
 function liveDoc(){const s=NET.site.data;return s?SITE.applyUserDocRates(s.docRates,liveNow()?.doc,s.updatedAt).map(SITE.bnRate):[]}
-function liveReady(){const s=NET.site.data;return s?SITE.applyUserReadyRates(s.ready,liveNow()?.ready,s.updatedAt,!!s.readyDate&&s.readyDate<dhakaDay()):[]}
+function liveReady(){const s=NET.site.data;
+ // the sheet is hidden: only what people sent today counts (also for the "today's average" hints in ads and in the sell-today sum)
+ if(s&&!SHOW_READY_SHEET){const l=SITE.applyUserReadyRates(s.ready,liveNow()?.ready,s.updatedAt,true).filter(r=>r.userFields).map(r=>({id:r.id,regionBn:r.regionBn,regionEn:r.regionEn,by:r.by,userFields:r.userFields,...Object.fromEntries(Object.keys(r.userFields).map(k=>[k,r[k]]))}));return l.length>=3?l:[]} // fewer than 3 mokams is not an average
+ return s?SITE.applyUserReadyRates(s.ready,liveNow()?.ready,s.updatedAt,!!s.readyDate&&s.readyDate<dhakaDay()):[]}
 const docData=(q,live)=>{if(live&&q>=live)return {state:'ok',date:live,rates:liveDoc()};if(!docArch[q])loadDay(docArch,q,'',a=>docClean(a).map(SITE.bnRate));return docArch[q]};
 // the chosen day and the two saved days before it, newest first
 function docDays(asked,live){const cols=[];let q=asked;
@@ -2752,7 +2774,8 @@ function todayCard(egg){if(!egg&&readyDay)return '';const keys=DFIELDS.filter(k=
  const box=(sub,rows)=>`<div class="card ckcard"><div class="lrow cardhead"><span><b>${egg?'আজকের ডিমের গড় দর':'আজকের রেডি মুরগির গড় দর'}</b><small>${sub}</small></span></div>${rows}</div>`;
  const row=(k,v,right)=>`<div class="ckrow">${img(FICON[k])}<b>${FIELD[k]}</b><span class="ckp">৳${fmt(v)}</span>${right}</div>`;
  if(q&&q.d===now){const l=keys.filter(k=>q.r[k]);if(l.length)return box(`সারা দেশ · ${longDay(now)} · ${egg?'প্রতি পিস':'প্রতি কেজি'}`,l.map(k=>{const o=q.p[k],d=o?Math.round((q.r[k]-o)*100)/100:0;return row(k,q.r[k],d?`<small class="${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</small>`:'<small></small>')}).join(''))}
- if((NET.site.data?.readyDate||'')>=now)return '';
+ if(SHOW_READY_SHEET&&(NET.site.data?.readyDate||'')>=now)return '';
+ if(!SHOW_READY_SHEET&&!egg)return ''; // the ready tab lists the people themselves
  const s=summary(Object.values(todaysReports()).flat()),l=keys.filter(k=>s[k]&&s[k].n>=3);
  return l.length?box(`খামারিদের দেওয়া · ${longDay(now)} · ${egg?'প্রতি পিস':'প্রতি কেজি'}`,l.map(k=>row(k,Math.round(s[k].v*100)/100,`<small>${bn(s[k].n)}টি দর</small>`)).join('')):''}
 // the mokam list of an earlier day must not be read as today's
@@ -2790,8 +2813,10 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   const rows=[...(todaysReports()[d]||[])].sort((a,b)=>b.t-a.t).map(r=>({r,v:Object.fromEntries(keys.filter(k=>pos(r.f[k])).map(k=>[k,r.f[k]]))})).filter(x=>Object.keys(x.v).length);
   const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
+
+ if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn',todayCard(false)+readyGivers()+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture());
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
- fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?eggView()
+ fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')
   :t==='ready'?pictures('ready')+readyView_()+trendView()
   :docView_()+pictures('doc'))
  +(old?`<button class="btn line" data-act="${t==='doc'?'setDocDay':'setReadyDay'}" data-id="">আজকের দরে ফিরুন</button>`:'')
@@ -2802,7 +2827,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  +listrow('givers','users','সেরা রেটদাতা')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
-LOAD.rates=()=>{shown=PAGE;need('chatmeta');if(tabOf()!=='doc')need('quick');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
+LOAD.rates=()=>{shown=PAGE;need('chatmeta');if(tabOf()!=='doc')need('quick');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready'){if(SHOW_READY_SHEET)need('trend');else{need('gallery');need('ufeed')}}countView(tabOf());
  setTimeout(()=>{if(!document.hidden&&view==='rates'&&NET.site.data&&NET.site.data.reportDate<dhakaDay())need('site',{force:true,quiet:true})},20000)};
 
 // ---------- ইউজারদের দেওয়া দর ----------
@@ -2819,7 +2844,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['chick','site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[]),...(tabOf()==='doc'?[]:['quick'])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['chick','site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?(SHOW_READY_SHEET?['trend']:['gallery','ufeed']):[]),...(tabOf()==='doc'?[]:['quick'])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -2830,7 +2855,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={quick:60000,chick:60000,site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
+const EVERY={gallery:120000,quick:60000,chick:60000,site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed','live'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;

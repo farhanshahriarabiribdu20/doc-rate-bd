@@ -192,7 +192,7 @@ export default async function handler(req, res) {
       const list = items.filter((e) => e.rateDate === today)
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
         .slice(0, 40)
-        .map((e) => ({ kind: e.kind, label: e.targetLabel || '', zoneId: e.zoneId || '', values: e.values || {}, name: e.name && e.name !== 'ভিজিটর' ? String(e.name).split(' ')[0] : '', t: Date.parse(e.createdAt) || 0 }));
+        .map((e) => ({ kind: e.kind, label: e.targetLabel || '', zoneId: e.zoneId || '', values: e.values || {}, name: e.name && e.name !== 'ভিজিটর' ? String(e.name).split(' ')[0] : '', t: Date.parse(e.createdAt) || 0, ...(e.pb ? { ok: true } : {}) }));
       return res.status(200).json({ success: true, date: today, items: list });
     }
 
