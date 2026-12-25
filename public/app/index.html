@@ -4344,7 +4344,7 @@ const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // A Google profile uses its id ("g-…") where a phone profile uses the number, so the salts below work unchanged.
 const pfPh=()=>PF.g?`<div class="cbnote" style="background:#e8f5e9;color:#1b5e20">✅ Google দিয়ে যাচাই হয়েছে${PF.g.name?': '+esc(PF.g.name):''}<br><button class="btn line" data-act="pfGCancel" style="margin-top:6px">বাতিল</button></div>`:`<div class="cbnote">প্রথমে Google দিয়ে ঢুকুন।</div>`;
 const pfGBtn=()=>PF.gcfg!==true?'':PF.gw?`<div class="cbnote" style="background:#fff8e1;color:#5d4037;margin-top:10px">⏳ Google-এর পেজে লগইন শেষ করে এখানে ফিরে আসুন। নিজে নিজে এগোবে…<br><button class="btn line" data-act="pfGCancel" style="margin-top:6px">বাদ দিন</button></div>`:`<button class="btn" data-act="pfGoogle" style="margin-top:8px">🇬 Google দিয়ে খুলুন / ঢুকুন</button>`;
-function pfGLoad(){if(PF.gcfg!==null&&PF.gcfg!=='err'||PF.gl)return;PF.gl=1;PF.gcfg=null;postJSON(GLU,{action:'cfg'},8000).then(r=>{PF.gl=0;PF.gcfg=r&&r.ok?!!r.enabled:'err';if(r&&r.cid){PF.cid=r.cid;try{if(PF.nat!==0&&window.FNApp&&typeof FNApp.appVersion==='function'&&FNApp.appVersion()>=27)PF.nat=1}catch(e){}}if(view==='profile')render()}).catch(()=>{PF.gl=0;PF.gcfg='err';if(view==='profile')render()})}
+function pfGLoad(){if(PF.gcfg!==null&&PF.gcfg!=='err'||PF.gl)return;PF.gl=1;PF.gcfg=null;postJSON(GLU,{action:'cfg'},8000).then(r=>{PF.gl=0;PF.gcfg=r&&r.ok?!!r.enabled:'err';if(r&&r.cid){PF.cid=r.cid;try{if(PF.nat!==0&&window.FNApp&&typeof FNApp.appVersion==='function'&&FNApp.appVersion()>=30)PF.nat=1}catch(e){}}if(view==='profile')render();if(!LG.p)glResume()}).catch(()=>{PF.gl=0;PF.gcfg='err';if(view==='profile')render()})}
 // APK 24+: Google's own account sheet over the app (FNApp.googleSignIn); the APK answers through window.fnGoogleNative(token|'', err)
 // A sign-in that was started but whose page got reloaded (phone short on memory while Google was open) is finished
 // from the saved verifier instead of showing the login screen again.
@@ -4352,17 +4352,17 @@ const glKeep=v=>{try{localStorage.setItem('fn_gl_v',JSON.stringify({v,t:Date.now
 const glDrop=()=>{try{localStorage.removeItem('fn_gl_v')}catch(e){}};
 function glResume(){if(PF.local||PF.gw||PF.gcfg!==true)return;let o=null;try{o=JSON.parse(localStorage.getItem('fn_gl_v')||'null')}catch(e){}
  if(!o||!o.v||Date.now()-o.t>300000){glDrop();return}PF.gb=1;PF.gw=1;render();pfGPoll(o.v,o.t)}
-async function pfGDone(g){glDrop();try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;PF.gw=0;PF.gb=0;PF.err='';
+async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;glDrop();PF.gw=0;PF.gb=0;PF.err='';
  if(x.exists&&!x.pin){let d=null;try{if(x.b){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
   try{localStorage.removeItem('fn_pf_hash')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':'স্বাগতম ✅');if(d)pfPush(true);else if(cbHasData())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
- if(!tok){PF.gb=0;PF.gw=0;render();if(err==='cancel'){PF.nat=0;return}if(err==='nogms'||/^fail/.test(err||'')){PF.nat=0;try{localStorage.setItem('fn_gl_err',String(err).slice(0,200))}catch(e){}if(/^fail:/.test(err||''))toast('Google কোড: '+String(err).slice(5,80));return A.pfGoogle()}return toast('Google লগইন হয়নি, আবার চেষ্টা করুন')}
+ if(!tok){PF.gb=0;PF.gw=0;render();PF.nat=0;try{localStorage.setItem('fn_gl_err',String(err).slice(0,200))}catch(e){}return A.pfGoogle()}
  try{const r=await postJSON(GLU,{action:'native',token:tok},15000);if(!r.ok||!r.id||!r.ticket)throw 0;await pfGDone({id:r.id,name:r.name||'',pic:r.pic||'',ticket:r.ticket})}
  catch(e){PF.gb=0;PF.gw=0;render();toast('Google লগইন যাচাই হয়নি, আবার চেষ্টা করুন')}};
 async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){glDrop();PF.gw=0;PF.gb=0;if(view==='profile')render();return toast('Google লগইন শেষ হয়নি, আবার চেষ্টা করুন')}
  try{const r=await postJSON(GLU,{action:'poll',v},12000);
-  if(r.ok&&r.id&&r.ticket){await pfGDone({id:r.id,name:r.name||'',pic:r.pic||'',ticket:r.ticket});return}
+  if(!PF.gw)return;if(r.ok&&r.id&&r.ticket){await pfGDone({id:r.id,name:r.name||'',pic:r.pic||'',ticket:r.ticket});return}
  }catch(e){}
  setTimeout(()=>pfGPoll(v,t0),2500)}
 // quiet upload of the accounts, same rules as the code backup (batched, only when changed)
@@ -4434,7 +4434,7 @@ Object.assign(A,{
   try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){if(pw)pw.close();PF.gb=0;PF.gcfg=false;render();return toast('এখন Google লগইন চালু নেই')}
    PF.gw=1;glKeep(v);render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
  pfEye(el){const i=document.getElementById(el.dataset.id);if(!i)return;const sh=i.type==='password';i.type=sh?'text':'password';el.textContent=sh?'🙈':'👁';el.setAttribute('aria-label',sh?'পিন লুকান':'পিন দেখুন')},
- pfGCancel(){PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
+ pfGCancel(){glDrop();PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
  pfPick(e){PF.type=e.dataset.t;document.querySelectorAll('#pfTypes .pft').forEach(b=>b.classList.toggle('on',b.dataset.t===PF.type));const w=document.getElementById('pfCnW');if(w){w.hidden=!(PF.type==='company'||PF.type==='dealer');const sp=w.querySelector('.pfbf>span');if(sp)sp.textContent=PF.type==='dealer'?'কোন কোম্পানির ডিলার':'কোম্পানির নাম'}const lw=document.getElementById('pfLsW');if(lw)lw.hidden=!(PF.type==='dealer'||PF.type==='paikar');pfChk()},
  async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin(($('#pfPin')||{}).value||''),pin2=pfPin(($('#pfPin2')||{}).value||'');
