@@ -546,6 +546,22 @@ export async function communityAdminAction(key, { ids, action, dev, ip }) {
   } catch { return false; }
 }
 
+/** Admin: comments under the app's rate pictures (api/_piccom.js). null when they cannot be read. */
+export async function fetchPicComments(key) {
+  try {
+    const res = await fetch('/api/rate-submissions?pc=1&admin=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? body : null;
+  } catch { return null; }
+}
+export async function deletePicComments(key, ids) {
+  try {
+    const res = await fetch('/api/rate-submissions?pc=1', { method: 'DELETE', headers: { 'Content-Type': 'application/json', 'x-admin-key': key }, body: JSON.stringify({ ids }) });
+    const body = await json(res);
+    return res.ok && body?.success === true;
+  } catch { return false; }
+}
+
 /** Admin: the app's dealer / paikar directory (api/_dir.js): every row + the removed profiles. null when it cannot be read. */
 export async function fetchDirAdmin(key) {
   try {

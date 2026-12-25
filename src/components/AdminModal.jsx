@@ -12,6 +12,7 @@ import MasterExcelPanel from './MasterExcelPanel';
 import { applyMasterPlan } from '../utils/masterGrades';
 import SubmissionsPanel from './SubmissionsPanel';
 import GalleryAdminPanel from './GalleryAdminPanel';
+import PicCommentsCard from './PicCommentsCard';
 import BooksAdminPanel from './BooksAdminPanel';
 import FeedAdminPanel from './FeedAdminPanel';
 import { fetchFeeds } from '../services/feed';
@@ -1130,7 +1131,10 @@ function AdminModalContent({
             )}
 
             {activeTab === 'gallery' && (
-              <GalleryAdminPanel adminKey={adminKey} gallery={gallery} onChange={setGallery} showToast={showToast} />
+              <>
+                <GalleryAdminPanel adminKey={adminKey} gallery={gallery} onChange={setGallery} showToast={showToast} />
+                <PicCommentsCard adminKey={adminKey} images={gallery.images} />
+              </>
             )}
 
             {activeTab === 'books' && (

@@ -22,7 +22,7 @@ const TIMEOUT_MS = 8000;
 // the busy, short-lived documents (default prefixes below, overridable with SUPABASE2_PREFIXES) and the community pictures live there,
 // everything else stays in the first project. Without the two variables nothing changes.
 const hasTwo = () => !!env('SUPABASE2_URL') && !!env('SUPABASE2_SERVICE_KEY');
-const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/,books/,market/img/,dm/,wanted/').split(',').map((x) => x.trim()).filter(Boolean);
+const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/,books/,market/img/,dm/,wanted/,piccom/').split(',').map((x) => x.trim()).filter(Boolean);
 const toB = (path) => hasTwo() && routed().some((x) => String(path || '').startsWith(x));
 const projOf = (path) => (toB(path)
   ? { base: env('SUPABASE2_URL').replace(/\/+$/, ''), key: env('SUPABASE2_SERVICE_KEY') }
@@ -194,11 +194,11 @@ export async function delDocsBefore(prefix, before) {
 }
 
 // Paths that are not site data: the undo history, daily backups and the write meter are rebuilt on their own.
-const EXCLUDED = /^(history|backups|meta|appuse|ratechat|community|cbk|pf|dm)\//;
+const EXCLUDED = /^(history|backups|meta|appuse|ratechat|community|cbk|pf|dm|piccom)\//;
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {
-  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'gl/', 'community/', 'chatseen/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
+  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'gl/', 'community/', 'chatseen/', 'piccom/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
   const out = {};
   docs.forEach((d) => { out[d.path] = d.data; });
   return out;
