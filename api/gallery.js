@@ -1,3 +1,4 @@
+import { dropPicture } from './_piccom.js';
 import { putImage, delImages, signBookUpload, delBookFile } from './_store.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { randomBytes } from 'node:crypto';
@@ -357,6 +358,7 @@ export default async function handler(req, res) {
       const next = images.filter((it) => it.id !== id);
       const out = await save(next);
       try { await delImages([target.url]); } catch { /* the list no longer points to it; a leftover blob is harmless */ }
+      await dropPicture(id); // its likes and comments (never throws)
       return out;
     }
 

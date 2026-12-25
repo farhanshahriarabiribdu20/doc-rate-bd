@@ -111,6 +111,7 @@ function exitToast(){let t=document.getElementById('exitToast');if(!t){t=documen
 window.fnBack=()=>{
  const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
  const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
+ if(document.getElementById('pcSheet')){pcClose();return true}
  if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
  if(document.body.classList.contains('gated'))return false;

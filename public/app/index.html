@@ -985,6 +985,29 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 .hmrow .chatTop em.nw{position:absolute;top:6px;right:6px;margin:0;padding:1px 6px;font-size:10px}
 .hmrow .chatTop .unr{font-size:11px}
 .chat .crow .mf2 .edt{font-size:10.5px;color:#7a857e;font-style:italic;order:1}.chat .crow .msg.me .edt{color:#d7f0de}
+
+/* likes + comments under the rate picture (owner, 25 Dec 2026) */
+.pcslot:empty{display:none}
+.pcbar{display:flex;border-top:1px solid #e6eee7;margin-top:4px;padding-top:6px}
+.pcbar button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;background:none;border-radius:12px;color:#4b5a50;font:600 15px/1.2 inherit;font-family:inherit}
+.pcbar button:active{background:#eef6ef}.pcbar button+button{border-left:1px solid #e6eee7;border-radius:0 12px 12px 0}
+.pcbar svg,.pcsend svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pcbar .on{color:#15702c;font-weight:700}.pcbar .on svg{fill:#bfe6c8}
+#pcSheet{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.pcback{position:absolute;inset:0;background:rgba(4,20,10,.55)}
+.pcpanel{position:relative;width:100%;max-width:480px;height:min(78%,640px);background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:var(--sab);animation:pcUp .2s ease-out}
+@keyframes pcUp{from{transform:translateY(40px);opacity:.4}}@media (prefers-reduced-motion:reduce){.pcpanel{animation:none}}
+.pctop{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 12px 18px;border-bottom:1px solid #e6eee7;font-size:17px}
+.pcx{width:40px;height:40px;border:0;border-radius:50%;background:#eef3ef;color:#33443a;display:grid;place-items:center;padding:0}.pcx svg{width:20px;height:20px}
+#pcList{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
+.pcnone{margin:auto;color:#6b7c70;font-size:14.5px}
+.pcrow{display:flex;gap:8px;align-items:flex-start}.pcrb{min-width:0;max-width:calc(100% - 40px)}
+.pcbub{background:#f1f4f1;border-radius:16px;padding:8px 13px;overflow-wrap:anywhere}.pcbub b{font-size:13.5px}.pcbub .cmtag{margin-left:6px}.pcbub p{margin:2px 0 0;font-size:15px;line-height:1.45;color:#1d2b22}
+.pcrm{display:flex;align-items:center;gap:6px;padding:0 8px}.pcrm small{color:#6b7c70;font-size:12px}.pcrm button{border:0;background:none;color:#55655a;font:600 12px inherit;font-family:inherit;min-height:34px;padding:0 8px}
+.pcform{border-top:1px solid #e6eee7;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:#fff}.pcform input#pcName{margin:0}
+.pcline{display:flex;align-items:flex-end;gap:8px}.pcline textarea{flex:1;min-width:0;margin:0;min-height:46px;height:46px;max-height:110px;border-radius:23px;padding:11px 16px;resize:none;font-size:15px;line-height:1.45;background:#f1f4f1;border:1px solid #dfe8e0}
+.pcsend{width:46px;height:46px;flex:none;border:0;border-radius:50%;background:#15702c;color:#fff;display:grid;place-items:center;padding:0}
+body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.pcform input{font-family:inherit}body.pcopen #fabs{display:none}
 </style>
 </head>
 <body>
@@ -2622,7 +2645,7 @@ function readyPicture(){const l=(NET.gallery.data||[]).filter(i=>i.target==='rea
  if(!l.length)return status('gallery','রেটের ছবি');
  const d=dhakaDay(l[0].createdAt),old=Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5);
  return `<h2>${old?'রেডি মুরগির দর':'আজকের রেডি মুরগির দর'} · ${longDay(d)}</h2>${old>=2?`<div class="testbar warn"><b>ছবিটি ${bn(old)} দিন আগের</b></div>`:''}`
-  +l.filter(i=>dhakaDay(i.createdAt)===d).map(i=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}"></button>${i.caption?`<b>${esc(i.caption)}</b>`:''}</div>`).join('')}
+  +l.filter(i=>dhakaDay(i.createdAt)===d).map(i=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}"></button>${i.caption?`<b>${esc(i.caption)}</b>`:''}${pcBar(i.id)}</div>`).join('')}
 
 // ---------- তারিখ: today's list is the live one, an earlier day comes from the website's day archive ----------
 let docDay='', readyDay=''; // '' = today
@@ -2814,7 +2837,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
- if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn',todayCard(false)+readyGivers()+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture());
+ if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn',todayCard(false)+readyGivers()+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture()),pcLoad();
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')
   :t==='ready'?pictures('ready')+readyView_()+trendView()
@@ -3356,6 +3379,7 @@ function exitToast(){let t=document.getElementById('exitToast');if(!t){t=documen
 window.fnBack=()=>{
  const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
  const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
+ if(document.getElementById('pcSheet')){pcClose();return true}
  if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
  if(document.body.classList.contains('gated'))return false;
@@ -3816,6 +3840,60 @@ Object.assign(A,{
   if(!r.ok){cmPaint();return toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
   try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
   CM.text='';CM.photo='';CM.compose=false;CM.re='';CM.kind='';CM.editName=false;if(re)CM.open=re;CM.state='idle';CM.bust=true;await cmLoad();toast(re?'উত্তর পাঠানো হয়েছে':'পোস্ট হয়ে গেছে')}
+});
+
+// ---------- রেটের ছবির নিচে লাইক ও কমেন্ট (owner, 25 Dec 2026) ----------
+// /api/rate-submissions?pc=1 (Supabase only; the bar is hidden when it is off or cannot be read). Comments open in a sheet of their own (#pcSheet
+// on <body>), because the rate screen redraws itself every minute or two and would wipe what is being typed.
+const PC={pics:{},got:0,busy:false,on:false,bust:false,open:'',text:'',name:'',edit:false,sending:false};
+const PC_URL='/api/rate-submissions?pc=1',PC_ID=/^c-g-[a-z0-9]{6,12}-[a-f0-9]{6}-\d{13}-[a-f0-9]{6}$/;
+const pcLikes=()=>cmGet('fn_pic_likes',{});
+const pcName=()=>pfChatName()||PC.name||(()=>{try{return localStorage.getItem('fn_chat_name')||''}catch(e){return ''}})();
+const pcWho=r=>{if(r.who)try{localStorage.setItem('fn_chat_who',r.who)}catch(e){}};
+function pcBarIn(id){const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
+ return `<div class="pcbar"><button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}">${CMI.like}<span>লাইক${p.lk?' '+bn(p.lk):''}</span></button><button data-act="pcOpen" data-id="${id}">${CMI.cmt}<span>কমেন্ট${n?' '+bn(n):''}</span></button></div>`}
+const pcBar=id=>`<div class="pcslot" data-pcs="${id}">${pcBarIn(id)}</div>`;
+const pcBars=()=>document.querySelectorAll('.pcslot').forEach(e=>{e.innerHTML=pcBarIn(e.dataset.pcs)});
+async function pcLoad(force){const ids=[...document.querySelectorAll('.pcslot')].map(e=>e.dataset.pcs).slice(0,4);
+ if(!ids.length||PC.busy||(!force&&Date.now()-PC.got<45000&&ids.every(i=>PC.pics[i])))return;PC.busy=true;
+ const act=PC.act;
+ try{const {r,j}=await request(PC_URL+'&ids='+ids.sort().join(',')+(PC.bust?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;
+  if(act!==PC.act)return; // a like or comment was made meanwhile: this answer is older than what the screen shows
+  PC.bust=false;PC.on=j.enabled!==false;PC.got=Date.now();
+  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pt:CM_TAG[m.pt]?m.pt:''}))}}
+  pcBars();pcList()}catch(e){}finally{PC.busy=false}}
+const pcRow=m=>{const mine=m.who&&m.who===cmWho();
+ return `<div class="pcrow">${cmAv(m.name,'sm')}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${m.pt?`<em class="cmtag">${CM_TAG[m.pt]}</em>`:''}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
+function pcList(end){const p=PC.pics[PC.open],el=document.getElementById('pcList');if(!p||!el)return;
+ el.innerHTML=p.items.length?p.items.map(pcRow).join(''):'<p class="pcnone">এখনো কোনো কমেন্ট নেই</p>';
+ const h=document.getElementById('pcHead');if(h)h.textContent='কমেন্ট'+(p.items.length?' '+bn(p.items.length):'');if(end)el.scrollTop=el.scrollHeight}
+function pcClose(){PC.open='';const s=document.getElementById('pcSheet');if(s)s.remove();document.body.classList.remove('pcopen')}
+function pcSheet(){const o=document.getElementById('pcSheet');if(o)o.remove();const n=pcName(),s=document.createElement('div');s.id='pcSheet';
+ s.innerHTML=`<div class="pcback" data-act="pcX"></div><div class="pcpanel" role="dialog" aria-modal="true" aria-label="কমেন্ট"><div class="pctop"><b id="pcHead">কমেন্ট</b><button class="pcx" data-act="pcX" aria-label="বন্ধ করুন">${IC_X}</button></div><div id="pcList"></div>
+ <div class="pcform">${n?'':`<input id="pcName" data-input="pcname" maxlength="30" placeholder="আপনার নাম" aria-label="আপনার নাম" value="${esc(PC.name)}">`}<div class="pcline"><textarea id="pcText" rows="1" maxlength="300" data-input="pctext" placeholder="কমেন্ট লিখুন…" aria-label="কমেন্ট">${esc(PC.text)}</textarea><button class="pcsend" data-act="pcSend" aria-label="পাঠান"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-5 16-3.5-6.5z"/></svg></button></div>${hp}</div></div>`;
+ document.body.appendChild(s);document.body.classList.add('pcopen');pcList(true)}
+Object.assign(INPUT,{pcname(el){PC.name=el.value},pctext(el){PC.text=el.value;el.style.height='auto';el.style.height=Math.min(110,el.scrollHeight)+'px'}});
+Object.assign(A,{
+ async pcLike(e){const id=e.dataset.id,p=PC.pics[id];if(!p||p.liking)return;p.liking=true;PC.act=(PC.act||0)+1;PC.bust=true;
+  const set=(v,d)=>{const l=pcLikes();if(v)l[id]=1;else delete l[id];const k=Object.keys(l);if(k.length>100)k.slice(0,k.length-100).forEach(x=>delete l[x]);cmSet('fn_pic_likes',l);p.lk=Math.max(0,p.lk+d);pcBars()};
+  const on=!pcLikes()[id];set(on,on?1:-1);
+  const r=await postJSON(PC_URL,{action:'like',pic:id,v:on?1:0,dev:cmDev()},12000);p.liking=false;
+  if(r.ok){pcWho(r);p.lk=pos(r.lk);pcBars()}else{set(!on,on?-1:1);toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}},
+ pcOpen(e){PC.open=e.dataset.id;PC.bust=true;pcSheet();pcLoad(true)},
+ pcX(){pcClose()},
+ async pcSend(){if(PC.sending)return;const id=PC.open,p=PC.pics[id],text=PC.text.trim(),name=pcName().trim();if(!p)return;
+  if(!text)throw 'কিছু লিখুন';if(!name)throw 'আপনার নাম লিখুন';if(badName(name))throw 'এই নামটি ব্যবহার করা যাবে না, অন্য নাম লিখুন';
+  PC.sending=true;PC.act=(PC.act||0)+1;PC.bust=true;const m={id:'x',t:Date.now(),name,text,who:cmWho(),pt:'',pending:true},box=()=>document.getElementById('pcText');
+  p.items.push(m);PC.text='';const b=box();if(b){b.value='';b.style.height='auto'}pcList(true);pcBars();
+  const a=typeof ptAuth==='function'&&ptAuth(),r=await postJSON(PC_URL,{pic:id,name,text,dev:cmDev(),...(a?{gid:a.id,gauth:a.auth}:{}),website:document.querySelector('#pcSheet #hp')?.value||''},15000);
+  PC.sending=false;
+  if(r.ok&&r.id){pcWho(r);m.id=r.id;m.who=r.who||m.who;m.pending=false;try{localStorage.setItem('fn_chat_name',name)}catch(e){}}
+  else{p.items=p.items.filter(x=>x!==m);if(!PC.text){PC.text=text;const t=box();if(t)t.value=text}toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}
+  pcList(r.ok);pcBars()},
+ pcDel(e){const id=e.dataset.id,pic=PC.open;askYesNo('pcdel'+id,{title:'কমেন্ট মুছবেন?',text:'কমেন্টটি সবার কাছ থেকে মুছে যাবে।',yes:'হ্যাঁ, মুছুন',no:'না, থাকুক',danger:true},async()=>{PC.act=(PC.act||0)+1;PC.bust=true;
+  const r=await postJSON(PC_URL,{action:'del',id,dev:cmDev()},12000);if(!r.ok&&r.status!==404)return toast(r.error||'মোছা যায়নি');
+  const p=PC.pics[pic];if(p)p.items=p.items.filter(x=>x.id!==id);pcList();pcBars()})},
+ async pcReport(e){const r=await postJSON(PC_URL,{action:'report',id:e.dataset.id,dev:cmDev()},12000);toast(r.ok?'রিপোর্ট পাঠানো হয়েছে, ধন্যবাদ':(r.error||'পাঠানো যায়নি'))}
 });
 
 // ---------- "কিনতে চাই" feed: Facebook-style posts, sellers answer with a comment (owner, 12 Dec 2026) ----------

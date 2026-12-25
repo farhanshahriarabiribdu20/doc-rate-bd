@@ -97,7 +97,7 @@ function readyPicture(){const l=(NET.gallery.data||[]).filter(i=>i.target==='rea
  if(!l.length)return status('gallery','রেটের ছবি');
  const d=dhakaDay(l[0].createdAt),old=Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5);
  return `<h2>${old?'রেডি মুরগির দর':'আজকের রেডি মুরগির দর'} · ${longDay(d)}</h2>${old>=2?`<div class="testbar warn"><b>ছবিটি ${bn(old)} দিন আগের</b></div>`:''}`
-  +l.filter(i=>dhakaDay(i.createdAt)===d).map(i=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}"></button>${i.caption?`<b>${esc(i.caption)}</b>`:''}</div>`).join('')}
+  +l.filter(i=>dhakaDay(i.createdAt)===d).map(i=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}"></button>${i.caption?`<b>${esc(i.caption)}</b>`:''}${pcBar(i.id)}</div>`).join('')}
 
 // ---------- তারিখ: today's list is the live one, an earlier day comes from the website's day archive ----------
 let docDay='', readyDay=''; // '' = today
@@ -289,7 +289,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
- if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn',todayCard(false)+readyGivers()+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture());
+ if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn',todayCard(false)+readyGivers()+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture()),pcLoad();
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')
   :t==='ready'?pictures('ready')+readyView_()+trendView()
