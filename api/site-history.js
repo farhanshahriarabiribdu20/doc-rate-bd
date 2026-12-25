@@ -31,6 +31,7 @@ const CRON_THROTTLE_MS = 15 * 60 * 1000;
 let lastCronCheck = 0;
 let lastMorning = 0;
 let lastWeekly = 0;
+let lastReadyCheck = 0;
 
 const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600 * 1000).toISOString().slice(0, 10);
 const backupDay = (pathname) => pathname.slice(BACKUP_PREFIX.length, BACKUP_PREFIX.length + 10);
@@ -97,6 +98,20 @@ async function storageAlert() {
   } catch { return { error: true }; }
 }
 
+// 10:00 Dhaka: today's ready rate is still missing (neither the five-box price nor the mokam list is of today) -> one Telegram message to the
+// OWNER only (never the public channel). A failed read sends nothing. Reads only.
+async function readyReminder() {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chat = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  if (!token || !chat) return { skipped: 'not_configured' };
+  const today = dhakaDay();
+  const [quick, site] = await Promise.all([getDoc('ready-quick.json'), getDoc('site-data.json')]);
+  if (quick?.d === today || site?.settings?.readyDateISO === today) return { skipped: 'done' };
+  const text = '🐔 আজকের রেডি মুরগির দর এখনো দেওয়া হয়নি।\nfosholnexa.com → অ্যাডমিন → "ইউজার রেট" ট্যাবের উপরের ৫টা ঘরে লিখে সেভ করুন।';
+  const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) });
+  return { sent: r.ok };
+}
+
 const cronAllowed = (req) => {
   const secret = process.env.CRON_SECRET;
   if (!secret) return true; // no secret configured: the 20 h gap + 15 min throttle already cap the cost
@@ -147,6 +162,13 @@ export default async function handler(req, res) {
       const { title, body } = await morningText();
       const sent = await announce({ k: 'note', title, body, url: '/?tab=ready', immediate: true });
       return res.status(200).json({ success: true, sent: !!sent?.ok, skipped: sent?.skipped || '' });
+    }
+
+    if (req.method === 'GET' && q.cron === 'readycheck') {
+      if (!cronAllowed(req)) return res.status(401).json({ success: false, error: 'Unauthorized' });
+      if (Date.now() - lastReadyCheck < 6 * 3600 * 1000) return res.status(200).json({ success: true, skipped: 'throttled' });
+      lastReadyCheck = Date.now();
+      return res.status(200).json({ success: true, ...(await readyReminder()) });
     }
 
     // Sunday evening (21:00 Dhaka, GitHub Actions): this week's top 3 rate-givers as one notification (names are first names the people typed themselves).

@@ -50,6 +50,34 @@ async function chickHandler(req, res) {
   return res.status(200).json({ success: true, r, p, d: today });
 }
 
+// ?rq=1: today's ready-bird and egg price (country average), typed by the admin in five small boxes when there is no time for the mokam list.
+// Doc {r, p: the previous day's values, d: Dhaka day, t}. One write per save, none for visitors.
+export const QUICK_PATH = 'ready-quick.json';
+const QUICK_RANGE = { broiler: [30, 600], sonali: [30, 700], colorBird: [30, 700], eggBrown: [1, 30], eggWhite: [1, 30] };
+async function readyQuickHandler(req, res) {
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
+    const data = await readFresh(QUICK_PATH);
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0 });
+  }
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (!(await requireAdmin(req, res))) return;
+  const given = parseBody(req)?.rates || {};
+  const r = {};
+  for (const [k, [min, max]] of Object.entries(QUICK_RANGE)) {
+    if (given[k] === undefined || given[k] === null || String(given[k]).trim() === '') continue;
+    const n = Number(given[k]);
+    if (!Number.isFinite(n) || n < min || n > max) return res.status(400).json({ success: false, error: `${k.startsWith('egg') ? 'ডিমের' : 'মুরগির'} দর ${min}–${max} টাকার মধ্যে হতে হবে` });
+    r[k] = Math.round(n * 100) / 100;
+  }
+  if (!Object.keys(r).length) return res.status(400).json({ success: false, error: 'অন্তত একটা দর লিখুন' });
+  const prev = await readFresh(QUICK_PATH);
+  const today = dhakaDay();
+  const p = prev?.d && prev.d < today ? (prev.r || {}) : (prev?.p || {});
+  await writeFresh(QUICK_PATH, { r, p, d: today, t: Date.now() }, prev?.v);
+  return res.status(200).json({ success: true, r, p, d: today });
+}
+
 // Rate pictures (rate charts, price lists, photos) the admin uploads. They show in a gallery above the
 // rates on the DOC tab, the Ready tab, or both.
 //   GET  (public) -> the gallery list (CDN cached)
@@ -274,6 +302,7 @@ export default async function handler(req, res) {
   try {
     if (req.query?.feed) return await feedHandler(req, res);
     if (req.query?.chick) return await chickHandler(req, res);
+    if (req.query?.rq) return await readyQuickHandler(req, res);
     if (req.query?.books) return await booksHandler(req, res);
     if (req.query?.push) return await pushHandler(req, res);
     if (req.query?.news) return await newsHandler(req, res);

@@ -216,8 +216,22 @@ function readyView_(){readyCur=null;const d=readyData();
  const first=d.live?'':d.date;
  if(!d.rates.length||(!d.live&&!first))return (d.live?status('site','মোকামের দর'):'')+'<div class="card">এই তারিখে বা এর আগে সাইটে কোনো রেডি রেট জমা নেই।</div>';
  readyCur=d.rates;
- const gap=!d.live&&d.date!==readyDay?`<div class="testbar warn"><b>${dt(readyDay)} তারিখের দর জমা নেই।</b> তার আগের সর্বশেষ, ${dt(d.date)} তারিখ দেখানো হচ্ছে।</div>`:d.live&&!readyDay?listCard(d.date):'';
+ const gap=!d.live&&d.date!==readyDay?`<div class="testbar warn"><b>${dt(readyDay)} তারিখের দর জমা নেই।</b> তার আগের সর্বশেষ, ${dt(d.date)} তারিখ দেখানো হচ্ছে।</div>`:d.live&&!readyDay?oldList(d.date):'';
  return (d.live?status('site','মোকামের দর')+liveNote():'')+gap+`<h2>মোকামের পাইকারি দর${d.date?' · '+longDay(d.date):''}</h2><p class="mut" style="margin:0">${bn(d.rates.length)}টি মোকাম · সারা দেশের গড়</p>${readySummary(d.rates)}${viewBar(READY_VIEWS,readyView,'readyViewSet')}<input id="rq" data-input="rq" value="${esc(readyQ)}" placeholder="মোকাম বা জেলা খুঁজুন" aria-label="মোকাম খুঁজুন" style="margin:0"><div id="rlist" class="stack">${readyListHtml()}</div>${d.rates.some(r=>r.userFields)?'<p class="mut">👤 = খামারি বা ভিজিটরের দেওয়া রেট।</p>':''}`}
+
+// ---------- আজকের গড় দর (owner, 25 Dec 2026: the mokam list does not come every day) ----------
+// First choice: the admin's five-box price of today. Without it, and only while the mokam list is not today's: the middle value of what farmers sent
+// today in the whole country (3 or more per item, so one person cannot set it). Neither = nothing is shown.
+function todayCard(egg){if(!egg&&readyDay)return '';const keys=DFIELDS.filter(k=>isEgg(k)===egg),q=NET.quick.data,now=dhakaDay();
+ const box=(sub,rows)=>`<div class="card ckcard"><div class="lrow cardhead"><span><b>${egg?'আজকের ডিমের গড় দর':'আজকের রেডি মুরগির গড় দর'}</b><small>${sub}</small></span></div>${rows}</div>`;
+ const row=(k,v,right)=>`<div class="ckrow">${img(FICON[k])}<b>${FIELD[k]}</b><span class="ckp">৳${fmt(v)}</span>${right}</div>`;
+ if(q&&q.d===now){const l=keys.filter(k=>q.r[k]);if(l.length)return box(`সারা দেশ · ${longDay(now)} · ${egg?'প্রতি পিস':'প্রতি কেজি'}`,l.map(k=>{const o=q.p[k],d=o?Math.round((q.r[k]-o)*100)/100:0;return row(k,q.r[k],d?`<small class="${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</small>`:'<small></small>')}).join(''))}
+ if((NET.site.data?.readyDate||'')>=now)return '';
+ const s=summary(Object.values(todaysReports()).flat()),l=keys.filter(k=>s[k]&&s[k].n>=3);
+ return l.length?box(`খামারিদের দেওয়া · ${longDay(now)} · ${egg?'প্রতি পিস':'প্রতি কেজি'}`,l.map(k=>row(k,Math.round(s[k].v*100)/100,`<small>${bn(s[k].n)}টি দর</small>`)).join('')):''}
+// the mokam list of an earlier day must not be read as today's
+function oldList(date){if(!date||date>=dhakaDay())return '';const n=Math.round((Date.parse(dhakaDay())-Date.parse(date))/864e5);
+ return `<div class="testbar warn"><b>নিচের মোকামের দর ${n===1?'গতকালের':bn(n)+' দিন আগের'}</b> (${longDay(date)})</div>`}
 
 // ---------- ৭ দিনের ট্রেন্ড (ready market daily averages) ----------
 let trendItem='broilerMedium', trendOpen=false;
@@ -239,7 +253,7 @@ function trendView(){if(readyDay)return '';const days=trendDays();
 // ---------- ডিম ----------
 function eggView(){const l=liveReady(),date=NET.site.data?.readyDate||'';
  if(!l.length)return status('site','মোকামের ডিমের দর');
- return status('site','মোকামের ডিমের দর')+liveNote()+listCard(date)+`<h2>মোকামের ডিমের দর${date?' · '+longDay(date):''}</h2><div class="grid2 statgrid">${statBox('লাল ডিম (গড়)',money(mean(l,'eggBrown',true)),'প্রতি পিস')}${statBox('সাদা ডিম (গড়)',money(mean(l,'eggWhite',true)),'প্রতি পিস')}</div><div class="card dtable"><table><thead><tr><th scope="col">মোকাম</th><th scope="col">লাল</th><th scope="col">সাদা</th></tr></thead><tbody>${l.map(r=>`<tr><th scope="row">${hubName(r)}</th><td><b>${rv(r,'eggBrown')}</b></td><td><b>${rv(r,'eggWhite')}</b></td></tr>`).join('')}</tbody></table></div>`}
+ return status('site','মোকামের ডিমের দর')+liveNote()+oldList(date)+`<h2>মোকামের ডিমের দর${date?' · '+longDay(date):''}</h2><div class="grid2 statgrid">${statBox('লাল ডিম (গড়)',money(mean(l,'eggBrown',true)),'প্রতি পিস')}${statBox('সাদা ডিম (গড়)',money(mean(l,'eggWhite',true)),'প্রতি পিস')}</div><div class="card dtable"><table><thead><tr><th scope="col">মোকাম</th><th scope="col">লাল</th><th scope="col">সাদা</th></tr></thead><tbody>${l.map(r=>`<tr><th scope="row">${hubName(r)}</th><td><b>${rv(r,'eggBrown')}</b></td><td><b>${rv(r,'eggWhite')}</b></td></tr>`).join('')}</tbody></table></div>`}
 
 PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  // a redraw while the farmer is typing in a search box only redraws the list under it
@@ -251,7 +265,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${ago(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
- fill('#dyn',distBlock()+(t==='egg'?eggView()
+ fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?eggView()
   :t==='ready'?pictures('ready')+readyView_()+trendView()
   :docView_()+pictures('doc'))
  +(old?`<button class="btn line" data-act="${t==='doc'?'setDocDay':'setReadyDay'}" data-id="">আজকের দরে ফিরুন</button>`:'')
@@ -262,7 +276,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  +listrow('givers','users','সেরা রেটদাতা')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
-LOAD.rates=()=>{shown=PAGE;need('chatmeta');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
+LOAD.rates=()=>{shown=PAGE;need('chatmeta');if(tabOf()!=='doc')need('quick');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready')need('trend');countView(tabOf());
  setTimeout(()=>{if(!document.hidden&&view==='rates'&&NET.site.data&&NET.site.data.reportDate<dhakaDay())need('site',{force:true,quiet:true})},20000)};
 
 // ---------- ইউজারদের দেওয়া দর ----------
@@ -279,7 +293,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['chick','site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['chick','site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?['trend']:[]),...(tabOf()==='doc'?[]:['quick'])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -290,7 +304,7 @@ addEventListener('online',fnResume);
 
 // Automatic refresh while the app is open and in front: no button to press. Always through the CDN copy
 // (kept about a minute), so the database is read at most about once a minute however many phones are open.
-const EVERY={chick:60000,site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
+const EVERY={quick:60000,chick:60000,site:60000,live:120000,reports:120000,ufeed:120000,trend:600000,online:60000,chatmeta:60000}; // how old each may get
 const ALSO={send:['site'],sell:['market'],feed:['feed','live'],books:['books'],givers:['top']}; // these only retry after a failure
 let dayTried=0;
 function autoRefresh(){if(document.hidden)return;
