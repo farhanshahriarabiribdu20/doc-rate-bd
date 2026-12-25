@@ -6,3 +6,4 @@ Shopping bags (market.webp) are Fluent Emoji 3D from @lobehub/fluent-emoji-3d (M
 
 Role cards (pt_*.webp: farmer, shop, truck, office) are Fluent Emoji 3D from @lobehub/fluent-emoji-3d (MIT), resized to 128 px.
 Cow, goat, fish, leafy green, mango, milk, seedling (cow/goat/fish/veg/fruit/milk/seed .webp) are Fluent Emoji 3D from @lobehub/fluent-emoji-3d (MIT), resized to 128 px.
+Wind leaves (fan.webp) and syringe (syringe.webp) are Fluent Emoji 3D from @lobehub/fluent-emoji-3d (MIT), resized to 128 px.

@@ -6,7 +6,7 @@ def uri(p,t): return f'data:image/{t};base64,'+base64.b64encode(open(p,'rb').rea
 logo=Image.open(HERE+'assets/logo.jpg').convert('RGB')
 b=io.BytesIO();logo.resize((256,256),Image.LANCZOS).save(b,'JPEG',quality=88)
 IC=HERE+'assets/'
-imgs={k:uri(IC+k+'.webp','webp') for k in ['chick_broiler', 'chick_color', 'chick_sonali', 'chick_layer', 'chick_cock', 'alarm', 'quail', 'fire', 'trophy', 'handshake', 'alert', 'book', 'books', 'broiler', 'cart', 'chat', 'cow', 'fish', 'fruit', 'goat', 'milk', 'seed', 'veg', 'check', 'chick', 'clip', 'cog', 'colorbird', 'danger', 'dead', 'drumstick', 'duck', 'egg', 'feed', 'grain', 'graph', 'home', 'layer', 'litter', 'logout', 'market', 'money', 'phone', 'pt_company', 'pt_vet', 'pt_visitor', 'pt_dealer', 'pt_farmer', 'pt_paikar', 'rooster', 'scale', 'sonali', 'steth', 'tag', 'thermo', 'tool', 'user', 'users', 'water']}
+imgs={k:uri(IC+k+'.webp','webp') for k in ['chick_broiler', 'chick_color', 'chick_sonali', 'chick_layer', 'chick_cock', 'alarm', 'quail', 'fire', 'trophy', 'handshake', 'alert', 'book', 'books', 'broiler', 'cart', 'chat', 'cow', 'fish', 'fruit', 'goat', 'milk', 'seed', 'veg', 'check', 'chick', 'clip', 'cog', 'colorbird', 'danger', 'dead', 'drumstick', 'duck', 'egg', 'feed', 'fan', 'syringe', 'grain', 'graph', 'home', 'layer', 'litter', 'logout', 'market', 'money', 'phone', 'pt_company', 'pt_vet', 'pt_visitor', 'pt_dealer', 'pt_farmer', 'pt_paikar', 'rooster', 'scale', 'sonali', 'steth', 'tag', 'thermo', 'tool', 'user', 'users', 'water']}
 # one family of line icons (24px grid, round caps) replaces the old clip-art; colour per icon, same stroke weight
 from urllib.parse import quote
 LINE={
@@ -82,7 +82,10 @@ def rate_rules():
         out+='Object.assign(SITE,(()=>{\n'+use+re.sub(r'^export ','',c,flags=re.M)+f"\nreturn {{{','.join(names)}}}}})());\n"
         have+=names
     return out
-modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js','chat.js','community.js','piccom.js','wanted.js','directory.js','board.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
+# the website's guide articles (scripts/guides-data.mjs) -> GUIDES for the app screen "খামার পরিচালনা গাইড"
+import subprocess
+def guides(): return 'const GUIDES='+subprocess.run(['node','--input-type=module','-e',"import {GUIDES} from './scripts/guides-data.mjs';process.stdout.write(JSON.stringify(GUIDES.map(g=>({i:g.slug,t:g.title,s:g.sections}))))"],cwd=os.path.join(HERE,'..'),capture_output=True,text=True,check=True).stdout.replace('</','<\\/')+';\n'
+modules=guides()+site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','market.js','more.js','chat.js','community.js','piccom.js','wanted.js','directory.js','board.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)
