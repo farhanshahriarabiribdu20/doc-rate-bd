@@ -109,7 +109,8 @@ export default async function handler(req, res) {
       if (Date.now() - d.t > TTL) { await delDocs([`gl/${state}.json`]); return res.status(200).json({ success: true, enabled: true, pending: true }); }
       const ticket = randomBytes(12).toString('hex');
       await putDoc(`gl/t-${ticket}.json`, { id: d.id, t: Date.now() });
-      await delDocs([`gl/${state}.json`]);
+      // the row stays until it is 15 minutes old: when the phone loses this answer (weak net, app in the background) its next poll must
+      // still succeed. Only the phone that knows the secret verifier can ask.
       return res.status(200).json({ success: true, enabled: true, id: d.id, name: d.name, pic: d.pic || '', ticket });
     }
     return res.status(400).json({ success: false, error: 'unknown action' });
