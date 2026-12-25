@@ -115,6 +115,16 @@ export async function listDocs(prefix) {
   return out.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
 }
 
+/** How many documents have a path starting with `prefix` (Supabase counts them itself, no list is sent). THROWS when it cannot be read. */
+export async function countDocs(prefix) {
+  if (!isSupabase()) return 0;
+  const { base, key } = projOf(prefix);
+  const r = await fetch(`${base}/rest/v1/docs?key=like.${likePrefix(prefix)}&select=key&limit=1`, { headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: 'count=exact' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
+  if (!r.ok || !m) throw new Error(`Supabase count ${r.status}`);
+  return Number(m[1]);
+}
+
 /** Deletes documents. Accepts items from listDocs() (needed for Blob, which deletes by url) or plain paths. */
 export async function delDocs(items) {
   const arr = (Array.isArray(items) ? items : [items]).filter(Boolean);

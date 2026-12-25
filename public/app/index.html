@@ -1010,6 +1010,7 @@ main.chatmain #cform{padding:8px 12px calc(8px + 0px)}
 body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.pcform input{font-family:inherit}body.pcopen #fabs{display:none}
 /* chat: pin mark next to the time */
 .cpinm{display:inline-flex;align-items:center;color:#b7791f;order:1}.cpinm svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.chat .crow .msg.me .cpinm{color:#ffd964}
+.pcvw{display:flex;align-items:center;gap:6px;color:#55655a;font-size:13.5px;font-weight:600;padding:2px 2px 0}.pcvw svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -3862,17 +3863,27 @@ const pcLikes=()=>cmGet('fn_pic_likes',{});
 const pcName=()=>pfChatName()||PC.name||(()=>{try{return localStorage.getItem('fn_chat_name')||''}catch(e){return ''}})();
 const pcWho=r=>{if(r.who)try{localStorage.setItem('fn_chat_who',r.who)}catch(e){}};
 function pcBarIn(id){const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
- return `<div class="pcbar"><button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}">${CMI.like}<span>লাইক${p.lk?' '+bn(p.lk):''}</span></button><button data-act="pcOpen" data-id="${id}">${CMI.cmt}<span>কমেন্ট${n?' '+bn(n):''}</span></button></div>`}
+ return `${p.vw?`<div class="pcvw">${CMI.eye}<span>${bn(p.vw)} জন দেখেছেন</span></div>`:''}<div class="pcbar"><button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}">${CMI.like}<span>লাইক${p.lk?' '+bn(p.lk):''}</span></button><button data-act="pcOpen" data-id="${id}">${CMI.cmt}<span>কমেন্ট${n?' '+bn(n):''}</span></button></div>`}
 const pcBar=id=>`<div class="pcslot" data-pcs="${id}">${pcBarIn(id)}</div>`;
 const pcBars=()=>document.querySelectorAll('.pcslot').forEach(e=>{e.innerHTML=pcBarIn(e.dataset.pcs)});
 async function pcLoad(force){const ids=[...document.querySelectorAll('.pcslot')].map(e=>e.dataset.pcs).slice(0,4);
+ if(ids.length&&PC.on)pcWatch(); // the screen was just redrawn: watch the new elements
  if(!ids.length||PC.busy||(!force&&Date.now()-PC.got<45000&&ids.every(i=>PC.pics[i])))return;PC.busy=true;
  const act=PC.act;
  try{const {r,j}=await request(PC_URL+'&ids='+ids.sort().join(',')+(PC.bust?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;
   if(act!==PC.act)return; // a like or comment was made meanwhile: this answer is older than what the screen shows
   PC.bust=false;PC.on=j.enabled!==false;PC.got=Date.now();
-  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pt:CM_TAG[m.pt]?m.pt:''}))}}
-  pcBars();pcList()}catch(e){}finally{PC.busy=false}}
+  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pt:CM_TAG[m.pt]?m.pt:''}))}}
+  pcBars();pcList();pcWatch()}catch(e){}finally{PC.busy=false}}
+// "N জন দেখেছেন": a phone counts once per picture, when at least a third of the picture was on screen for a second
+let pcIO=null;const pcVT={};
+function pcWatch(){if(!('IntersectionObserver'in window))return;if(pcIO)pcIO.disconnect();const done=cmGet('fn_pic_seen',{});
+ pcIO=new IntersectionObserver(es=>es.forEach(e=>{const s=e.target.querySelector('.pcslot'),id=s&&s.dataset.pcs;if(!id)return;clearTimeout(pcVT[id]);if(e.isIntersecting)pcVT[id]=setTimeout(()=>pcView(id),1000)}),{threshold:.33});
+ document.querySelectorAll('.pcslot').forEach(s=>{const c=s.closest('.shot');if(c&&!done[s.dataset.pcs])pcIO.observe(c)})}
+async function pcView(id){if(cmGet('fn_pic_seen',{})[id]||PC['v'+id]||document.hidden)return;PC['v'+id]=1;
+ const r=await postJSON(PC_URL,{action:'view',pic:id,dev:cmDev()},12000);PC['v'+id]=0;if(!r.ok)return;
+ const d=cmGet('fn_pic_seen',{});d[id]=1;const k=Object.keys(d);if(k.length>100)k.slice(0,k.length-100).forEach(x=>delete d[x]);cmSet('fn_pic_seen',d);
+ const p=PC.pics[id];if(p){p.vw=Math.max(p.vw,pos(r.vw));PC.bust=true;pcBars()}}
 const pcRow=m=>{const mine=m.who&&m.who===cmWho();
  return `<div class="pcrow">${cmAv(m.name,'sm')}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${m.pt?`<em class="cmtag">${CM_TAG[m.pt]}</em>`:''}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
 function pcList(end){const p=PC.pics[PC.open],el=document.getElementById('pcList');if(!p||!el)return;

@@ -1,14 +1,15 @@
 // Likes and comments under the admin's rate pictures in the app (owner, 25 Dec 2026). Supabase only (small rows, Vercel Blob is never used,
 // so no budget kind). Reached as /api/rate-submissions?pc=1.
-//   GET  (public) &ids=<picture ids, max 4>  -> { pics: { <id>: { lk, items:[{id,t,name,text,who,pt}] } } } (edge cached 15 s)
+//   GET  (public) &ids=<picture ids, max 4>  -> { pics: { <id>: { lk, vw, items:[{id,t,name,text,who,pt}] } } } (edge cached 15 s)
 //   POST (public) {pic, name, text, dev, website, gid?, gauth?} -> one comment
-//                 {action:'like', pic, v:1|0, dev} | {action:'del'|'report', id, dev}
+//                 {action:'like', pic, v:1|0, dev} | {action:'view', pic, dev} | {action:'del'|'report', id, dev}
 //   GET  (admin) &admin=1 newest comments with the hidden marks    DELETE (admin) {ids:[...]}
 // One like = one row (piccom/l-<pic>-<device mark>.json), so two people liking at once never overwrite each other.
+// One view = one row per phone and picture (piccom/v-<pic>-<device mark>.json), so opening it again never counts twice.
 // A ban on the community board (community-ban.json) also counts here. Rows go when the picture is deleted, or after 30 days.
 import { createHash, randomBytes } from 'node:crypto';
 import { authProfileLite } from './_dirlib.js';
-import { getDoc, putDoc, delDocs, listDocs, readDocs, readDocsRange, delDocsBefore, isSupabase } from './_store.js';
+import { getDoc, putDoc, delDocs, listDocs, countDocs, readDocs, readDocsRange, delDocsBefore, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
 
@@ -46,13 +47,13 @@ const tooMany = (k) => { const now = Date.now(); const a = (hits.get(k) || []).f
 /** The admin deleted a picture: its likes and comments go too. Never throws. */
 export async function dropPicture(pic) {
   if (!isSupabase() || !PIC_RE.test(String(pic))) return;
-  try { for (const k of ['c', 'l']) await delDocs(await listDocs(`${PREFIX}${k}-${pic}-`)); } catch (err) { console.error('picture comments delete failed', err); }
+  try { for (const k of ['c', 'l', 'v']) await delDocs(await listDocs(`${PREFIX}${k}-${pic}-`)); } catch (err) { console.error('picture comments delete failed', err); }
 }
 /** Rows of pictures older than 30 days (a picture id starts with its upload time, so ids sort by time). Never throws. */
 export async function purgePicComments() {
   if (!isSupabase()) return;
   const cut = `g-${(Date.now() - KEEP_DAYS * 864e5).toString(36)}`;
-  try { for (const k of ['c', 'l']) await delDocsBefore(`${PREFIX}${k}-`, `${PREFIX}${k}-${cut}`); } catch (err) { console.error('picture comments purge failed', err); }
+  try { for (const k of ['c', 'l', 'v']) await delDocsBefore(`${PREFIX}${k}-`, `${PREFIX}${k}-${cut}`); } catch (err) { console.error('picture comments purge failed', err); }
 }
 
 export default async function picCommentHandler(req, res) {
@@ -69,8 +70,8 @@ export default async function picCommentHandler(req, res) {
       const ids = [...new Set(String(req.query?.ids || '').split(','))].filter((i) => PIC_RE.test(i)).slice(0, 4);
       const pics = {};
       await Promise.all(ids.map(async (pic) => {
-        const [likes, rows] = await Promise.all([listDocs(`${PREFIX}l-${pic}-`), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
-        pics[pic] = { lk: likes.length, items: rowsOk(rows).filter((r) => !hidden(r.data)).map(pub) };
+        const [lk, vw, rows] = await Promise.all([countDocs(`${PREFIX}l-${pic}-`), countDocs(`${PREFIX}v-${pic}-`), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
+        pics[pic] = { lk, vw, items: rowsOk(rows).filter((r) => !hidden(r.data)).map(pub) };
       }));
       res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=20');
       return res.status(200).json({ success: true, enabled: true, pics });
@@ -110,7 +111,12 @@ export default async function picCommentHandler(req, res) {
           if (!(await exists())) return bad(404, 'ছবিটি আর নেই');
           await putDoc(key, { t: Date.now() });
         } else await delDocs([key]);
-        return res.status(200).json({ success: true, lk: (await listDocs(`${PREFIX}l-${pic}-`)).length, who: dev });
+        return res.status(200).json({ success: true, lk: await countDocs(`${PREFIX}l-${pic}-`), who: dev });
+      }
+      if (body.action === 'view') {
+        if (!(await exists())) return bad(404, 'ছবিটি আর নেই');
+        await putDoc(`${PREFIX}v-${pic}-${dev}.json`, { t: Date.now() });
+        return res.status(200).json({ success: true, vw: await countDocs(`${PREFIX}v-${pic}-`) });
       }
       if (body.action) return bad(400, 'অজানা কাজ');
 
