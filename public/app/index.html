@@ -1013,6 +1013,8 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .pcvw{display:flex;align-items:center;gap:6px;color:#55655a;font-size:13.5px;font-weight:600;padding:2px 2px 0}.pcvw svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 /* drawer footer links: easy to tap */
 .dr-foot a{display:inline-block;padding:11px 8px}
+/* own bubble: the question state must be readable on its light chip */
+.chat .crow .msg.me .qst.wait{color:#8a5a00}.chat .crow .msg.me .qst.ok{color:#0f5223}
 </style>
 </head>
 <body>
@@ -3416,6 +3418,9 @@ const FLTS=[['all','সব'],['q','প্রশ্ন'],['open','উত্তর
 const chatPins=()=>{try{const l=JSON.parse(localStorage.getItem('fn_chat_pins'));return Array.isArray(l)?l.filter(m=>m&&/^m-\d{13}-[a-f0-9]{6}$/.test(m.id)&&typeof m.text==='string').map(m=>({...m,rx:{},rc:m.rc&&RCL[m.rc.k]?m.rc:null,img:Date.now()-m.t<7*864e5&&/^https:\/\//.test(m.img||'')?m.img:''})):[]}catch(e){return []}};
 const pinSave=l=>{try{localStorage.setItem('fn_chat_pins',JSON.stringify(l.slice(-50)));return true}catch(e){return false}};
 const isPin=id=>chatPins().some(p=>p.id===id),chatOne=id=>CHAT.items.find(x=>x.id===id)||chatPins().find(x=>x.id===id);
+// a question = a sentence that ends with "?" and is more than a greeting ("কেমন আছেন?"); the word "প্রশ্ন" alone is not enough
+const GREET_RE=/^[\s,.!।]*(আসসালামু?\s*আলাইকুম|সালাম|হাই|হ্যালো|hi|hello|ভাই(য়া|েরা|রা|জান)?|আপু|স্যার|সবাই|সবার|আপনারা|আপনি|আপনাদের|আপনার|তুমি|কেমন|আছেন|আছো|আছ|কি|কী|খবর|অবস্থা|সব|ভালো|তো|ভাল|kemon|achen|acho|bhai|vai|ki|khobor|obostha|sobai|apnara|valo|[\s,.!।])+$/i;
+const isAsk=t=>(String(t||'').match(/[^।!\n?？]+[?？]?/g)||[]).some(x=>/[?？]/.test(x)&&x.replace(/[?？]/g,'').trim().length>1&&!GREET_RE.test(x.replace(/[?？]/g,'')));
 const isOpenQ=m=>m.q&&!CHAT.items.some(x=>x.re===m.id);
 function fltOk(m){const f=CHAT.flt;return f==='q'?m.q:f==='open'?isOpenQ(m):true}
 // profile type tag next to the name (only what the server checked against the sender's profile; "company" is open to everybody, so no tag)
@@ -3566,7 +3571,7 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true,re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   // an own message that arrives through the list before the answer to its send: it replaces the waiting bubble (no double)
   for(const f of fresh){const w=CHAT.items.find(x=>x.pending&&!x.done&&x.text===f.text&&x.re===f.re&&(chatWho()?f.who===chatWho():f.name===x.name));if(w){w.done=true;CHAT.items=CHAT.items.filter(x=>x!==w)}}
@@ -3621,7 +3626,7 @@ Object.assign(A,{
   if(!text&&!CHAT.photo&&CHAT.justSent&&Date.now()-CHAT.justSent<1500)return;
   if(!name)throw 'আপনার নাম লিখুন';if(badName(name)){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus();throw 'নামে "এডমিন" বা "admin" চলবে না। শুধু আপনার নাম লিখুন'}if(!text&&!CHAT.photo)throw 'কিছু লিখুন';
   const sv={text:CHAT.text,photo:CHAT.photo,re:CHAT.re,edit:CHAT.editName},th=CHAT.thread||'';CHAT.justSent=Date.now();
-  if(!await chatPost({text,img:CHAT.photo||'',q:!CHAT.re&&/[?？]|প্রশ্ন/.test(text),re:CHAT.re,c:CHAT.re?((CHAT.items.find(m=>m.id===CHAT.re)||{}).c||'rate'):curTopic()},{clear(){CHAT.text='';CHAT.photo='';CHAT.re=th;CHAT.editName=false},restore(){CHAT.text=sv.text;CHAT.photo=sv.photo;CHAT.re=sv.re;CHAT.editName=sv.edit}}))return;
+  if(!await chatPost({text,img:CHAT.photo||'',q:!CHAT.re&&isAsk(text),re:CHAT.re,c:CHAT.re?((CHAT.items.find(m=>m.id===CHAT.re)||{}).c||'rate'):curTopic()},{clear(){CHAT.text='';CHAT.photo='';CHAT.re=th;CHAT.editName=false},restore(){CHAT.text=sv.text;CHAT.photo=sv.photo;CHAT.re=sv.re;CHAT.editName=sv.edit}}))return;
   await chatAfter()},
  chatRc(){CHAT.rcOpen=!CHAT.rcOpen;CHAT.q=false;fill('#cform',chatForm())},
  async chatRcSend(){if(CHAT.sending)return;const r=CHAT.rc,p=Math.round(Number(en(r.p))*100)/100;
