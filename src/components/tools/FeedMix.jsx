@@ -1,6 +1,6 @@
 import React from 'react';
 import NumInput from '../NumInput';
-import { Note, Stat, Grid, fix, money, inputCls, useSaved, TypeSelect } from './ui';
+import { Note, Stat, Grid, fix, money, inputCls, useSaved, TypeSelect, useGuideBird } from './ui';
 import { INGREDIENTS, FEED_TARGETS_BY, BIRD_TYPES, feedMix } from '../../utils/farmCalc';
 
 const DEFAULT_ROWS = [
@@ -19,6 +19,7 @@ export default function FeedMix() {
   const [rows, setRows] = useSaved('fn_tools_feedmix', DEFAULT_ROWS);
   const r = feedMix(rows);
   const [type, setType] = useSaved('fn_tools_feedmix_type', { v: 'broiler' });
+  useGuideBird((k) => setType({ v: k }), type.v);
   const targets = FEED_TARGETS_BY[type.v] || FEED_TARGETS_BY.broiler;
   const upd = (i, k, v) => setRows(rows.map((x, j) => (j === i ? { ...x, [k]: v === '' ? '' : k === 'key' ? v : Number(v) } : x)));
   const unused = Object.keys(INGREDIENTS).filter((k) => !rows.some((x) => x.key === k));

@@ -69,7 +69,7 @@ def site_data():
 def farm_data():
     calc=rd('../src/utils/farmCalc.js');assert not re.search(r'^import ',calc,re.M)
     calc=re.sub(r'^export ','',calc,flags=re.M)
-    return f'const FARM=(()=>{{\n{calc}\nreturn {{VACCINES,GROWTH_REF,idealAt,DAILY_G,BROODING,BIRD_TYPES,SPACE_PER_BIRD_SQFT}}}})();\n'
+    return f'const FARM=(()=>{{\n{calc}\nreturn {{VACCINES,GROWTH_REF,idealAt,DAILY_G,broodingFor,brooderFor,BIRD_TYPES,SPACE_PER_BIRD_SQFT,LAYER_LIGHT}}}})();\n'
 # the website's own rate rules (zones, grades, visitor rates over the admin sheet, Bengali names)
 def rate_rules():
     # each file in its own scope (they reuse local names); later files see what the earlier ones export
@@ -82,7 +82,7 @@ def rate_rules():
         out+='Object.assign(SITE,(()=>{\n'+use+re.sub(r'^export ','',c,flags=re.M)+f"\nreturn {{{','.join(names)}}}}})());\n"
         have+=names
     return out
-modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','birdguide.js','market.js','more.js','chat.js','community.js','piccom.js','wanted.js','directory.js','board.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
+modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','chat.js','community.js','piccom.js','wanted.js','directory.js','board.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NumField, Stat, Note, Grid, fix, TypeSelect } from './ui';
+import { NumField, Stat, Note, Grid, fix, TypeSelect, useGuideBird } from './ui';
 import { fcrOf, refFcrAt, feedPlan, BIRD_TYPES, n } from '../../utils/farmCalc';
 
 export default function FeedFcr() {
@@ -19,7 +19,8 @@ export default function FeedFcr() {
   const diff = fcr - ref;
   const wastedKg = diff > 0 ? diff * totalW : 0;
   const plan = feedPlan(alive || chicks, target, type);
-  const pick = (k) => { setType(k); setTarget(BIRD_TYPES[k].saleDay + 3); setAge(BIRD_TYPES[k].saleDay); setAvgW({ broiler: 1.8, color: 1.1, sonali: 0.9, layer: 1.4, desi: 0.85, fayoumi: 1.15 }[k]); };
+  const pick = (k) => { setType(k); setTarget(BIRD_TYPES[k].saleDay + 3); setAge(BIRD_TYPES[k].saleDay); setAvgW({ broiler: 1.8, color: 1.1, sonali: 0.85, layer: 1.6, desi: 0.85, fayoumi: 1.0 }[k]); };
+  useGuideBird(pick, type);
 
   return (
     <div className="space-y-5">

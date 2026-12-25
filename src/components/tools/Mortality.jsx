@@ -1,6 +1,6 @@
 import React from 'react';
 import NumInput from '../NumInput';
-import { NumField, Stat, Note, Grid, money, fix, useSaved, TypeSelect } from './ui';
+import { NumField, Stat, Note, Grid, money, fix, useSaved, TypeSelect, useGuideBird } from './ui';
 import { mortalityLoss, BIRD_TYPES, n } from '../../utils/farmCalc';
 
 // [average age in days of the period, label] per bird type
@@ -20,6 +20,7 @@ export default function Mortality() {
   const set = (k) => (v) => setS({ ...s, [k]: v });
   const type = PERIODS[s.type] ? s.type : 'broiler';
   const WEEKS = PERIODS[type];
+  useGuideBird((k) => setS({ ...s, type: k }), type);
   const deaths = WEEKS.map(([day], i) => ({ day, count: n(s.w[i]) }));
   const r = mortalityLoss({ chicks: s.chicks, chickPrice: s.chickPrice, feedPricePerKg: n(s.bag) / 50, medPerBird: s.med, deaths, type });
   const tone = r.mortalityPct <= OK_PCT[type][0] ? 'good' : r.mortalityPct <= OK_PCT[type][1] ? 'warn' : 'bad';

@@ -42,7 +42,9 @@ document.addEventListener('visibilitychange', appPing);
 
 const current = () => window.location.hash.slice(1);
 const toList = () => { window.location.replace('#'); };
-const back = () => { if (current()) toList(); else window.location.assign('/app'); };
+// opened from a guide chapter (?g=<chapter>): back returns to that chapter
+const fromGuide = (new URLSearchParams(window.location.search).get('g') || '').replace(/[^a-z]/g, '');
+const back = () => { if (fromGuide) window.location.assign(`/app#topic-${fromGuide}`); else if (current()) toList(); else window.location.assign('/app'); };
 window.fnBack = () => { back(); return true; }; // Android back button
 
 // the app's own 3D icons; a new website tool without one gets the general tool icon
