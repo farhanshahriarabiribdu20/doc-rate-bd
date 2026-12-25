@@ -78,6 +78,13 @@ export async function putDoc(path, data, { suffix = false } = {}) {
   return blob.pathname;
 }
 
+/** Creates the document only if it does not exist yet (Supabase, atomic): true for the ONE caller that made it, false for everybody else. */
+export async function claimDoc(path, data) {
+  if (!isSupabase()) return false;
+  const rows = await rest('POST', '?on_conflict=key&select=key', { key: path, data, updated_at: new Date().toISOString() }, { Prefer: 'resolution=ignore-duplicates,return=representation' }, path);
+  return Array.isArray(rows) && rows.length === 1;
+}
+
 /** Only some top-level fields of a document (Supabase: the database sends just those, not the whole JSON, e.g. a profile with a big accounts backup). */
 export async function getDocFields(path, fields) {
   if (!isSupabase()) { const d = await getDoc(path); return d ? Object.fromEntries(fields.map((f) => [f, d[f]])) : null; }

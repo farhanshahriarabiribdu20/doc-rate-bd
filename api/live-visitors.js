@@ -2,6 +2,7 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { isSupabase, putDoc, readDocs, readDocsSince, delDocs } from './_store.js';
 import { allow } from './_budget.js';
+import { runDue } from './_sched.js';
 
 // "Live visitors" = how many browsers pinged in the last two minutes.
 // A heartbeat needs a fast shared store, and Vercel Blob is not made for that (the free plan only
@@ -294,6 +295,7 @@ export default async function handler(req, res) {
   if (req.method === 'POST') {
     const b = parseBody(req);
     if (b && b.action === 'app') {
+      runDue(req); // timed jobs start with the app's own traffic (see api/_sched.js)
       if (typeof b.id !== 'string' || !APP_ID_RE.test(b.id)) return res.status(400).json({ success: false });
       const ip = String(req.headers?.['x-forwarded-for'] || 'x').split(',')[0].trim().slice(0, 64);
       try { await appPing(b.id, b.src === 'apk' ? 'apk' : 'web', ip, now); } catch (err) { console.error('app ping failed:', err); }

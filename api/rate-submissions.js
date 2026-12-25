@@ -12,6 +12,7 @@ import dirHandler from './_dir.js';
 import dmHandler from './_dm.js';
 import wantedHandler from './_wanted.js';
 import pointsHandler, { awardAuth } from './_points.js';
+import trustedHandler, { trustedFor } from './_trusted.js';
 
 // Visitor-submitted rates go live at once, with no admin approval. The site shows them with a
 // "ইউজারের দেওয়া রেট" tag (they never touch the admin's published data, so the admin's own rates stay as they are).
@@ -132,6 +133,7 @@ export default async function handler(req, res) {
   if (req.query?.dm) return dmHandler(req, res); // in-app messages (see api/_dm.js)
   if (req.query?.pt) return pointsHandler(req, res); // লিডারবোর্ড (see api/_points.js)
   if (req.query?.dir) return dirHandler(req, res); // ডিলার ও পাইকার তালিকা (see api/_dir.js)
+  if (req.query?.tr) return trustedHandler(req, res); // বিশ্বস্ত রেটদাতা (see api/_trusted.js)
   if (req.query?.pf) return profileHandler(req, res); // প্রোফাইল ও পিন (see api/_profile.js)
   if (req.query?.cb) return cloudBackup(req, res); // ক্লাউড ব্যাকআপ (see api/_cloudbk.js)
   noStore(res);
@@ -162,6 +164,7 @@ export default async function handler(req, res) {
       const typo = await typoError(v);
       if (typo) return res.status(400).json({ success: false, code: 'FAR', error: typo });
 
+      const trusted = v.kind === 'ready' ? await trustedFor(body.gid, body.gauth, v.targetId) : null;
       const entry = {
         id: `rs-${hash}-${Date.now()}-${randomBytes(3).toString('hex')}`,
         kind: v.kind,
@@ -170,7 +173,8 @@ export default async function handler(req, res) {
         zoneId: v.zoneId,
         values: v.values,
         rateDate: dhakaToday(),
-        name: str(body.name, 80) || 'ভিজিটর',
+        name: trusted?.name || str(body.name, 80) || 'ভিজিটর',
+        ...(trusted ? { pb: trusted.pb } : {}), // the approved giver of this mokam: this rate wins over other visitors' rates
         phone: str(body.phone, 20),
         note: str(body.note, 300),
         createdAt: new Date().toISOString()
@@ -239,7 +243,7 @@ export default async function handler(req, res) {
           const g = readyGroups.get(e.targetId);
           for (const [f, n] of Object.entries(e.values || {})) {
             if (!g.fields.has(f)) g.fields.set(f, new Map());
-            g.fields.get(f).set(who, { v: Number(n), at: e.createdAt });
+            g.fields.get(f).set(e.pb || who, { v: Number(n), at: e.createdAt, by: e.pb ? e.name : '' });
           }
         }
       }
@@ -250,12 +254,14 @@ export default async function handler(req, res) {
       const doc = [...docGroups.values()].map((g) => ({ targetId: g.targetId, zoneId: g.zoneId, ...agg(g.byWho) })).filter((x) => x.value);
       const feed = [...feedGroups.values()].map((g) => ({ targetId: g.targetId, ...agg(g.byWho) })).filter((x) => x.value);
       const ready = [...readyGroups.values()].map((g) => {
-        const values = {}; const counts = {}; let at = '';
-        for (const [f, byWho] of g.fields) {
-          const a = agg(byWho);
+        const values = {}; const counts = {}; let at = ''; let by = '';
+        for (const [f, all] of g.fields) {
+          const sure = [...all].filter(([, x]) => x.by);
+          const a = agg(sure.length ? new Map(sure) : all);
+          if (sure.length) by = sure[sure.length - 1][1].by;
           if (a) { values[f] = a.value; counts[f] = a.n; if (a.at > at) at = a.at; }
         }
-        return { targetId: g.targetId, values, counts, at };
+        return { targetId: g.targetId, values, counts, at, ...(by ? { by } : {}) };
       }).filter((x) => Object.keys(x.values).length);
       return res.status(200).json({ success: true, date: today, doc, ready, feed, people: new Set(entries.map((e) => e.id.split('-')[1])).size, recent: new Set(allItems.map((e) => e.id.split('-')[1])).size });
     }

@@ -300,7 +300,7 @@ export default function App() {
   // What the public sections show: an archived day while one is picked, otherwise the latest rates.
   const officialRates = rates.filter((r) => !r.rateDate || r.rateDate === settings.reportDateISO); // the admin's own sheet (banners and share text use this)
   const liveRates = applyUserDocRates(officialRates, userRates?.doc, updatedAt).map(bnRate);
-  const liveReadyRates = applyUserReadyRates(readyRates, userRates?.ready, updatedAt);
+  const liveReadyRates = applyUserReadyRates(readyRates, userRates?.ready, updatedAt, ageInDays(settings.readyDateISO) > 0);
   const shownRates = archive ? archive.rates : liveRates;
   const shownStale = archive ? false : isStale;
   const shownDateISO = archive ? archive.date : settings.reportDateISO;
