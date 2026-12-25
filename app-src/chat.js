@@ -14,11 +14,15 @@ const RCL=Object.fromEntries(RCK.map(k=>[k[0],k])),RCU={kg:'কেজি',pc:'�
 const rcText=r=>`📊 ${r.d} · ${RCL[r.k][1]} ${bn(r.p)} টাকা/${RCU[RCL[r.k][2]]}`;
 const QUICK=['📈 বাড়বে','📉 কমবে','➖ একই থাকবে'];
 const repliesTo=id=>CHAT.items.filter(m=>m.re===id);
-const shownList=()=>CHAT.items.filter(m=>CHAT.thread?(m.id===CHAT.thread||m.re===CHAT.thread):((CHAT.tab==='all'||m.c===CHAT.tab)&&fltOk(m)));
+const shownList=()=>CHAT.flt==='pin'&&!CHAT.thread?chatPins().map(p=>CHAT.items.find(m=>m.id===p.id)||p).sort((a,b)=>a.t-b.t):CHAT.items.filter(m=>CHAT.thread?(m.id===CHAT.thread||m.re===CHAT.thread):((CHAT.tab==='all'||m.c===CHAT.tab)&&fltOk(m)));
 // filters (owner, 11 Dec 2026): everything / only questions / questions nobody answered yet / only rate cards. Phone side only.
-const FLTS=[['all','সব'],['q','প্রশ্ন'],['open','উত্তর বাকি'],['rc','দর কার্ড']];
+const FLTS=[['all','সব'],['q','প্রশ্ন'],['open','উত্তর বাকি'],['pin','পিন করা']];
+// pinned messages (owner, 25 Dec 2026): each person's own, kept on this phone as a copy (max 50), so they stay after the chat's 7 days. No requests.
+const chatPins=()=>{try{const l=JSON.parse(localStorage.getItem('fn_chat_pins'));return Array.isArray(l)?l.filter(m=>m&&/^m-\d{13}-[a-f0-9]{6}$/.test(m.id)&&typeof m.text==='string').map(m=>({...m,rx:{},rc:m.rc&&RCL[m.rc.k]?m.rc:null,img:Date.now()-m.t<7*864e5&&/^https:\/\//.test(m.img||'')?m.img:''})):[]}catch(e){return []}};
+const pinSave=l=>{try{localStorage.setItem('fn_chat_pins',JSON.stringify(l.slice(-50)));return true}catch(e){return false}};
+const isPin=id=>chatPins().some(p=>p.id===id),chatOne=id=>CHAT.items.find(x=>x.id===id)||chatPins().find(x=>x.id===id);
 const isOpenQ=m=>m.q&&!CHAT.items.some(x=>x.re===m.id);
-function fltOk(m){const f=CHAT.flt;return f==='q'?m.q:f==='open'?isOpenQ(m):f==='rc'?!!m.rc:true}
+function fltOk(m){const f=CHAT.flt;return f==='q'?m.q:f==='open'?isOpenQ(m):true}
 // profile type tag next to the name (only what the server checked against the sender's profile; "company" is open to everybody, so no tag)
 const PTL={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার'};
 // today's rates from the rate cards people sent in the chat: the latest card of each person per kind, shown as the middle value
@@ -27,7 +31,7 @@ function chatRates(){const today=chatDayKey(Date.now()),by={};
  return RCK.filter(k=>by[k[0]]).map(k=>{const v=Object.values(by[k[0]]).sort((a,b)=>a-b),n=v.length,med=n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2;return {k:k[0],name:k[1],unit:RCU[k[2]],med:Math.round(med*10)/10,lo:v[0],hi:v[n-1],n}})}
 function chatBars(){if(CHAT.thread)return `<button class="chip on" data-act="chatThreadX">← সব মেসেজ</button>`;
  const rs=chatRates(),open=CHAT.items.filter(isOpenQ).length;
- const strip=rs.length?`<div class="crw rstrip" aria-label="আজকের দর">${rs.map(r=>`<button class="rs" data-act="chatFlt" data-id="rc"><span>${esc(r.name)}</span><b>${bn(r.med)}</b><small>${r.lo!==r.hi?bn(r.lo)+'–'+bn(r.hi)+' · ':''}${bn(r.n)} জন</small></button>`).join('')}</div>`:'';
+ const strip=rs.length?`<div class="crw rstrip" aria-label="আজকের দর">${rs.map(r=>`<div class="rs"><span>${esc(r.name)}</span><b>${bn(r.med)}</b><small>${r.lo!==r.hi?bn(r.lo)+'–'+bn(r.hi)+' · ':''}${bn(r.n)} জন</small></div>`).join('')}</div>`:'';
  const flt=`<div class="crw cflt">${FLTS.map(f=>`<button class="chip ${CHAT.flt===f[0]?'on':''}" data-act="chatFlt" data-id="${f[0]}" aria-pressed="${CHAT.flt===f[0]}">${f[1]}${f[0]==='open'&&open?` <i>${bn(open)}</i>`:''}</button>`).join('')}</div>`;
  return strip+flt}
 // the phone remembers the newest message it has shown, so the rate screens can say how many are new
@@ -75,6 +79,7 @@ function presPaint(){const P=CHAT.pres;if(!P)return fill('#cact','');const me=ch
 async function presLoad(){try{const {r,j}=await request(CHAT_URL+'&presence=1',{},8000);if(!r.ok||!j||!j.success||!Array.isArray(j.list))return;const m={};for(const e of j.list)if(Array.isArray(e)&&typeof e[0]==='string'&&e[1]>=0)m[e[0].slice(0,8)]=e[1];CHAT.pres={m,at:Date.now()};presPaint();if(view==='rchat'&&$('#clist')&&CHAT.items.length)fill('#clist',chatList())}catch(e){}}
 const SV=(d,w=13)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PIN_SVG=SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',12),PH_SVG=SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',15);
+const TACK=SV('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>',13);
 const QSV=[SV('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',15),SV('<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',15),SV('<path d="M5 12h14"/>',15)];
 function chatTel(m){const ph=/^01[3-9]\d{8}$/.test(m.ph||'')?m.ph:'';return ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">${PH_SVG}</button>`:''}
 function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,20)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
@@ -83,13 +88,13 @@ function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),
  const av=mine?'':cont?'<span class="mav sp"></span>':`<span class="mav" style="background:hsl(${chatHue(m.name)} 70% 88%);color:hsl(${chatHue(m.name)} 60% 28%)">${esc(String(m.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
  return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${av}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod?'adm':''}" id="m-${m.id}">${mine?(m.q?'<div class="mh2"><em class="newb ask">প্রশ্ন</em></div>':''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${PTL[m.pt]?`<em class="ptag ${m.pt}">${PTL[m.pt]}</em>`:''}${m.mod?'<em class="modb">অ্যাডমিন</em>':''}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}${chatTel(m)}</div>${chatMeta(m)}`}
  ${par?`<div class="quote"><b>${esc(par.name)}</b><span>${esc(par.text||'ছবি')}</span></div>`:''}${m.img?`<img class="cimg" loading="lazy" src="${esc(m.img)}" alt="ছবি" data-act="chatPic" data-src="${esc(m.img)}">`:''}${m.rc&&RCL[m.rc.k]?`<div class="rcard"><span class="rcd">📍 ${esc(m.rc.d)}</span><b>${esc(RCL[m.rc.k][1])}</b><strong>${bn(m.rc.p)} <small>টাকা/${RCU[RCL[m.rc.k][2]]}</small></strong></div>`:chatBody(m,par)}
- <div class="mf2">${mine?seenTag(m):''}${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button>${m.ed?'<small class="edt">এডিট করা</small>':''}<small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
+ <div class="mf2">${mine?seenTag(m):''}${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button>${CHAT.pinned&&CHAT.pinned.has(m.id)?`<span class="cpinm" role="img" aria-label="পিন করা">${TACK}</span>`:''}${m.ed?'<small class="edt">এডিট করা</small>':''}<small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
 function qBar(m,mine){const rs=repliesTo(m.id),me=chatWho(),done=rs.some(r=>r.who&&r.who===me);
  const cnt=rs.length&&CHAT.thread!==m.id?`<button class="qcount" data-act="chatThread" data-id="${m.id}">💬 ${bn(rs.length)} টি উত্তর দেখুন</button>`:'';
  const qk=''; // quick-answer buttons (বাড়বে / কমবে / একই থাকবে) removed, owner 12 Dec 2026
  const st=rs.length?`<span class="qst ok">✅ উত্তর হয়েছে</span>`:`<span class="qst wait">⏳ উত্তর বাকি</span>`;
  return st+cnt+qk}
-function chatList(){const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='',pm=null;
+function chatList(){CHAT.pinned=new Set(chatPins().map(p=>p.id));const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='',pm=null;
  return shownList().map(m=>{const d=chatDayKey(m.t),sep=d!==prev?`<div class="dsep"><span>${chatDay(m.t)}</span></div>`:'';prev=d;
   const cont=!sep&&pm&&pm.who&&pm.who===m.who&&!!pm.mod===!!m.mod&&m.t-pm.t<3e5&&!m.re&&!m.q&&!pm.q;pm=m;return sep+chatLine(m,byId,cont)}).join('')}
 // others can check an answer: "ঠিক আছে" / "ভুল". Only answers (replies) can be checked, never your own.
@@ -148,7 +153,7 @@ PART.rchat=()=>{paintPush();
  const byId=new Map(CHAT.items.map(m=>[m.id,m]));
  const near=innerHeight+scrollY>document.body.scrollHeight-160;
  const shownItems=shownList();
- fill('#clist',shownItems.length?chatList():(CHAT.state==='ok'?`<div class="chat-empty">${img('chat')}<b>${CHAT.flt==='all'&&!CHAT.thread?'প্রথম মেসেজটি আপনিই লিখুন':'এখানে কিছু নেই'}</b></div>`:''));
+ fill('#clist',shownItems.length?chatList():(CHAT.state==='ok'?`<div class="chat-empty">${img('chat')}<b>${CHAT.flt==='all'&&!CHAT.thread?'প্রথম মেসেজটি আপনিই লিখুন':CHAT.flt==='pin'?'মেসেজ চেপে ধরে পিন করুন':'এখানে কিছু নেই'}</b></div>`:''));
  if(view==='rchat'&&!document.hidden)chatSeen();
  if(!$('#ctext'))fill('#cform',chatForm());
  if(near&&CHAT.fresh){CHAT.fresh=false;CHAT.newN=0;scrollTo(0,document.body.scrollHeight)}else if(!near)CHAT.fresh=false;paintJump()};
@@ -161,7 +166,7 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   if(j.enabled===false){CHAT.enabled=false;CHAT.state='ok';return PART.rchat()}
   const raw=arr(j.items).filter(m=>/^m-\d{13}-[a-f0-9]{6}$/.test(m.id));
   if(raw.length)CHAT.cursor=raw[raw.length-1].id;
-  for(const e of raw)if(e.del&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.items=CHAT.items.filter(x=>x.id!==e.m);
+  for(const e of raw)if(e.del&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||'')){CHAT.items=CHAT.items.filter(x=>x.id!==e.m);if(isPin(e.m))pinSave(chatPins().filter(x=>x.id!==e.m))}
   for(const e of raw)if(e.edit&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||'')){const x=CHAT.items.find(y=>y.id===e.m);if(x){x.text=txt(e.text,300);x.ed=true}}
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
@@ -204,14 +209,18 @@ Object.assign(A,{
   if(!r.ok)return toast(r.error||'পাঠানো যায়নি।');
   if(r.mine)my[id]=r.mine;else delete my[id];const ks=Object.keys(my);if(ks.length>300)ks.slice(0,ks.length-300).forEach(x=>delete my[x]);try{localStorage.setItem('fn_chat_rx',JSON.stringify(my));if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(x){}
   CHAT.rxT[id]=r.r||{};PART.rchat()},
- chatCopy(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m)return;chatCopyStr(m.text||'')},
+ chatPin(e){const id=e.dataset.id,m=chatOne(id),l=chatPins(),on=l.some(p=>p.id===id);chatMenuClose();if(!m)return;
+  if(!on&&l.length>=50)return toast('৫০টির বেশি পিন করা যায় না, আগে একটি সরান');
+  const {rx,up,down,...copy}=m;if(!pinSave(on?l.filter(p=>p.id!==id):[...l,copy]))return toast('ফোনে জায়গা নেই, পিন করা যায়নি');
+  toast(on?'পিন সরানো হয়েছে':'পিন করা হয়েছে');PART.rchat()},
+ chatCopy(e){const m=chatOne(e.dataset.id);chatMenuClose();if(!m)return;chatCopyStr(m.text||'')},
  chatDel(e){const id=e.dataset.id;chatMenuClose();askYesNo('chatdel',{title:'মেসেজটি মুছবেন?',text:'এটা সবার কাছ থেকে মুছে যাবে।',yes:'হ্যাঁ, মুছুন',no:'না, থাক',danger:true},()=>chatDelDo(id))},
  chatReplyM(e){chatMenuClose();A.chatReply(e)},
  chatEdit(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m||!m.text)return;CHAT.ed=m.id;CHAT.text=m.text;CHAT.re='';CHAT.photo='';CHAT.rcOpen=false;fill('#cform',chatForm());const t=$('#ctext');if(t){t.value=m.text;t.focus()}},
  chatEditX(){CHAT.ed='';CHAT.text='';fill('#cform',chatForm())},
  chatMore(){CHAT.rcOpen=!CHAT.rcOpen;CHAT.editName=false;CHAT.q=false;if(CHAT.re&&CHAT.rcOpen)CHAT.re='';fill('#cform',chatForm())},
  chatName(){CHAT.editName=true;fill('#cform',chatForm());const n=$('#cnamein');if(n)n.focus()},
- chatReply(e){CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus()},
+ chatReply(e){if(!CHAT.items.some(m=>m.id===e.dataset.id))return toast('মেসেজটি পুরোনো, এখন জবাব দেওয়া যাবে না');CHAT.re=e.dataset.id;CHAT.q=false;fill('#cform',chatForm());$('#ctext').focus()},
  chatNoReply(){CHAT.re='';fill('#cform',chatForm())},
  async chatSend(){if(CHAT.ed)return chatEditDo();const text=CHAT.text.trim(),name=CHAT.name.trim();
   if(!text&&!CHAT.photo&&CHAT.justSent&&Date.now()-CHAT.justSent<1500)return;
@@ -230,7 +239,7 @@ Object.assign(A,{
  chatThreadX(){CHAT.thread='';CHAT.re='';CHAT.fresh=true;PART.rchat();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)},
  chatMyd(){CHAT.myd=!CHAT.myd;CHAT.fresh=true;PART.rchat();scrollTo(0,document.body.scrollHeight)},
  chatFlt(e){CHAT.flt=FLTS.some(f=>f[0]===e.dataset.id)?e.dataset.id:'all';CHAT.thread='';CHAT.re='';CHAT.fresh=true;PART.rchat();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)},
- chatDm(e){chatMenuClose();const m=CHAT.items.find(x=>x.id===e.dataset.id);if(!m||!m.pid)return;if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');DM.to={id:m.pid,n:m.name};DM.re='';DM.reText='';go('dmw')},
+ chatDm(e){chatMenuClose();const m=chatOne(e.dataset.id);if(!m||!m.pid)return;if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');DM.to={id:m.pid,n:m.name};DM.re='';DM.reText='';go('dmw')},
  chatJump(){CHAT.newN=0;paintJump();scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
 });
 
@@ -250,8 +259,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.targe
 
 // press and hold a message (or right-click) -> reactions, reply, copy
 function chatMenuClose(){const m=document.getElementById('cmenu');if(m)m.remove()}
-function chatMenuOpen(id){const m=CHAT.items.find(x=>x.id===id);if(!m)return;chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
- d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-rx">${RX.map(k=>`<button data-act="chatReact" data-id="${id}" data-e="${k}">${k}</button>`).join('')}</div><button class="cm-i" data-act="chatReplyM" data-id="${id}">↪ জবাব দিন</button>${m.pid&&!(m.who&&m.who===chatWho())?`<button class="cm-i" data-act="chatDm" data-id="${id}">💬 ব্যক্তিগত চ্যাট</button>`:''}${m.text&&!m.rc&&!m.pending&&/^m-/.test(m.id)&&m.who&&m.who===chatWho()?`<button class="cm-i" data-act="chatEdit" data-id="${id}">✏ এডিট করুন</button>`:''}${m.text?`<button class="cm-i" data-act="chatCopy" data-id="${id}">📋 কপি করুন</button>`:''}${m.who&&m.who===chatWho()?`<button class="cm-i del" data-act="chatDel" data-id="${id}">🗑 মুছে ফেলুন</button>`:''}</div>`;
+function chatMenuOpen(id){const m=chatOne(id);if(!m)return;const live=CHAT.items.includes(m);chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
+ d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box">${live?`<div class="cm-rx">${RX.map(k=>`<button data-act="chatReact" data-id="${id}" data-e="${k}">${k}</button>`).join('')}</div><button class="cm-i" data-act="chatReplyM" data-id="${id}">↪ জবাব দিন</button>`:''}${/^m-/.test(m.id)?`<button class="cm-i" data-act="chatPin" data-id="${id}">📌 ${isPin(id)?'পিন সরান':'পিন করুন'}</button>`:''}${m.pid&&!(m.who&&m.who===chatWho())?`<button class="cm-i" data-act="chatDm" data-id="${id}">💬 ব্যক্তিগত চ্যাট</button>`:''}${live&&m.text&&!m.rc&&!m.pending&&/^m-/.test(m.id)&&m.who&&m.who===chatWho()?`<button class="cm-i" data-act="chatEdit" data-id="${id}">✏ এডিট করুন</button>`:''}${m.text?`<button class="cm-i" data-act="chatCopy" data-id="${id}">📋 কপি করুন</button>`:''}${live&&m.who&&m.who===chatWho()?`<button class="cm-i del" data-act="chatDel" data-id="${id}">🗑 মুছে ফেলুন</button>`:''}</div>`;
  document.body.appendChild(d);try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 Object.assign(A,{chatMenuX(){chatMenuClose()},
  chatSeenWho(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);if(!m)return;const l=seenBy(m);chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
@@ -271,7 +280,7 @@ async function chatPost(o,fx){const name=(pfChatName()||CHAT.name).trim();
  // optimistic: the message shows at once (greyed "পাঠানো হচ্ছে") while the server saves it; a failure takes it back and restores the text
  const pend={id:'p-'+Date.now(),cid:Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join(''),pending:true,t:Date.now(),name,text:o.text||'',img:o.img||'',q:!!o.q,re:o.re||'',c:o.c||'rate',who:chatWho()||'',mod:false,rc:o.rc||null,rx:{},up:0,down:0,pt:'',pid:'',ph:'',dt:''};
  const body={name,img:'',...o,dev:chatDev(),...myContact(),...(dmAuth()?{gid:dmAuth().id,gauth:dmAuth().auth}:{}),website:$('#hp')?.value||''};
- CHAT.items=[...CHAT.items,pend];if(fx&&fx.clear)fx.clear();CHAT.fresh=true;CHAT.sending=(CHAT.sending||0)+1;
+ if(CHAT.flt==='pin')CHAT.flt='all';CHAT.items=[...CHAT.items,pend];if(fx&&fx.clear)fx.clear();CHAT.fresh=true;CHAT.sending=(CHAT.sending||0)+1;
  if(view==='rchat'){PART.rchat();fill('#cform',chatForm());scrollTo(0,document.body.scrollHeight)}
  // a phone whose mobile data stalls used to wait up to 40 s: give up after 10 s and send again by itself (2 more tries). `cid` is the same on every try,
  // so the server answers with the already saved message instead of saving it twice
