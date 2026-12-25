@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { NumField, Stat, Note, Grid, money, signed, TypeSelect } from './ui';
+import { NumField, Stat, Note, Grid, money, signed, TypeSelect, useGuideBird } from './ui';
 import { batchProfit, n } from '../../utils/farmCalc';
 import { PRESETS } from './BreakEven';
 
@@ -20,6 +20,7 @@ export default function PriceRisk() {
     const p = PRESETS[k];
     setChickPrice(p.doc); setWt(p.w); setSale(p.sale); setFeedPer(Math.round(p.fcr * p.w * 100) / 100);
   };
+  useGuideBird(preset);
   const base = { chicks, chickPrice, feedBagPrice: bag, feedPerBirdKg: feedPer, medPerBird: med, mortalityPct: mort, weightKg: wt, salePerKg: sale };
   const r = batchProfit(base);
   const saleSteps = [-20, -10, 0, 10, 20];

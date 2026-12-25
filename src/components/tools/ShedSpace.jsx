@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { NumField, Stat, Note, Grid, Field, inputCls } from './ui';
+import { NumField, Stat, Note, Grid, Field, inputCls, useGuideBird } from './ui';
 import { shedCapacity } from '../../utils/farmCalc';
 
 export default function ShedSpace() {
   const [len, setLen] = useState(40);
   const [wid, setWid] = useState(20);
   const [type, setType] = useState('broiler');
+  useGuideBird(setType, type);
   const [summer, setSummer] = useState(false);
   const r = shedCapacity({ lengthFt: len, widthFt: wid, type, summer });
   return (

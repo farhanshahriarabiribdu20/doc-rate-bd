@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import NumInput from '../NumInput';
+import { DAILY_G } from '../../utils/farmCalc';
 
 export const inputCls =
   'w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-semibold bg-white focus:ring-2 focus:ring-emerald-500 outline-none';
@@ -78,6 +79,16 @@ export function useSaved(key, initial) {
     }
   }, [key, val]);
   return [val, setVal];
+}
+
+/** The app's guide opens a tool with ?b=<bird>: choose that bird once, unless the tool already shows it. */
+export function useGuideBird(pick, current) {
+  useEffect(() => {
+    let b = '';
+    try { b = new URLSearchParams(window.location.search).get('b') || ''; } catch { /* old browser */ }
+    if (Array.isArray(DAILY_G[b]) && b !== current) pick(b);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 }
 
 // মুরগির ধরন বা নমুনা বাছাইয়ের ড্রপডাউন (সব টুলে একই চেহারা)

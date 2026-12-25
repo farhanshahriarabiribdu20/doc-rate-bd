@@ -1,12 +1,13 @@
 import React from 'react';
 import { toBnDigits } from '../../utils/date';
-import { Field, Note, inputCls, useSaved } from './ui';
+import { Field, Note, inputCls, useSaved, useGuideBird } from './ui';
 import { vaccineRows, isoToday } from '../../utils/farmCalc';
 
 const fmtDate = (d) => d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', weekday: 'short' });
 
 export default function VaccineSchedule() {
   const [s, setS] = useSaved('fn_tools_vaccine', { hatch: isoToday(), type: 'broiler' });
+  useGuideBird((k) => setS({ ...s, type: k }), s.type);
   const rows = vaccineRows(s.hatch || isoToday(), s.type);
   const next = rows.find((r) => r.inDays >= 0);
   return (

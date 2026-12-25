@@ -19,10 +19,10 @@ export const DAILY_G = {
   broiler: BROILER_DAILY_G,
   color: [14, 30, 48, 66, 82, 96, 104, 110],
   sonali: [10, 19, 31, 40, 50, 57, 64],
-  layer: [9, 15, 21, 27, 33, 38, 43, 47, 51, 55, 59, 63, 67, 71, 75, 79, 83, 87, 91, 95],
+  layer: [14, 19, 24, 28, 35, 39, 42, 46, 51, 54, 60, 64, 69, 72, 74, 77, 80, 84, 89, 94], // Hy-Line Brown guide 2018 to week 17, then a typical rise
   // Desi (improved/backyard-type kept on feed): slow growth, 16 weeks. Fayoumi: small egg-type, rearing 0-20 weeks.
   desi: [7, 12, 17, 22, 27, 32, 37, 41, 45, 48, 51, 54, 57, 60, 62, 64],
-  fayoumi: [8, 14, 19, 24, 29, 34, 38, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78]
+  fayoumi: [7, 11, 15, 19, 23, 27, 31, 34, 37, 40, 43, 46, 49, 52, 55, 57, 60, 63, 66, 69]
 };
 
 /** The bird types the tools know, with a Bengali label and the age (days) a flock is usually kept / reared to. */
@@ -35,6 +35,8 @@ export const BIRD_TYPES = {
   fayoumi: { label: 'ফাওমি (বাচ্চা থেকে ২০ সপ্তাহ)', short: '🐓 ফাওমি', cycle: 140, saleDay: 126 }
 };
 export const typeKey = (t) => (DAILY_G[t] ? t : 'broiler');
+// How long the light stays on (hours) for egg-type pullets, same rows as BROODING. Open sheds cannot go below daylight, so 12 (dark houses: 10).
+export const LAYER_LIGHT = [23, 20, 18, 16, 12];
 const dailyG = (type, day) => {
   const t = DAILY_G[typeKey(type)];
   return t[Math.min(t.length - 1, Math.floor((day - 1) / 7))];
@@ -102,36 +104,37 @@ export function shedCapacity({ lengthFt, widthFt, type, summer }) {
 export const VACCINES = {
   broiler: [
     { day: 1, name: 'মারেক্স (হ্যাচারিতে)', note: 'সাধারণত হ্যাচারিতে দেওয়া থাকে' },
-    { day: 4, name: 'রাণীক্ষেত + আইবি (BCRDV/B1)', note: 'চোখে/নাকে ড্রপ' },
+    { day: 4, name: 'রাণীক্ষেত (BCRDV) বা রাণীক্ষেত + আইবি', note: 'চোখে/নাকে ড্রপ' },
     { day: 10, name: 'গামবোরো (IBD) ১ম ডোজ', note: 'পানিতে' },
     { day: 17, name: 'গামবোরো (IBD) বুস্টার', note: 'পানিতে' },
     { day: 21, name: 'রাণীক্ষেত (ল্যাসোটা) বুস্টার', note: 'পানিতে' }
   ],
   sonali: [
     { day: 1, name: 'মারেক্স (হ্যাচারিতে)', note: 'সাধারণত হ্যাচারিতে দেওয়া থাকে' },
-    { day: 5, name: 'রাণীক্ষেত + আইবি (BCRDV/B1)', note: 'চোখে/নাকে ড্রপ' },
+    { day: 5, name: 'রাণীক্ষেত (BCRDV) বা রাণীক্ষেত + আইবি', note: 'চোখে/নাকে ড্রপ' },
     { day: 11, name: 'গামবোরো (IBD) ১ম ডোজ', note: 'পানিতে' },
     { day: 18, name: 'গামবোরো (IBD) বুস্টার', note: 'পানিতে' },
     { day: 22, name: 'রাণীক্ষেত (ল্যাসোটা) বুস্টার', note: 'পানিতে' },
     { day: 35, name: 'ফাউল পক্স', note: 'উইং-ওয়েব' },
-    { day: 42, name: 'রাণীক্ষেত (R2B/ল্যাসোটা)', note: 'পানিতে/ইনজেকশন' }
+    { day: 42, name: 'রাণীক্ষেত (ল্যাসোটা)', note: 'পানিতে' }
   ],
   layer: [
     { day: 1, name: 'মারেক্স (হ্যাচারিতে)', note: 'সাধারণত হ্যাচারিতে দেওয়া থাকে' },
-    { day: 5, name: 'রাণীক্ষেত + আইবি (BCRDV/B1)', note: 'চোখে/নাকে ড্রপ' },
+    { day: 5, name: 'রাণীক্ষেত (BCRDV) বা রাণীক্ষেত + আইবি', note: 'চোখে/নাকে ড্রপ' },
     { day: 11, name: 'গামবোরো (IBD) ১ম ডোজ', note: 'পানিতে' },
     { day: 18, name: 'গামবোরো (IBD) বুস্টার', note: 'পানিতে' },
     { day: 22, name: 'রাণীক্ষেত (ল্যাসোটা) বুস্টার', note: 'পানিতে' },
     { day: 35, name: 'ফাউল পক্স', note: 'উইং-ওয়েব' },
-    { day: 56, name: 'রাণীক্ষেত (R2B) + আইবি', note: 'ইনজেকশন/পানিতে' },
+    { day: 56, name: 'রাণীক্ষেত (RDV) বা রাণীক্ষেত + আইবি', note: 'ইনজেকশন/পানিতে' },
     { day: 84, name: 'কলেরা / করাইজা', note: 'পশুচিকিৎসকের পরামর্শে' },
     { day: 112, name: 'রাণীক্ষেত + আইবি + ইডিএস (কিল্ড)', note: 'ডিম পাড়ার আগে, ইনজেকশন' }
   ]
 };
 
 VACCINES.color = VACCINES.sonali;
-VACCINES.desi = VACCINES.sonali;
-VACCINES.fayoumi = VACCINES.sonali;
+// kept longer than Sonali: the government's RDV injection at about 2 months, then every 6 months
+VACCINES.desi = [...VACCINES.sonali, { day: 60, name: 'রাণীক্ষেত (RDV)', note: 'রানের মাংসে ইনজেকশন, এরপর ৬ মাস পরপর' }];
+VACCINES.fayoumi = VACCINES.desi;
 
 export const addDays = (iso, days) => {
   const d = new Date(`${iso}T00:00:00`);
@@ -159,10 +162,15 @@ export const BROODING = [
   { from: 0, to: 7, tempC: [32, 35], humidity: '60-70%', lightH: 23 },
   { from: 8, to: 14, tempC: [29, 32], humidity: '55-65%', lightH: 20 },
   { from: 15, to: 21, tempC: [26, 29], humidity: '50-60%', lightH: 18 },
-  { from: 22, to: 28, tempC: [23, 26], humidity: '50-60%', lightH: 16 },
-  { from: 29, to: 99, tempC: [21, 23], humidity: '50-60%', lightH: 16 }
+  { from: 22, to: 28, tempC: [23, 26], humidity: '50-60%', lightH: 18 },
+  { from: 29, to: 99, tempC: [21, 23], humidity: '50-60%', lightH: 18 }
 ];
-export const brooderFor = (age) => BROODING.find((b) => n(age) >= b.from && n(age) <= b.to) || BROODING[BROODING.length - 1];
+const withTemp = (l) => BROODING.map((r, i) => ({ ...r, tempC: l[i] }));
+// Broiler: Ross pocket guide (air temperature at chick height, 60-70% humidity). Egg types: Hy-Line Brown guide. Others: the usual field range above.
+const BROODING_BROILER = withTemp([[29, 32], [26, 28], [23, 25], [21, 23], [20, 22]]);
+const BROODING_EGG = withTemp([[33, 35], [31, 33], [29, 31], [26, 28], [21, 25]]);
+export const broodingFor = (type) => (type === 'broiler' ? BROODING_BROILER : type === 'layer' || type === 'fayoumi' ? BROODING_EGG : BROODING);
+export const brooderFor = (age, type) => { const t = broodingFor(type); return t.find((b) => n(age) >= b.from && n(age) <= b.to) || t[t.length - 1]; };
 export const cToF = (c) => Math.round((c * 9) / 5 + 32);
 
 // ---- Profit + sensitivity ----
@@ -259,6 +267,7 @@ export function mortalityLoss({ chicks, chickPrice, feedPricePerKg, medPerBird, 
 }
 
 // ---- Weight check: ideal body weight and cumulative feed per bird (kg) by age, approximate ----
+// Checked 26 Dec 2026: layer = Hy-Line Brown guide; Sonali = Bangladesh farm reports (800-860 g at 58-61 days); Fayoumi = PMC8043353 + LRRD 17(2); desi = BLRI (about 1.07 kg at 16 weeks).
 // Broiler: catalogue-style (Ross/Cobb) targets, same as BROILER_REF. Sonali: typical Bangladesh field figures.
 export const GROWTH_REF = {
   broiler: [
@@ -267,8 +276,8 @@ export const GROWTH_REF = {
   ],
   sonali: [
     { day: 0, w: 0.035, f: 0 }, { day: 7, w: 0.075, f: 0.07 }, { day: 14, w: 0.16, f: 0.2 }, { day: 21, w: 0.26, f: 0.42 },
-    { day: 28, w: 0.38, f: 0.7 }, { day: 35, w: 0.5, f: 1.05 }, { day: 42, w: 0.62, f: 1.45 }, { day: 49, w: 0.74, f: 1.9 },
-    { day: 56, w: 0.85, f: 2.35 }, { day: 63, w: 0.95, f: 2.8 }, { day: 70, w: 1.05, f: 3.25 }
+    { day: 28, w: 0.38, f: 0.7 }, { day: 35, w: 0.48, f: 1.05 }, { day: 42, w: 0.58, f: 1.45 }, { day: 49, w: 0.68, f: 1.9 },
+    { day: 56, w: 0.77, f: 2.35 }, { day: 63, w: 0.86, f: 2.8 }, { day: 70, w: 0.95, f: 3.25 }
   ],
   // Colour birds (Tiger/Kuroiler-type): weight is a typical field figure, feed follows DAILY_G.color
   color: [
@@ -277,18 +286,18 @@ export const GROWTH_REF = {
   ],
   // Layer pullets, rearing 0-20 weeks (brown egg type; white types run a little lighter)
   layer: [
-    { day: 0, w: 0.04 }, { day: 7, w: 0.07 }, { day: 14, w: 0.13 }, { day: 21, w: 0.2 }, { day: 28, w: 0.3 }, { day: 42, w: 0.46 },
-    { day: 56, w: 0.62 }, { day: 70, w: 0.78 }, { day: 84, w: 0.94 }, { day: 98, w: 1.1 }, { day: 112, w: 1.26 }, { day: 126, w: 1.4 }, { day: 140, w: 1.5 }
+    { day: 0, w: 0.04 }, { day: 7, w: 0.07 }, { day: 14, w: 0.125 }, { day: 21, w: 0.19 }, { day: 28, w: 0.265 }, { day: 42, w: 0.46 },
+    { day: 56, w: 0.67 }, { day: 70, w: 0.89 }, { day: 84, w: 1.08 }, { day: 98, w: 1.23 }, { day: 112, w: 1.37 }, { day: 126, w: 1.5 }, { day: 140, w: 1.6 }
   ],
   // Desi, 0-16 weeks (typical field figures for improved desi on feed; pure backyard birds grow slower)
   desi: [
-    { day: 0, w: 0.035 }, { day: 7, w: 0.06 }, { day: 14, w: 0.11 }, { day: 21, w: 0.17 }, { day: 28, w: 0.24 }, { day: 42, w: 0.38 },
-    { day: 56, w: 0.52 }, { day: 70, w: 0.66 }, { day: 84, w: 0.8 }, { day: 98, w: 0.93 }, { day: 112, w: 1.05 }
+    { day: 0, w: 0.03 }, { day: 7, w: 0.055 }, { day: 14, w: 0.1 }, { day: 21, w: 0.155 }, { day: 28, w: 0.21 }, { day: 42, w: 0.33 },
+    { day: 56, w: 0.47 }, { day: 70, w: 0.63 }, { day: 84, w: 0.79 }, { day: 98, w: 0.93 }, { day: 112, w: 1.05 }
   ],
   // Fayoumi pullets, 0-20 weeks (small egg-type, lighter than brown layers)
   fayoumi: [
-    { day: 0, w: 0.035 }, { day: 7, w: 0.07 }, { day: 14, w: 0.14 }, { day: 21, w: 0.22 }, { day: 28, w: 0.31 }, { day: 42, w: 0.5 },
-    { day: 56, w: 0.68 }, { day: 70, w: 0.82 }, { day: 84, w: 0.94 }, { day: 98, w: 1.04 }, { day: 112, w: 1.12 }, { day: 126, w: 1.18 }, { day: 140, w: 1.22 }
+    { day: 0, w: 0.03 }, { day: 7, w: 0.055 }, { day: 14, w: 0.1 }, { day: 21, w: 0.15 }, { day: 28, w: 0.2 }, { day: 42, w: 0.33 },
+    { day: 56, w: 0.45 }, { day: 70, w: 0.57 }, { day: 84, w: 0.7 }, { day: 98, w: 0.82 }, { day: 112, w: 0.92 }, { day: 126, w: 1.01 }, { day: 140, w: 1.1 }
   ]
 };
 // feed per bird for the colour and layer tables comes from the weekly figures above

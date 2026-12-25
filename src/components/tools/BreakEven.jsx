@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import NumInput from '../NumInput';
 import { ChevronDown, Copy, Share2, Save, RotateCcw, Trash2, Check, TrendingUp, TrendingDown, Download } from 'lucide-react';
-import { Field, inputCls, NumField, Note, TypeSelect } from './ui';
+import { Field, inputCls, NumField, Note, TypeSelect, useGuideBird } from './ui';
 import { n } from '../../utils/farmCalc';
 
 const fmt = (v, d = 0) => (Number.isFinite(v) ? v : 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -15,9 +15,9 @@ export const PRESETS = {
   color: { name: 'কালার বার্ড / টাইগার', w: 1.25, fcr: 1.85, doc: 30, sale: 220 },
   sonali: { name: 'সোনালী', w: 0.9, fcr: 2.05, doc: 28, sale: 260 },
   // বাকি ধরনের মান: সাধারণ খামার-গড় (আনুমানিক), নিজের হিসাব বসিয়ে নিন
-  layer: { name: 'লেয়ার (২০ সপ্তাহ পর্যন্ত)', w: 1.5, fcr: 5.2, doc: 55, sale: 250 },
+  layer: { name: 'লেয়ার (২০ সপ্তাহ পর্যন্ত)', w: 1.6, fcr: 4.9, doc: 55, sale: 250 },
   desi: { name: 'দেশি', w: 0.85, fcr: 3.6, doc: 45, sale: 450 },
-  fayoumi: { name: 'ফাওমি (২০ সপ্তাহ পর্যন্ত)', w: 1.15, fcr: 4.7, doc: 35, sale: 300 }
+  fayoumi: { name: 'ফাওমি (২০ সপ্তাহ পর্যন্ত)', w: 1.1, fcr: 5.1, doc: 35, sale: 300 }
 };
 const DEFAULTS = { cat: 'broiler', chicks: 1000, bag: 3800, mort: 3, med: 13, other: 12, mode: 'fcr', bags: 0, ...{ w: 2.0, fcr: 1.55, doc: 40, sale: 175 } };
 
@@ -66,6 +66,7 @@ export default function BreakEven({ initialLiveRates }) {
       return { ...next, bags: Math.round(calc({ ...next, mode: 'fcr' }).feedBags * 10) / 10 };
     });
   };
+  useGuideBird(pick, s.cat);
   // switching the feed mode keeps the same feed: the other value is filled from what is on screen now
   const switchMode = (mode) => {
     if (mode === s.mode) return;

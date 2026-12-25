@@ -1,5 +1,5 @@
 import React from 'react';
-import { NumField, Stat, Note, Grid, fix, useSaved, TypeSelect } from './ui';
+import { NumField, Stat, Note, Grid, fix, useSaved, TypeSelect, useGuideBird } from './ui';
 import { weightCheck, idealAt, GROWTH_REF, BIRD_TYPES, n } from '../../utils/farmCalc';
 import { toBnDigits } from '../../utils/date';
 
@@ -29,6 +29,7 @@ export default function WeightCheck() {
   });
 
   const maxDay = GROWTH_REF[type].slice(-1)[0].day;
+  useGuideBird(setType, type);
   const r = weightCheck({ type, day, weightG, feedKg, birds });
   const a = ADVICE[r.status];
   // projection: keep today's ratio to the ideal curve up to the sale day

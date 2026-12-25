@@ -185,4 +185,4 @@ window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;let d;t
  if(d.batches.some(b=>b.id===db.cur))d.cur=db.cur;db=d;if(['home','report','ledger','analysis'].includes(view))render()});
 // /app#sell opens that screen (the tools page's bottom bar uses this)
 const first=location.hash.slice(1);
-if(first&&Object.hasOwn(V,first)){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}
+if(/^topic-[a-z]+$/.test(first)){history.replaceState(null,'',location.pathname);go('home');go('guide');go('topic',first.slice(6))}else if(first&&Object.hasOwn(V,first)){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}

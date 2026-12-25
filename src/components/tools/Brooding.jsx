@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
-import { NumField, Stat, Note, Grid, TypeSelect } from './ui';
-import { BROODING, brooderFor, cToF, n, BIRD_TYPES } from '../../utils/farmCalc';
+import { NumField, Stat, Note, Grid, TypeSelect, useGuideBird } from './ui';
+import { broodingFor, brooderFor, cToF, n, BIRD_TYPES, LAYER_LIGHT } from '../../utils/farmCalc';
 
-// Warmth is the same for every chick. Light is not: layer pullets are kept on short days so they do not start laying too early.
-const LAYER_LIGHT = [23, 18, 14, 12, 10];
+// Broilers need less warmth than egg-type chicks. Light differs too: layer pullets are kept on short days so they do not start laying too early.
 const lightOf = (type, i, row) => (type === 'layer' || type === 'fayoumi' ? LAYER_LIGHT[Math.min(i, LAYER_LIGHT.length - 1)] : row.lightH);
 
 export default function Brooding() {
   const [age, setAge] = useState(3);
   const [type, setType] = useState('broiler');
+  useGuideBird(setType, type);
   const [chicks, setChicks] = useState(1000);
-  const b = brooderFor(age);
-  const bi = BROODING.indexOf(b);
+  const table = broodingFor(type);
+  const b = brooderFor(age, type);
+  const bi = table.indexOf(b);
   const area = Math.round(n(chicks) * 0.3);
   return (
     <div className="space-y-5">
@@ -30,7 +31,7 @@ export default function Brooding() {
         <table className="w-full text-xs">
           <thead className="bg-slate-50 text-slate-600"><tr><th className="p-2 text-left">বয়স</th><th className="p-2">তাপমাত্রা</th><th className="p-2">আর্দ্রতা</th><th className="p-2">আলো</th></tr></thead>
           <tbody>
-            {BROODING.map((r, ri) => (
+            {table.map((r, ri) => (
               <tr key={r.from} className={`border-t border-slate-100 text-center ${b === r ? 'bg-emerald-50 font-bold' : ''}`}>
                 <td className="p-2 text-left">{r.from === 0 ? 1 : r.from}–{r.to > 90 ? 'শেষ' : r.to} দিন</td><td className="p-2">{r.tempC[0]}–{r.tempC[1]}°C</td><td className="p-2">{r.humidity}</td><td className="p-2">{lightOf(type, ri, r)} ঘণ্টা</td>
               </tr>
@@ -38,7 +39,7 @@ export default function Brooding() {
           </tbody>
         </table>
       </div>
-      <Note>থার্মোমিটার বাচ্চার উচ্চতায় (মেঝে থেকে ২ ইঞ্চি) রাখুন। বাচ্চা হিটারের নিচে জড়ো হলে ঠান্ডা, দূরে সরে হাঁপালে গরম। তাপমাত্রা সব ধরনের বাচ্চার জন্য একই। {type === 'layer' || type === 'fayoumi' ? 'লেয়ার ও ফাওমি বাচ্চায় আলো কম রাখলে ডিম পাড়া খুব আগে শুরু হয় না: ১৬ সপ্তাহ পর্যন্ত দিনে ১০ ঘণ্টার বেশি আলো দেবেন না, তারপর কোম্পানির লাইটিং প্রোগ্রাম মানুন।' : 'আলোর ঘণ্টা ব্রয়লার গাইড অনুযায়ী; সোনালী, কালার ও দেশি বাচ্চায় কোম্পানির পরামর্শ দেখে নিন।'} সব মান আনুমানিক।</Note>
+      <Note>থার্মোমিটার বাচ্চার উচ্চতায় (মেঝে থেকে ২ ইঞ্চি) রাখুন। বাচ্চা হিটারের নিচে জড়ো হলে ঠান্ডা, দূরে সরে হাঁপালে গরম। ঘরের আর্দ্রতা কম হলে তাপ একটু বেশি লাগে। {type === 'layer' || type === 'fayoumi' ? 'লেয়ার ও ফাওমি বাচ্চায় আলো কম রাখলে ডিম পাড়া খুব আগে শুরু হয় না: ৮ সপ্তাহের মধ্যে আলো ধীরে কমিয়ে ১২ ঘণ্টায় আনুন (পুরো বন্ধ অন্ধকার ঘরে ১০ ঘণ্টা)। ডিমের আগে আর বাড়াবেন না, তারপর কোম্পানির লাইটিং প্রোগ্রাম মানুন।' : 'আলোর ঘণ্টা ব্রয়লার গাইড অনুযায়ী; সোনালী, কালার ও দেশি বাচ্চায় কোম্পানির পরামর্শ দেখে নিন।'} সব মান আনুমানিক।</Note>
     </div>
   );
 }
