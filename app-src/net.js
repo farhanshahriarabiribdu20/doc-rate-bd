@@ -11,6 +11,8 @@ const ts=v=>{const n=Number(v);return n>0&&n<4e12?n:0};
 const day=v=>isDate(v)?v:'';
 const pos=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):0;
 const dhakaDay=(ms=Date.now())=>new Date(ms+6*36e5).toISOString().slice(0,10);
+// "8 hours ago · 26 December, 12:48 at night" (Dhaka), for the lists of people who sent a rate
+const whenAt=t=>`${ago(t)} · <span class="nwr">${new Date(t).toLocaleDateString('bn-BD',{day:'numeric',month:'long',timeZone:'Asia/Dhaka'})}, ${chatClock(t)}</span>`;
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
 const isNew=t=>t>0&&Date.now()-t<2*864e5;
 const nb=t=>isNew(t)?' <em class="newb">নতুন</em>':'';

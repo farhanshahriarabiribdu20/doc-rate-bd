@@ -509,3 +509,5 @@ Chapter `line` ("শুরু থেকে শেষ: দিন ধরে কা
 
 ## Admin: all visitor rates in one list, with correction (owner, 26 Dec 2026)
 "ইউজার রেট" tab, `SubmissionsPanel.jsx`: DOC, ready/egg (mokam submissions AND district reports, which had no admin view before) and feed, newest first, filter chips with counts, "ঠিক করুন" (edit the numbers; an emptied box drops that rate) and "মুছুন". APIs, admin only: `PUT /api/rate-submissions {id, values}`; `GET ?reports=1&admin=1`, `PUT` / `DELETE /api/feedback?reports=1 {district, h[, values]}`. A corrected row has `ed:true`. One write per action (kind `admin`, never blocked). District reports are one document for the current day, so yesterday's disappear with the first report of a new day; submissions are kept 3 days but the site only uses today's. Changes reach visitors after the edge cache (60 s reports, 120 s `?live=1`).
+
+Rate-giver lists show the date and clock time too (owner, 26 Dec 2026): `whenAt(t)` in `app-src/net.js` = "৮ ঘণ্টা আগে · ২৬ ডিসেম্বর, রাত ১২:৪৮" (Dhaka time); used in "আজ যাঁরা রেট দিয়েছেন", the district giver list and "ইউজারদের দেওয়া সব দর". Web side only.
