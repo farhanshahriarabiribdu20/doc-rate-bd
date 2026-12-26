@@ -62,6 +62,8 @@ async function pfPush(force){const l=PF.local;if(PF.state==='authbad')return fal
   pfMark(l.id,r.t||0);try{localStorage.setItem('fn_pf_hash',sig);localStorage.removeItem('fn_pf_keep')}catch(e){}return true
  }catch(e){PF.state='fail';clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),120000);return false}
  finally{PF.busyPush=false;if(view==='profile'&&PF.mode==='menu')render();else if(view==='backup')fill('#cbBox',cbCard())}}
+// before a logout (profile screen and side menu): the last entries go up first, at most 8 s
+async function pfFlush(){if(!PF.local||!cbHasData())return;toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}
 setTimeout(()=>{if(PF.local&&cbHasData())pfPush(false)},9000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>10000)pfPush(false)});
 window.addEventListener('online',()=>{if(PF.local&&PF.state==='fail')pfPush(false)});
@@ -191,7 +193,7 @@ Object.assign(A,{
  async pfList(){const l=PF.local;if(!l||PF.busy)return;if(!l.ph||!l.dt)return toast('আগে মোবাইল নম্বর ও জেলা দিন');const on=l.ls?0:1;PF.busy=true;
   try{const r=await postJSON(PFU,{action:'dir',id:l.id,auth:l.auth,on:!!on},20000);PF.busy=false;if(!r.ok)throw 0;pfSave({...l,ls:on,...(on?{}:{cl:0})});toast(on?'তালিকায় নাম যোগ হয়েছে ✅':'তালিকা থেকে সরানো হয়েছে');if(view==='profile')render()}
   catch(e){PF.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
- async pfOut(){if(confirmKey!=='pfOut'){askYesNo('pfOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.pfOut());return}confirmKey=null;if(cbHasData()){toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
+ async pfOut(){if(confirmKey!=='pfOut'){askYesNo('pfOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.pfOut());return}confirmKey=null;await pfFlush();pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
  pfRecWa(){openExt('https://wa.me/?text='+encodeURIComponent(`আমার FosholNexa প্রোফাইলের রিকভারি কোড: ${pfRecFmt(PF.rec)}\nপিন ভুলে গেলে এই কোড দিয়ে নতুন পিন দিতে পারব। কাউকে দেবেন না।`))}
 });
 

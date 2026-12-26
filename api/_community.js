@@ -12,6 +12,7 @@ import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
 import { authProfile, pubId } from './_dirlib.js';
+import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
@@ -229,7 +230,7 @@ export default async function communityHandler(req, res) {
         catch (err) { console.error('community image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
       }
       const key = `${keyAt(now)}-${randomBytes(3).toString('hex')}`;
-      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: ['farmer', 'dealer', 'paikar'].includes(pf.k) ? pf.k : '' } : {}) }); }
+      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: await tagOf(body.gid, pf.k) } : {}) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
       if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)
       await later(req, () => (re

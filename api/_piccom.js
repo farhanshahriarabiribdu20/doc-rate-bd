@@ -9,6 +9,7 @@
 // A ban on the community board (community-ban.json) also counts here. Rows go when the picture is deleted, or after 30 days.
 import { createHash, randomBytes } from 'node:crypto';
 import { authProfileLite } from './_dirlib.js';
+import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, listDocs, countDocs, readDocs, readDocsRange, delDocsBefore, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
@@ -134,7 +135,8 @@ export default async function picCommentHandler(req, res) {
       if (since(60000).length >= 4 || since(600000).length >= 15) return bad(429, 'একটু থামুন, অনেক কমেন্ট হয়ে গেছে');
       if (since(300000).some((r) => r.data.dev === dev && r.data.text === text)) return bad(400, 'এই কমেন্ট আপনি একটু আগেই দিয়েছেন');
       const id = `c-${pic}-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
-      await putDoc(keyOf(id), { name, text, dev, ip, ...(pf && ['farmer', 'dealer', 'paikar'].includes(pf.k) ? { pt: pf.k } : {}) });
+      const pt = pf ? await tagOf(body.gid, pf.k) : '';
+      await putDoc(keyOf(id), { name, text, dev, ip, ...(pt ? { pt } : {}) });
       return res.status(201).json({ success: true, id, t: now, who: dev });
     }
 
