@@ -261,7 +261,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid rgb
 .warn{box-shadow:0 0 0 1px #f2c4c4}
 .online{box-shadow:0 1px 2px rgba(16,42,22,.05)}
 .task{border:0}
-nav{background:rgba(255,255,255,.97);border-radius:24px 24px 0 0;padding:7px 8px calc(9px + var(--sab));box-shadow:0 -1px 0 rgba(20,60,30,.07),0 -12px 28px rgba(16,42,22,.13)}
+nav{background:#fff;border-radius:24px 24px 0 0;padding:7px 8px calc(9px + var(--sab));box-shadow:0 -1px 0 rgba(20,60,30,.07),0 -12px 28px rgba(16,42,22,.13)}
 nav button{background:transparent;font-size:11.8px;border-radius:15px}
 nav button.on{background:linear-gradient(135deg,#0c4a1e,#1b7a2f);box-shadow:0 8px 14px -8px rgba(15,82,35,.8)}
 nav button:active{transform:scale(.95)}
@@ -1084,6 +1084,8 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .avp{position:relative;overflow:hidden}.avp>.avimg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:50%!important;object-fit:cover!important}
 .cmav.xs{width:24px;height:24px;font-size:12px}.cmav.pfav{width:72px;height:72px;font-size:30px;background:#e3f2e6;color:#14532d;margin:0 0 6px;display:flex}.avline{display:flex;align-items:center;gap:8px}
 .chat .crow .qdone{display:inline-flex;align-items:center;min-height:36px;margin:6px 0 0;padding:0 14px;border:0;border-radius:99px;background:#fff;color:#0f5223;font-size:12.5px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.dszone{margin:0;width:100%;height:48px;border-radius:14px;font-size:15px;font-weight:600}
+.dsgs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.dsgs>span{font-size:12px;line-height:1.5;padding:1px 8px;border-radius:8px;background:#e6f4ea;color:#0f5223;white-space:nowrap}.dsgs>.gB{background:#fdf0d3;color:#8a5a00}.dsgs>.gC{background:#eceff1;color:#4b5660}
 </style>
 </head>
 <body>
@@ -2914,17 +2916,20 @@ const DS_GROUPS=[['broiler','ব্রয়লার','ব্রয়লার
 const dsGroup=r=>String(r.category).startsWith('layer')?'layer':r.category==='cockerel'?'cockerel':r.category==='sonali'?'sonali':'broiler';
 const DS={q:'',cat:'all',next:''}; // next: the kind another screen asked for (search on the ready tab)
 const dsChips=()=>[['all','সব'],['broiler','ব্রয়লার'],['sonali','সোনালী'],['layer','লেয়ার']].map(c=>`<button class="small ${DS.cat===c[0]?'on':''}" data-act="dsCat" data-id="${c[0]}" aria-pressed="${DS.cat===c[0]}">${c[1]}</button>`).join('');
-function dsTop(){if((document.activeElement||{}).id!=='dsq')DS.q='';DS.cat=DS.next||'all';DS.next='';return srchBox('dsq',DS.q,'কোম্পানি বা জাত খুঁজুন')+`<div class="dscats" id="dsCats">${dsChips()}</div>`}
+function dsTop(){if((document.activeElement||{}).id!=='dsq')DS.q='';DS.cat=DS.next||'all';DS.next='';return srchBox('dsq',DS.q,'কোম্পানি বা জাত খুঁজুন')+`<select id="dsZone" class="dszone" data-change="docZone" aria-label="জেলা"><option value="">📍 সারা দেশ</option>${ZONES.map(z=>`<option value="${z.id}" ${z.id===docZone?'selected':''}>📍 ${z.bn}</option>`).join('')}</select><div class="dscats" id="dsCats">${dsChips()}</div>`}
 function dsList(){const s=NET.site.data,date=s?.reportDate||'';if(!s)return status('site','কোম্পানির দর');
  const raw=SITE.applyUserDocRates(s.docRates,liveNow()?.doc,s.updatedAt),skip=new Set([...RG_SKIP,...rgWords(BIRD_KW.doc+' বাচ্চার কোম্পানি chicks')]),q=rgWords(DS.q).filter(w=>!skip.has(w));
- const all=raw.map(x=>{const b=SITE.bnRate(x),g=dsGroup(x);return {r:b,g,v:pos(SITE.rateForRegion(x,'all')),h:rgWords([x.company,x.companyEn,x.breed,b.company,b.breed,DS_GROUPS.find(y=>y[0]===g)[2]].join(' '))}}).filter(x=>x.v);
+ const all=raw.map(x=>{const b=SITE.bnRate(x),g=dsGroup(x);return {r:b,g,v:pos(SITE.rateForRegion(x,docZone||'all')),h:rgWords([x.company,x.companyEn,x.breed,b.company,b.breed,DS_GROUPS.find(y=>y[0]===g)[2]].join(' '))}}).filter(x=>x.v);
  if(!all.length)return status('site','কোম্পানির দর')+'<div class="card">এখন কোনো বাচ্চার দর নেই।</div>';
  const l=all.filter(x=>(DS.cat==='all'||x.g===DS.cat)&&q.every(w=>x.h.some(y=>rgHit(w,y)))).sort((a,b)=>a.v-b.v),old=Math.round((Date.parse(dhakaDay())-Date.parse(date))/864e5),MAX=DS.cat==='all'&&!q.length?5:200;
  const today=date<dhakaDay()&&NET.chick.data?.d===dhakaDay()&&!q.length&&DS.cat==='all'?homeStrip():'';
- const row=x=>{const d=pos(x.r.yesterdayRate)&&!x.r.userAll?Math.round((x.v-x.r.yesterdayRate)*100)/100:0;return `<div class="rgvrow"><div><b>${esc(x.r.company)}</b><small>${esc(x.r.breed)}</small>${x.r.userAll?'<small>👤 ইউজারের দেওয়া, আজকের</small>':''}</div><strong>৳${fmt(x.v)}<em>/পিস</em>${d?`<small class="dsd ${d>0?'late':'down'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</small>`:''}</strong></div>`};
+ const z=ZONES.find(y=>y.id===docZone);
+ // the price of the chosen district and the grades: A / M / B+ prices when the list has them, else the grade badge. Yesterday's price exists for the whole country only.
+ const row=x=>{const by=z?!!x.r.userZones?.[z.id]:!!x.r.userAll,own=!z||by||pos(x.r.zoneRates?.[z.id])||pos(x.r.divisionRates?.[z.division]),gr=SITE.normalizeGrade(x.r.grade),gs=SITE.hasGradeRates(x.r)?SITE.MASTER_GRADES.map(g=>[g,pos(SITE.gradeRateFor(x.r,g,docZone||'all'))]).filter(y=>y[1]):[];
+  const d=!z&&pos(x.r.yesterdayRate)&&!x.r.userAll?Math.round((x.v-x.r.yesterdayRate)*100)/100:0;return `<div class="rgvrow"><div><b>${esc(x.r.company)}</b><small>${esc(x.r.breed)}</small>${by?'<small>👤 ইউজারের দেওয়া, আজকের</small>':own?'':'<small>সারা দেশের দর</small>'}${gs.length?`<span class="dsgs">${gs.map(y=>`<span>গ্রেড ${y[0]} <b>৳${fmt(y[1])}</b></span>`).join('')}</span>`:gr!=='none'?`<span class="dsgs"><span class="g${gr}">গ্রেড ${gr}</span></span>`:''}</div><strong>৳${fmt(x.v)}<em>/পিস</em>${d?`<small class="dsd ${d>0?'late':'down'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</small>`:''}</strong></div>`};
  const box=([k,name])=>{const g=l.filter(x=>x.g===k);if(!g.length)return '';const lo=g[0].v,hi=g[g.length-1].v;
   return `<div class="card rgvbox"><div class="rgvhd"><b>${name}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(g.length)}টি</span></div>${g.slice(0,MAX).map(row).join('')}${g.length>MAX?`<button class="dsmore" data-act="dsCat" data-id="${k}">আরও ${bn(g.length-MAX)}টি দেখুন ›</button>`:''}</div>`};
- return today+`<h2 class="rgvt">কোম্পানির দর · ${longDay(date).replace(/ \S+$/,'')}${old>0?`<span class="dsold">${old===1?'গতকালের':bn(old)+' দিন আগের'}</span>`:'<span>আজকের</span>'}</h2>`+(l.length?DS_GROUPS.map(box).join(''):'<div class="card rgnone"><p>এই নামে কোনো বাচ্চার দর পাওয়া যায়নি।</p></div>')}
+ return today+`<h2 class="rgvt">${z?z.bn:'কোম্পানির দর'} · ${longDay(date).replace(/ \S+$/,'')}${old>0?`<span class="dsold">${old===1?'গতকালের':bn(old)+' দিন আগের'}</span>`:'<span>আজকের</span>'}</h2>`+(l.length?DS_GROUPS.map(box).join(''):'<div class="card rgnone"><p>এই নামে কোনো বাচ্চার দর পাওয়া যায়নি।</p></div>')}
 function docView_(){const site=NET.site.data;docCur=null;
  // wait for today's list first: it decides which days come from the archive
  if(!site&&NET.site.state!=='fail')return status('site','কোম্পানির দর');
