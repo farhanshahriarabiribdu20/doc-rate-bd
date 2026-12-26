@@ -1262,7 +1262,7 @@ function AdminModalContent({
                         {fb.phone && fb.phone.replace(/[^0-9]/g, '').length >= 10 && (
                           <div className="flex items-center gap-2 pt-1">
                             <a
-                              href={`https://wa.me/88${fb.phone.replace(/[^0-9]/g, '').replace(/^88/, '')}?text=${encodeURIComponent('আসসালামু আলাইকুম, ফসলনেক্সা (FosholNexa) ওয়েবসাইট উন্নয়ন মতামত প্রদানের জন্য আপনাকে ধন্যবাদ।')}`}
+                              href={`https://wa.me/${fb.phone.trim().startsWith('+') ? '' : '88'}${fb.phone.replace(/[^0-9]/g, '').replace(fb.phone.trim().startsWith('+') ? /^$/ : /^88/, '')}?text=${encodeURIComponent('আসসালামু আলাইকুম, ফসলনেক্সা (FosholNexa) ওয়েবসাইট উন্নয়ন মতামত প্রদানের জন্য আপনাকে ধন্যবাদ।')}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-2xs transition"

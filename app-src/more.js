@@ -58,8 +58,8 @@ const FB_KINDS=['পরামর্শ','তথ্য আপডেট','সম�
 const feedback={kind:'পরামর্শ',text:'',name:'',phone:'',sending:false};
 // name + mobile number are required (owner, 5 Dec 2026: so we can contact the person); remembered on this phone so it is typed once
 try{const c=JSON.parse(localStorage.getItem('fn_fb_contact')||'null');if(c){feedback.name=String(c.n||'').slice(0,80);feedback.phone=String(c.p||'').slice(0,20)}}catch(e){}
-const fbPhone=v=>{const m=en(v).replace(/\D/g,'').replace(/^88/,'');return /^01[3-9]\d{8}$/.test(m)?m:''};
-function fbCheck(){if(feedback.name.trim().length<2)throw 'আপনার নাম লিখুন';const ph=fbPhone(feedback.phone);if(!ph)throw 'ঠিক মোবাইল নম্বর লিখুন (১১ সংখ্যা, ০১ দিয়ে শুরু)';feedback.phone=ph;try{localStorage.setItem('fn_fb_contact',JSON.stringify({n:feedback.name.trim(),p:ph}))}catch(e){}}
+const fbPhone=v=>phAny(v);
+function fbCheck(){if(feedback.name.trim().length<2)throw 'আপনার নাম লিখুন';const ph=fbPhone(feedback.phone);if(!ph)throw 'ঠিক মোবাইল নম্বর লিখুন (০১ দিয়ে ১১ সংখ্যা, বিদেশি হলে + ও দেশের কোড সহ)';feedback.phone=ph;try{localStorage.setItem('fn_fb_contact',JSON.stringify({n:feedback.name.trim(),p:ph}))}catch(e){}}
 V.contact=()=>head('যোগাযোগ','phone','home','FosholNexa BD')+`<main>
 ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (সকাল ৮টা - রাত ১০টা)','tel:'+HOTLINE)}${linkRow('wa','হোয়াটসঅ্যাপে লিখুন','০১৭৯০-২২০৬৮৬','https://wa.me/88'+HOTLINE)}
 <div id="dyn" class="stack"></div>

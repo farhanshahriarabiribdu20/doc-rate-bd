@@ -10,7 +10,7 @@ const dmCount=()=>{const s=dmSeen();return DM.items.filter(x=>!s||x.mid>s).lengt
 const dmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
 async function dmFetch(){const a=dmAuth();if(!a)return false;const r=await postJSON(DM_URL,{action:'inbox',...a},15000);
  if(!r.ok)return false;if(r.enabled===false){DM.enabled=false;return true}
- DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:/^01[3-9]\d{8}$/.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
+ DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
  DM.at=Date.now();DM.unread=dmCount();return true}
 async function dmCheck(){if(document.hidden||!dmAuth()||Date.now()-DM.at<180000)return;const before=DM.unread;
  try{if(await dmFetch()&&DM.unread>before&&view!=='inbox')toast('📩 নতুন বার্তা এসেছে')}catch(e){}}

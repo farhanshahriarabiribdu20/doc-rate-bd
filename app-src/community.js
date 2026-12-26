@@ -98,7 +98,7 @@ async function cmLoad(){if(CM.busy||!CM.enabled)return;CM.busy=true;if(!CM.items
  try{const {r,j}=await request(CM_URL+(CM.bust?'&n='+Date.now():''),{},12000);CM.bust=false;if(!r.ok||!j||!j.success)throw 0;
   if(j.enabled===false){CM.enabled=false;CM.state='ok';return cmPaint()}
   CM.keep=pos(j.keepDays)||7;
-  CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
+  CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
   CM.state='ok'}catch(e){CM.state='fail'}finally{CM.busy=false;if(view==='comm')cmPaint()}}
 LOAD.comm=()=>{CM.items=[];CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad()};
 Object.assign(INPUT,{cmname(el){CM.name=el.value},cmtext(el){CM.text=el.value},cmtopic(el){CM.topic=CM_LAB[el.value]?el.value:'other'},cmq(el){CM.q=el.value;clearTimeout(cmQT);cmQT=setTimeout(()=>{cmPaint();const i=$('#cmq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});

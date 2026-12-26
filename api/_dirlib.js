@@ -1,10 +1,11 @@
 // Small helpers shared by the directory (api/_dir.js) and the in-app messages (api/_dm.js).
+import { phoneAny } from './_phone.js';
 import { createHash } from 'node:crypto';
 import { getDoc, getDocFields } from './_store.js';
 
 export const clean = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 export const dtOf = (v) => String(v || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
-export const phOf = (v) => { const p = String(v || '').replace(/\D/g, ''); return /^01[3-9]\d{8}$/.test(p) ? p : ''; };
+export const phOf = phoneAny;
 /** Public id of a profile in the directory and the message boxes: the profile id itself is never published. */
 export const pubId = (profileId) => `p-${createHash('sha256').update(`fn-dir:${profileId}`).digest('hex').slice(0, 16)}`;
 export const maskPhone = (p) => (phOf(p) ? `${p.slice(0, 4)}••••${p.slice(-2)}` : '');

@@ -8,6 +8,7 @@
 //                         {action:'vote', id, v:1|-1|0, dev} -> check an answer
 //   GET  (admin) &admin=1 same list with the hidden device marks     DELETE (admin) {ids:[...]}
 //   POST (admin) {action:'ban'|'unban', dev, ip} | {action:'admin_post', text, c, re}
+import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
 import { authProfile, pubId } from './_dirlib.js';
@@ -37,9 +38,9 @@ const idOf = (path) => path.slice(PREFIX.length);
 const keyAt = (ms) => `${PREFIX}p-${String(Math.max(0, ms)).padStart(13, '0')}`;
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
 const contactOf = (body) => {
-  const ph = String(body.ph || '').replace(/\D/g, '');
+  const ph = phoneAny(body.ph);
   const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
-  return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
+  return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 const KINDS = ['q', 'd', 'b']; // question / discussion / batch report (the app's post types); '' = plain post
 const kindOf = (v) => (KINDS.includes(v) ? v : '');

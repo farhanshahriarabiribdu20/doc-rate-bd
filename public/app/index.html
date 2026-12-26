@@ -1031,6 +1031,7 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .gpd summary{font-size:16px;font-weight:700;color:#0f5223;min-height:36px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}.gpd summary::-webkit-details-marker{display:none}.gpd summary:after{content:"›";font-size:22px;transform:rotate(90deg)}.gpd[open] summary:after{transform:rotate(-90deg)}
 .gdp .gpd>p:first-of-type{margin-top:6px}.gpd h3{font-size:14.5px;margin:12px 0 2px;color:#8a5a00}.gpd .gbt td,.gpd .gbt th{padding:6px 7px}
 .nwr{white-space:nowrap}
+.pfmob .pfcc::after{content:'▾';font-size:11px;margin-left:3px;color:#6b776f}.pfbf.pfmob input{padding-left:76px}.pfbf.pfmob select#pfCc{position:absolute;left:0;top:0;width:72px;height:100%;opacity:0;z-index:2;padding:0;margin:0;border:0;cursor:pointer}.pfmob select#pfCc:focus-visible+.pfcc{outline:2px solid #1f7a4d;outline-offset:3px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -2566,8 +2567,19 @@ async function shareText(text){
 A.retry=e=>need(e.dataset.key,{force:true});
 
 // profile contact (owner, 5 Dec 2026): mobile number + district of the signed-in profile, shown next to the name everywhere
-const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&/^01[3-9]\d{8}$/.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,20):''}}catch(e){return{ph:'',dt:''}}};
-const contactLine=m=>{const ph=/^01[3-9]\d{8}$/.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,20)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
+// a person's mobile number: Bangladesh 01XXXXXXXXX, other countries +<code><number> (twin of api/_phone.js)
+const PH_ANY=/^(?:01[3-9]\d{8}|\+(?!880)[1-9]\d{7,14})$/;
+// typed number + chosen country code ('88' = Bangladesh, '' = other: the whole number is typed) -> the stored form, '' = not valid
+const PH_CC=[['88','বাংলাদেশ',11,11],['60','মালয়েশিয়া',9,10],['966','সৌদি আরব',9,9],['971','আরব আমিরাত',9,9],['974','কাতার',8,8],['968','ওমান',8,8],['965','কুয়েত',8,8],['973','বাহরাইন',8,8],['65','সিঙ্গাপুর',8,8],['91','ভারত',10,10],['960','মালদ্বীপ',7,7],['962','জর্ডান',9,9],['961','লেবানন',7,8],['39','ইতালি',9,10],['44','যুক্তরাজ্য',10,10],['1','আমেরিকা / কানাডা',10,10],['82','দক্ষিণ কোরিয়া',9,10],['81','জাপান',10,10],['351','পর্তুগাল',9,9],['30','গ্রিস',10,10],['34','স্পেন',9,9],['33','ফ্রান্স',9,9],['49','জার্মানি',10,11],['27','দক্ষিণ আফ্রিকা',9,9],['61','অস্ট্রেলিয়া',9,9]];
+const phAny=(v,cc='88')=>{let s=en(v||'').replace(/[^\d+]/g,'').replace(/^00/,'+');
+ const bd=/^(?:\+?88)?(01[3-9]\d{8})$/.exec(s);if(bd&&(cc==='88'||cc==='60'||s[0]==='+'))return bd[1]; // 01[3-9]+8 digits is no Malaysian mobile: a Bangladeshi number typed with Malaysia chosen
+ if(s[0]==='+')return PH_ANY.test(s)?s:'';
+ if(cc==='88')return '';
+ const c=PH_CC.find(x=>x[0]===cc);if(!c)return PH_ANY.test('+'+s)?'+'+s:'';
+ s=s.replace(/^0+/,'');if(s.length>c[3]&&s.startsWith(cc))s=s.slice(cc.length).replace(/^0+/,'');
+ return s.length>=c[2]&&s.length<=c[3]?'+'+cc+s:''};
+const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&PH_ANY.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,20):''}}catch(e){return{ph:'',dt:''}}};
+const contactLine=m=>{const ph=PH_ANY.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,20)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
 
 // names the chat/community servers refuse (same list as api/_chat.js RESERVED_NAME): checked here first so the name box opens at once
 const badName=n=>/admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i.test(String(n||""));
@@ -3586,8 +3598,8 @@ const FB_KINDS=['পরামর্শ','তথ্য আপডেট','সম�
 const feedback={kind:'পরামর্শ',text:'',name:'',phone:'',sending:false};
 // name + mobile number are required (owner, 5 Dec 2026: so we can contact the person); remembered on this phone so it is typed once
 try{const c=JSON.parse(localStorage.getItem('fn_fb_contact')||'null');if(c){feedback.name=String(c.n||'').slice(0,80);feedback.phone=String(c.p||'').slice(0,20)}}catch(e){}
-const fbPhone=v=>{const m=en(v).replace(/\D/g,'').replace(/^88/,'');return /^01[3-9]\d{8}$/.test(m)?m:''};
-function fbCheck(){if(feedback.name.trim().length<2)throw 'আপনার নাম লিখুন';const ph=fbPhone(feedback.phone);if(!ph)throw 'ঠিক মোবাইল নম্বর লিখুন (১১ সংখ্যা, ০১ দিয়ে শুরু)';feedback.phone=ph;try{localStorage.setItem('fn_fb_contact',JSON.stringify({n:feedback.name.trim(),p:ph}))}catch(e){}}
+const fbPhone=v=>phAny(v);
+function fbCheck(){if(feedback.name.trim().length<2)throw 'আপনার নাম লিখুন';const ph=fbPhone(feedback.phone);if(!ph)throw 'ঠিক মোবাইল নম্বর লিখুন (০১ দিয়ে ১১ সংখ্যা, বিদেশি হলে + ও দেশের কোড সহ)';feedback.phone=ph;try{localStorage.setItem('fn_fb_contact',JSON.stringify({n:feedback.name.trim(),p:ph}))}catch(e){}}
 V.contact=()=>head('যোগাযোগ','phone','home','FosholNexa BD')+`<main>
 ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (সকাল ৮টা - রাত ১০টা)','tel:'+HOTLINE)}${linkRow('wa','হোয়াটসঅ্যাপে লিখুন','০১৭৯০-২২০৬৮৬','https://wa.me/88'+HOTLINE)}
 <div id="dyn" class="stack"></div>
@@ -3702,6 +3714,9 @@ const seenBy=m=>{const me=chatWho();return Object.entries(CHAT.seen||{}).filter(
 function seenTag(m){if(m.pending)return `<span class="seenb">পাঠানো হচ্ছে…</span>`;const l=seenBy(m);return l.length?`<button class="seenb on" data-act="chatSeenWho" data-id="${m.id}" aria-label="কারা দেখেছেন">✓✓ ${bn(l.length)} জন দেখেছেন</button>`:'<span class="seenb">✓ পাঠানো হয়েছে</span>'}
 try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
+// this phone's own notification topic (APK 29+): an answer to my message is told only to me, at once
+function chatOwnTopic(){const w=chatWho();if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
+setTimeout(chatOwnTopic,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
@@ -3734,7 +3749,7 @@ const SV=(d,w=13)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="no
 const PIN_SVG=SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',12),PH_SVG=SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',15);
 const TACK=SV('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>',13);
 const QSV=[SV('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',15),SV('<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',15),SV('<path d="M5 12h14"/>',15)];
-function chatTel(m){const ph=/^01[3-9]\d{8}$/.test(m.ph||'')?m.ph:'';return ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">${PH_SVG}</button>`:''}
+function chatTel(m){const ph=PH_ANY.test(m.ph||'')?m.ph:'';return ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">${PH_SVG}</button>`:''}
 function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,20)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
 function chatBody(m,par){const qi=par?QUICK.indexOf(m.text):-1;if(qi>=0)return `<p class="qa k${qi}">${QSV[qi]}${esc(m.text.replace(/^\S+\s+/,''))}</p>`;return m.text?`<p>${chatText(m.text)}</p>`:''}
 function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),par=m.re&&byId.get(m.re);
@@ -3824,7 +3839,7 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   // an own message that arrives through the list before the answer to its send: it replaces the waiting bubble (no double)
   for(const f of fresh){const w=CHAT.items.find(x=>x.pending&&!x.done&&x.text===f.text&&x.re===f.re&&(chatWho()?f.who===chatWho():f.name===x.name));if(w){w.done=true;CHAT.items=CHAT.items.filter(x=>x!==w)}}
@@ -3919,7 +3934,7 @@ Object.assign(A,{chatMenuX(){chatMenuClose()},
  chatSeenWho(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);if(!m)return;const l=seenBy(m);chatMenuClose();const d=document.createElement('div');d.id='cmenu';d.className='cmenu';
   const names=l.map(([w,v])=>esc(v.n||'একজন ব্যবহারকারী')),show=names.slice(0,30);
   d.innerHTML=`<div class="cm-back" data-act="chatMenuX"></div><div class="cm-box"><div class="cm-ttl">✓✓ যারা দেখেছেন (${bn(l.length)})</div>${show.map(n=>`<div class="cm-seen">${n}</div>`).join('')}${names.length>show.length?`<div class="cm-seen">… আরও ${bn(names.length-show.length)} জন</div>`:''}</div>`;document.body.appendChild(d)},
- showTel(e){const ph=e.dataset.ph;if(!/^01[3-9]\d{8}$/.test(ph||''))return;const a=document.createElement('a');a.href='tel:'+ph;a.dataset.nolink='1';a.className='telnum';a.textContent='📞 '+bn(ph);e.replaceWith(a)}});
+ showTel(e){const ph=e.dataset.ph;if(!PH_ANY.test(ph||''))return;const a=document.createElement('a');a.href='tel:'+ph;a.dataset.nolink='1';a.className='telnum';a.textContent='📞 '+bn(ph);e.replaceWith(a)}});
 {let tm=0,sx=0,sy=0;const msgId=t=>{const el=t.closest&&t.closest('#clist .msg');return el?el.id.slice(2):''};
  document.addEventListener('touchstart',e=>{const id=msgId(e.target);if(!id||e.target.closest('a,button,img'))return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;clearTimeout(tm);tm=setTimeout(()=>chatMenuOpen(id),480)},{passive:true});
  document.addEventListener('touchmove',e=>{if(Math.abs(e.touches[0].clientX-sx)+Math.abs(e.touches[0].clientY-sy)>10)clearTimeout(tm)},{passive:true});
@@ -3942,7 +3957,7 @@ async function chatPost(o,fx){const name=(pfChatName()||CHAT.name).trim();
  if(!r.ok&&pend.done)r={ok:true}; // the answer got lost, but the list already brought the saved message
  CHAT.sending=Math.max(0,(CHAT.sending||1)-1);
  if(!r.ok){CHAT.items=CHAT.items.filter(x=>x!==pend);if(fx&&fx.restore)fx.restore();if(view==='rchat'){PART.rchat();fill('#cform',chatForm())}toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
- try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
+ try{localStorage.setItem('fn_chat_name',name);if(r.who&&r.who!==chatWho()){localStorage.setItem('fn_chat_who',r.who);chatOwnTopic()}}catch(e){}
  if(r.id&&/^m-\d{13}-[a-f0-9]{6}$/.test(r.id)){pend.id=r.id;pend.who=r.who||chatWho();pend.pending=false;if(CHAT.items.some(x=>x!==pend&&x.id===r.id))CHAT.items=CHAT.items.filter(x=>x!==pend)}else CHAT.items=CHAT.items.filter(x=>x!==pend);
  CHAT.hot=Date.now();if(view==='rchat')PART.rchat(); // show "পাঠানো হয়েছে" now: the reload after a send brings nothing new, so it does not repaint
  return true}
@@ -4063,7 +4078,7 @@ async function cmLoad(){if(CM.busy||!CM.enabled)return;CM.busy=true;if(!CM.items
  try{const {r,j}=await request(CM_URL+(CM.bust?'&n='+Date.now():''),{},12000);CM.bust=false;if(!r.ok||!j||!j.success)throw 0;
   if(j.enabled===false){CM.enabled=false;CM.state='ok';return cmPaint()}
   CM.keep=pos(j.keepDays)||7;
-  CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
+  CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
   CM.state='ok'}catch(e){CM.state='fail'}finally{CM.busy=false;if(view==='comm')cmPaint()}}
 LOAD.comm=()=>{CM.items=[];CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad()};
 Object.assign(INPUT,{cmname(el){CM.name=el.value},cmtext(el){CM.text=el.value},cmtopic(el){CM.topic=CM_LAB[el.value]?el.value:'other'},cmq(el){CM.q=el.value;clearTimeout(cmQT);cmQT=setTimeout(()=>{cmPaint();const i=$('#cmq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
@@ -4191,7 +4206,7 @@ const wtName=()=>(typeof pfChatName==='function'&&pfChatName())||cmMe()||'';
 const wtBlank=()=>({name:wtName(),product:'broiler',customName:'',quantity:'',unit:'kg',price:'',district:(typeof myDistrict==='function'&&myDistrict())||pfOf().dt||'',details:'',photo:''});
 PARENT.wpost='sell';
 function wtParse(j){const all=arr(j.items).filter(m=>WT_ID.test(m.id||'')).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),re:WT_ID.test(m.re||'')?m.re:'',
-  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
+  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
   product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),quantity:Number(m.q)||0,unit:UNITS[m.u]?m.u:'kg',price:Number(m.pc)||0,
   createdAt:ts(m.t),district:txt(m.dt,20),location:'',sellerName:txt(m.name,30),details:txt(m.text,300),wt:1}));
  WT.posts=all.filter(m=>!m.re);WT.reps=new Map();all.filter(m=>m.re).sort((a,b)=>a.t-b.t).forEach(m=>{(WT.reps.get(m.re)||WT.reps.set(m.re,[]).get(m.re)).push(m)})}
@@ -4323,8 +4338,8 @@ Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:''
 Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন');if(DIR.busy)return;const wa=!!e.dataset.wa;DIR.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'tel',id:a.id,auth:a.auth,to:e.dataset.id},15000);DIR.busy=false;
    if(r.status===429)return toast('আজকের জন্য নম্বর খোলার সীমা শেষ, কাল আবার চেষ্টা করুন');
-   const p=r.ok?r.p:'';if(!/^01[3-9]\d{8}$/.test(p||''))return toast('এখন নম্বর পাওয়া গেল না');
-   if(wa)openExt('https://wa.me/88'+p);else location.href='tel:'+p}
+   const p=r.ok?r.p:'';if(!PH_ANY.test(p||''))return toast('এখন নম্বর পাওয়া গেল না');
+   if(wa)openExt('https://wa.me/'+(p[0]==='+'?p.slice(1):'88'+p));else location.href='tel:'+p}
   catch(x){DIR.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
  dirTab(e){DIR.t=e.dataset.id==='dealer'||e.dataset.id==='paikar'?e.dataset.id:'all';dirPaint()},dirLoad(){dirLoad()}});
 
@@ -4333,7 +4348,7 @@ const DIRF={row:null,busy:false,loaded:false};
 // a new row starts with what the profile already knows (number, district, company, type)
 const dirPf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return {}}};
 V.diradd=()=>head('আমার নাম যোগ করুন','handshake','dir')+`<main><div class="card"><label for="daN">নাম</label><input id="daN" maxlength="40" autocomplete="name" value="${esc(DIRF.row?DIRF.row.n:(dirPf().name||''))}">
- <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
+ <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
  <label for="daD">জেলা</label><select id="daD">${districtOptions(DIRF.row?DIRF.row.d:(dirPf().dt||(typeof myDistrict==='function'?myDistrict():'')),'জেলা বাছুন')}</select>
  <div class="chips"><button class="small ${(DIRF.t||'dealer')==='dealer'?'on':''}" data-act="daType" data-id="dealer">ডিলার</button><button class="small ${DIRF.t==='paikar'?'on':''}" data-act="daType" data-id="paikar">পাইকার</button></div>
  <div id="daCoBox" ${(DIRF.t||'dealer')==='dealer'?'':'hidden'}><label for="daCo">কোন কোম্পানির ডিলার</label><input id="daCo" maxlength="40" placeholder="কোম্পানির নাম লিখুন" value="${esc(DIRF.row?DIRF.row.co||'':(dirPf().type==='dealer'&&dirPf().cn||''))}"></div>
@@ -4345,8 +4360,8 @@ LOAD.diradd=async()=>{const a=dirAuth();DIRF.loaded=false;if(!a){go('dir');retur
 Object.assign(A,{
  dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t=dirPf().type==='paikar'?'paikar':'';go('diradd')},
  daType(e){DIRF.t=e.dataset.id==='paikar'?'paikar':'dealer';document.querySelectorAll('[data-act="daType"]').forEach(b=>b.classList.toggle('on',b.dataset.id===DIRF.t));const cb=document.getElementById('daCoBox');if(cb)cb.hidden=DIRF.t==='paikar'},
- async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=en(($('#daP')||{}).value||'').replace(/\D/g,''),d=($('#daD')||{}).value||'';
-  if(n.trim().length<2)return toast('নাম লিখুন');if(!/^01[3-9]\d{8}$/.test(p))return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
+ async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=phAny(($('#daP')||{}).value||''),d=($('#daD')||{}).value||'';
+  if(n.trim().length<2)return toast('নাম লিখুন');if(!p)return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
   DIRF.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:isP?'paikar':'dealer',co},15000);DIRF.busy=false;
    if(!r.ok)return toast(r.error||'এখন হলো না, আবার চেষ্টা করুন');
@@ -4401,7 +4416,7 @@ const dmCount=()=>{const s=dmSeen();return DM.items.filter(x=>!s||x.mid>s).lengt
 const dmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
 async function dmFetch(){const a=dmAuth();if(!a)return false;const r=await postJSON(DM_URL,{action:'inbox',...a},15000);
  if(!r.ok)return false;if(r.enabled===false){DM.enabled=false;return true}
- DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:/^01[3-9]\d{8}$/.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
+ DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
  DM.at=Date.now();DM.unread=dmCount();return true}
 async function dmCheck(){if(document.hidden||!dmAuth()||Date.now()-DM.at<180000)return;const before=DM.unread;
  try{if(await dmFetch()&&DM.unread>before&&view!=='inbox')toast('📩 নতুন বার্তা এসেছে')}catch(e){}}
@@ -4634,16 +4649,23 @@ async function pfPush(force){const l=PF.local;if(!l||PF.busyPush||locked||!cbSup
  finally{PF.busyPush=false;if(view==='profile')render()}}
 setTimeout(()=>{if(PF.local&&cbHasData())pfPush(false)},9000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>60000)pfPush(false)});
-const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfDist:'dist'};
+const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist'};
 const pfInp=(id,l,ph,extra='')=>{const i=`<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?(PF.v[PFV[id]]||''):'')}" ${extra}>`;return `<label for="${id}">${l}</label>`+(/type="password"/.test(extra)?`<div class="pwrap">${i}<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button></div>`:i)};
 const pfKeep=()=>{for(const [id,k] of Object.entries(PFV)){const e=$('#'+id);if(e)PF.v[k]=e.value}};
 const pfNote=m=>`<div class="cbnote" role="alert">${m}</div>`;
 // New-profile form, design "B" the owner picked (5 Dec 2026): dark curved header, white card with the Google initial on top,
 // role chips (.pft kept for pfPick), floating-label fields, PINs side by side, one main button. Shown without the normal top bar.
 const pfF=(id,l,extra='',eye=false)=>`<div class="pfbf"><span>${l}</span><input id="${id}" autocomplete="off" value="${esc(PFV[id]?PF.v[PFV[id]]:'')}" ${extra}>${eye?`<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button>`:''}</div>`;
+// mobile number with the country code in front (Bangladesh first); a saved number is split back into the two parts
+const pfMobF=(cur)=>{let cc=PF.v.cc,num=PF.v.mob||'';if(cur&&!num){const c=cur[0]==='+'?PH_CC.filter(x=>cur.startsWith('+'+x[0])).sort((a,b)=>b[0].length-a[0].length)[0]:PH_CC[0];cc=c?c[0]:'';num=c&&cur[0]==='+'?cur.slice(c[0].length+1):cur}if(cc==null)cc='88';
+ return `<div class="pfbf pfmob"><span>মোবাইল নম্বর</span><select id="pfCc" aria-label="দেশের কোড" onchange="pfCcSet()">${PH_CC.map(x=>`<option value="${x[0]}" ${x[0]===cc?'selected':''}>${x[1]} (+${x[0]})</option>`).join('')}<option value="" ${cc===''?'selected':''}>অন্য দেশ</option></select><b class="pfcc" id="pfCcT" aria-hidden="true">${cc?'+'+cc:'+'}</b><input id="pfMob" autocomplete="off" inputmode="tel" maxlength="20" placeholder="${pfMobPh(cc)}" value="${esc(num)}" aria-label="মোবাইল নম্বর" oninput="pfChk()"><i class="pfok" aria-hidden="true">✓</i></div>`};
+const pfMobPh=cc=>cc==='88'?'01XXXXXXXXX':cc?'মোবাইল নম্বর':'দেশের কোড সহ নম্বর';
+const pfMobV=()=>phAny(($('#pfMob')||{}).value||'',($('#pfCc')||{value:'88'}).value);
+const pfMobErr=()=>($('#pfCc')||{value:'88'}).value==='88'?'মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।':'মোবাইল নম্বর ঠিক নেই। দেশ আর নম্বর মিলিয়ে দেখুন।';
+window.pfCcSet=()=>{const c=$('#pfCc').value;$('#pfCcT').textContent='+'+c;$('#pfMob').placeholder=pfMobPh(c);pfChk()};
 const pfDistF=(cur)=>`<div class="pfbf"><span>জেলা</span><select id="pfDist" aria-label="জেলা" onchange="pfChk()">${districtOptions(cur||PF.v.dist||'','জেলা বেছে নিন')}</select><i class="pfok" aria-hidden="true">✓</i></div>`;
 window.pfChk=()=>{const v=id=>((document.getElementById(id)||{}).value||'').trim(),q=(id,ok)=>{const f=document.getElementById(id);if(f&&f.parentNode)f.parentNode.classList.toggle('vok',!!ok);return ok};
- const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfPhone(v('pfMob'))),d=q('pfDist',typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(v('pfDist'))),c=!(PF.type==='company'||PF.type==='dealer')||q('pfCn',v('pfCn').length>=2);
+ const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfMobV()),d=q('pfDist',typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(v('pfDist'))),c=!(PF.type==='company'||PF.type==='dealer')||q('pfCn',v('pfCn').length>=2);
  const b=document.getElementById('pfGo');if(b)b.classList.toggle('rdy',!!(PF.type&&n&&m&&d&&c&&PF.g&&!PF.busy))};
 function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim().charAt(0).toUpperCase()||'?');
  setTimeout(()=>window.pfChk&&pfChk(),0);
@@ -4653,7 +4675,7 @@ function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim(
  <h3>আপনার কাজ</h3><div id="pfTypes" class="pftg">${PF_TYPES.map(x=>`<button class="pft pftc ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}">${img('pt_'+x[0])}<b>${x[2]}</b></button>`).join('')}</div>
  <div id="pfCnW" ${PF.type==='company'||PF.type==='dealer'?'':'hidden'}>${pfF('pfCn',PF.type==='dealer'?'কোন কোম্পানির ডিলার':'কোম্পানির নাম','maxlength="40" placeholder="যেমন: কোম্পানির নাম" oninput="pfChk()"')}</div>
  ${pfF('pfName','নাম','maxlength="40" placeholder="যেমন: রহিম মিয়া" oninput="pfChk()"')}
- <div class="pfbf pfmob"><span>মোবাইল নম্বর</span><b class="pfcc">+88</b><input id="pfMob" autocomplete="off" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(PF.v.mob||'')}" oninput="pfChk()"><i class="pfok" aria-hidden="true">✓</i></div>
+ ${pfMobF()}
  ${pfDistF()}
  <div id="pfLsW" ${PF.type==='dealer'||PF.type==='paikar'?'':'hidden'}><label class="pfls"><input type="checkbox" id="pfLs" checked> <span>ডিলার/পাইকার তালিকায় আমার নাম দেখান (ইউজাররা অ্যাপে আমাকে বার্তা পাঠাতে পারবে, নম্বর দেখা যাবে না)</span></label><label class="pfls"><input type="checkbox" id="pfCl"> <span>লগইন করা ইউজাররা আমাকে সরাসরি কল ও WhatsApp করতে পারবে</span></label></div>
  <div id="pfMsg">${PF.err?pfNote(PF.err):''}</div>
@@ -4665,7 +4687,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
  else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}<p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ আবার লগইন করুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p>${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম দিন'}</button>${l.ls?`<button class="btn ${l.cl?'line':'gold'}" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ সরাসরি কল চালু · বন্ধ করুন':'সরাসরি কল ও WhatsApp চালু করুন'}</button>`:''}`:''}<button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
- else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2><div class="pfbf"><span>মোবাইল নম্বর</span><input id="pfMob" autocomplete="off" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" value="${esc(l.ph||PF.v.mob||'')}"></div>${pfDistF(l.dt)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
+ else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfMobF(l.ph)}${pfDistF(l.dt)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
  else if(m==='new')body=pfNewForm();
  else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfPh()}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
  else if(m==='forgot')body=`<div class="card"><h2>পিন ভুলে গেছেন?</h2>${pfPh()}${pfInp('pfRec','রিকভারি কোড','XXXXX-XXXXX','autocapitalize="characters" maxlength="12"')}${pfInp('pfPin','নতুন পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfForgot" ${PF.busy?'disabled':''}>${PF.busy?'দেখা হচ্ছে…':'নতুন পিন বসান'}</button>${back}</div>`;
@@ -4678,8 +4700,8 @@ async function pfFinish(l,d,msg){PF.v={name:'',phone:'',rec:'',mob:'',dist:''}; 
  if(!db.name)db.name=l.name;const ok=save();toast(msg);if(ok&&d)go('home');else render();return ok}
 Object.assign(A,{
  pfSkip(){LG.skip=1;PF.mode='menu';PF.err='';document.body.classList.remove('gated');go('home')},
- async pfFill(){if(PF.busy||!PF.local)return;const ph=pfPhone(($('#pfMob')||{}).value||''),dt=($('#pfDist')||{}).value||'',bad=m=>fill('#pfMsg',pfNote(m));
-  if(!ph)return bad('মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।');if(!dt)return bad('আপনার জেলা বেছে নিন।');
+ async pfFill(){if(PF.busy||!PF.local)return;const ph=pfMobV(),dt=($('#pfDist')||{}).value||'',bad=m=>fill('#pfMsg',pfNote(m));
+  if(!ph)return bad(pfMobErr());if(!dt)return bad('আপনার জেলা বেছে নিন।');
   PF.busy=true;render();
   try{const l=PF.local,r=await postJSON(PFU,{action:'setc',id:l.id,auth:l.auth,ph,dt},20000);PF.busy=false;
    if(!r.ok){PF.fillSkip=1;PF.err=pfErr(r);return render()}
@@ -4698,7 +4720,7 @@ Object.assign(A,{
  async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin(($('#pfPin')||{}).value||''),pin2=pfPin(($('#pfPin2')||{}).value||'');
   const bad=m=>fill('#pfMsg',pfNote(m));
   if(!PF.type)return bad('আগে বেছে নিন আপনি কে।');if(!name)return bad('নাম লিখুন।');
-  if(PF.g){const mob=pfPhone(($('#pfMob')||{}).value||''),dt=(($('#pfDist')||{}).value||'');if(!mob)return bad('মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।');if(!dt||!DISTRICTS.includes(dt))return bad('তালিকা থেকে আপনার জেলা বেছে নিন।');const cn=(PF.type==='company'||PF.type==='dealer')?(($('#pfCn')||{}).value||'').replace(/\s+/g,' ').trim():'';if((PF.type==='company'||PF.type==='dealer')&&cn.length<2)return bad(PF.type==='dealer'?'কোন কোম্পানির ডিলার তা লিখুন।':'কোম্পানির নাম লিখুন।');PF.cc={ph:mob,dt,cn};pfKeep();PF.busy=true;render();
+  if(PF.g){const mob=pfMobV(),dt=(($('#pfDist')||{}).value||'');if(!mob)return bad(pfMobErr());if(!dt||!DISTRICTS.includes(dt))return bad('তালিকা থেকে আপনার জেলা বেছে নিন।');const cn=(PF.type==='company'||PF.type==='dealer')?(($('#pfCn')||{}).value||'').replace(/\s+/g,' ').trim():'';if((PF.type==='company'||PF.type==='dealer')&&cn.length<2)return bad(PF.type==='dealer'?'কোন কোম্পানির ডিলার তা লিখুন।':'কোম্পানির নাম লিখুন।');PF.cc={ph:mob,dt,cn};pfKeep();PF.busy=true;render();
    try{const g=PF.g,r=await postJSON(PFU,{action:'greg',id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',ls:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked,cl:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked&&!!(document.getElementById('pfCl')||{}).checked,ticket:g.ticket},25000);
     if(r.enabled===false)return pfSet('new','এখন প্রোফাইল চালু নেই।');if(r.status===409)return pfSet('new','এই Google অ্যাকাউন্টে আগেই প্রোফাইল আছে। আবার Google দিয়ে ঢুকুন।');if(!r.ok||!r.auth||!r.k)return pfSet('new',pfErr(r));
     PF.g=null;await pfFinish({id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',cl:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked&&!!(document.getElementById('pfCl')||{}).checked?1:0,ls:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked?1:0,auth:r.auth,k:r.k},null,'প্রোফাইল তৈরি হয়েছে ✅');pfPush(true);go('home');return

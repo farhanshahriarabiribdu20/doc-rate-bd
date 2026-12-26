@@ -11,7 +11,7 @@ const wtName=()=>(typeof pfChatName==='function'&&pfChatName())||cmMe()||'';
 const wtBlank=()=>({name:wtName(),product:'broiler',customName:'',quantity:'',unit:'kg',price:'',district:(typeof myDistrict==='function'&&myDistrict())||pfOf().dt||'',details:'',photo:''});
 PARENT.wpost='sell';
 function wtParse(j){const all=arr(j.items).filter(m=>WT_ID.test(m.id||'')).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),re:WT_ID.test(m.re||'')?m.re:'',
-  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,11),dt:txt(m.dt,20),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
+  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
   product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),quantity:Number(m.q)||0,unit:UNITS[m.u]?m.u:'kg',price:Number(m.pc)||0,
   createdAt:ts(m.t),district:txt(m.dt,20),location:'',sellerName:txt(m.name,30),details:txt(m.text,300),wt:1}));
  WT.posts=all.filter(m=>!m.re);WT.reps=new Map();all.filter(m=>m.re).sort((a,b)=>a.t-b.t).forEach(m=>{(WT.reps.get(m.re)||WT.reps.set(m.re,[]).get(m.re)).push(m)})}

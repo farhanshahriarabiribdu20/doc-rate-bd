@@ -108,8 +108,19 @@ async function shareText(text){
 A.retry=e=>need(e.dataset.key,{force:true});
 
 // profile contact (owner, 5 Dec 2026): mobile number + district of the signed-in profile, shown next to the name everywhere
-const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&/^01[3-9]\d{8}$/.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,20):''}}catch(e){return{ph:'',dt:''}}};
-const contactLine=m=>{const ph=/^01[3-9]\d{8}$/.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,20)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
+// a person's mobile number: Bangladesh 01XXXXXXXXX, other countries +<code><number> (twin of api/_phone.js)
+const PH_ANY=/^(?:01[3-9]\d{8}|\+(?!880)[1-9]\d{7,14})$/;
+// typed number + chosen country code ('88' = Bangladesh, '' = other: the whole number is typed) -> the stored form, '' = not valid
+const PH_CC=[['88','বাংলাদেশ',11,11],['60','মালয়েশিয়া',9,10],['966','সৌদি আরব',9,9],['971','আরব আমিরাত',9,9],['974','কাতার',8,8],['968','ওমান',8,8],['965','কুয়েত',8,8],['973','বাহরাইন',8,8],['65','সিঙ্গাপুর',8,8],['91','ভারত',10,10],['960','মালদ্বীপ',7,7],['962','জর্ডান',9,9],['961','লেবানন',7,8],['39','ইতালি',9,10],['44','যুক্তরাজ্য',10,10],['1','আমেরিকা / কানাডা',10,10],['82','দক্ষিণ কোরিয়া',9,10],['81','জাপান',10,10],['351','পর্তুগাল',9,9],['30','গ্রিস',10,10],['34','স্পেন',9,9],['33','ফ্রান্স',9,9],['49','জার্মানি',10,11],['27','দক্ষিণ আফ্রিকা',9,9],['61','অস্ট্রেলিয়া',9,9]];
+const phAny=(v,cc='88')=>{let s=en(v||'').replace(/[^\d+]/g,'').replace(/^00/,'+');
+ const bd=/^(?:\+?88)?(01[3-9]\d{8})$/.exec(s);if(bd&&(cc==='88'||cc==='60'||s[0]==='+'))return bd[1]; // 01[3-9]+8 digits is no Malaysian mobile: a Bangladeshi number typed with Malaysia chosen
+ if(s[0]==='+')return PH_ANY.test(s)?s:'';
+ if(cc==='88')return '';
+ const c=PH_CC.find(x=>x[0]===cc);if(!c)return PH_ANY.test('+'+s)?'+'+s:'';
+ s=s.replace(/^0+/,'');if(s.length>c[3]&&s.startsWith(cc))s=s.slice(cc.length).replace(/^0+/,'');
+ return s.length>=c[2]&&s.length<=c[3]?'+'+cc+s:''};
+const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&PH_ANY.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,20):''}}catch(e){return{ph:'',dt:''}}};
+const contactLine=m=>{const ph=PH_ANY.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,20)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
 
 // names the chat/community servers refuse (same list as api/_chat.js RESERVED_NAME): checked here first so the name box opens at once
 const badName=n=>/admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i.test(String(n||""));
