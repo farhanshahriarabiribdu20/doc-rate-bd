@@ -2,7 +2,7 @@ import { normalizeGrade } from '../data/grades';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X, Lock, ShieldCheck, Plus, Trash2, Download, Upload, RotateCcw, Check, Settings,
-  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat
+  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3
 } from 'lucide-react';
 import WhatsAppPastePanel from './WhatsAppPastePanel';
 import VersionHistoryPanel from './VersionHistoryPanel';
@@ -12,6 +12,8 @@ import MasterExcelPanel from './MasterExcelPanel';
 import { applyMasterPlan } from '../utils/masterGrades';
 import SubmissionsPanel from './SubmissionsPanel';
 import GalleryAdminPanel from './GalleryAdminPanel';
+import NotifyAdminPanel from './NotifyAdminPanel';
+import AdminTabs from './AdminTabs';
 import PicCommentsCard from './PicCommentsCard';
 import BooksAdminPanel from './BooksAdminPanel';
 import FeedAdminPanel from './FeedAdminPanel';
@@ -73,16 +75,6 @@ const READY_FIELDS = [
   { key: 'eggWhite', label: 'সাদা ডিম', step: '0.01' },
   { key: 'psCull', label: 'পিএস কাল' }
 ];
-
-/** Red number on the corner of a tab: something is waiting there. Nothing is drawn when there is nothing. */
-function TabBadge({ n }) {
-  if (!n) return null;
-  return (
-    <span aria-label={`${n}টি নতুন`} className="absolute -top-2 -right-1.5 min-w-5 h-5 px-1 grid place-items-center rounded-full bg-red-500 text-white text-[11px] leading-none font-black shadow ring-2 ring-white">
-      {n > 99 ? '99+' : n}
-    </span>
-  );
-}
 
 // The owner asked to hide the two rate-entry tabs (DOC / ready). Set SHOW_RATE_TABS to true to bring them back.
 const SHOW_RATE_TABS = false;
@@ -669,10 +661,6 @@ function AdminModalContent({
     reader.readAsText(file);
   };
 
-  const tabClass = (id) => `relative px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shrink-0 ${
-    activeTab === id ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-  }`;
-
   return (
     <div className={`fixed inset-0 z-50 flex items-center justify-center ${appMode ? 'bg-white' : 'p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200'}`}>
       <div className={appMode ? 'bg-white w-full h-dvh overflow-y-auto' : 'bg-white rounded-3xl max-w-4xl w-full max-h-[96dvh] sm:max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200'}>
@@ -830,51 +818,21 @@ function AdminModalContent({
               </div>
             )}
 
-            {/* Tabs */}
-            <div className="flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-2.5 sm:gap-y-3 border-b border-slate-200 pb-3 pt-2">
-              {SHOW_RATE_TABS && (
-                <>
-              <button onClick={() => setActiveTab('doc')} className={tabClass('doc')}>
-                <Bird className="w-4 h-4" /> বাচ্চার দর (DOC)
-              </button>
-              <button onClick={() => setActiveTab('ready')} className={tabClass('ready')}>
-                <Egg className="w-4 h-4" /> রেডি মুরগি ও ডিম
-              </button>
-                </>
-              )}
-              <button onClick={() => setActiveTab('submissions')} className={tabClass('submissions')}>
-                <Inbox className="w-4 h-4" /> ইউজার রেট
-                <TabBadge n={subs.length} />
-              </button>
-              <button onClick={() => setActiveTab('gallery')} className={tabClass('gallery')}>
-                <ImagePlus className="w-4 h-4" /> রেট চার্ট ও ছবি
-              </button>
-              <button onClick={() => setActiveTab('books')} className={tabClass('books')}>
-                📚 বই
-              </button>
-              <button onClick={() => setActiveTab('market')} className={tabClass('market')}>
-                <Store className="w-4 h-4" /> বিক্রেতার বিজ্ঞাপন
-              </button>
-              <button onClick={() => setActiveTab('feedprices')} className={tabClass('feedprices')}>
-                <Wheat className="w-4 h-4" /> ফিডের দাম
-              </button>
-              <button onClick={() => setActiveTab('analytics')} className={tabClass('analytics')}>
-                📊 পরিসংখ্যান
-              </button>
-              <button onClick={() => setActiveTab('feedback')} className={tabClass('feedback')}>
-                <MessageSquareText className="w-4 h-4" /> মতামত ও পরামর্শ
-                <TabBadge n={activeTab === 'feedback' ? 0 : newFeedbacks} />
-              </button>
-              <button onClick={() => setActiveTab('excel')} className={tabClass('excel')}>
-                <FileSpreadsheet className="w-4 h-4" /> এক্সেল আপলোড
-              </button>
-              <button onClick={() => setActiveTab('history')} className={tabClass('history')}>
-                <History className="w-4 h-4" /> ইতিহাস ও আনডু
-              </button>
-              <button onClick={() => setActiveTab('settings')} className={tabClass('settings')}>
-                <Settings className="w-4 h-4" /> সেটিংস ও নোটিশ
-              </button>
-            </div>
+            {/* Tabs: one drop-down on a phone, a row of buttons on a wide screen */}
+            <AdminTabs tabs={[
+              ...(SHOW_RATE_TABS ? [{ id: 'doc', icon: Bird, t: 'বাচ্চার দর (DOC)' }, { id: 'ready', icon: Egg, t: 'রেডি মুরগি ও ডিম' }] : []),
+              { id: 'submissions', icon: Inbox, t: 'ইউজার রেট', n: subs.length },
+              { id: 'notify', icon: BellRing, t: 'নোটিফিকেশন পাঠান' },
+              { id: 'gallery', icon: ImagePlus, t: 'রেট চার্ট ও ছবি' },
+              { id: 'books', icon: BookOpen, t: 'বই' },
+              { id: 'market', icon: Store, t: 'বিক্রেতার বিজ্ঞাপন' },
+              { id: 'feedprices', icon: Wheat, t: 'ফিডের দাম' },
+              { id: 'analytics', icon: BarChart3, t: 'পরিসংখ্যান' },
+              { id: 'feedback', icon: MessageSquareText, t: 'মতামত ও পরামর্শ', n: activeTab === 'feedback' ? 0 : newFeedbacks },
+              { id: 'excel', icon: FileSpreadsheet, t: 'এক্সেল আপলোড' },
+              { id: 'history', icon: History, t: 'ইতিহাস ও আনডু' },
+              { id: 'settings', icon: Settings, t: 'সেটিংস ও নোটিশ' }
+            ]} active={activeTab} onPick={setActiveTab} />
 
             {/* TAB: DOC RATES */}
             {activeTab === 'doc' && (
@@ -1158,6 +1116,8 @@ function AdminModalContent({
               />
               </div>
             )}
+
+            {activeTab === 'notify' && <NotifyAdminPanel adminKey={adminKey} showToast={showToast} />}
 
             {activeTab === 'gallery' && (
               <>
