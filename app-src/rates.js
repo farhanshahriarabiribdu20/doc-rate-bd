@@ -78,7 +78,9 @@ V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return
 <div class="${SHOW_EGG_TAB?'grid3':'grid2'} seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],...(SHOW_EGG_TAB?[['egg','ডিম']]:[])].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 ${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)||(t==='doc'&&!SHOW_DOC_FULL)?'':dayCard(t)}
 ${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
-${t==='ready'&&!SHOW_READY_SHEET?rgBox():t==='doc'&&!SHOW_DOC_FULL?dsTop():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
+${t==='ready'&&!SHOW_READY_SHEET?RGGIVE+rgBox():t==='doc'&&!SHOW_DOC_FULL?dsTop():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
+// first thing on the ready tab (owner, 26 Dec 2026)
+const RGGIVE=`<div class="card rggive"><button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button><p><b>আপনি রেট দিলে আপনার এলাকার পাশের খামারিরা উপকৃত হবেন।</b>আজ আপনি অন্যকে জানান, কাল অন্যরা আপনাকে জানাবেন।</p></div>`;
 // a fresh visit starts with an empty box
 function rgBox(){if((document.activeElement||{}).id!=='rgq')rgq='';return srchBox('rgq',rgq,'জেলা বা মুরগির নাম খুঁজুন')}
 function srchBox(id,v,ph){return `<div class="rgsr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input id="${id}" data-input="${id}" type="text" enterkeyhint="search" autocomplete="off" maxlength="40" value="${esc(v)}" placeholder="${ph}" aria-label="${ph}"><button id="${id}x" data-act="srchClear" data-id="${id}" aria-label="মুছুন" ${v?'':'hidden'}>${IC_X}</button></div>`}
@@ -336,8 +338,8 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
- if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture()),pcLoad();
- if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="doc">বাচ্চার রেট দিন</button>'+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
+ if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+readyPicture()),pcLoad();
+ if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="chick">বাচ্চার রেট দিন</button>'+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')
   :t==='ready'?pictures('ready')+readyView_()+trendView()
