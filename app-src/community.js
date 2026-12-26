@@ -33,7 +33,7 @@ function cmBatchText(){try{const b=(db.batches||[]).find(x=>!x.closed&&stats(x).
 const cmMe=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return (l&&l.name)||CM.name||''}catch(e){return CM.name||''}};
 const cmShare=m=>{const t=`${m.name}: ${m.text.slice(0,200)}${m.text.length>200?'…':''}\n\nফসল নেক্সা অ্যাপে দেখুন: https://fosholnexa.com/app`;
  if(navigator.share&&!window.FNApp){navigator.share({text:t}).catch(()=>{});return}openExt('https://wa.me/?text='+encodeURIComponent(t))};
-V.comm=()=>head('কমিউনিটি','users','home')+`<main class="cmmain">
+V.comm=()=>head('ফসল নেক্সা খামারি আড্ডা','users','home')+`<main class="cmmain">
 <div class="cmbar"><button class="cmib" data-act="cmFind" aria-label="খুঁজুন">${CMI.search}</button><button class="cmib" data-act="cmBell" aria-label="নোটিফিকেশন">${CMI.bell}<i id="cmbadge" class="cmbd" hidden></i></button><button class="cmib" data-go="inbox" aria-label="বার্তা">${CMI.msg}</button><button class="cmib" data-go="dir" aria-label="ডিলার ও পাইকার">${CMI.people}</button></div>
 <div id="cmsearch"></div><div id="cmbell"></div><div id="cmtop"></div><div id="cmtabs" class="ctabs"></div><div id="cmstat"></div><div id="cmlist" class="cmlist"></div></main>`;
 function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!CM.name.trim()&&!CM.editName;
@@ -79,7 +79,7 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmtabs',`<div class="chips scroll cmchips">${CM_FLT.map(t=>`<button class="small ${CM.flt===t[0]?'on':''}" data-act="cmTab" data-id="${t[0]}" aria-pressed="${CM.flt===t[0]}">${t[1]}</button>`).join('')}</div>`);
  fill('#cmtop',cmTopBox());
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
- if(!CM.enabled)return fill('#cmlist','<div class="card">কমিউনিটি এখন চালু নেই। পরে আবার দেখুন।</div>');
+ if(!CM.enabled)return fill('#cmlist','<div class="card">খামারি আড্ডা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(CM.flt==='saved'){const sv=cmSaved();return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
  fill('#cmlist',(posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
  cmWatch()}
