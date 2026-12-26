@@ -13,6 +13,8 @@ import dmHandler from './_dm.js';
 import wantedHandler from './_wanted.js';
 import picCommentHandler from './_piccom.js';
 import pointsHandler, { awardAuth } from './_points.js';
+import { later, notifyNew } from './_activity.js';
+import { devHash } from './_push.js';
 import trustedHandler, { trustedFor } from './_trusted.js';
 
 // Visitor-submitted rates go live at once, with no admin approval. The site shows them with a
@@ -184,6 +186,13 @@ export default async function handler(req, res) {
       };
       await writeFresh(RECENT_PATH, { items: [...items, entry].slice(-MAX_STORED) }, prevV, 'submission');
       await awardAuth(body.gid, body.gauth, 'rate'); // leaderboard points (never throws)
+      if (v.kind !== 'feed') await later(req, async () => {
+        const row = ((await readPublishedSafe())?.[v.kind === 'doc' ? 'rates' : 'readyRates'] || []).find((r) => r.id === v.targetId); // names come from the site's own list, not from the sender
+        if (!row) return;
+        const dev = /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '';
+        if (v.kind === 'doc') await notifyNew('doc', { title: '🐥 বাচ্চার নতুন রেট এসেছে', body: `${row.company} ${row.breed || ''}: ৳${Number(v.values.rate).toLocaleString('bn-BD')}`, dev });
+        else if (Object.keys(v.values).some((k) => !k.startsWith('egg'))) await notifyNew('ready', { title: '🐔 রেডি মুরগির নতুন রেট এসেছে', body: `${row.regionBn || row.regionEn} থেকে নতুন রেট`, dev });
+      });
       return res.status(201).json({ success: true, who: hash });
     }
 

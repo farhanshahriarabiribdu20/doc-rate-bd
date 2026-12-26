@@ -2361,11 +2361,14 @@ function habitNudges(){try{const out=[],t=today(),add=(d,n)=>new Date(Date.parse
 function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,70).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')})).concat(habitNudges())))}catch(e){console.error(e)}}
 function notifCard(){if(!nativeNotes())return '';
  const on=FNApp.notifState()==='on';
- return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন DOC/রেডি রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
+ return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন রেট, বিজ্ঞাপন, কমিউনিটি পোস্ট, বই, ফিডের দাম, বার্তা ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
 A.enableNotif=()=>{FNApp.enableNotif()};
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
-function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='rchat')go('rchat');else if(k==='sell')go('sell');else if(k==='feed')go('feed')}catch(e){console.error(e)}}
+// screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
+function openNew(k){if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','inbox','dir','board'].includes(k))go(k);else return false;return true}
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(['comm','wanted','inbox','dir','board'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
+function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='rchat')go('rchat');else if(k==='sell')go('sell');else if(k==='feed')go('feed');else openNew(k)}catch(e){console.error(e)}}
 setTimeout(openFromNote,500);
 window.fnNotifChanged=()=>{window.fnChatPaint&&fnChatPaint();openFromNote();syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
 
@@ -3087,7 +3090,7 @@ async function sendRate(){
  if(Object.values(values).some(v=>!(Number(v)>0)))throw 'সঠিক সংখ্যা লিখুন';
  const name=$('#sname').value.trim(),website=$('#hp').value;
  const pa=typeof ptAuth==='function'&&ptAuth(),au=pa?{gid:pa.id,gauth:pa.auth}:{},sig=target+JSON.stringify(values);
- const body=k==='district'?{district:target,values,name,check:true,again:farSig===sig,...au,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),...au,website};
+ const body=k==='district'?{district:target,values,name,check:true,again:farSig===sig,dev:chatDev(),...au,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),dev:chatDev(),...au,website};
  sending=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
  const r=await postJSON(k==='district'?'/api/feedback?reports=1':'/api/rate-submissions',body);
  sending=false;
@@ -3783,7 +3786,8 @@ function seenTag(m){if(m.pending)return `<span class="seenb">পাঠানো 
 try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
 // this phone's own notification topic (APK 29+): an answer to my message is told only to me, at once
-function chatOwnTopic(){const w=chatWho();if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
+async function chatOwnTopic(){let w=chatWho();if(!w)try{w=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn-chat:'+chatDev()))).slice(0,4),b=>b.toString(16).padStart(2,'0')).join('')}catch(e){} // a phone that never wrote in the chat has the same mark
+ if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
 setTimeout(chatOwnTopic,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
@@ -4482,10 +4486,13 @@ const dmAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');
 const dmSeen=()=>{try{return localStorage.getItem('fn_dm_seen')||''}catch(e){return ''}};
 const dmCount=()=>{const s=dmSeen();return DM.items.filter(x=>!s||x.mid>s).length};
 const dmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
+// Android: this profile's own Firebase topic, so a private message is announced at once; left again on logout
+function dmTopic(me){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{const old=localStorage.getItem('fn_dm_topic')||'';if(old&&old!==me)FNApp.setTopic('u-'+old,false);
+ if(/^p-[a-f0-9]{16}$/.test(me||'')){FNApp.setTopic('u-'+me,true);localStorage.setItem('fn_dm_topic',me)}else localStorage.removeItem('fn_dm_topic')}catch(e){}}
 async function dmFetch(){const a=dmAuth();if(!a)return false;const r=await postJSON(DM_URL,{action:'inbox',...a},15000);
  if(!r.ok)return false;if(r.enabled===false){DM.enabled=false;return true}
  DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
- DM.at=Date.now();DM.unread=dmCount();return true}
+ dmTopic(r.me);DM.at=Date.now();DM.unread=dmCount();return true}
 async function dmCheck(){if(document.hidden||!dmAuth()||Date.now()-DM.at<180000)return;const before=DM.unread;
  try{if(await dmFetch()&&DM.unread>before&&view!=='inbox')toast('📩 নতুন বার্তা এসেছে')}catch(e){}}
 setTimeout(dmCheck,9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dmCheck,1500)});
@@ -4678,7 +4685,7 @@ async function pfUnwrap(s,key){const all=cbUn64(s);return new Uint8Array(await c
 const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
-const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
+const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
 const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
 const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
@@ -5026,7 +5033,7 @@ window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;let d;t
  if(d.batches.some(b=>b.id===db.cur))d.cur=db.cur;db=d;if(['home','report','ledger','analysis'].includes(view))render()});
 // /app#sell opens that screen (the tools page's bottom bar uses this)
 const first=location.hash.slice(1);
-if(/^topic-[a-z]+$/.test(first)){history.replaceState(null,'',location.pathname);go('home');go('guide');go('topic',first.slice(6))}else if(first&&Object.hasOwn(V,first)){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}
+if(/^topic-[a-z]+$/.test(first)){history.replaceState(null,'',location.pathname);go('home');go('guide');go('topic',first.slice(6))}else if(first==='wanted'){history.replaceState(null,'',location.pathname);sell.tab='buy';go('sell')}else if(first&&Object.hasOwn(V,first)){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}
 
 </script>
 </body>

@@ -15,6 +15,7 @@ import { authProfile, pubId } from './_dirlib.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
+import { later, notifyNew, notifyOne } from './_activity.js';
 
 const PREFIX = 'community/';
 const BAN_PATH = 'community-ban.json';
@@ -215,9 +216,11 @@ export default async function communityHandler(req, res) {
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 12) return res.status(429).json({ success: false, error: 'অনেক লেখা হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
       if (img && mine.filter((r) => r.data.img && now - tsOf(r.path) < 864e5).length >= 10) return res.status(429).json({ success: false, error: 'আজ অনেক ছবি দেওয়া হয়ে গেছে, কাল আবার দিন' });
       if (mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই লেখা আপনি একটু আগেই পাঠিয়েছেন' });
+      let owner = '';
       if (re) {
         const parent = await getDoc(`${PREFIX}${re}`);
         if (!parent || typeof parent.text !== 'string' || parent.re || tsOf(`${PREFIX}${re}`) < now - KEEP_DAYS * 864e5) return res.status(404).json({ success: false, error: 'পোস্টটি আর নেই' });
+        owner = parent.dev !== dev ? parent.dev : '';
       }
       const pf = body.gid && body.gauth ? await authProfile(body.gid, body.gauth) : null;
       let url = '';
@@ -229,6 +232,9 @@ export default async function communityHandler(req, res) {
       try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: ['farmer', 'dealer', 'paikar'].includes(pf.k) ? pf.k : '' } : {}) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
       if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)
+      await later(req, () => (re
+        ? owner && notifyOne(owner, { title: 'আপনার পোস্টে উত্তর এসেছে', body: `${name}: ${text}`, open: 'comm', id: `cm-${re}` })
+        : notifyNew('comm', { title: '👥 কমিউনিটিতে নতুন পোস্ট', body: `${name}: ${text}`, dev })));
       if (Math.random() < 0.1) await purgeCommunity(1);
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }

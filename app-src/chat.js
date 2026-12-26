@@ -53,7 +53,8 @@ function seenTag(m){if(m.pending)return `<span class="seenb">পাঠানো 
 try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
 // this phone's own notification topic (APK 29+): an answer to my message is told only to me, at once
-function chatOwnTopic(){const w=chatWho();if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
+async function chatOwnTopic(){let w=chatWho();if(!w)try{w=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn-chat:'+chatDev()))).slice(0,4),b=>b.toString(16).padStart(2,'0')).join('')}catch(e){} // a phone that never wrote in the chat has the same mark
+ if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
 setTimeout(chatOwnTopic,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};

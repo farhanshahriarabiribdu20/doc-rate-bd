@@ -8,10 +8,13 @@ const dmAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');
 const dmSeen=()=>{try{return localStorage.getItem('fn_dm_seen')||''}catch(e){return ''}};
 const dmCount=()=>{const s=dmSeen();return DM.items.filter(x=>!s||x.mid>s).length};
 const dmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
+// Android: this profile's own Firebase topic, so a private message is announced at once; left again on logout
+function dmTopic(me){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{const old=localStorage.getItem('fn_dm_topic')||'';if(old&&old!==me)FNApp.setTopic('u-'+old,false);
+ if(/^p-[a-f0-9]{16}$/.test(me||'')){FNApp.setTopic('u-'+me,true);localStorage.setItem('fn_dm_topic',me)}else localStorage.removeItem('fn_dm_topic')}catch(e){}}
 async function dmFetch(){const a=dmAuth();if(!a)return false;const r=await postJSON(DM_URL,{action:'inbox',...a},15000);
  if(!r.ok)return false;if(r.enabled===false){DM.enabled=false;return true}
  DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
- DM.at=Date.now();DM.unread=dmCount();return true}
+ dmTopic(r.me);DM.at=Date.now();DM.unread=dmCount();return true}
 async function dmCheck(){if(document.hidden||!dmAuth()||Date.now()-DM.at<180000)return;const before=DM.unread;
  try{if(await dmFetch()&&DM.unread>before&&view!=='inbox')toast('📩 নতুন বার্তা এসেছে')}catch(e){}}
 setTimeout(dmCheck,9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dmCheck,1500)});
