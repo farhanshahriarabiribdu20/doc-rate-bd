@@ -15,7 +15,7 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
 import { sendChatFcm, sendFcm } from './_fcm.js';
 import { authProfileLite, pubId } from './_dirlib.js';
-import { tagOf } from './_adminGoogle.js';
+import { tagOf, isAdminPhone } from './_adminGoogle.js';
 import { award } from './_points.js';
 
 const PREFIX = 'ratechat/';
@@ -100,7 +100,7 @@ function rcOf(v) {
   if (!RC_KINDS.includes(k) || !(p >= 1 && p <= 5000) || !d) return null;
   return { k, p, d };
 }
-const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ...(row.data.ed ? { ed: true } : {}), ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', ...(row.data.rc ? { rc: row.data.rc } : {}), rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...(row.data.pt ? { pt: row.data.pt } : {}), ...(row.data.pid ? { pid: row.data.pid } : {}), ...tally(row.data.voters) });
+const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ...(row.data.ed ? { ed: true } : {}), ...(row.data.dn ? { dn: 1 } : {}), ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', ...(row.data.rc ? { rc: row.data.rc } : {}), rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...(row.data.pt ? { pt: row.data.pt } : {}), ...(row.data.pid ? { pid: row.data.pid } : {}), ...tally(row.data.voters) });
 
 // "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
 // also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
@@ -188,6 +188,24 @@ async function editOwn(req, res, body) {
   return res.status(200).json({ success: true, text, ed: true });
 }
 
+// "শেষ করুন": the asker (own phone) or an admin takes a question off "উত্তর বাকি" for everybody. It travels as an "edit" row with the unchanged text plus
+// `dn`, so app pages opened before this feature do not take it for a message.
+async function closeQ(req, res, body) {
+  const id = String(body.id || ''); const devRaw = str(body.dev, 40);
+  if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'এখন হলো না' });
+  const dev = hash(devRaw);
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ipHash(ipOf(req))}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  const key = `${PREFIX}${id}`;
+  const msg = await getDoc(key);
+  if (!msg || typeof msg.text !== 'string' || !msg.q) return res.status(404).json({ success: false, error: 'প্রশ্নটি আর নেই' });
+  if (!(msg.dev && msg.dev === dev) && !(await isAdminPhone(body.gid, body.gauth))) return res.status(403).json({ success: false, error: 'শুধু নিজের প্রশ্ন শেষ করা যায়' });
+  if (!msg.dn) {
+    await putDoc(key, { ...msg, dn: 1 });
+    await putDoc(`${PREFIX}m-${String(Date.now()).padStart(13, '0')}-${randomBytes(3).toString('hex')}`, { t: 'edit', m: id, nt: msg.text, dn: 1 });
+  }
+  return res.status(200).json({ success: true });
+}
+
 // "দেখেছেন": each phone keeps ONE small doc (overwritten, never grows) saying up to which message it has shown on screen. A message counts as seen by
 // every other phone whose mark is at or after it. Supabase only; no Blob; the app sends at most one mark per 8 s and only when the newest message changed.
 const SEEN_PREFIX = 'chatseen/';
@@ -254,7 +272,7 @@ export default async function chatHandler(req, res) {
       for (const r of rows) {
         if (!r.data) continue;
         if (r.data.t === 'del') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), del: true, m: r.data.m }); continue; }
-        if (r.data.t === 'edit') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), edit: true, m: r.data.m, text: String(r.data.nt || '').slice(0, MAX_TEXT) }); continue; }
+        if (r.data.t === 'edit') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), edit: true, ...(r.data.dn ? { dn: 1 } : {}), m: r.data.m, text: String(r.data.nt || '').slice(0, MAX_TEXT) }); continue; }
         if (r.data.t === 'react') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), react: true, m: r.data.m, r: r.data.r || {} }); continue; }
         if (r.data.t === 'vote') { if (!admin) items.push({ id: idOf(r.path), t: tsOf(r.path), vote: true, m: r.data.m, up: r.data.up | 0, down: r.data.down | 0 }); continue; }
         if (typeof r.data.text === 'string') items.push(admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip } : pub(r));
@@ -283,6 +301,7 @@ export default async function chatHandler(req, res) {
       if (body.action === 'react') return react(req, res, body);
       if (body.action === 'del') return delOwn(req, res, body);
       if (body.action === 'edit') return editOwn(req, res, body);
+      if (body.action === 'done') return closeQ(req, res, body);
       if (body.action === 'admin_post' || body.action === 'pin') {
         if (!(await requireAdmin(req, res))) return;
         const text = String(body.text || '').replace(/[ \t]+/g, ' ').trim().slice(0, body.action === 'pin' ? 600 : 500);

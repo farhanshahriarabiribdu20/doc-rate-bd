@@ -1083,6 +1083,7 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 /* Google picture beside a name: lies on top of the first letter */
 .avp{position:relative;overflow:hidden}.avp>.avimg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:50%!important;object-fit:cover!important}
 .cmav.xs{width:24px;height:24px;font-size:12px}.cmav.pfav{width:72px;height:72px;font-size:30px;background:#e3f2e6;color:#14532d;margin:0 0 6px;display:flex}.avline{display:flex;align-items:center;gap:8px}
+.chat .crow .qdone{display:inline-flex;align-items:center;min-height:36px;margin:6px 0 0;padding:0 14px;border:0;border-radius:99px;background:#fff;color:#0f5223;font-size:12.5px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 </style>
 </head>
 <body>
@@ -3842,7 +3843,7 @@ const isPin=id=>chatPins().some(p=>p.id===id),chatOne=id=>CHAT.items.find(x=>x.i
 // a question = a sentence that ends with "?" and is more than a greeting ("কেমন আছেন?"); the word "প্রশ্ন" alone is not enough
 const GREET_RE=/^[\s,.!।]*(আসসালামু?\s*আলাইকুম|সালাম|হাই|হ্যালো|hi|hello|ভাই(য়া|েরা|রা|জান)?|আপু|স্যার|সবাই|সবার|আপনারা|আপনি|আপনাদের|আপনার|তুমি|কেমন|আছেন|আছো|আছ|কি|কী|খবর|অবস্থা|সব|ভালো|তো|ভাল|kemon|achen|acho|bhai|vai|ki|khobor|obostha|sobai|apnara|valo|[\s,.!।])+$/i;
 const isAsk=t=>(String(t||'').match(/[^।!\n?？]+[?？]?/g)||[]).some(x=>/[?？]/.test(x)&&x.replace(/[?？]/g,'').trim().length>1&&!GREET_RE.test(x.replace(/[?？]/g,'')));
-const isOpenQ=m=>m.q&&!CHAT.items.some(x=>x.re===m.id);
+const isOpenQ=m=>m.q&&!m.dn&&!CHAT.items.some(x=>x.re===m.id);
 function fltOk(m){const f=CHAT.flt;return f==='q'?m.q:f==='open'?isOpenQ(m):true}
 // profile type tag next to the name (only what the server checked against the sender's profile; "company" is open to everybody, so no tag)
 const PTL={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার',admin:'অ্যাডমিন'};
@@ -3917,7 +3918,7 @@ function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),
 function qBar(m,mine){const rs=repliesTo(m.id),me=chatWho(),done=rs.some(r=>r.who&&r.who===me);
  const cnt=rs.length&&CHAT.thread!==m.id?`<button class="qcount" data-act="chatThread" data-id="${m.id}">💬 ${bn(rs.length)} টি উত্তর দেখুন</button>`:'';
  const qk=''; // quick-answer buttons (বাড়বে / কমবে / একই থাকবে) removed, owner 12 Dec 2026
- const st=rs.length?`<span class="qst ok">✅ উত্তর হয়েছে</span>`:`<span class="qst wait">⏳ উত্তর বাকি</span>`;
+ const st=rs.length?`<span class="qst ok">✅ উত্তর হয়েছে</span>`:m.dn?'':`<span class="qst wait">⏳ উত্তর বাকি</span>${!m.pending&&/^m-/.test(m.id)&&(mine||admOn())?`<button class="qdone" data-act="chatDone" data-id="${m.id}">✓ শেষ করুন</button>`:''}`;
  return st+cnt+qk}
 function chatList(){CHAT.pinned=new Set(chatPins().map(p=>p.id));const byId=new Map(CHAT.items.map(m=>[m.id,m]));let prev='',pm=null;
  return shownList().map(m=>{const d=chatDayKey(m.t),sep=d!==prev?`<div class="dsep"><span>${chatDay(m.t)}</span></div>`:'';prev=d;
@@ -3992,11 +3993,11 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   const raw=arr(j.items).filter(m=>/^m-\d{13}-[a-f0-9]{6}$/.test(m.id));
   if(raw.length)CHAT.cursor=raw[raw.length-1].id;
   for(const e of raw)if(e.del&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||'')){CHAT.items=CHAT.items.filter(x=>x.id!==e.m);if(isPin(e.m))pinSave(chatPins().filter(x=>x.id!==e.m))}
-  for(const e of raw)if(e.edit&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||'')){const x=CHAT.items.find(y=>y.id===e.m);if(x){x.text=txt(e.text,300);x.ed=true}}
+  for(const e of raw)if(e.edit&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||'')){const x=CHAT.items.find(y=>y.id===e.m);if(x&&e.dn)x.dn=true;else if(x){x.text=txt(e.text,300);x.ed=true}}
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,dn:m.dn===1,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   // an own message that arrives through the list before the answer to its send: it replaces the waiting bubble (no double)
   for(const f of fresh){const w=CHAT.items.find(x=>x.pending&&!x.done&&x.text===f.text&&x.re===f.re&&(chatWho()?f.who===chatWho():f.name===x.name));if(w){w.done=true;CHAT.items=CHAT.items.filter(x=>x!==w)}}
@@ -4039,6 +4040,9 @@ Object.assign(A,{
   const {rx,up,down,...copy}=m;if(!pinSave(on?l.filter(p=>p.id!==id):[...l,copy]))return toast('ফোনে জায়গা নেই, পিন করা যায়নি');
   toast(on?'পিন সরানো হয়েছে':'পিন করা হয়েছে');PART.rchat()},
  chatCopy(e){const m=chatOne(e.dataset.id);chatMenuClose();if(!m)return;chatCopyStr(m.text||'')},
+ async chatDone(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);if(!m||m.dn)return;m.dn=true;PART.rchat();const a=dmAuth();let r={};
+  try{r=await postJSON(CHAT_URL,{action:'done',id:m.id,dev:chatDev(),...(a?{gid:a.id,gauth:a.auth}:{})},12000)}catch(x){}
+  if(!r.ok){const n=CHAT.items.find(x=>x.id===m.id);if(n)n.dn=false;PART.rchat();toast(r.error||'এখন হলো না, আবার চেষ্টা করুন')}},
  chatDel(e){const id=e.dataset.id;chatMenuClose();askYesNo('chatdel',{title:'মেসেজটি মুছবেন?',text:'এটা সবার কাছ থেকে মুছে যাবে।',yes:'হ্যাঁ, মুছুন',no:'না, থাক',danger:true},()=>chatDelDo(id))},
  chatReplyM(e){chatMenuClose();A.chatReply(e)},
  chatEdit(e){const m=CHAT.items.find(x=>x.id===e.dataset.id);chatMenuClose();if(!m||!m.text)return;CHAT.ed=m.id;CHAT.text=m.text;CHAT.re='';CHAT.photo='';CHAT.rcOpen=false;fill('#cform',chatForm());const t=$('#ctext');if(t){t.value=m.text;t.focus()}},
