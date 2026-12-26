@@ -13,7 +13,7 @@ import { getDoc, putDoc, delDocs, readDocs, readDocsRange, readDocsBefore, putIm
 import { decodeImage, EXT } from './_community.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
-import { sendChatFcm } from './_fcm.js';
+import { sendChatFcm, sendFcm } from './_fcm.js';
 import { authProfileLite, pubId } from './_dirlib.js';
 import { award } from './_points.js';
 
@@ -44,29 +44,41 @@ async function bans() {
   return banCache;
 }
 
-// Phone notifications (web push, only people who turned "চ্যাট" on). A reply tells the person who asked; a new question tells
-// everybody else, but at most one question per 3 minutes, so a busy room cannot spam anyone.
+// Phone notifications, only for people who turned "চ্যাট" on (owner, 26 Dec 2026):
+//   an answer  -> the person who was answered, at once, every time
+//   the rest   -> everybody else at most once per 10 minutes (NOTE_GAP), whatever is written in between
 const clip = (v, n) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
-async function notify({ name, text, q, re, dev, key, recent, now }) {
+const NOTE_PATH = 'ratechat-note.json'; // {t: when the last general notification went out}: one small read per message, one write per 10 min at most
+const NOTE_GAP = 10 * 60000;
+async function generalTurn(now) {
+  const last = Number((await getDoc(NOTE_PATH))?.t) || 0; // a failed read throws: then nothing is sent, better than a flood
+  if (now - last < NOTE_GAP) return false;
+  await putDoc(NOTE_PATH, { t: now });
+  return true;
+}
+async function notify({ name, text, q, re, dev, recent, now }) {
+  const body = `${name}: ${clip(text, 110)}`;
+  let asker = '';
   try {
-    let askerDev = '';
-    let parentDev = '';
-    let askerJob = null; // runs beside the Firebase message, so a reply's phone notification does not wait for the web push
     if (re) {
       const parent = recent.find((r) => r.path === `${PREFIX}${re}`)?.data || await getDoc(`${PREFIX}${re}`);
-      parentDev = parent?.dev || '';
-      if (parent?.dev && parent.dev !== dev) {
-        askerDev = parent.dev; // told here, not twice
-        askerJob = sendToAll({ kind: 'chat', title: 'আপনার প্রশ্নের উত্তর এসেছে', body: `${name}: ${text}`, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === parent.dev }).catch((err) => console.error('chat reply push failed', err));
-      }
+      if (parent?.dev && parent.dev !== dev) asker = parent.dev;
     }
-    // Android app: instant Firebase message to everybody (the phone skips its own and shows "answer arrived" when `to` is its mark)
-    await sendChatFcm({ title: q ? 'নতুন প্রশ্ন' : 'ফসল নেক্সা লাইভ চ্যাট', body: `${name}: ${clip(text, 110)}`, d: dev, to: parentDev });
-    await askerJob;
-    // every message tells every other chat subscriber, like a WhatsApp group (owner, 10 Dec 2026); the shared tag makes a new
-    // one replace the old one on the phone, and at most one send per 15 s keeps a busy room from flooding anyone
-    if (recent.some((r) => r.path !== key && r.data?.text && now - tsOf(r.path) < 15000)) return;
-    await sendToAll({ kind: 'chat', title: q ? 'নতুন প্রশ্ন' : 'ফসল নেক্সা লাইভ চ্যাট', body: `${name}: ${clip(text, 110)}`, url: '/app#rchat', tag: 'fn-chat-m', budgetMs: 4000, only: (s) => s.d !== dev && s.d !== askerDev });
+    if (asker) {
+      const title = 'আপনার মেসেজের উত্তর এসেছে';
+      await Promise.all([
+        sendFcm(`u-${asker}`, { title, body, d: dev, to: asker }), // the phone joins its own topic when the app opens (polish.js)
+        sendToAll({ kind: 'chat', title, body, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === asker })
+      ]);
+    }
+  } catch (err) { console.error('chat reply notify failed', err); }
+  try {
+    if (!(await generalTurn(now))) return;
+    const title = q ? 'নতুন প্রশ্ন' : 'ফসল নেক্সা লাইভ চ্যাট';
+    await Promise.all([
+      sendChatFcm({ title, body, d: dev, to: asker }, asker ? `u-${asker}` : ''),
+      sendToAll({ kind: 'chat', title, body, url: '/app#rchat', tag: 'fn-chat-m', budgetMs: 4000, only: (s) => s.d !== dev && s.d !== asker })
+    ]);
   } catch (err) { console.error('chat notify failed', err); }
 }
 
@@ -330,7 +342,7 @@ export default async function chatHandler(req, res) {
         readDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`, 100).then(async (old) => { await delImages(old.map((r) => r.data?.img).filter(Boolean)); await delDocs(old.map((r) => r.path)); }).catch(() => {});
       }
       // the push is sent after the answer (Cloudflare waitUntil), so sending feels instant; elsewhere it is still awaited
-      const pushJob = notify({ name, text, q: body.q === true, re, dev, key, recent, now }); // never throws
+      const pushJob = notify({ name, text, q: body.q === true, re, dev, recent, now }); // never throws
       if (typeof req.waitUntil === 'function') { req.waitUntil(pushJob); if (awardJob) req.waitUntil(awardJob); } else { await pushJob; if (awardJob) await awardJob; }
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
