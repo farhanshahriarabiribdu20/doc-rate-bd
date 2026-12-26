@@ -5,7 +5,9 @@ import { compressImageHD } from '../utils/compressImage';
 import NewsAdminCard from './NewsAdminCard';
 
 const TARGETS = [['all', 'দুই ট্যাবেই'], ['doc', 'বাচ্চার (DOC) ট্যাবে'], ['ready', 'রেডি মুরগি ট্যাবে']];
-const PUSH_TITLE = { doc: '🐥 আজকের বাচ্চার রেট এসেছে', ready: '🐔 আজকের ব্রয়লারের রেট এসেছে', all: '📢 নতুন রেট এসেছে' };
+const KIND_NAME = { doc: 'বাচ্চার (DOC) রেটের', ready: 'রেডি মুরগির রেটের' };
+// a caption that names only the other kind: probably the wrong tab was chosen
+const looksWrong = (cap, tgt) => { const doc = /বাচ্চা|ডিওসি|\bdoc\b/i.test(cap), ready = /রেডি|\bready\b/i.test(cap); return (tgt === 'ready' && doc && !ready) || (tgt === 'doc' && ready && !doc); };
 const input = 'w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
 /** Admin: upload rate pictures (they are shrunk in the browser first), caption them, choose the tab, delete. */
@@ -23,7 +25,7 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
   };
   const fileRef = useRef(null);
   const [caption, setCaption] = useState('');
-  const [target, setTarget] = useState('all');
+  const [target, setTarget] = useState(''); // chosen every time: it also decides which notification goes out
   const [busy, setBusy] = useState(false);
   const [edits, setEdits] = useState({}); // id -> { caption, target }
   const [notify, setNotify] = useState(true); // send a phone notification after publishing
@@ -32,9 +34,11 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
   useEffect(() => { fetchPushCount(adminKey).then(setSubs); }, [adminKey]);
 
   // one notification for the whole upload (never one per picture)
-  const sendPush = async (cap, tgt) => {
-    const r = await pushSend(adminKey, { kind: tgt, title: PUSH_TITLE[tgt] || PUSH_TITLE.all, body: cap || 'রেটের ছবি দেখুন', url: tgt === 'all' ? '/' : `/?tab=${tgt}` });
-    if (r.ok) showToast(`🔔 ${r.sent} জনের ফোনে নোটিফিকেশন গেছে${r.failed ? ` (${r.failed} জনের যায়নি)` : ''}।`);
+  const sendPush = async (cap, tgt, auto) => {
+    const r = await pushSend(adminKey, { kind: tgt, body: cap, auto });
+    if (r.ok && r.skipped === 'gap') showToast(`${KIND_NAME[tgt]} নোটিফিকেশন একটু আগেই গেছে, তাই আবার পাঠানো হয়নি।`);
+    else if (r.ok && r.skipped) showToast('অটো নোটিফিকেশন বন্ধ আছে, তাই পাঠানো হয়নি।');
+    else if (r.ok) showToast(`🔔 ${KIND_NAME[tgt]} নোটিফিকেশন গেছে (অ্যাপে + ওয়েবে ${r.sent} জন)।`);
     else showToast(r.error || 'নোটিফিকেশন পাঠানো যায়নি', 'error');
     return r;
   };
@@ -44,6 +48,8 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
     e.target.value = '';
     if (!files.length) return;
     if (!caption.trim()) { showToast('আগে ক্যাপশন লিখুন — ছবির নিচে সবাই এটা দেখবে (যেমন: আজকের রেডি ব্রয়লারের রেট)', 'error'); return; }
+    if (!target) { showToast('আগে বেছে নিন: ছবিটা বাচ্চার, না রেডি মুরগির', 'error'); return; }
+    if (looksWrong(caption, target) && !window.confirm(`ক্যাপশনে লেখা "${caption.trim()}", কিন্তু বেছেছেন "${TARGETS.find(([k]) => k === target)?.[1]}"। এভাবেই দেবেন?`)) return;
     setBusy(true);
     let done = 0;
     for (const file of files) {
@@ -58,7 +64,7 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
     // the caption stays in the box (handy when several pictures share it); change it for the next one
     if (done) {
       showToast(`✅ ${done}টি ছবি প্রকাশ হয়েছে — ${TARGETS.find(([k]) => k === target)?.[1]} দেখাবে।`);
-      if (notify && subs?.total) await sendPush(caption.trim(), target);
+      if (notify && KIND_NAME[target]) await sendPush(caption.trim(), target, true);
     }
   };
 
@@ -122,6 +128,7 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">কোথায় দেখাবে</label>
             <select className={input} value={target} onChange={(e) => setTarget(e.target.value)}>
+              <option value="" disabled>বেছে নিন</option>
               {TARGETS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
             </select>
           </div>
@@ -132,12 +139,12 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
         </button>
         <div className="rounded-xl bg-white border border-emerald-200 p-3 space-y-2">
           <label className="flex items-start gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-0.5 accent-emerald-600" />
-            <span>🔔 ছবি প্রকাশের পর গ্রাহকদের ফোনে নোটিফিকেশন পাঠান <span className="font-normal text-slate-500">(ক্যাপশনটি নোটিফিকেশনে যাবে)</span></span>
+            <input type="checkbox" disabled={!KIND_NAME[target]} checked={notify && !!KIND_NAME[target]} onChange={(e) => setNotify(e.target.checked)} className="mt-0.5 accent-emerald-600" />
+            <span>🔔 {KIND_NAME[target] ? `ছবির সাথে শুধু ${KIND_NAME[target]} নোটিফিকেশন যাবে` : target ? 'দুই ট্যাবের ছবিতে নোটিফিকেশন যায় না' : 'ছবির সাথে নোটিফিকেশন পাঠান'} <span className="font-normal text-slate-500">(ক্যাপশনটি নোটিফিকেশনে যাবে)</span></span>
           </label>
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
             <span>{subs ? `এখন নোটিফিকেশন চালু আছে ${subs.total} জনের (বাচ্চা ${subs.doc}, ব্রয়লার ${subs.ready})` : 'গ্রাহক সংখ্যা লোড হচ্ছে…'}</span>
-            <button type="button" disabled={busy || !subs?.total} onClick={async () => { if (!window.confirm(`${subs.total} জনের মধ্যে যারা বেছেছে তাদের এখনই নোটিফিকেশন পাঠাবেন?`)) return; setBusy(true); await sendPush(caption.trim(), target); setBusy(false); }}
+            <button type="button" disabled={busy || !KIND_NAME[target]} onClick={async () => { if (!window.confirm(`এখনই ${KIND_NAME[target]} নোটিফিকেশন পাঠাবেন?`)) return; setBusy(true); await sendPush(caption.trim(), target); setBusy(false); }}
               className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 font-black cursor-pointer disabled:opacity-50"><Bell className="w-3.5 h-3.5" /> এখনই পাঠান</button>
           </div>
         </div>
