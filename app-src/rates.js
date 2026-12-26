@@ -76,11 +76,12 @@ function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
 V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${SHOW_READY_SHEET?CHATTOP():''}
 <div class="${SHOW_EGG_TAB?'grid3':'grid2'} seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],...(SHOW_EGG_TAB?[['egg','ডিম']]:[])].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
-${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)?'':dayCard(t)}
+${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)||(t==='doc'&&!SHOW_DOC_FULL)?'':dayCard(t)}
 ${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
-${t==='ready'&&!SHOW_READY_SHEET?rgBox():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
+${t==='ready'&&!SHOW_READY_SHEET?rgBox():t==='doc'&&!SHOW_DOC_FULL?dsTop():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
 // a fresh visit starts with an empty box
-function rgBox(){if((document.activeElement||{}).id!=='rgq')rgq='';return `<div class="rgsr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input id="rgq" data-input="rgq" type="text" enterkeyhint="search" autocomplete="off" maxlength="40" value="${esc(rgq)}" placeholder="জেলা বা মুরগির নাম খুঁজুন" aria-label="জেলা বা মুরগির নাম খুঁজুন"><button id="rgx" data-act="rgClear" aria-label="মুছুন" ${rgq?'':'hidden'}>${IC_X}</button></div>`}
+function rgBox(){if((document.activeElement||{}).id!=='rgq')rgq='';return srchBox('rgq',rgq,'জেলা বা মুরগির নাম খুঁজুন')}
+function srchBox(id,v,ph){return `<div class="rgsr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input id="${id}" data-input="${id}" type="text" enterkeyhint="search" autocomplete="off" maxlength="40" value="${esc(v)}" placeholder="${ph}" aria-label="${ph}"><button id="${id}x" data-act="srchClear" data-id="${id}" aria-label="মুছুন" ${v?'':'hidden'}>${IC_X}</button></div>`}
 const dayWarn=ms=>{if(!ms)return '';const age=Math.round((Date.parse(dhakaDay())-Date.parse(dhakaDay(ms)))/864e5);return `<div class="mut">আপলোড: ${dt(dhakaDay(ms))}</div>${age>=2?`<div class="testbar warn"><b>${bn(age)} দিন আগে আপলোড করা।</b> ছবিতে লেখা তারিখ দেখে নিন।</div>`:''}`};
 const title=i=>esc(i.caption||'রেট চার্ট');
 const shotCard=(i,t,old)=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}" loading="lazy"><span>🔍 বড় করে দেখুন</span></button><b>${title(i)}${nb(i.createdAt)}</b>${old?`<div class="mut">আপলোড: ${dt(dhakaDay(i.createdAt))}</div>`:dayWarn(i.createdAt)}<div class="grid2"><button class="btn" data-act="download" data-id="${i.id}">⬇ ডাউনলোড</button><button class="btn line" data-act="shareRates" data-kind="${t}">লিংক পাঠান</button></div></div>`;
@@ -217,6 +218,23 @@ function docListHtml(){if(!docCur)return '';const {cols,rows,isLive}=docCur,l=do
  if(!l.length)return `<div class="card">${docF.cat==='fav'&&!favs().length?'বক্সের ☆ চাপলে কোম্পানিটি পছন্দের তালিকায় আসবে।':'কোনো বাচ্চার দর পাওয়া যায়নি।'}</div>`;
  const part=l.slice(0,shown),more=l.length-part.length,low=lowest(rows),fav=favs();
  return (docView==='table'?docTable(cols,part):`<div class="rboxes">${part.map(x=>docBox(x,low,cols[0].date,isLive,fav)).join('')}</div>`)+(more>0?`<button class="btn line" data-act="moreRates">আরও দেখুন (${bn(more)}টি বাকি)</button>`:'')}
+// ---- the simple chick tab (owner, 26 Dec 2026: "too hard for farmers"): one search box, four big buttons, one card per kind; false = the old full screen ----
+const SHOW_DOC_FULL=false;
+const DS_GROUPS=[['broiler','ব্রয়লার','ব্রয়লার বয়লার broiler boiler'],['sonali','সোনালী ও কালার','সোনালী শোনালি sonali কালার color colour'],['layer','লেয়ার','লেয়ার layer'],['cockerel','কক ও ফাউমি','কক ককরেল ফাউমি cock kok cockerel fayoumi']];
+const dsGroup=r=>String(r.category).startsWith('layer')?'layer':r.category==='cockerel'?'cockerel':r.category==='sonali'?'sonali':'broiler';
+const DS={q:'',cat:'all',next:''}; // next: the kind another screen asked for (search on the ready tab)
+const dsChips=()=>[['all','সব'],['broiler','ব্রয়লার'],['sonali','সোনালী'],['layer','লেয়ার']].map(c=>`<button class="small ${DS.cat===c[0]?'on':''}" data-act="dsCat" data-id="${c[0]}" aria-pressed="${DS.cat===c[0]}">${c[1]}</button>`).join('');
+function dsTop(){if((document.activeElement||{}).id!=='dsq')DS.q='';DS.cat=DS.next||'all';DS.next='';return srchBox('dsq',DS.q,'কোম্পানি বা জাত খুঁজুন')+`<div class="dscats" id="dsCats">${dsChips()}</div>`}
+function dsList(){const s=NET.site.data,date=s?.reportDate||'';if(!s)return status('site','কোম্পানির দর');
+ const raw=SITE.applyUserDocRates(s.docRates,liveNow()?.doc,s.updatedAt),skip=new Set([...RG_SKIP,...rgWords(BIRD_KW.doc+' বাচ্চার কোম্পানি chicks')]),q=rgWords(DS.q).filter(w=>!skip.has(w));
+ const all=raw.map(x=>{const b=SITE.bnRate(x),g=dsGroup(x);return {r:b,g,v:pos(SITE.rateForRegion(x,'all')),h:rgWords([x.company,x.companyEn,x.breed,b.company,b.breed,DS_GROUPS.find(y=>y[0]===g)[2]].join(' '))}}).filter(x=>x.v);
+ if(!all.length)return status('site','কোম্পানির দর')+'<div class="card">এখন কোনো বাচ্চার দর নেই।</div>';
+ const l=all.filter(x=>(DS.cat==='all'||x.g===DS.cat)&&q.every(w=>x.h.some(y=>rgHit(w,y)))).sort((a,b)=>a.v-b.v),old=Math.round((Date.parse(dhakaDay())-Date.parse(date))/864e5),MAX=DS.cat==='all'&&!q.length?5:200;
+ const today=date<dhakaDay()&&NET.chick.data?.d===dhakaDay()&&!q.length&&DS.cat==='all'?homeStrip():'';
+ const row=x=>{const d=pos(x.r.yesterdayRate)&&!x.r.userAll?Math.round((x.v-x.r.yesterdayRate)*100)/100:0;return `<div class="rgvrow"><div><b>${esc(x.r.company)}</b><small>${esc(x.r.breed)}</small>${x.r.userAll?'<small>👤 ইউজারের দেওয়া, আজকের</small>':''}</div><strong>৳${fmt(x.v)}<em>/পিস</em>${d?`<small class="dsd ${d>0?'late':'down'}">${d>0?'▲':'▼'} ${fmt(Math.abs(d))}</small>`:''}</strong></div>`};
+ const box=([k,name])=>{const g=l.filter(x=>x.g===k);if(!g.length)return '';const lo=g[0].v,hi=g[g.length-1].v;
+  return `<div class="card rgvbox"><div class="rgvhd"><b>${name}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(g.length)}টি</span></div>${g.slice(0,MAX).map(row).join('')}${g.length>MAX?`<button class="dsmore" data-act="dsCat" data-id="${k}">আরও ${bn(g.length-MAX)}টি দেখুন ›</button>`:''}</div>`};
+ return today+`<h2 class="rgvt">কোম্পানির দর · ${longDay(date).replace(/ \S+$/,'')}${old>0?`<span class="dsold">${old===1?'গতকালের':bn(old)+' দিন আগের'}</span>`:'<span>আজকের</span>'}</h2>`+(l.length?DS_GROUPS.map(box).join(''):'<div class="card rgnone"><p>এই নামে কোনো বাচ্চার দর পাওয়া যায়নি।</p></div>')}
 function docView_(){const site=NET.site.data;docCur=null;
  // wait for today's list first: it decides which days come from the archive
  if(!site&&NET.site.state!=='fail')return status('site','কোম্পানির দর');
@@ -319,6 +337,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
  if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture()),pcLoad();
+ if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="doc">বাচ্চার রেট দিন</button>'+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')
   :t==='ready'?pictures('ready')+readyView_()+trendView()
@@ -331,7 +350,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  +listrow('givers','users','সেরা রেটদাতা')
  +(t==='egg'?'':`<button class="btn line" data-act="shareRates" data-kind="${t}">রেটের লিংক পাঠান</button>`))};
 function countView(t){if(t==='egg'||!SHOW_RATE_PICTURES)return;const key='fn_viewed_'+t;try{if(localStorage.getItem(key)===dhakaDay())return;localStorage.setItem(key,dhakaDay())}catch(e){return}postJSON('/api/live-visitors',{action:'view',kind:t})}
-LOAD.rates=()=>{shown=PAGE;need('chatmeta');if(tabOf()!=='doc')need('quick');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready'){if(SHOW_READY_SHEET)need('trend');else{need('gallery');need('ufeed')}}countView(tabOf());
+LOAD.rates=()=>{shown=PAGE;need('chatmeta');if(tabOf()==='doc')need('chick');if(tabOf()!=='doc')need('quick');need('site');need('live');need('reports');if(SHOW_RATE_PICTURES){need('gallery');need('views')}if(tabOf()==='ready'){if(SHOW_READY_SHEET)need('trend');else{need('gallery');need('ufeed')}}countView(tabOf());
  setTimeout(()=>{if(!document.hidden&&view==='rates'&&NET.site.data&&NET.site.data.reportDate<dhakaDay())need('site',{force:true,quiet:true})},20000)};
 
 // ---------- ইউজারদের দেওয়া দর ----------
@@ -348,7 +367,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
 LOAD.urates=()=>{need('ufeed');need('reports')};
 
 // ---------- রেট হালনাগাদ রাখা ----------
-const WATCH={home:()=>['chick','site','live','reports','online','chatmeta'],rates:()=>['site','live','reports','chatmeta',...(tabOf()==='ready'?(SHOW_READY_SHEET?['trend']:['gallery','ufeed']):[]),...(tabOf()==='doc'?[]:['quick'])],urates:()=>['ufeed','reports']};
+const WATCH={home:()=>['chick','site','live','reports','online','chatmeta'],rates:()=>[...(tabOf()==='doc'?['chick']:[]),'site','live','reports','chatmeta',...(tabOf()==='ready'?(SHOW_READY_SHEET?['trend']:['gallery','ufeed']):[]),...(tabOf()==='doc'?[]:['quick'])],urates:()=>['ufeed','reports']};
 let screenDay=dhakaDay();
 function fnResume(){if(document.hidden||!WATCH[view])return;
  const d=dhakaDay();if(d!==screenDay){screenDay=d;if(view!=='urates'){const y=scrollY;render();scrollTo(0,y)}}
@@ -525,8 +544,9 @@ Object.assign(A,{
  dayRetry(){dropFailed();redraw()},
  docViewSet(e){docView=e.dataset.id;setPref('fn_app_doc_view',docView);shown=PAGE;redraw()},
  readyViewSet(e){readyView=e.dataset.id;setPref('fn_app_ready_view',readyView);shown=PAGE;redraw()},
- rgClear(){rgq='';const i=$('#rgq');if(i){i.value='';i.focus()}$('#rgx').hidden=true;fill('#rgList',rgList())},
- rgDoc(e){docF.cat='all';docF.q=e.dataset.id==='layer'?'লেয়ার':'';shown=PAGE;go('rates','doc')},
+ srchClear(e){const i=$('#'+e.dataset.id);if(!i)return;i.value='';INPUT[i.id](i);i.focus()},
+ dsCat(e){DS.cat=e.dataset.id;fill('#dsCats',dsChips());fill('#dsList',dsList());if(e.classList.contains('dsmore'))scrollTo(0,0)},
+ rgDoc(e){DS.next=e.dataset.id==='layer'?'layer':'all';if(SHOW_DOC_FULL){docF.cat='all';docF.q=e.dataset.id==='layer'?'লেয়ার':'';shown=PAGE}go('rates','doc')},
  docCat(e){docF.cat=e.dataset.id;shown=PAGE;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x},
  moreRates(){shown+=PAGE;fill('#rlist',tabOf()==='doc'?docListHtml():readyListHtml())},
  fav(e){const k=e.dataset.key,l=favs(),next=l.includes(k)?l.filter(x=>x!==k):[...l,k];setPref('fn_favs',JSON.stringify(next.slice(-100)));fill('#rlist',docListHtml())},
@@ -546,7 +566,7 @@ Object.assign(A,{
 document.addEventListener('click',e=>{const a=e.target.closest('[data-follow]');if(a&&gate){gate[a.dataset.follow]=true;setTimeout(paint,100)}});
 document.addEventListener('change',e=>{if(e.target.id==='agree'&&gate){gate.ok=e.target.checked;paint()}});
 const CHANGE={tg(){trPaint()},rdF(el){RD.f=el.value;RD.err='';RD.far=false;if(RD.f==='feed'||RD.f==='doc'){const k=RD.f;Promise.resolve(need(k==='feed'?'feed':'site')).then(()=>{if(RD.f!==k||!$('#rdT'))return;const t=$('#rdT'),cur=t.value;if(rdTarget().length+1===t.options.length)return;t.innerHTML=`<option value="">${k==='doc'?'কোম্পানি ও ব্রিড বেছে নিন':'ফিড বেছে নিন'}</option>`+rdTarget().map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');t.value=cur})}const v=$('#rdV')?$('#rdV').value:'';rdPaint();if($('#rdV'))$('#rdV').value=v;rdStatPaint()},rdD(el){RD.err='';RD.far=false;rdStatPaint()},docday(el){pickDay('doc',el.value)},readyday(el){pickDay('ready',el.value)},docZone(el){docZone=el.value;setPref('fn_app_doc_zone',docZone);redraw()},dsort(el){docF.sort=el.value;fill('#rlist',docListHtml())},ritem(el){readyItem=el.value;fill('#rlist',readyListHtml())},titem(el){trendItem=el.value;redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
-const INPUT={rgq(el){rgq=el.value;const x=$('#rgx');if(x)x.hidden=!rgq;fill('#rgList',rgList())},feedq(el){feedFilter.q=el.value;feedList()},dq(el){docF.q=el.value;shown=PAGE;fill('#rlist',docListHtml())},rq(el){readyQ=el.value;shown=PAGE;fill('#rlist',readyListHtml())}};
+const INPUT={dsq(el){DS.q=el.value;const x=$('#dsqx');if(x)x.hidden=!DS.q;fill('#dsList',dsList())},rgq(el){rgq=el.value;const x=$('#rgqx');if(x)x.hidden=!rgq;fill('#rgList',rgList())},feedq(el){feedFilter.q=el.value;feedList()},dq(el){docF.q=el.value;shown=PAGE;fill('#rlist',docListHtml())},rq(el){readyQ=el.value;shown=PAGE;fill('#rlist',readyListHtml())}};
 document.addEventListener('change',e=>{const k=e.target.dataset?.change;if(k&&CHANGE[k])CHANGE[k](e.target)});
 document.addEventListener('input',e=>{const k=e.target.dataset?.input;if(k&&INPUT[k])INPUT[k](e.target)});
 // if a picture host refuses the cross-origin (cacheable) request, show it the plain way
