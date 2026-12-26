@@ -17,7 +17,7 @@ async function pcLoad(force){const ids=[...document.querySelectorAll('.pcslot')]
  try{const {r,j}=await request(PC_URL+'&ids='+ids.sort().join(',')+(PC.bust?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;
   if(act!==PC.act)return; // a like or comment was made meanwhile: this answer is older than what the screen shows
   PC.bust=false;PC.on=j.enabled!==false;PC.got=Date.now();
-  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pt:CM_TAG[m.pt]?m.pt:''}))}}
+  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pid:txt(m.pid,20),pt:CM_TAG[m.pt]?m.pt:''}))}}
   pcBars();pcList();pcWatch()}catch(e){}finally{PC.busy=false}}
 // "N জন দেখেছেন": a phone counts once per picture, when at least a third of the picture was on screen for a second
 let pcIO=null;const pcVT={};
@@ -29,7 +29,7 @@ async function pcView(id){if(cmGet('fn_pic_seen',{})[id]||PC['v'+id]||document.h
  const d=cmGet('fn_pic_seen',{});d[id]=1;const k=Object.keys(d);if(k.length>100)k.slice(0,k.length-100).forEach(x=>delete d[x]);cmSet('fn_pic_seen',d);
  const p=PC.pics[id];if(p){p.vw=Math.max(p.vw,pos(r.vw));PC.bust=true;pcBars()}}
 const pcRow=m=>{const mine=m.who&&m.who===cmWho();
- return `<div class="pcrow">${cmAv(m.name,'sm')}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${ptTag(CM_TAG,m.pt,'cmtag')}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
+ return `<div class="pcrow">${cmAv(m.name,'sm',m)}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${ptTag(CM_TAG,m.pt,'cmtag')}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
 function pcList(end){const p=PC.pics[PC.open],el=document.getElementById('pcList');if(!p||!el)return;
  el.innerHTML=p.items.length?p.items.map(pcRow).join(''):'<p class="pcnone">এখনো কোনো কমেন্ট নেই</p>';
  const h=document.getElementById('pcHead');if(h)h.textContent='কমেন্ট'+(p.items.length?' '+bn(p.items.length):'');if(end)el.scrollTop=el.scrollHeight}

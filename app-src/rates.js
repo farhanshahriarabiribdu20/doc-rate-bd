@@ -120,13 +120,13 @@ function rgNone(q){const has=k=>q.some(w=>rgWords(BIRD_KW[k]).some(x=>rgHit(w,x)
 const rgList=()=>rgQuery().length?readyGivers():todayCard(false)+readyGivers();
 // everybody who sent a ready-bird rate today (district rates + mokam rates), newest first
 function readyGivers(){const q=rgQuery();const keep=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>FIELD[k]&&!isEgg(k)&&pos(v)));
- const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f),a:r.a}))),
-  ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok,a:e.a}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
+ const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f),a:r.a,i:r.i}))),
+  ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok,a:e.a,i:e.i}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
  if(!l.length)return q.length&&NET.reports.state==='ok'?rgNone(q):'';
  const keys=['broiler','sonali','colorBird',...new Set(l.flatMap(x=>Object.keys(x.v)))].filter((k,i,a)=>a.indexOf(k)===i),MAX=q.length?60:6;let cut=false;
  const fits=(x,k)=>{if(!q.length)return true;const h=[...rgDist(x.where),...rgBird(k)];return q.every(w=>h.some(y=>rgHit(w,y)))},seen=new Set();
  const box=k=>{const r=l.filter(x=>x.v[k]&&fits(x,k));r.forEach(x=>seen.add(x));if(!r.length)return '';const p=r.map(x=>Number(x.v[k])),lo=Math.min(...p),hi=Math.max(...p);if(r.length>MAX)cut=true;
-  return `<div class="card rgvbox"><div class="rgvhd"><b>${FIELD[k]}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(r.length)} জন</span></div>${r.slice(0,MAX).map(x=>`<div class="rgvrow"><div><b>${x.where?esc(x.where):(x.n?esc(x.n):'একজন ভিজিটর')}</b><small>${x.where?(x.n?esc(x.n):'একজন ভিজিটর'):''}${x.a?ADMB:''}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}${x.where?' · ':''}${ago(x.t)}</small><small>${dayClock(x.t)}</small></div><strong>৳${fmt(x.v[k])}<em>${per(k).replace('প্রতি ','/')}</em></strong></div>`).join('')}</div>`};
+  return `<div class="card rgvbox"><div class="rgvhd"><b>${FIELD[k]}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(r.length)} জন</span></div>${r.slice(0,MAX).map(x=>`<div class="rgvrow">${av(x.n||'ভিজিটর','cmav sm',avKey({pid:x.i}))}<div><b>${x.where?esc(x.where):(x.n?esc(x.n):'একজন ভিজিটর')}</b><small>${x.where?(x.n?esc(x.n):'একজন ভিজিটর'):''}${x.a?ADMB:''}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}${x.where?' · ':''}${ago(x.t)}</small><small>${dayClock(x.t)}</small></div><strong>৳${fmt(x.v[k])}<em>${per(k).replace('প্রতি ','/')}</em></strong></div>`).join('')}</div>`};
  const html=keys.map(box).join('');if(!html)return rgNone(q);
  return `<h2 class="rgvt">আজ যাঁরা রেট দিয়েছেন<span>${bn(seen.size)} জন</span></h2>${html}${cut?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
 // the admin's picture(s) for the ready market: only those of the newest upload day, with that day in the title
@@ -340,8 +340,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  const distBlock=()=>{if(t==='doc')return '';const egg=t==='egg',keys=DFIELDS.filter(k=>isEgg(k)===egg);
   if(!d)return `<div class="card">উপরে আপনার জেলা বেছে নিন, ওই জেলায় আজ কে কত রেট দিয়েছেন দেখা যাবে।</div>`;
   const rows=[...(todaysReports()[d]||[])].sort((a,b)=>b.t-a.t).map(r=>({r,v:Object.fromEntries(keys.filter(k=>pos(r.f[k])).map(k=>[k,r.f[k]]))})).filter(x=>Object.keys(x.v).length);
-  const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
-  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}${x.r.a?ADMB:''}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
+  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n||'ভিজিটর','dgav',avKey({pid:x.r.i}))}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}${x.r.a?ADMB:''}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
  if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+readyPicture()),pcLoad();
  if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="chick">বাচ্চার রেট দিন</button>'+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
@@ -363,12 +362,12 @@ LOAD.rates=()=>{shown=PAGE;need('chatmeta');if(tabOf()==='doc')need('chick');if(
 // ---------- ইউজারদের দেওয়া দর ----------
 V.urates=()=>{const t=arg==='doc'?'doc':'ready';return head('ইউজারদের দেওয়া দর','clip','rates:'+t,'আজকের, সবচেয়ে নতুন আগে')+`<main><div class="grid2">${[['ready','রেডি ও ডিম'],['doc','বাচ্চা']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="urates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div><div id="dyn" class="stack"></div></main>`};
 PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
- const sent=(NET.ufeed.data||[]).filter(e=>e.kind===t&&dhakaDay(e.t)===dhakaDay()).map(e=>{const z=ZONES.find(z=>z.id===e.zoneId);return {t:e.t,title:(e.label||(t==='doc'?'বাচ্চার রেট':'রেডি রেট'))+(z?' · '+z.bn:''),name:e.name,a:e.a,vals:e.values}});
- const card=(title,sub,vals)=>`<div class="card"><b>${esc(title)}</b><div class="mut">${sub}</div><div class="pills">${pills(vals)}</div></div>`;
+ const sent=(NET.ufeed.data||[]).filter(e=>e.kind===t&&dhakaDay(e.t)===dhakaDay()).map(e=>{const z=ZONES.find(z=>z.id===e.zoneId);return {t:e.t,title:(e.label||(t==='doc'?'বাচ্চার রেট':'রেডি রেট'))+(z?' · '+z.bn:''),name:e.name,a:e.a,i:e.i,vals:e.values}});
+ const card=(title,sub,vals)=>`<div class="card"><b>${esc(title)}</b><div class="mut avline">${sub}</div><div class="pills">${pills(vals)}</div></div>`;
  const areas=t==='doc'?[]:Object.entries(todaysReports()).filter(([,l])=>l.length).map(([name,l])=>({name,n:l.length,last:Math.max(...l.map(r=>r.t)),sum:summary(l)})).sort((a,b)=>(b.name===d)-(a.name===d)||b.last-a.last);
  const failed=status('ufeed','দর')+(t==='doc'?'':status('reports','জেলার দর'));
  fill('#dyn',failed+(areas.length?'<h2>জেলা অনুযায়ী</h2>'+areas.map(a=>card(a.name+' জেলা',bn(a.n)+' জন দিয়েছেন · '+whenAt(a.last),Object.fromEntries(Object.entries(a.sum).map(([k,s])=>[k,s.v])))).join(''):'')
- +(sent.length?`<h2>${t==='doc'?'বাচ্চার রেট':'মোকামের রেট'}</h2>`+sent.sort((a,b)=>b.t-a.t).map(r=>card(r.title,(r.name?esc(r.name):'একজন ভিজিটর')+(r.a?ADMB:'')+' · '+whenAt(r.t),r.vals)).join(''):'')
+ +(sent.length?`<h2>${t==='doc'?'বাচ্চার রেট':'মোকামের রেট'}</h2>`+sent.sort((a,b)=>b.t-a.t).map(r=>card(r.title,av(r.name||'ভিজিটর','cmav xs',avKey({pid:r.i}))+'<span>'+(r.name?esc(r.name):'একজন ভিজিটর')+(r.a?ADMB:'')+' · '+whenAt(r.t)+'</span>',r.vals)).join(''):'')
  +(!failed&&!areas.length&&!sent.length&&NET.ufeed.data?'<div class="card">আজ এখনো কেউ রেট দেননি। প্রথম রেটটি আপনি দিন।</div>':'')
  +`<p class="mut">${repNote}</p><button class="btn gold" data-go="send" data-arg="${t==='doc'?'chick':'district'}">রেট দিন</button>`)};
 LOAD.urates=()=>{need('ufeed');need('reports')};

@@ -29,7 +29,7 @@ function dmPaint(){if(view!=='inbox')return;
  if(!dmAuth())return fill('#dmlist',empty('chat','বার্তা দেখতে প্রোফাইলে লগইন করুন',`<button class="btn gold" data-act="pfOpen">প্রোফাইল</button>`));
  fill('#dmstat',DM.state==='loading'?'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>':DM.state==='fail'?'<button class="rtdot" data-act="dmReload" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  const seen=DM.seenAtOpen||'';
- fill('#dmlist',DM.items.length?DM.items.map(x=>`<article class="card dmc${!seen||x.mid>seen?' new':''}"><div class="dirh"><b class="nm">${esc(x.fn||'ইউজার')}</b>${x.ft==='admin'?ADMB:DIR_TYPE&&DIR_TYPE[x.ft]?`<span class="chip">${DIR_TYPE[x.ft]}</span>`:''}${!seen||x.mid>seen?'<em class="newb">নতুন</em>':''}</div>
+ fill('#dmlist',DM.items.length?DM.items.map(x=>`<article class="card dmc${!seen||x.mid>seen?' new':''}"><div class="dirh">${av(x.fn||'ইউজার','cmav sm',avKey({pid:x.f}))}<b class="nm">${esc(x.fn||'ইউজার')}</b>${x.ft==='admin'?ADMB:DIR_TYPE&&DIR_TYPE[x.ft]?`<span class="chip">${DIR_TYPE[x.ft]}</span>`:''}${!seen||x.mid>seen?'<em class="newb">নতুন</em>':''}</div>
  <small>${x.fd?'📍 '+esc(x.fd)+' · ':''}${dmAgo(x.t)}</small><p>${esc(x.text)}</p>
  <div class="dirb"><button class="btn gold" data-act="dmReply" data-id="${x.mid}">উত্তর দিন</button>${x.ph?`<a class="btn line call" href="tel:${x.ph}">${svg('phone')} কল</a>`:''}<button class="btn line" data-act="dmDel" data-id="${x.mid}" aria-label="মুছুন">মুছুন</button></div></article>`).join(''):(DM.state==='ok'?empty('chat','এখনো কোনো বার্তা আসেনি'):''))}
 PART.inbox=dmPaint;

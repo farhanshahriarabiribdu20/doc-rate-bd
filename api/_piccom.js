@@ -8,7 +8,7 @@
 // One view = one row per phone and picture (piccom/v-<pic>-<device mark>.json), so opening it again never counts twice.
 // A ban on the community board (community-ban.json) also counts here. Rows go when the picture is deleted, or after 30 days.
 import { createHash, randomBytes } from 'node:crypto';
-import { authProfileLite } from './_dirlib.js';
+import { authProfileLite, pubId } from './_dirlib.js';
 import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, listDocs, countDocs, readDocs, readDocsRange, delDocsBefore, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
@@ -32,7 +32,7 @@ const keyOf = (id) => `${PREFIX}${id}.json`;
 const partsOf = (id) => { const m = ID_RE.exec(id); return m ? { pic: m[1], t: Number(m[2]) } : null; };
 const hidden = (d) => Object.keys(d.rep || {}).length >= 3;
 const rowsOk = (rows) => rows.filter((r) => typeof r.data?.text === 'string' && partsOf(idOf(r.path)));
-const pub = (r) => { const id = idOf(r.path); return { id, t: partsOf(id).t, name: r.data.name, text: r.data.text, who: r.data.dev || '', pt: r.data.pt || '' }; };
+const pub = (r) => { const id = idOf(r.path); return { id, t: partsOf(id).t, name: r.data.name, text: r.data.text, who: r.data.dev || '', pt: r.data.pt || '', ...(r.data.pid ? { pid: r.data.pid } : {}) }; };
 
 let banCache = { at: 0, devs: [], ips: [] };
 async function banned(dev, ip) {
@@ -136,7 +136,7 @@ export default async function picCommentHandler(req, res) {
       if (since(300000).some((r) => r.data.dev === dev && r.data.text === text)) return bad(400, 'এই কমেন্ট আপনি একটু আগেই দিয়েছেন');
       const id = `c-${pic}-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
       const pt = pf ? await tagOf(body.gid, pf.k) : '';
-      await putDoc(keyOf(id), { name, text, dev, ip, ...(pt ? { pt } : {}) });
+      await putDoc(keyOf(id), { name, text, dev, ip, ...(pt ? { pt } : {}), ...(pf ? { pid: pubId(body.gid) } : {}) });
       return res.status(201).json({ success: true, id, t: now, who: dev });
     }
 

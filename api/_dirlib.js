@@ -32,6 +32,9 @@ export async function authProfileLite(id, token) {
   return doc;
 }
 
+/** The public id of a logged-in sender (for the picture beside the name), '' for everybody else. Never throws. */
+export const senderId = async (id, token) => { try { return (await authProfileLite(id, token)) ? pubId(id) : ''; } catch { return ''; } };
+
 export async function authProfile(id, token) {
   if (!PID_RE.test(String(id || '')) || !TOK_RE.test(String(token || ''))) return null;
   const doc = await getDoc(`pf/${id}.json`);

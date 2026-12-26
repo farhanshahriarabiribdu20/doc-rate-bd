@@ -46,7 +46,7 @@ const contactOf = (body) => {
 };
 const KINDS = ['q', 'd', 'b']; // question / discussion / batch report (the app's post types); '' = plain post
 const kindOf = (v) => (KINDS.includes(v) ? v : '');
-const pub = (row) => ({ k: kindOf(row.data.k), pt: row.data.pt || '', lk: Object.keys(row.data.likes || {}).length, vn: row.data.vn || 0, id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', ...tally(row.data.voters) });
+const pub = (row) => ({ ...(row.data.pid ? { pid: row.data.pid } : {}), k: kindOf(row.data.k), pt: row.data.pt || '', lk: Object.keys(row.data.likes || {}).length, vn: row.data.vn || 0, id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', ...tally(row.data.voters) });
 
 export function magicOk(buf, type) {
   if (type === 'image/jpeg') return buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
@@ -246,7 +246,7 @@ export default async function communityHandler(req, res) {
         catch (err) { console.error('community image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
       }
       const key = `${keyAt(now)}-${randomBytes(3).toString('hex')}`;
-      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: await tagOf(body.gid, pf.k) } : {}) }); }
+      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: await tagOf(body.gid, pf.k), pid: pubId(body.gid) } : {}) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
       if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)
       await later(req, () => (re
