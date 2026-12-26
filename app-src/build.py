@@ -6,7 +6,7 @@ def uri(p,t): return f'data:image/{t};base64,'+base64.b64encode(open(p,'rb').rea
 logo=Image.open(HERE+'assets/logo.jpg').convert('RGB')
 b=io.BytesIO();logo.resize((256,256),Image.LANCZOS).save(b,'JPEG',quality=88)
 IC=HERE+'assets/'
-imgs={k:uri(IC+k+'.webp','webp') for k in ['bw_cov', 'bw_plan', 'bw_cold', 'bw_ok', 'bw_hot', 'bw_air', 'chick_broiler', 'chick_color', 'chick_sonali', 'chick_layer', 'chick_cock', 'horn', 'alarm', 'quail', 'fire', 'trophy', 'handshake', 'alert', 'book', 'books', 'broiler', 'cart', 'chat', 'cow', 'fish', 'fruit', 'goat', 'milk', 'seed', 'veg', 'check', 'chick', 'clip', 'cog', 'colorbird', 'danger', 'dead', 'drumstick', 'duck', 'egg', 'feed', 'fan', 'syringe', 'grain', 'graph', 'home', 'layer', 'litter', 'logout', 'market', 'money', 'phone', 'pt_company', 'pt_vet', 'pt_visitor', 'pt_dealer', 'pt_farmer', 'pt_paikar', 'rooster', 'scale', 'sonali', 'steth', 'tag', 'thermo', 'tool', 'user', 'users', 'water']}
+imgs={k:uri(IC+k+'.webp','webp') for k in ['bg_b1', 'bg_b2', 'bg_ban', 'bg_box', 'bg_broom', 'bg_c1', 'bg_c2', 'bg_chick', 'bg_clock', 'bg_dig', 'bg_drop', 'bg_ds', 'bg_dw', 'bg_eye', 'bg_f1', 'bg_f2', 'bg_f3', 'bg_fan', 'bg_fix', 'bg_gas', 'bg_h1', 'bg_h2', 'bg_hen', 'bg_k1', 'bg_k2', 'bg_l1', 'bg_l2', 'bg_lock', 'bg_moon', 'bg_p1', 'bg_p2', 'bg_p3', 'bg_p4', 'bg_paper', 'bg_phone', 'bg_pill', 'bg_plan', 'bg_sack', 'bg_scale', 'bg_sep', 'bg_sick', 'bg_spray', 'bg_sun', 'bg_syr', 'bg_taka', 'bg_thermo', 'bg_tick', 'bg_truck', 'bw_cov', 'bw_plan', 'bw_cold', 'bw_ok', 'bw_hot', 'bw_air', 'chick_broiler', 'chick_color', 'chick_sonali', 'chick_layer', 'chick_cock', 'horn', 'alarm', 'quail', 'fire', 'trophy', 'handshake', 'alert', 'book', 'books', 'broiler', 'cart', 'chat', 'cow', 'fish', 'fruit', 'goat', 'milk', 'seed', 'veg', 'check', 'chick', 'clip', 'cog', 'colorbird', 'danger', 'dead', 'drumstick', 'duck', 'egg', 'feed', 'fan', 'syringe', 'grain', 'graph', 'home', 'layer', 'litter', 'logout', 'market', 'money', 'phone', 'pt_company', 'pt_vet', 'pt_visitor', 'pt_dealer', 'pt_farmer', 'pt_paikar', 'rooster', 'scale', 'sonali', 'steth', 'tag', 'thermo', 'tool', 'user', 'users', 'water']}
 # one family of line icons (24px grid, round caps) replaces the old clip-art; colour per icon, same stroke weight
 from urllib.parse import quote
 LINE={
@@ -82,7 +82,7 @@ def rate_rules():
         out+='Object.assign(SITE,(()=>{\n'+use+re.sub(r'^export ','',c,flags=re.M)+f"\nreturn {{{','.join(names)}}}}})());\n"
         have+=names
     return out
-modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','chat.js','community.js','piccom.js','wanted.js','directory.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
+modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','chat.js','community.js','piccom.js','wanted.js','directory.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)
