@@ -30,8 +30,10 @@ Object.assign(A,{
 // ---------- বই ----------
 V.books=()=>head('বই','books','home','বিনামূল্যে পিডিএফ')+'<main><div id="dyn" class="stack"></div></main>';
 const sizeText=kb=>!kb?'':kb>=1024?bn((kb/1024).toFixed(1))+' MB':bn(Math.round(kb))+' KB';
-PART.books=()=>{const l=NET.books.data;
- fill('#dyn',status('books','বই')+(l?l.map(b=>`<article class="card book"><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small>✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div><button class="btn" data-act="getBook" data-id="${b.id}">⬇ পিডিএফ ডাউনলোড${b.pdfKb?' ('+sizeText(b.pdfKb)+')':''}</button></article>`).join('')||(NET.books.state!=='loading'?'<div class="card">বই শীঘ্রই এখানে দেওয়া হবে।</div>':''):''))};
+// a book that is built into the app (bookread.js) opens here; the others are still a PDF file
+PART.books=()=>{const l=NET.books.data,ks=(l||[]).map(b=>bkKey(b.title)),own=Object.keys(BKS).filter(k=>!ks.includes(k)&&(l||NET.books.state!=='loading'));
+ const rd=(k,id)=>`<button class="btn" data-act="readBook" data-k="${k}" data-id="${id||''}">পড়ুন</button>`;
+ fill('#dyn',status('books','বই')+own.map(k=>`<article class="card book"><div class="cover">${img('books')}</div><div><b>${esc(BKS[k].t)}</b><p>${esc(BKS[k].sub)}</p></div>${rd(k)}</article>`).join('')+(l?l.map((b,i)=>`<article class="card book"><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small>✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${ks[i]?(b.downloads?bn(b.downloads)+' জন পড়েছেন':''):b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div>${ks[i]?rd(ks[i],b.id):`<button class="btn" data-act="getBook" data-id="${b.id}">⬇ পিডিএফ ডাউনলোড${b.pdfKb?' ('+sizeText(b.pdfKb)+')':''}</button>`}</article>`).join(''):''))};
 LOAD.books=()=>{need('books');need('site')};
 // a Google Drive "share" address is a web page, not the file
 const driveDirect=u=>{const m=/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/.exec(u);return m?'https://drive.google.com/uc?export=download&id='+m[1]:''};
