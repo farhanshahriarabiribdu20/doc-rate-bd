@@ -90,7 +90,7 @@ Replaces "every message notifies" and the 15 s rule above/below. `notify()` in `
 `SHOW_MOKAM_SEND=false` in `app-src/rates.js`: the send screen has only জেলার দর and বাচ্চা (an old `mokam` link opens জেলার দর). With it the "এই মোকামের রেট আমি রোজ দেব" request (trusted givers) is hidden too; the API, the admin card and the website form are unchanged. `true` brings both back. No new APK.
 
 ### Ready tab: "রেডি মুরগির রেট দিন" on top (owner, 26 Dec 2026)
-`RGGIVE` in `app-src/rates.js`: the button with two motivating sentences (the owner asked for this text, keep it) is the first card under the tabs, above the search box; it left its old place under the list. No requests, no new APK.
+`RGGIVE` in `app-src/rates.js`: the button, always blinking (`rgblink`, owner), with one motivating line (the owner asked for this text, keep it; the block must stay small, no card) is the first thing under the tabs, above the search box; it left its old place under the list. No requests, no new APK.
 
 ### Home: rate-send card off, "ব্যাচের হিসাব" in its place (owner, 26 Dec 2026)
 `SHOW_HOME_SEND=false` in `app-src/rates.js` hides `rdCard()` on Home (`true` brings it back); the wide tile (ব্যাচের হিসাব, or the guide for company/vet/visitor) is now the first row of `tilesHtml()`. Rates are sent from "রেট পাঠান" only, so its district form took over what the card did: `check:true` typo check (the button turns into "তবুও এই দর পাঠান"; the same numbers again = confirmed) and leaderboard points (`gid`/`gauth`). Visitors can no longer send FEED prices from the app (only the card had that form); the API stays. No new APK.
