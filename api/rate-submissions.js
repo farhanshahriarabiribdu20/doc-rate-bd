@@ -13,6 +13,7 @@ import dmHandler from './_dm.js';
 import wantedHandler from './_wanted.js';
 import picCommentHandler from './_piccom.js';
 import pointsHandler, { awardAuth } from './_points.js';
+import { isAdminPhone } from './_adminGoogle.js';
 import { later, notifyNew } from './_activity.js';
 import { devHash } from './_push.js';
 import trustedHandler, { trustedFor } from './_trusted.js';
@@ -180,6 +181,7 @@ export default async function handler(req, res) {
         rateDate: dhakaToday(),
         name: trusted?.name || str(body.name, 80) || 'ভিজিটর',
         ...(trusted ? { pb: trusted.pb } : {}), // the approved giver of this mokam: this rate wins over other visitors' rates
+        ...(await isAdminPhone(body.gid, body.gauth) ? { ad: 1 } : {}), // "অ্যাডমিন" badge beside the name
         phone: str(body.phone, 20),
         note: str(body.note, 300),
         createdAt: new Date().toISOString()
@@ -204,7 +206,7 @@ export default async function handler(req, res) {
       const list = items.filter((e) => e.rateDate === today)
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
         .slice(0, 40)
-        .map((e) => ({ kind: e.kind, label: e.targetLabel || '', zoneId: e.zoneId || '', values: e.values || {}, name: e.name && e.name !== 'ভিজিটর' ? String(e.name).split(' ')[0] : '', t: Date.parse(e.createdAt) || 0, ...(e.pb ? { ok: true } : {}) }));
+        .map((e) => ({ kind: e.kind, label: e.targetLabel || '', zoneId: e.zoneId || '', values: e.values || {}, name: e.name && e.name !== 'ভিজিটর' ? String(e.name).split(' ')[0] : '', t: Date.parse(e.createdAt) || 0, ...(e.pb ? { ok: true } : {}), ...(e.ad ? { a: 1 } : {}) }));
       return res.status(200).json({ success: true, date: today, items: list });
     }
 

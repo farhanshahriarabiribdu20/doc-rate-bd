@@ -6,6 +6,7 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow, count } from './_budget.js';
 import { awardAuth } from './_points.js';
+import { isAdminPhone } from './_adminGoogle.js';
 import { later, notifyNew } from './_activity.js';
 import { priceLine } from './_news.js';
 import { devHash } from './_push.js';
@@ -166,7 +167,7 @@ async function reportsHandler(req, res, districts) {
     const d = stored?.date === today ? stored.d || {} : {};
     // Hash and exact times stay private; the browser only needs the numbers, the time and the name.
     const out = {};
-    for (const [k, list] of Object.entries(d)) out[k] = list.map((r) => ({ f: r.f, t: r.t, n: r.n || '' }));
+    for (const [k, list] of Object.entries(d)) out[k] = list.map((r) => ({ f: r.f, t: r.t, n: r.n || '', ...(r.a ? { a: 1 } : {}) }));
     // how many different people reported today (the banner's "N জন রেট দিয়েছেন")
     const people = new Set(Object.values(d).flat().map((r) => r.h)).size;
     return res.status(200).json({ success: true, date: today, d: out, people });
@@ -209,7 +210,7 @@ async function reportsHandler(req, res, districts) {
   const firstToday = Object.keys(f).some((k) => prev?.f?.[k] === undefined);
   // the same person sending another bird keeps the earlier ones; the same field is replaced (one voice per person)
   const list = (d[district] || []).filter((r) => r.h !== h);
-  list.push({ f: { ...(prev?.f || {}), ...f }, t: Date.now(), h, n: name || prev?.n || '' });
+  list.push({ f: { ...(prev?.f || {}), ...f }, t: Date.now(), h, n: name || prev?.n || '', ...(await isAdminPhone(body.gid, body.gauth) ? { a: 1 } : {}) });
   d[district] = list.slice(-REPORT_KEEP);
   await writeFresh(REPORTS_PATH, { date: today, d }, stored?.v);
   if (firstToday) await awardAuth(body.gid, body.gauth, 'rate'); // leaderboard points, once per rate per day (never throws)

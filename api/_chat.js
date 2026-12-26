@@ -15,6 +15,7 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
 import { sendChatFcm, sendFcm } from './_fcm.js';
 import { authProfileLite, pubId } from './_dirlib.js';
+import { tagOf } from './_adminGoogle.js';
 import { award } from './_points.js';
 
 const PREFIX = 'ratechat/';
@@ -330,7 +331,7 @@ export default async function chatHandler(req, res) {
       // so others can see "ডিলার / পাইকার / খামারি" and write a private message; one extra read, no extra write
       let who = {}; let pfDoc = null;
       {
-        try { const pf = await profileJob; if (pf) { pfDoc = pf; who = { ...(['farmer', 'dealer', 'paikar', 'company'].includes(pf.k) ? { pt: pf.k } : {}), pid: pubId(body.gid) }; } } catch (err) { console.error('chat profile check failed', err); }
+        try { const pf = await profileJob; if (pf) { pfDoc = pf; const pt = await tagOf(body.gid, pf.k, ['farmer', 'dealer', 'paikar', 'company']); who = { ...(pt ? { pt } : {}), pid: pubId(body.gid) }; } } catch (err) { console.error('chat profile check failed', err); }
       }
       // the id is made right before saving (after the slow picture upload): phones ask only for ids newer than the last one they saw,
       // so an id with an older time would never reach a phone that had already seen a later message

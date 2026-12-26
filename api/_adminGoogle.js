@@ -3,6 +3,7 @@
 // The list is changed on the WEBSITE's admin panel with the password; a session opened by Google can use the panel but can not add or remove accounts.
 import { createHash } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
+import { authProfileLite } from './_dirlib.js';
 
 const PATH = 'admin-google.json';
 const ID_RE = /^g-[a-f0-9]{32}$/;
@@ -19,6 +20,14 @@ export async function googleAdmins(fresh = false) {
   return list;
 }
 export const isGoogleAdmin = async (id) => ID_RE.test(String(id || '')) && (await googleAdmins()).some((x) => x.id === id);
+
+/** The tag shown beside a name: 'admin' for a listed account, else the profile type when it is one of `types`. `id` must already be checked (authProfile). A list that can not be read = no badge. */
+export async function tagOf(id, type, types = ['farmer', 'dealer', 'paikar']) {
+  if (await isGoogleAdmin(id).catch(() => false)) return 'admin';
+  return types.includes(type) ? type : '';
+}
+/** Is this really an admin's phone (listed account + its own token)? Costs nothing for everybody else. Never throws. */
+export const isAdminPhone = async (id, token) => { try { return await isGoogleAdmin(id) && !!(await authProfileLite(id, token)); } catch { return false; } };
 
 async function save(list) { await putDoc(PATH, { list }); cache = { at: Date.now(), list }; }
 

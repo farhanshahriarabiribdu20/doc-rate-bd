@@ -61,8 +61,8 @@ const SRC={
  gallery:{u:'/api/gallery',keep:'fn_app_gallery',pick:j=>list(j,'images').filter(i=>/^[\w-]+$/.test(i.id)&&okUrl(i.url)).map(i=>({id:i.id,url:i.url,caption:txt(i.caption),target:['doc','ready','all'].includes(i.target)?i.target:'all',createdAt:ts(i.createdAt)}))},
  feed:{u:'/api/gallery?feed=1',keep:'fn_app_feed',pick:j=>({at:ts(j.updatedAt),list:list(j,'feeds').map(f=>({id:txt(f.id,40),company:txt(f.company,80),product:txt(f.product,100),type:txt(f.type,40),weight:txt(f.weight,30),price:pos(f.price),prev:pos(f.prevPrice),changed:day(f.changed)})).filter(f=>f.price)})},
  books:{u:'/api/gallery?books=1',keep:'fn_app_books',pick:j=>list(j,'books').filter(b=>okId(b.id)&&okUrl(b.pdfUrl)).map(b=>({id:b.id,title:txt(b.title),author:txt(b.author,100),desc:txt(b.desc,500),cover:okUrl(b.cover)?b.cover:'',pdfUrl:b.pdfUrl,pdfKb:pos(b.pdfKb),downloads:pos(b.downloads),createdAt:ts(b.createdAt)}))},
- reports:{u:'/api/feedback?reports=1',pick:j=>{if(!j.d||typeof j.d!=='object')throw 0;return {date:txt(j.date,10),d:Object.fromEntries(Object.entries(j.d).map(([k,l])=>[txt(k,40),arr(l).map(r=>({f:r.f||{},t:ts(r.t),n:txt(r.n,40)}))]))}}},
- ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':e.kind==='feed'?'feed':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t),ok:e.ok===true}))},
+ reports:{u:'/api/feedback?reports=1',pick:j=>{if(!j.d||typeof j.d!=='object')throw 0;return {date:txt(j.date,10),d:Object.fromEntries(Object.entries(j.d).map(([k,l])=>[txt(k,40),arr(l).map(r=>({f:r.f||{},t:ts(r.t),n:txt(r.n,40),a:r.a===1}))]))}}},
+ ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':e.kind==='feed'?'feed':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t),ok:e.ok===true,a:e.a===1}))},
  top:{u:'/api/rate-submissions?top=1',pick:j=>({days:pos(j.days),people:pos(j.people),top:list(j,'top').map(g=>({who:txt(g.who,10),name:txt(g.name,40),count:pos(g.count),today:pos(g.today)}))})},
  market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
  wanted:{u:'/api/market?kind=buy',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
@@ -95,6 +95,9 @@ function softRedraw(){const el=document.activeElement;
  redrawLater=false;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x}
 document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0)});
 function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread()}
+// the one admin badge (chat, community, "কিনতে চাই", comments, messages, rate lists, leaderboard): only the server sets it, for the Gmails on the admin list
+const ADMB='<em class="fnadm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.400 9.200-8 11-4.600-1.800-8-6-8-11V5z"/><path class="t" d="M8.300 11.900l2.600 2.600 4.900-5.100"/></svg>অ্যাডমিন</em>';
+const ptTag=(tbl,pt,cls,adm)=>adm||pt==='admin'?ADMB:tbl[pt]?`<em class="${cls}">${tbl[pt]}</em>`:'';
 const fill=(sel,html)=>{const el=$(sel);if(el)el.innerHTML=html};
 // a failed fetch must never look like "nothing there"
 const status=(k,what)=>{const n=NET[k];return n.state==='loading'?`<div class="skel" aria-busy="true" aria-label="${what} আনা হচ্ছে"><i></i><i></i><i></i></div>`:n.state==='fail'?(n.data?'':`<button class="rtdot" data-act="retry" data-key="${k}" aria-label="আবার আনুন">↻ আবার আনুন</button>`):''};

@@ -29,7 +29,7 @@ async function pcView(id){if(cmGet('fn_pic_seen',{})[id]||PC['v'+id]||document.h
  const d=cmGet('fn_pic_seen',{});d[id]=1;const k=Object.keys(d);if(k.length>100)k.slice(0,k.length-100).forEach(x=>delete d[x]);cmSet('fn_pic_seen',d);
  const p=PC.pics[id];if(p){p.vw=Math.max(p.vw,pos(r.vw));PC.bust=true;pcBars()}}
 const pcRow=m=>{const mine=m.who&&m.who===cmWho();
- return `<div class="pcrow">${cmAv(m.name,'sm')}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${m.pt?`<em class="cmtag">${CM_TAG[m.pt]}</em>`:''}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
+ return `<div class="pcrow">${cmAv(m.name,'sm')}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${ptTag(CM_TAG,m.pt,'cmtag')}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
 function pcList(end){const p=PC.pics[PC.open],el=document.getElementById('pcList');if(!p||!el)return;
  el.innerHTML=p.items.length?p.items.map(pcRow).join(''):'<p class="pcnone">এখনো কোনো কমেন্ট নেই</p>';
  const h=document.getElementById('pcHead');if(h)h.textContent='কমেন্ট'+(p.items.length?' '+bn(p.items.length):'');if(end)el.scrollTop=el.scrollHeight}
@@ -49,7 +49,7 @@ Object.assign(A,{
  pcX(){pcClose()},
  async pcSend(){if(PC.sending)return;const id=PC.open,p=PC.pics[id],text=PC.text.trim(),name=pcName().trim();if(!p)return;
   if(!text)throw 'কিছু লিখুন';if(!name)throw 'আপনার নাম লিখুন';if(badName(name))throw 'এই নামটি ব্যবহার করা যাবে না, অন্য নাম লিখুন';
-  PC.sending=true;PC.act=(PC.act||0)+1;PC.bust=true;const m={id:'x',t:Date.now(),name,text,who:cmWho(),pt:'',pending:true},box=()=>document.getElementById('pcText');
+  PC.sending=true;PC.act=(PC.act||0)+1;PC.bust=true;const m={id:'x',t:Date.now(),name,text,who:cmWho(),pt:typeof admOn==='function'&&admOn()?'admin':'',pending:true},box=()=>document.getElementById('pcText');
   p.items.push(m);PC.text='';const b=box();if(b){b.value='';b.style.height='auto'}pcList(true);pcBars();
   const a=typeof ptAuth==='function'&&ptAuth(),r=await postJSON(PC_URL,{pic:id,name,text,dev:cmDev(),...(a?{gid:a.id,gauth:a.auth}:{}),website:document.querySelector('#pcSheet #hp')?.value||''},15000);
   PC.sending=false;

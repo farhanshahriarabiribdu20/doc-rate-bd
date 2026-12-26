@@ -6,6 +6,7 @@
 // Public GET ?pt=1 (edge cached 120 s) = top lists; POST {action:'me', id, auth} = my own points and rank.
 import { getDoc, putDoc, readDocs, isSupabase } from './_store.js';
 import { authProfile, pubId, clean } from './_dirlib.js';
+import { googleAdmins } from './_adminGoogle.js';
 import { parseBody } from './_lib.js';
 
 export const POINTS = { rate: 5, rc: 5, answer: 3, post: 2, msg: 1 };
@@ -61,7 +62,8 @@ export default async function pointsHandler(req, res) {
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false });
   try {
     if (req.method === 'GET') {
-      const all = await board();
+      const adm = new Set((await googleAdmins().catch(() => [])).map((x) => pubId(x.id)));
+      const all = (await board()).map((x) => (adm.has(x.i) ? { ...x, t: 'admin' } : x));
       const wkList = [...all].filter((x) => x.w > 0).sort((a, b) => b.w - a.w || b.tot - a.tot).slice(0, 30).map((x, k) => pubRow(x, k + 1, x.w));
       const totList = [...all].sort((a, b) => b.tot - a.tot).slice(0, 30).map((x, k) => pubRow(x, k + 1, x.tot));
       res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');

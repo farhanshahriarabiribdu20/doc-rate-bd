@@ -11,6 +11,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
 import { AD_LABEL } from './market.js';
 import { authProfile, pubId } from './_dirlib.js';
+import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
@@ -183,7 +184,7 @@ export default async function wantedHandler(req, res) {
       try {
         await putDoc(key, {
           name, text, re, img: url, dev, ip, ...contact, ...fields,
-          ...(pf ? { pt: ['farmer', 'dealer', 'paikar'].includes(pf.k) ? pf.k : '', pid: pubId(body.gid) } : {})
+          ...(pf ? { pt: await tagOf(body.gid, pf.k), pid: pubId(body.gid) } : {})
         });
       } catch (err) { if (url) await delImages([url]); throw err; }
       if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)

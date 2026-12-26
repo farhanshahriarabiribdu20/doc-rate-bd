@@ -13,7 +13,7 @@
 import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, delDocs, delDocsBefore, readDocsRange, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
-import { isGoogleAdmin } from './_adminGoogle.js';
+import { isGoogleAdmin, tagOf } from './_adminGoogle.js';
 import { later, notifyProfile } from './_activity.js';
 import { clean, phOf, pubId, authProfile } from './_dirlib.js';
 
@@ -98,7 +98,7 @@ export default async function dmHandler(req, res) {
       if (sent.size > 20000) sent.clear();
       const mid = `${Date.now()}-${randomBytes(3).toString('hex')}`;
       await putDoc(`${BOX(to)}${mid}.json`, {
-        f: mine, fn: clean(me.n, 40), ft: me.k, fd: clean(me.dt, 20), text, t: Date.now(),
+        f: mine, fn: clean(me.n, 40), ft: await tagOf(body.id, me.k, [me.k]), fd: clean(me.dt, 20), text, t: Date.now(),
         ...(body.sp === true && phOf(me.ph) ? { ph: phOf(me.ph) } : {}), ...(re ? { re } : {}),
       });
       await later(req, () => notifyProfile(to));
