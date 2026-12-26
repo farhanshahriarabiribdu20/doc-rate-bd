@@ -25,7 +25,7 @@ async function accessToken(sa) {
 }
 
 /** data: strings only (title, body, d = sender mark, to = mark of the person whose question was answered). */
-export async function sendFcm(topic, data) {
+export async function sendFcm(topic, data, except = '') { // except: phones that joined this topic are left out
   try {
     const raw = process.env.FCM_SERVICE_ACCOUNT;
     if (!raw) return false;
@@ -35,12 +35,12 @@ export async function sendFcm(topic, data) {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { topic, data: clean, android: { priority: 'HIGH', ttl: '3600s' } } }),
+      body: JSON.stringify({ message: { ...(except ? { condition: `'${topic}' in topics && !('${except}' in topics)` } : { topic }), data: clean, android: { priority: 'HIGH', ttl: '3600s' } } }),
     });
     if (!r.ok) console.error('fcm send', r.status, (await r.text()).slice(0, 200));
     return r.ok;
   } catch (err) { console.error('fcm failed', err); return false; }
 }
 
-/** chat messages (topic "chat"). */
-export const sendChatFcm = (data) => sendFcm('chat', data);
+/** chat messages (topic "chat"). `except` = the personal topic of the person who has just been told separately. */
+export const sendChatFcm = (data, except) => sendFcm('chat', data, except);

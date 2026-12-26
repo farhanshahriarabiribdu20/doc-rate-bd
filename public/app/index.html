@@ -3702,6 +3702,9 @@ const seenBy=m=>{const me=chatWho();return Object.entries(CHAT.seen||{}).filter(
 function seenTag(m){if(m.pending)return `<span class="seenb">পাঠানো হচ্ছে…</span>`;const l=seenBy(m);return l.length?`<button class="seenb on" data-act="chatSeenWho" data-id="${m.id}" aria-label="কারা দেখেছেন">✓✓ ${bn(l.length)} জন দেখেছেন</button>`:'<span class="seenb">✓ পাঠানো হয়েছে</span>'}
 try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
+// this phone's own notification topic (APK 29+): an answer to my message is told only to me, at once
+function chatOwnTopic(){const w=chatWho();if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
+setTimeout(chatOwnTopic,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
@@ -3942,7 +3945,7 @@ async function chatPost(o,fx){const name=(pfChatName()||CHAT.name).trim();
  if(!r.ok&&pend.done)r={ok:true}; // the answer got lost, but the list already brought the saved message
  CHAT.sending=Math.max(0,(CHAT.sending||1)-1);
  if(!r.ok){CHAT.items=CHAT.items.filter(x=>x!==pend);if(fx&&fx.restore)fx.restore();if(view==='rchat'){PART.rchat();fill('#cform',chatForm())}toast(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
- try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
+ try{localStorage.setItem('fn_chat_name',name);if(r.who&&r.who!==chatWho()){localStorage.setItem('fn_chat_who',r.who);chatOwnTopic()}}catch(e){}
  if(r.id&&/^m-\d{13}-[a-f0-9]{6}$/.test(r.id)){pend.id=r.id;pend.who=r.who||chatWho();pend.pending=false;if(CHAT.items.some(x=>x!==pend&&x.id===r.id))CHAT.items=CHAT.items.filter(x=>x!==pend)}else CHAT.items=CHAT.items.filter(x=>x!==pend);
  CHAT.hot=Date.now();if(view==='rchat')PART.rchat(); // show "পাঠানো হয়েছে" now: the reload after a send brings nothing new, so it does not repaint
  return true}
