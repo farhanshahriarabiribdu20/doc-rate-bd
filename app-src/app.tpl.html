@@ -256,7 +256,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid rgb
 .warn{box-shadow:0 0 0 1px #f2c4c4}
 .online{box-shadow:0 1px 2px rgba(16,42,22,.05)}
 .task{border:0}
-nav{background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:24px 24px 0 0;padding:7px 8px calc(9px + var(--sab));box-shadow:0 -1px 0 rgba(20,60,30,.07),0 -12px 28px rgba(16,42,22,.13)}
+nav{background:rgba(255,255,255,.97);border-radius:24px 24px 0 0;padding:7px 8px calc(9px + var(--sab));box-shadow:0 -1px 0 rgba(20,60,30,.07),0 -12px 28px rgba(16,42,22,.13)}
 nav button{background:transparent;font-size:11.8px;border-radius:15px}
 nav button.on{background:linear-gradient(135deg,#0c4a1e,#1b7a2f);box-shadow:0 8px 14px -8px rgba(15,82,35,.8)}
 nav button:active{transform:scale(.95)}
@@ -1048,18 +1048,16 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .nbbar{position:relative;display:flex;align-items:center;height:42px;padding:2px;border-radius:21px;background:linear-gradient(180deg,#ffe48a,#e0a100);box-shadow:0 6px 16px rgba(9,50,22,.28)}
 .nbbar:before{content:"";position:absolute;inset:2px;border-radius:19px;background:#0d4720;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -8px 14px rgba(0,0,0,.16)}
 .nbico{position:relative;z-index:2;flex:none;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff6d0,#ffd24d 55%,#eeb01a);display:grid;place-items:center;box-shadow:3px 0 8px rgba(0,0,0,.28)}
-.nbico img{width:24px;height:24px;animation:nbring 5s ease-in-out infinite;transform-origin:30% 70%}
-.nbwin{position:relative;z-index:1;flex:1;min-width:0;height:38px;margin-left:-14px;overflow:hidden;border-radius:0 19px 19px 0}
+.nbico img{width:24px;height:24px;}
+.nbwin{position:relative;z-index:1;flex:1;min-width:0;height:26px;margin:0 6px 0 -14px;overflow:hidden}
 .nbwin:before,.nbwin:after{content:"";position:absolute;top:0;bottom:0;z-index:1;pointer-events:none}
 .nbwin:before{left:0;width:34px;background:linear-gradient(90deg,#0d4720 45%,rgba(13,71,32,0))}
 .nbwin:after{right:0;width:30px;background:linear-gradient(270deg,#0d4720 15%,rgba(13,71,32,0))}
-.nbtrk{display:flex;align-items:center;height:100%;width:max-content;min-width:200%;animation:nbmove 14s linear infinite;will-change:transform;backface-visibility:hidden}
-.nbrun{flex:1 0 auto;min-width:50%;display:flex;white-space:nowrap;font-size:12.5px;font-weight:600;line-height:1.7;color:#fffdf3}
+.nbtrk{display:flex;align-items:center;height:100%;width:max-content;will-change:transform;backface-visibility:hidden}
+.nbrun{flex:none;display:flex;white-space:nowrap;font-size:12.5px;font-weight:600;line-height:1.7;color:#fffdf3}
 .nbrun span{padding:0 20px 0 10px;position:relative}
 .nbrun span:after{content:"";position:absolute;right:3px;top:50%;width:6px;height:6px;margin-top:-3px;background:#ffcf4a;transform:rotate(45deg)}
-@keyframes nbmove{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
-@keyframes nbring{0%,84%,100%{transform:rotate(0)}87%,93%{transform:rotate(-14deg)}90%,96%{transform:rotate(10deg)}}
-@media (prefers-reduced-motion:reduce){.nbico img{animation:none}.nbbar{height:auto;min-height:42px}.nbwin{height:auto;margin-left:0}.nbwin:before,.nbwin:after{display:none}.nbtrk{animation:none;width:auto;min-width:0;height:auto}.nbtwo{display:none}.nbrun{flex:1;min-width:0;flex-direction:column;white-space:normal;padding:7px 0}.nbrun span{padding:0 16px 0 10px}.nbrun span:after{display:none}}
+@media (prefers-reduced-motion:reduce){.nbbar{height:auto;min-height:42px}.nbwin{height:auto;margin-left:0}.nbwin:before,.nbwin:after{display:none}.nbtrk{width:auto;height:auto}.nbtwo{display:none}.nbrun{flex:1;min-width:0;flex-direction:column;white-space:normal;padding:7px 0}.nbrun span{padding:0 16px 0 10px}.nbrun span:after{display:none}}
 /* the glowing cards, "নতুন" marks and the online dot: a fixed glow that fades in and out. An animated box-shadow made the phone redraw Home 60 times a second and the notice line stuttered */
 .chatTop,.nmk,.online i{animation:none}
 .chatTop,.online i{position:relative}
@@ -1068,6 +1066,8 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .nmk:after{box-shadow:0 0 0 6px rgba(229,57,53,.28)}
 .online i:after{inset:0;box-shadow:0 0 0 5px rgba(31,168,67,.28)}
 @keyframes fnglow{50%{opacity:1}}
+/* while the moving line is on Home nothing else there may pulse: every pulsing glow made the phone draw the whole screen again for each frame. The glow stays, steady */
+#noteBar:not(:empty)~* .chatTop:after,#noteBar:not(:empty)~.chatTop:after,#noteBar:not(:empty)~* .nmk:after,body:has(#noteBar:not(:empty)) .nmk:after,#noteBar:not(:empty)~* .online i:after{animation:none;opacity:.6}
 @media (prefers-reduced-motion:reduce){.chatTop:after,.nmk:after,.online i:after{animation:none}}
 /* the admin badge: gold shield, the same everywhere, unlike every other tag */
 .fnadm{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin:0 0 0 6px;padding:1px 8px 1px 5px;border-radius:99px;background:linear-gradient(180deg,#ffe58f,#f3b71b);border:1px solid #c98a00;color:#4a2f00;font-style:normal;font-size:11.5px;font-weight:700;line-height:1.55;white-space:nowrap;flex:none}
