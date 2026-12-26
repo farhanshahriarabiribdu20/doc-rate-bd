@@ -72,15 +72,14 @@ const del=(key,label='মুছুন')=>`<button class="small" data-act="del" d
 function dueTasks(){return db.reminders.filter(r=>!r.done&&r.date<=today())}
 function needLog(){return db.batches.filter(b=>!b.closed&&stats(b).live>0&&!b.logs.some(l=>l.date===today()))}
 const TILES=[['guide','book','খামার পরিচালনা গাইড'],['batch','clip','ব্যাচের হিসাব'],['rates','tag','বাজার দর'],['sell','market','কেনা-বেচা'],['health','steth','রোগ শনাক্তকরণ ও সমাধান'],['dir','handshake','ডিলার ও পাইকারের তালিকা'],['remind','alarm','রিমাইন্ডার'],['tools','tool','খামার টুলস'],['books','books','বই'],['contact','phone','যোগাযোগ']];
-// most used first for each profile type; the rest sit under "আরও" (owner idea, 6 Dec 2026)
-const TILE_TOP={farmer:['guide','rates','sell','health','dir','tools'],dealer:['rates','sell','guide','books','dir','tools'],paikar:['rates','sell','guide','books','dir','tools'],company:['rates','sell','books','tools','dir','contact'],vet:['health','rates','sell','books','dir','tools'],visitor:['rates','sell','books','tools','dir','contact']};
-let tilesAll=false;
+// most used first for each profile type; every tile is always shown, books beside the guide (owner, 26 Dec 2026)
+const TILE_TOP={farmer:['guide','books','rates','sell','health','dir','tools'],dealer:['rates','guide','books','sell','dir','tools'],paikar:['rates','guide','books','sell','dir','tools'],company:['rates','sell','books','tools','dir','contact'],vet:['health','rates','sell','books','dir','tools'],visitor:['rates','sell','books','tools','dir','contact']};
 const homeName=()=>{const w=String(db.name||'').trim().split(/\s+/).filter(x=>!/^(md\.?|mohammad|muhammad|মোঃ|মো:|মোহাম্মদ|মোহাম্মাদ)$/i.test(x));return w[0]||''};
 function tileBadge(k){let n=0;if(k==='remind')n=dueTasks().length;else if(k==='batch')n=db.batches.filter(b=>!b.closed&&stats(b).live>0).length;return n?`<em class="tbd">${bn(n)}</em>`:''}
 function tilesHtml(){let t;try{t=(JSON.parse(localStorage.getItem('fn_pf')||'null')||{}).type}catch(e){}const top=TILE_TOP[t]||TILE_TOP.farmer,by=Object.fromEntries(TILES.map(x=>[x[0],x]));
  const wide=top.includes('guide')?'batch':'guide',first=top.map(k=>by[k]).filter(Boolean),rest=TILES.filter(x=>!top.includes(x[0])&&x[0]!==wide);
  const one=(x,c)=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile${c===true?' gdt':''}" data-go="${x[0]}">${tileBadge(x[0])}${img(x[1])}${x[2]}</button>`;
- return `<div class="grid3">${one(by[wide],true)}${first.map(one).join('')}${tilesAll?rest.map(one).join(''):''}${rest.length?`<button class="tile tmore" data-act="tilesMore" aria-expanded="${tilesAll}"><span class="tmi">${tilesAll?'−':'⋯'}</span>${tilesAll?'কম দেখুন':'আরও'}</button>`:''}</div>`}
+ return `<div class="grid3">${one(by[wide],true)}${first.map(one).join('')}${rest.map(one).join('')}</div>`}
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main><div id="noteBar"></div>
@@ -143,7 +142,6 @@ $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু
 if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
- tilesMore(){tilesAll=!tilesAll;render()},
  openTools(){location.href='/app/tools.html'},
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
  newBatch(){const count=num('count',{int:true,req:true,max:1e6});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true,max:MAX_AGE}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();go('batch');toast('ব্যাচ যোগ হয়েছে')},
