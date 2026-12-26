@@ -1173,7 +1173,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main><div id="noteBar"></div>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>কমিউনিটি পোস্ট</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="nw">নতুন</em><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="nw">নতুন</em><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
@@ -2397,7 +2397,7 @@ function habitNudges(){try{const out=[],t=today(),add=(d,n)=>new Date(Date.parse
 function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,70).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')})).concat(habitNudges())))}catch(e){console.error(e)}}
 function notifCard(){if(!nativeNotes())return '';
  const on=FNApp.notifState()==='on';
- return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন রেট, বিজ্ঞাপন, কমিউনিটি পোস্ট, বই, ফিডের দাম, বার্তা ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
+ return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন রেট, বিজ্ঞাপন, খামারি আড্ডার পোস্ট, বই, ফিডের দাম, বার্তা ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
 A.enableNotif=()=>{FNApp.enableNotif()};
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
@@ -4129,7 +4129,7 @@ function cmBatchText(){try{const b=(db.batches||[]).find(x=>!x.closed&&stats(x).
 const cmMe=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return (l&&l.name)||CM.name||''}catch(e){return CM.name||''}};
 const cmShare=m=>{const t=`${m.name}: ${m.text.slice(0,200)}${m.text.length>200?'…':''}\n\nফসল নেক্সা অ্যাপে দেখুন: https://fosholnexa.com/app`;
  if(navigator.share&&!window.FNApp){navigator.share({text:t}).catch(()=>{});return}openExt('https://wa.me/?text='+encodeURIComponent(t))};
-V.comm=()=>head('কমিউনিটি','users','home')+`<main class="cmmain">
+V.comm=()=>head('ফসল নেক্সা খামারি আড্ডা','users','home')+`<main class="cmmain">
 <div class="cmbar"><button class="cmib" data-act="cmFind" aria-label="খুঁজুন">${CMI.search}</button><button class="cmib" data-act="cmBell" aria-label="নোটিফিকেশন">${CMI.bell}<i id="cmbadge" class="cmbd" hidden></i></button><button class="cmib" data-go="inbox" aria-label="বার্তা">${CMI.msg}</button><button class="cmib" data-go="dir" aria-label="ডিলার ও পাইকার">${CMI.people}</button></div>
 <div id="cmsearch"></div><div id="cmbell"></div><div id="cmtop"></div><div id="cmtabs" class="ctabs"></div><div id="cmstat"></div><div id="cmlist" class="cmlist"></div></main>`;
 function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!CM.name.trim()&&!CM.editName;
@@ -4175,7 +4175,7 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmtabs',`<div class="chips scroll cmchips">${CM_FLT.map(t=>`<button class="small ${CM.flt===t[0]?'on':''}" data-act="cmTab" data-id="${t[0]}" aria-pressed="${CM.flt===t[0]}">${t[1]}</button>`).join('')}</div>`);
  fill('#cmtop',cmTopBox());
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
- if(!CM.enabled)return fill('#cmlist','<div class="card">কমিউনিটি এখন চালু নেই। পরে আবার দেখুন।</div>');
+ if(!CM.enabled)return fill('#cmlist','<div class="card">খামারি আড্ডা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(CM.flt==='saved'){const sv=cmSaved();return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
  fill('#cmlist',(posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
  cmWatch()}
@@ -4504,7 +4504,7 @@ function boardMe(){const m=BD.me;if(!ptAuth())return `<div class="card bdme"><b>
 function boardRow(x){const me=BD.me&&BD.me.i===x.i,medal=x.r===1?'🥇':x.r===2?'🥈':x.r===3?'🥉':bn(x.r);
  return `<div class="bdrow ${me?'me':''} ${x.r<=3?'top':''}"><span class="bdr">${medal}</span><div class="bdn"><b>${esc(x.n)}${me?' (আপনি)':''}${x.t==='admin'?ADMB:''}</b><small>${PT_TYPE[x.t]?PT_TYPE[x.t]+' · ':''}${esc(x.d||'')}</small></div><span class="bdp">${bn(x.p)}<small>পয়েন্ট</small></span></div>`}
 V.board=()=>head('লিডারবোর্ড','trophy','home')+`<main><div id="bdme"></div><div class="chips"><button class="small ${BD.tab==='week'?'on':''}" data-act="bdTab" data-id="week">এই সপ্তাহ</button><button class="small ${BD.tab==='total'?'on':''}" data-act="bdTab" data-id="total">সর্বকালীন</button></div><div id="bdlist"></div>
-<div class="card bdhow"><b>কিভাবে পয়েন্ট পাবেন</b><ul><li><span>রেট পাঠালে</span><b>+৫</b></li><li><span>চ্যাটে দর কার্ড দিলে</span><b>+৫</b></li><li><span>কারও প্রশ্নের উত্তর দিলে</span><b>+৩</b></li><li><span>কমিউনিটিতে পোস্ট করলে</span><b>+২</b></li><li><span>চ্যাটে মেসেজ দিলে</span><b>+১</b></li></ul><small>দিনে সর্বোচ্চ ৪০ পয়েন্ট। সপ্তাহের তালিকা প্রতি শনিবার রাত থেকে নতুন হয়।</small></div></main>`;
+<div class="card bdhow"><b>কিভাবে পয়েন্ট পাবেন</b><ul><li><span>রেট পাঠালে</span><b>+৫</b></li><li><span>চ্যাটে দর কার্ড দিলে</span><b>+৫</b></li><li><span>কারও প্রশ্নের উত্তর দিলে</span><b>+৩</b></li><li><span>খামারি আড্ডায় পোস্ট করলে</span><b>+২</b></li><li><span>চ্যাটে মেসেজ দিলে</span><b>+১</b></li></ul><small>দিনে সর্বোচ্চ ৪০ পয়েন্ট। সপ্তাহের তালিকা প্রতি শনিবার রাত থেকে নতুন হয়।</small></div></main>`;
 function boardPaint(){if(view!=='board')return;fill('#bdme',boardMe());
  document.querySelectorAll('[data-act="bdTab"]').forEach(b=>{const on=b.dataset.id===BD.tab;b.classList.toggle('on',on)});
  if(!BD.enabled)return fill('#bdlist','<div class="card">লিডারবোর্ড এখন চালু নেই।</div>');
@@ -4946,7 +4946,7 @@ const DR_ALL=['farmer','dealer','paikar','company','vet','visitor'];
 const DR_ITEMS=[
  ['home','#fde7e3','হোম',{go:'home'},DR_ALL,0],
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
- ['users','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
+ ['users','#e6f4e1','খামারি আড্ডা',{go:'comm'},DR_ALL,0],
  ['handshake','#e6f4e1','ডিলার ও পাইকার তালিকা',{go:'dir'},DR_ALL,2],
  ['trophy','#fff3cf','লিডারবোর্ড',{go:'board'},DR_ALL,0],
  ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],

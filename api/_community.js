@@ -1,4 +1,4 @@
-// Community board ("কমিউনিটি"): farmers, dealers and others post a question or a story (with one picture if they like), others
+// Community board (shown as "খামারি আড্ডা"): farmers, dealers and others post a question or a story (with one picture if they like), others
 // answer and say "ঠিক আছে / ভুল". EVERYTHING OLDER THAN 30 DAYS DISAPPEARS (owner, 26 Dec 2026; 7 days before that): the lists never show older rows,
 // and the rows plus their pictures are really deleted by a clean-up (daily cron + now and then on a post). Only with
 // STORE=supabase (small rows + pictures in the Supabase Storage bucket `images`; Vercel Blob is never used, so no budget kind).
@@ -251,7 +251,7 @@ export default async function communityHandler(req, res) {
       if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)
       await later(req, () => (re
         ? owner && notifyOne(owner, { title: 'আপনার পোস্টে উত্তর এসেছে', body: `${name}: ${text}`, open: 'comm', id: `cm-${re}` })
-        : notifyNew('comm', { title: '👥 কমিউনিটিতে নতুন পোস্ট', body: `${name}: ${text}`, dev })));
+        : notifyNew('comm', { title: '👥 খামারি আড্ডায় নতুন পোস্ট', body: `${name}: ${text}`, dev })));
       if (Math.random() < 0.1) await purgeCommunity(1);
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }

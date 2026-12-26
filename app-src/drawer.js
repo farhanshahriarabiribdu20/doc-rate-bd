@@ -6,7 +6,7 @@ const DR_ALL=['farmer','dealer','paikar','company','vet','visitor'];
 const DR_ITEMS=[
  ['home','#fde7e3','হোম',{go:'home'},DR_ALL,0],
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
- ['users','#e6f4e1','কমিউনিটি (প্রশ্ন ও ছবি)',{go:'comm'},DR_ALL,0],
+ ['users','#e6f4e1','খামারি আড্ডা',{go:'comm'},DR_ALL,0],
  ['handshake','#e6f4e1','ডিলার ও পাইকার তালিকা',{go:'dir'},DR_ALL,2],
  ['trophy','#fff3cf','লিডারবোর্ড',{go:'board'},DR_ALL,0],
  ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],
