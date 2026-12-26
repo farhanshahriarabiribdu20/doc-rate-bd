@@ -21,7 +21,7 @@ async function pfUnwrap(s,key){const all=cbUn64(s);return new Uint8Array(await c
 const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
-const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
+const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
 const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
 const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
@@ -37,7 +37,7 @@ const glDrop=()=>{try{localStorage.removeItem('fn_gl_v')}catch(e){}};
 function glResume(){if(PF.local||PF.gw||PF.gcfg!==true)return;let o=null;try{o=JSON.parse(localStorage.getItem('fn_gl_v')||'null')}catch(e){}
  if(!o||!o.v||Date.now()-o.t>300000){glDrop();return}PF.gb=1;PF.gw=1;render();pfGPoll(o.v,o.t)}
 async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;glDrop();PF.gw=0;PF.gb=0;PF.err='';
- if(x.exists&&!x.pin){let d=null;try{if(x.b){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
+ if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}let d=null;try{if(x.b){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
   try{localStorage.removeItem('fn_pf_hash')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':'স্বাগতম ✅');if(d)pfPush(true);else if(cbHasData())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
@@ -103,7 +103,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfPh()}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
  else if(m==='forgot')body=`<div class="card"><h2>পিন ভুলে গেছেন?</h2>${pfPh()}${pfInp('pfRec','রিকভারি কোড','XXXXX-XXXXX','autocapitalize="characters" maxlength="12"')}${pfInp('pfPin','নতুন পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfForgot" ${PF.busy?'disabled':''}>${PF.busy?'দেখা হচ্ছে…':'নতুন পিন বসান'}</button>${back}</div>`;
  if(cbSupported()&&m==='new')return `<main class="pfbm">${body}</main>`;
- return head('আমার প্রোফাইল','clip','backup')+`<main>${body}</main>`};
+ return head('আমার প্রোফাইল','clip','backup')+`<main>${l&&m==='menu'?admCard():''}${body}</main>`};
 const pfSet=(m,e)=>{PF.err=e||'';PF.busy=false;if(view==='profile')render()};
 async function pfFinish(l,d,msg){PF.v={name:'',phone:'',rec:'',mob:'',dist:''}; // after a successful register / login / recovery: remember the profile, put the accounts back if any
  pfSave(l);PF.g=null;PF.state='ok';PF.mode='menu';PF.err='';PF.busy=false;

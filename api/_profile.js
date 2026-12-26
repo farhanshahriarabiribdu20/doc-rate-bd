@@ -20,6 +20,7 @@ import { phoneAny } from './_phone.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getDoc, putDoc, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
+import { isGoogleAdmin } from './_adminGoogle.js';
 import { ticketOk, ticketDrop } from './_google.js';
 import { dirSync, dirDrop, DIR_TYPES } from './_dir.js';
 
@@ -83,7 +84,7 @@ export default async function handler(req, res) {
           await putDoc(path, d);
         }
         await ticketDrop(body.ticket);
-        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', cn: d.cn || '', ls: d.ls ? 1 : 0, cl: d.cl ? 1 : 0, auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0 });
+        return res.status(200).json({ success: true, exists: true, name: d.n, type: d.k, ph: d.ph || '', dt: d.dt || '', cn: d.cn || '', ls: d.ls ? 1 : 0, cl: d.cl ? 1 : 0, auth: d.gauth, k: d.gk, b: d.b || '', t: d.t || 0, ...(await isGoogleAdmin(body.id).catch(() => false) ? { adm: 1 } : {}) });
       }
       const name = clean(body.name, 40);
       if (!name || !TYPES.includes(body.type)) return res.status(400).json({ success: false, error: 'bad data' });

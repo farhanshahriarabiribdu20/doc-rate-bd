@@ -21,6 +21,7 @@ import MarketAdminPanel from './MarketAdminPanel';
 import { fetchMarketAdmin, marketAdminAction } from '../services/market';
 import TwoFactorSetup from './TwoFactorSetup';
 import BlobMeter from './BlobMeter';
+import AppAdminGmail from './AppAdminGmail';
 import DataStoreCard from './DataStoreCard';
 import QuickDeleteRates from './QuickDeleteRates';
 import ChickRatesCard from './ChickRatesCard';
@@ -34,7 +35,7 @@ const REGION_EN = { 'সেন্ট্রাল ও ইস্ট জোন': 'C
 import { applyExcelPlan } from '../utils/excelRates';
 import { clearZoneRates } from '../data/zones';
 import {
-  adminLogin, publishSiteData, fetchFeedbacks, deleteFeedback, clearAllFeedbacks, saveRateDays,
+  adminLogin, appAdminLogin, publishSiteData, fetchFeedbacks, deleteFeedback, clearAllFeedbacks, saveRateDays,
   fetchRateSubmissions, fetchGalleryFull, deleteUserRate, editUserRate, sendTelegram
 } from '../services/api';
 import { todayISO } from '../utils/date';
@@ -105,10 +106,11 @@ function AdminModalContent({
   updatedAt,
   onPublished,
   onResetDefaults,
-  onOpenPostKit
+  onOpenPostKit,
+  appMode = false // inside the farmer app: signed in by the phone's Google profile, no password form
 }) {
   const [adminKey, setAdminKey] = useState('');
-  const [checking, setChecking] = useState(() => Boolean(getSavedKey()));
+  const [checking, setChecking] = useState(() => appMode || Boolean(getSavedKey()));
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
@@ -157,8 +159,18 @@ function AdminModalContent({
     setNeedCode(false);
   }, []);
 
+  const appLogin = useCallback(async () => {
+    setChecking(true); setLoginError('');
+    const r = await appAdminLogin();
+    if (r.ok) setAdminKey(r.token);
+    else setLoginError(r.denied ? 'এই জিমেইলে অ্যাডমিন অনুমতি নেই।' : r.error || 'সার্ভারে যোগাযোগ করা যাচ্ছে না।');
+    setChecking(false);
+  }, []);
+  useEffect(() => { if (appMode) appLogin(); }, [appMode, appLogin]);
+
   // Re-use a password verified earlier in this browser tab.
   useEffect(() => {
+    if (appMode) return undefined;
     const saved = getSavedKey();
     if (!saved) return undefined;
     let cancelled = false;
@@ -169,7 +181,7 @@ function AdminModalContent({
       setChecking(false);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [appMode]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -661,8 +673,8 @@ function AdminModalContent({
   }`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl max-w-4xl w-full max-h-[96dvh] sm:max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center ${appMode ? 'bg-white' : 'p-2 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200'}`}>
+      <div className={appMode ? 'bg-white w-full h-dvh overflow-y-auto' : 'bg-white rounded-3xl max-w-4xl w-full max-h-[96dvh] sm:max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200'}>
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 sticky top-0 bg-white/95 backdrop-blur-xs z-10">
           <div className="flex items-center gap-2.5">
@@ -736,7 +748,12 @@ function AdminModalContent({
         </div>
 
         {/* Login */}
-        {!adminKey ? (
+        {!adminKey && appMode ? (
+          <div className="p-10 text-center space-y-4">
+            <p className={`text-sm font-bold ${loginError ? 'text-red-600' : 'text-slate-500'}`}>{checking ? 'যাচাই করা হচ্ছে...' : loginError || 'লগইনের সময় শেষ হয়েছে।'}</p>
+            {!checking && <button onClick={appLogin} className="px-5 py-2.5 bg-emerald-600 text-white font-bold rounded-xl text-sm cursor-pointer">আবার চেষ্টা করুন</button>}
+          </div>
+        ) : !adminKey ? (
           <div className="p-8 max-w-sm mx-auto text-center space-y-4">
             <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-2">
               <Lock className="w-7 h-7" />
@@ -1368,6 +1385,7 @@ function AdminModalContent({
 
                 <DataStoreCard adminKey={adminKey} />
                 <BlobMeter adminKey={adminKey} />
+                {!appMode && <AppAdminGmail adminKey={adminKey} showToast={showToast} />}
                 <TwoFactorSetup adminKey={adminKey} />
 
                 <div className="pt-2 flex flex-wrap justify-between items-center gap-3">
@@ -1383,10 +1401,10 @@ function AdminModalContent({
                     <RotateCcw className="w-3.5 h-3.5" /> ডিফল্ট ডাটায় রিসেট
                   </button>
                   <button
-                    onClick={() => { logout(); showToast('লগআউট হয়েছে'); }}
+                    onClick={() => { if (appMode) { onClose(); return; } logout(); showToast('লগআউট হয়েছে'); }}
                     className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
                   >
-                    <LogOut className="w-3.5 h-3.5" /> লগআউট
+                    <LogOut className="w-3.5 h-3.5" /> {appMode ? 'বন্ধ করুন' : 'লগআউট'}
                   </button>
                 </div>
               </div>

@@ -8,4 +8,6 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  // fn-admin.html = the admin panel shown inside the farmer app
+  build: { rollupOptions: { input: { main: 'index.html', admin: 'fn-admin.html' } } },
 })

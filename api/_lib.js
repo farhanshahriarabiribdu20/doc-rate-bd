@@ -1,6 +1,7 @@
 // Shared helpers for the serverless API.
 // Files that start with "_" are NOT exposed as routes by Vercel.
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { isGoogleAdmin } from './_adminGoogle.js';
 
 // ---------- request / response helpers ----------
 
@@ -103,6 +104,18 @@ const tokenValid = (t) => {
   if (!m || Number(m[1]) < Date.now()) return false;
   return timingSafeEqual(Buffer.from(m[2]), Buffer.from(createHmac('sha256', tokenKey()).update(`adm:${m[1]}`).digest('hex')));
 };
+// Session of an allowed Google profile (the admin panel inside the app): `g1.<exp>.<profile id>.<mac>`, 12 hours, and the account must still be on the list.
+const googleMac = (exp, id) => createHmac('sha256', tokenKey()).update(`adm-google:${exp}:${id}`).digest('hex');
+export const issueGoogleToken = (id) => { const exp = Date.now() + SESSION_MS; return `g1.${exp}.${id}.${googleMac(exp, id)}`; };
+const isGoogleToken = (t) => typeof t === 'string' && t.startsWith('g1.');
+/** 'ok' | 'old' (expired or no longer allowed) | 'bad' (forged). Throws when the list can not be read. */
+async function googleTokenState(t) {
+  const m = /^g1\.(\d{10,15})\.(g-[a-f0-9]{32})\.([a-f0-9]{64})$/.exec(t);
+  if (!m || !timingSafeEqual(Buffer.from(m[3]), Buffer.from(googleMac(m[1], m[2])))) return 'bad';
+  return Number(m[1]) > Date.now() && await isGoogleAdmin(m[2]) ? 'ok' : 'old';
+}
+export const adminFailed = (req) => noteFail(ipOf(req));
+export const adminLocked = (req) => lockedOut(ipOf(req));
 const passwordOk = (p) => typeof p === 'string' && p.length > 0 && timingSafeEqual(digest(p), digest(process.env.ADMIN_PASSWORD));
 
 /** Admin login (POST /api/admin-login). Sends the response itself. */
@@ -114,7 +127,9 @@ export async function handleAdminLogin(req, res, body) {
   const on = isTwoFactorOn();
 
   if (on && tokenValid(provided)) return res.status(200).json({ success: true, twofa: true, token: provided }); // session check
-  if (!passwordOk(provided)) { noteFail(ip); await wait(700); return res.status(401).json({ success: false, code: 'UNAUTHORIZED', error: 'Wrong admin password' }); }
+  const google = isGoogleToken(provided) && await googleTokenState(provided) === 'ok';
+  if (google && body?.action !== 'setup') return res.status(200).json({ success: true, token: provided });
+  if (!google && !passwordOk(provided)) { noteFail(ip); await wait(700); return res.status(401).json({ success: false, code: 'UNAUTHORIZED', error: 'Wrong admin password' }); }
 
   if (body?.action === 'setup') { // stateless: makes a new key; it only takes effect once the owner adds it to the server environment
     if (on) return res.status(409).json({ success: false, error: '২-ধাপ যাচাই ইতিমধ্যে চালু আছে' });
@@ -132,7 +147,7 @@ export async function handleAdminLogin(req, res, body) {
  * Returns true when the request carries the correct admin key.
  * Otherwise sends the error response itself and returns false.
  */
-export async function requireAdmin(req, res) {
+export async function requireAdmin(req, res, { google = true } = {}) {
   if (!isAdminConfigured()) {
     res.status(503).json({
       success: false,
@@ -149,6 +164,15 @@ export async function requireAdmin(req, res) {
   }
 
   const provided = req.headers['x-admin-key'];
+  if (isGoogleToken(provided)) {
+    let state;
+    try { state = await googleTokenState(provided); } catch (err) { console.error('admin list unreadable', err); res.status(503).json({ success: false, error: 'সার্ভারে সাময়িক সমস্যা, আবার চেষ্টা করুন' }); return false; }
+    if (state === 'ok' && google) return true;
+    if (state === 'ok') { res.status(403).json({ success: false, error: 'এটা শুধু ওয়েবসাইটের অ্যাডমিন প্যানেল থেকে করা যায়' }); return false; }
+    if (state === 'bad') { noteFail(ip); await wait(700); }
+    res.status(401).json({ success: false, code: 'UNAUTHORIZED', error: 'লগইনের সময় শেষ' });
+    return false;
+  }
   // With 2-step verification on, only a session token (issued after password + code) is accepted.
   const ok = isTwoFactorOn() ? tokenValid(provided) : passwordOk(provided);
 

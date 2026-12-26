@@ -100,6 +100,26 @@ export async function adminLogin(key, code) {
   }
 }
 
+/** The admin panel inside the app: the phone's own Google profile (fn_pf) is swapped for an admin session. */
+export async function appAdminLogin() {
+  try {
+    const p = JSON.parse(localStorage.getItem('fn_pf') || 'null');
+    if (!p?.id || !p?.auth) return { ok: false, denied: true };
+    const res = await fetch('/api/admin-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'google', id: p.id, auth: p.auth }) });
+    const body = await json(res);
+    return res.ok && body?.token ? { ok: true, token: body.token } : { ok: false, denied: res.status === 403, error: body?.error || '' };
+  } catch { return { ok: false, error: '' }; }
+}
+
+/** Website admin: the Gmail accounts that may open the panel in the app. */
+export async function appAdminGmail(key, payload) {
+  try {
+    const res = await fetch('/api/admin-login', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ action: 'gmail', ...payload }) });
+    const body = await json(res);
+    return res.ok && body?.success ? { ok: true, list: body.list || [] } : { ok: false, error: body?.error || 'করা যায়নি, আবার চেষ্টা করুন' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সমস্যা, আবার চেষ্টা করুন' }; }
+}
+
 /** Publish data for all visitors. Returns { ok, updatedAt, error }. */
 export async function publishSiteData(key, payload) {
   try {
