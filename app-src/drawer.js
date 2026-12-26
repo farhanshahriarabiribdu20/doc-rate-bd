@@ -19,7 +19,7 @@ const DR_ITEMS=[
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
  ['book','#e1effa','খামার পরিচালনা গাইড',{go:'guide'},DR_ALL,1],
  ['books','#f3ecdf','বই',{go:'books'},DR_ALL,3],
- ['cog','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
+ ['cog','#ececec','সেটিংস',{go:'backup'},DR_ALL,3]];
 const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';
 const DR_SEC=['মূল','আমার খামার','বাজার','আরও'];
 function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'',g=!!(l&&/^g-/.test(l.id||''));

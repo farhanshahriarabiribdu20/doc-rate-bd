@@ -36,9 +36,13 @@ const glKeep=v=>{try{localStorage.setItem('fn_gl_v',JSON.stringify({v,t:Date.now
 const glDrop=()=>{try{localStorage.removeItem('fn_gl_v')}catch(e){}};
 function glResume(){if(PF.local||PF.gw||PF.gcfg!==true)return;let o=null;try{o=JSON.parse(localStorage.getItem('fn_gl_v')||'null')}catch(e){}
  if(!o||!o.v||Date.now()-o.t>300000){glDrop();return}PF.gb=1;PF.gw=1;render();pfGPoll(o.v,o.t)}
+// what this phone last had in step with the cloud: {id, t = the server's time of that copy}. Logging in again must never replace newer accounts on the phone by an older copy.
+const pfLast=()=>{try{return JSON.parse(localStorage.getItem('fn_pf_last')||'null')}catch(e){return null}};
+const pfMark=(id,t)=>{PF.at=Date.now();PF.state='ok';try{localStorage.setItem('fn_pf_last',JSON.stringify({id,t}));localStorage.setItem('fn_pf_at',String(PF.at))}catch(e){}};
+const pfSt=()=>`<p class="cbst">${PF.state==='busy'?'⏳ সেভ হচ্ছে…':PF.state==='fail'?'⚠️ নেট পেলে নিজে সেভ হবে':PF.state==='authbad'?'⚠️ আবার লগইন করতে হবে':PF.at?'✅ শেষ সেভ: '+cbWhen(PF.at):cbHasData()?'⏳ একটু পরে সেভ হবে':'✅ চালু আছে'}</p>${PF.state==='authbad'?'<button class="btn gold" data-act="pfRe">লগইন করুন</button>':''}`;
 async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;glDrop();PF.gw=0;PF.gb=0;PF.err='';
- if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}let d=null;try{if(x.b){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
-  try{localStorage.removeItem('fn_pf_hash')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':'স্বাগতম ✅');if(d)pfPush(true);else if(cbHasData())pfPush(true);go('home');return}
+ if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}const ls=pfLast(),mine=cbHasData()&&!!ls&&ls.id===g.id&&ls.t>=(x.t||0);let d=null;try{if(x.b&&!mine){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
+  const unread=!!x.b&&!mine&&!d;try{localStorage.removeItem('fn_pf_hash');if(unread)localStorage.setItem('fn_pf_keep','1');else localStorage.removeItem('fn_pf_keep')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':unread?'আগের হিসাব খোলা গেল না, কপি রাখা আছে':'স্বাগতম ✅');if(d){pfMark(g.id,x.t||0);try{localStorage.setItem('fn_pf_hash',cbSig())}catch(e){}}else if(cbHasData())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
  if(!tok){PF.gb=0;PF.gw=0;render();PF.nat=0;if(err==='cancel')return toast('লগইন হয়নি, আবার চাপুন');try{localStorage.setItem('fn_gl_err',String(err).slice(0,200))}catch(e){}return A.pfGoogle()}
@@ -51,15 +55,16 @@ async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){glDrop();
  setTimeout(()=>pfGPoll(v,t0),2500)}
 // quiet upload of the accounts, same rules as the code backup (batched, only when changed)
 function pfDirty(){if(!PF.local||locked)return;clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),Math.max(25000,PF.at+CB_GAP-Date.now()))}
-async function pfPush(force){const l=PF.local;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force)return false;
+async function pfPush(force){const l=PF.local;if(PF.state==='authbad')return false;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force)return false;
  const sig=cbSig();let h='';try{h=localStorage.getItem('fn_pf_hash')||''}catch(e){}if(!force&&sig===h)return true;PF.busyPush=true;PF.state='busy';
- try{const b=await cbPack(db,await pfData(cbUn64(l.k)));const r=await postJSON(PFU,{action:'put',id:l.id,auth:l.auth,b},20000);
-  if(!r.ok){if(r.status===401){PF.state='authbad';return false}throw 0}
-  PF.at=Date.now();PF.state='ok';try{localStorage.setItem('fn_pf_at',String(PF.at));localStorage.setItem('fn_pf_hash',sig)}catch(e){}return true
+ try{const b=await cbPack(db,await pfData(cbUn64(l.k)));let kp=false;try{kp=localStorage.getItem('fn_pf_keep')==='1'}catch(e){}const r=await postJSON(PFU,{action:'put',id:l.id,auth:l.auth,b,...(kp?{keep:1}:{})},20000);
+  if(!r.ok){if(r.status===401||r.status===404){PF.state='authbad';return false}throw 0}
+  pfMark(l.id,r.t||0);try{localStorage.setItem('fn_pf_hash',sig);localStorage.removeItem('fn_pf_keep')}catch(e){}return true
  }catch(e){PF.state='fail';clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),120000);return false}
- finally{PF.busyPush=false;if(view==='profile')render()}}
+ finally{PF.busyPush=false;if(view==='profile'&&PF.mode==='menu')render();else if(view==='backup')fill('#cbBox',cbCard())}}
 setTimeout(()=>{if(PF.local&&cbHasData())pfPush(false)},9000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>60000)pfPush(false)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>10000)pfPush(false)});
+window.addEventListener('online',()=>{if(PF.local&&PF.state==='fail')pfPush(false)});
 const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist'};
 const pfInp=(id,l,ph,extra='')=>{const i=`<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?(PF.v[PFV[id]]||''):'')}" ${extra}>`;return `<label for="${id}">${l}</label>`+(/type="password"/.test(extra)?`<div class="pwrap">${i}<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button></div>`:i)};
 const pfKeep=()=>{for(const [id,k] of Object.entries(PFV)){const e=$('#'+id);if(e)PF.v[k]=e.value}};
@@ -96,7 +101,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  let body='';
  if(!cbSupported())body='<div class="card"><p>এই ফোনের ব্রাউজারে প্রোফাইল চলছে না।</p></div>';
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
- else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}<p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ আবার লগইন করুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p>${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম দিন'}</button>${l.ls?`<button class="btn ${l.cl?'line':'gold'}" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ সরাসরি কল চালু · বন্ধ করুন':'সরাসরি কল ও WhatsApp চালু করুন'}</button>`:''}`:''}<button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
+ else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}${pfSt()}${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম দিন'}</button>${l.ls?`<button class="btn ${l.cl?'line':'gold'}" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ সরাসরি কল চালু · বন্ধ করুন':'সরাসরি কল ও WhatsApp চালু করুন'}</button>`:''}`:''}<button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
  else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfMobF(l.ph)}${pfDistF(l.dt)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
  else if(m==='new')body=pfNewForm();
@@ -171,7 +176,7 @@ Object.assign(A,{
    try{localStorage.removeItem('fn_pf_hash')}catch(e){}
    await pfFinish({id,name:r.name,type:r.type,auth,k:cbB64(K)},d,'নতুন পিন বসেছে ✅')
   }catch(e){pfSet('forgot','এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}},
- pfNow(){pfPush(true).then(ok=>toast(ok?'ব্যাকআপ রাখা হয়েছে':'এখন রাখা গেল না, পরে আবার চেষ্টা করুন'))},
+ pfRe(){pfSave(null);PF.state='idle';A.pfOpen()},
  async pfDel(){const l=PF.local;if(!l||PF.busy)return;if(confirmKey!=='pfDel'){askYesNo('pfDel',{title:'প্রোফাইল মুছে ফেলবেন?',text:'সার্ভার থেকে আপনার প্রোফাইল, নাম, মোবাইল নম্বর, জেলা ও ক্লাউড ব্যাকআপ মুছে যাবে। এটা ফেরানো যাবে না। এই ফোনের হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, মুছে ফেলুন',no:'না, থাকুন',danger:1},()=>A.pfDel());return}confirmKey=null;
   PF.busy=true;render();
   try{const r=await postJSON(PFU,{action:'del',id:l.id,auth:l.auth},20000);PF.busy=false;
@@ -186,7 +191,7 @@ Object.assign(A,{
  async pfList(){const l=PF.local;if(!l||PF.busy)return;if(!l.ph||!l.dt)return toast('আগে মোবাইল নম্বর ও জেলা দিন');const on=l.ls?0:1;PF.busy=true;
   try{const r=await postJSON(PFU,{action:'dir',id:l.id,auth:l.auth,on:!!on},20000);PF.busy=false;if(!r.ok)throw 0;pfSave({...l,ls:on,...(on?{}:{cl:0})});toast(on?'তালিকায় নাম যোগ হয়েছে ✅':'তালিকা থেকে সরানো হয়েছে');if(view==='profile')render()}
   catch(e){PF.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
- pfOut(){if(confirmKey!=='pfOut'){askYesNo('pfOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.pfOut());return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
+ async pfOut(){if(confirmKey!=='pfOut'){askYesNo('pfOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.pfOut());return}confirmKey=null;if(cbHasData()){toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
  pfRecWa(){openExt('https://wa.me/?text='+encodeURIComponent(`আমার FosholNexa প্রোফাইলের রিকভারি কোড: ${pfRecFmt(PF.rec)}\nপিন ভুলে গেলে এই কোড দিয়ে নতুন পিন দিতে পারব। কাউকে দেবেন না।`))}
 });
 

@@ -9,7 +9,7 @@ const playSeen = () => { try { return !!localStorage.getItem('fn_play_seen'); } 
 
 // Only for people who installed the old APK file from this site: it has another signature, so Play cannot install over it.
 const STEPS = [
-  ['আগে ব্যাকআপ নিন', 'পুরোনো অ্যাপে Google দিয়ে লগইন করুন, তারপর "আমার প্রোফাইল" থেকে "এখনই ব্যাকআপ রাখুন" চাপুন।'],
+  ['আগে ব্যাকআপ নিন', 'পুরোনো অ্যাপে Google দিয়ে লগইন করুন, তারপর "আমার প্রোফাইল"-এ "শেষ সেভ" লেখা দেখে নিন।'],
   ['পুরোনো অ্যাপ মুছুন', 'ব্যাকআপ হয়ে গেলে তবেই ফোন থেকে আনইনস্টল করুন।'],
   ['Play Store থেকে নিন', 'ইনস্টল করে একই Gmail দিয়ে লগইন করুন, আগের হিসাব ফিরে আসবে।']
 ];
