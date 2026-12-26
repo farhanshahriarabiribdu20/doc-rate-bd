@@ -1035,6 +1035,7 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 /* today's ready rates grouped by bird (owner, 26 Dec 2026, sample 2) */
 .rgvt{display:flex;justify-content:space-between;align-items:center;gap:8px}.rgvt span{font-size:12px;font-weight:600;background:#dff1e5;color:#0f5223;border-radius:20px;padding:3px 11px;white-space:nowrap}.rgvbox{padding:0 14px;overflow:hidden}.rgvhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -14px;padding:10px 14px;background:linear-gradient(90deg,#0f4f26,#1e8a45);color:#fff;font-size:15px}.rgvhd span{font-size:13px;font-weight:500;white-space:nowrap}
 .rgvrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #edf1ee}.rgvhd+.rgvrow{border-top:0}.rgvrow>div{min-width:0;flex:1}.rgvrow>div>b{display:block;font-size:15.5px;line-height:1.4;overflow-wrap:anywhere}.rgvrow small{display:block;font-size:12px;line-height:1.55;color:#5f6f65;font-weight:400;overflow-wrap:anywhere}.rgvrow strong{flex:none;font-size:21px;color:#0f6b33;white-space:nowrap}.rgvrow strong em{font-style:normal;font-size:12px;font-weight:400;color:#5f6f65}
+.rgsr{position:relative;display:flex;align-items:center}.rgsr>svg{position:absolute;left:14px;width:20px;height:20px;color:#5f6f65;pointer-events:none}.rgsr input{margin:0;width:100%;height:48px;padding:0 48px 0 44px;border-radius:14px;background:#fff}.rgsr button{position:absolute;right:4px;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:#5f6f65;display:grid;place-items:center}.rgsr button[hidden]{display:none}.rgsr button svg{width:18px;height:18px}#rgList:empty{display:none}.rgnone{text-align:center}.rgnone p{margin:4px 0}.rgnone .btn{margin-top:10px}
 </style>
 </head>
 <body>
@@ -2668,7 +2669,9 @@ V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return
 <div class="${SHOW_EGG_TAB?'grid3':'grid2'} seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],...(SHOW_EGG_TAB?[['egg','ডিম']]:[])].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 ${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)?'':dayCard(t)}
 ${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
-<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
+${t==='ready'&&!SHOW_READY_SHEET?rgBox():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
+// a fresh visit starts with an empty box
+function rgBox(){if((document.activeElement||{}).id!=='rgq')rgq='';return `<div class="rgsr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input id="rgq" data-input="rgq" type="text" enterkeyhint="search" autocomplete="off" maxlength="40" value="${esc(rgq)}" placeholder="জেলা বা মুরগির নাম খুঁজুন" aria-label="জেলা বা মুরগির নাম খুঁজুন"><button id="rgx" data-act="rgClear" aria-label="মুছুন" ${rgq?'':'hidden'}>${IC_X}</button></div>`}
 const dayWarn=ms=>{if(!ms)return '';const age=Math.round((Date.parse(dhakaDay())-Date.parse(dhakaDay(ms)))/864e5);return `<div class="mut">আপলোড: ${dt(dhakaDay(ms))}</div>${age>=2?`<div class="testbar warn"><b>${bn(age)} দিন আগে আপলোড করা।</b> ছবিতে লেখা তারিখ দেখে নিন।</div>`:''}`};
 const title=i=>esc(i.caption||'রেট চার্ট');
 const shotCard=(i,t,old)=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}" loading="lazy"><span>🔍 বড় করে দেখুন</span></button><b>${title(i)}${nb(i.createdAt)}</b>${old?`<div class="mut">আপলোড: ${dt(dhakaDay(i.createdAt))}</div>`:dayWarn(i.createdAt)}<div class="grid2"><button class="btn" data-act="download" data-id="${i.id}">⬇ ডাউনলোড</button><button class="btn line" data-act="shareRates" data-kind="${t}">লিংক পাঠান</button></div></div>`;
@@ -2678,16 +2681,37 @@ function pictures(t){if(!SHOW_RATE_PICTURES)return '';const all=NET.gallery.data
  +(l.length&&pos(v?.today?.[t])?`<p class="mut">আজ ${bn(pos(v.today[t]))} জন দেখেছেন · মোট ${bn(pos(v.total?.[t]))}</p>`:'')}
 
 // ---------- রেডি মুরগির পাতা ----------
+// ---- search on the ready tab: a district (Bengali or English letters) and / or a bird; the box sits outside #dyn, so a refresh never wipes the typing ----
+let rgq='';
+const DIST_LAT={'ঢাকা':'dhaka','গাজীপুর':'gazipur gajipur','নারায়ণগঞ্জ':'narayanganj narayangonj','নরসিংদী':'narsingdi norsingdi','টাঙ্গাইল':'tangail','কিশোরগঞ্জ':'kishoreganj kishorganj kishorgonj','মানিকগঞ্জ':'manikganj manikgonj','মুন্সিগঞ্জ':'munshiganj munshigonj','মুন্সীগঞ্জ':'munshiganj munshigonj','ফরিদপুর':'faridpur foridpur','গোপালগঞ্জ':'gopalganj gopalgonj','মাদারীপুর':'madaripur','রাজবাড়ী':'rajbari','রাজবাড়ি':'rajbari','শরীয়তপুর':'shariatpur soriotpur','শরিয়তপুর':'shariatpur soriotpur','চট্টগ্রাম':'chittagong chattogram ctg','কুমিল্লা':'comilla cumilla kumilla','নোয়াখালী':'noakhali','ফেনী':'feni','চাঁদপুর':'chandpur','ব্রাহ্মণবাড়িয়া':'brahmanbaria bbaria','লক্ষ্মীপুর':'lakshmipur laxmipur','কক্সবাজার':'coxsbazar cox','রাঙ্গামাটি':'rangamati','রাঙামাটি':'rangamati','বান্দরবান':'bandarban','খাগড়াছড়ি':'khagrachari khagrachhari','রাজশাহী':'rajshahi','বগুড়া':'bogura bogra','পাবনা':'pabna','নাটোর':'natore nator','নওগাঁ':'naogaon noagaon','সিরাজগঞ্জ':'sirajganj sirajgonj','জয়পুরহাট':'joypurhat jaipurhat','চাঁপাইনবাবগঞ্জ':'chapainawabganj chapai nawabganj','রংপুর':'rangpur rongpur','দিনাজপুর':'dinajpur','গাইবান্ধা':'gaibandha','কুড়িগ্রাম':'kurigram','নীলফামারী':'nilphamari','ঠাকুরগাঁও':'thakurgaon','লালমনিরহাট':'lalmonirhat','পঞ্চগড়':'panchagarh ponchogor','খুলনা':'khulna','যশোর':'jessore jashore','ঝিনাইদহ':'jhenaidah jhinaidah','কুষ্টিয়া':'kushtia','সাতক্ষীরা':'satkhira','বাগেরহাট':'bagerhat','মাগুরা':'magura','নড়াইল':'narail','চুয়াডাঙ্গা':'chuadanga','মেহেরপুর':'meherpur','সিলেট':'sylhet','মৌলভীবাজার':'moulvibazar maulvibazar','হবিগঞ্জ':'habiganj hobigonj','সুনামগঞ্জ':'sunamganj sunamgonj','ময়মনসিংহ':'mymensingh','জামালপুর':'jamalpur','নেত্রকোনা':'netrokona netrakona','নেত্রকোণা':'netrokona netrakona','শেরপুর':'sherpur','বরিশাল':'barisal barishal','পটুয়াখালী':'patuakhali','ভোলা':'bhola','পিরোজপুর':'pirojpur','ঝালকাঠি':'jhalokati jhalakathi','বরগুনা':'barguna'};
+const BIRD_KW={broiler:'ব্রয়লার বয়লার broiler boiler',sonali:'সোনালী শোনালি sonali',color:'কালার বার্ড color colour colorbird bird',layer:'লেয়ার layer',cock:'কক cock kok',doc:'বাচ্চা ডিওসি doc chick'};
+// the same word however it is spelled: য় in one or two parts, ি/ী, ু/ূ, ন/ণ, স/শ/ষ, no chandrabindu
+const rgn=v=>String(v||'').normalize('NFD').toLowerCase().replace(/[\u09bc\u0981\u200b-\u200d'’.]/g,'').replace(/ী/g,'ি').replace(/ূ/g,'ু').replace(/[ণঞ]/g,'ন').replace(/[শষ]/g,'স');
+const rgWords=v=>rgn(v).split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean);
+const RG_SKIP=new Set(rgWords('জেলা জেলার জেলায় দর দাম রেট মুরগি মুরগির রেডি আজকের আজ এর er rate rates dor dam price murgi ready today'));
+// a typed word fits a name word when it is its beginning, or the name with a short ending ("ঢাকার", "dhakar")
+// or, for long words, when one letter is wrong, missing or extra ("ব্রহ্মণবাড়িয়া")
+const rgNear=(a,b)=>{if(Math.min(a.length,b.length)<6||Math.abs(a.length-b.length)>1)return false;let i=0,j=0;while(i<a.length&&a[i]===b[i])i++;while(j<a.length-i&&j<b.length-i&&a[a.length-1-j]===b[b.length-1-j])j++;return Math.max(a.length,b.length)-i-j<=1};
+const rgHit=(q,w)=>w.startsWith(q)||(w.length>=4&&q.startsWith(w)&&q.length-w.length<=2)||rgNear(q,w);
+const rgDist=d=>rgWords(d+' '+(DIST_LAT[d]||DIST_LAT[Object.keys(DIST_LAT).find(k=>String(d).includes(k))]||''));
+const rgBird=k=>rgWords(BIRD_KW[/^broiler/.test(k)?'broiler':/^sonali/.test(k)?'sonali':k==='colorBird'?'color':'']||FIELD[k]);
+const rgQuery=()=>rgWords(rgq).filter(w=>!RG_SKIP.has(w));
+function rgNone(q){const has=k=>q.some(w=>rgWords(BIRD_KW[k]).some(x=>rgHit(w,x))),isBird=q.length===1&&Object.values(BIRD_KW).some(v=>rgWords(v).includes(q[0])),d=!isBird&&DISTRICTS.filter(x=>{const h=rgDist(x);return q.some(w=>w.length>1&&h.some(y=>rgHit(w,y)))})[0];
+ const chick=has('layer')?'layer':has('cock')||has('doc')?'all':'',bird=['broiler','sonali','color'].find(has),nm=bird?{broiler:'ব্রয়লারের',sonali:'সোনালীর',color:'কালার বার্ডের'}[bird]+' ':'';
+ if(chick&&!d)return `<div class="card rgnone"><p>${chick==='layer'?'লেয়ার':'বাচ্চার'} দর আছে বাচ্চা (DOC) ট্যাবে।</p><button class="btn gold" data-act="rgDoc" data-id="${chick}">${chick==='layer'?'লেয়ার বাচ্চার':'বাচ্চার'} দর দেখুন</button></div>`;
+ return `<div class="card rgnone"><p>${d?`${esc(d)} জেলায় আজ এখনো কেউ ${nm}দর দেননি।`:bird?`আজ এখনো কেউ ${nm}দর দেননি।`:'এই নামে কোনো জেলা বা মুরগি পাওয়া যায়নি।'}</p></div>`}
+const rgList=()=>rgQuery().length?readyGivers():todayCard(false)+readyGivers();
 // everybody who sent a ready-bird rate today (district rates + mokam rates), newest first
-function readyGivers(){const keep=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>FIELD[k]&&!isEgg(k)&&pos(v)));
+function readyGivers(){const q=rgQuery();const keep=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>FIELD[k]&&!isEgg(k)&&pos(v)));
  const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f)}))),
   ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
- if(!l.length)return '';
- const keys=['broiler','sonali','colorBird',...new Set(l.flatMap(x=>Object.keys(x.v)))].filter((k,i,a)=>a.indexOf(k)===i),MAX=6;let cut=false;
- const box=k=>{const r=l.filter(x=>x.v[k]);if(!r.length)return '';const p=r.map(x=>Number(x.v[k])),lo=Math.min(...p),hi=Math.max(...p);if(r.length>MAX)cut=true;
+ if(!l.length)return q.length&&NET.reports.state==='ok'?rgNone(q):'';
+ const keys=['broiler','sonali','colorBird',...new Set(l.flatMap(x=>Object.keys(x.v)))].filter((k,i,a)=>a.indexOf(k)===i),MAX=q.length?60:6;let cut=false;
+ const fits=(x,k)=>{if(!q.length)return true;const h=[...rgDist(x.where),...rgBird(k)];return q.every(w=>h.some(y=>rgHit(w,y)))},seen=new Set();
+ const box=k=>{const r=l.filter(x=>x.v[k]&&fits(x,k));r.forEach(x=>seen.add(x));if(!r.length)return '';const p=r.map(x=>Number(x.v[k])),lo=Math.min(...p),hi=Math.max(...p);if(r.length>MAX)cut=true;
   return `<div class="card rgvbox"><div class="rgvhd"><b>${FIELD[k]}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(r.length)} জন</span></div>${r.slice(0,MAX).map(x=>`<div class="rgvrow"><div><b>${x.where?esc(x.where):(x.n?esc(x.n):'একজন ভিজিটর')}</b><small>${x.where?(x.n?esc(x.n):'একজন ভিজিটর'):''}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}${x.where?' · ':''}${ago(x.t)}</small><small>${dayClock(x.t)}</small></div><strong>৳${fmt(x.v[k])}<em>${per(k).replace('প্রতি ','/')}</em></strong></div>`).join('')}</div>`};
- const html=keys.map(box).join('');
- return `<h2 class="rgvt">আজ যাঁরা রেট দিয়েছেন<span>${bn(l.length)} জন</span></h2>${html}${cut?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
+ const html=keys.map(box).join('');if(!html)return rgNone(q);
+ return `<h2 class="rgvt">আজ যাঁরা রেট দিয়েছেন<span>${bn(seen.size)} জন</span></h2>${html}${cut?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
 // the admin's picture(s) for the ready market: only those of the newest upload day, with that day in the title
 function readyPicture(){const l=(NET.gallery.data||[]).filter(i=>i.target==='ready'||i.target==='all').sort((a,b)=>b.createdAt-a.createdAt);
  if(!l.length)return status('gallery','রেটের ছবি');
@@ -2885,7 +2909,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
- if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn',todayCard(false)+readyGivers()+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture()),pcLoad();
+ if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+`<button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button>`+readyPicture()),pcLoad();
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')
   :t==='ready'?pictures('ready')+readyView_()+trendView()
@@ -3092,6 +3116,8 @@ Object.assign(A,{
  dayRetry(){dropFailed();redraw()},
  docViewSet(e){docView=e.dataset.id;setPref('fn_app_doc_view',docView);shown=PAGE;redraw()},
  readyViewSet(e){readyView=e.dataset.id;setPref('fn_app_ready_view',readyView);shown=PAGE;redraw()},
+ rgClear(){rgq='';const i=$('#rgq');if(i){i.value='';i.focus()}$('#rgx').hidden=true;fill('#rgList',rgList())},
+ rgDoc(e){docF.cat='all';docF.q=e.dataset.id==='layer'?'লেয়ার':'';shown=PAGE;go('rates','doc')},
  docCat(e){docF.cat=e.dataset.id;shown=PAGE;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x},
  moreRates(){shown+=PAGE;fill('#rlist',tabOf()==='doc'?docListHtml():readyListHtml())},
  fav(e){const k=e.dataset.key,l=favs(),next=l.includes(k)?l.filter(x=>x!==k):[...l,k];setPref('fn_favs',JSON.stringify(next.slice(-100)));fill('#rlist',docListHtml())},
@@ -3111,7 +3137,7 @@ Object.assign(A,{
 document.addEventListener('click',e=>{const a=e.target.closest('[data-follow]');if(a&&gate){gate[a.dataset.follow]=true;setTimeout(paint,100)}});
 document.addEventListener('change',e=>{if(e.target.id==='agree'&&gate){gate.ok=e.target.checked;paint()}});
 const CHANGE={tg(){trPaint()},rdF(el){RD.f=el.value;RD.err='';RD.far=false;if(RD.f==='feed'||RD.f==='doc'){const k=RD.f;Promise.resolve(need(k==='feed'?'feed':'site')).then(()=>{if(RD.f!==k||!$('#rdT'))return;const t=$('#rdT'),cur=t.value;if(rdTarget().length+1===t.options.length)return;t.innerHTML=`<option value="">${k==='doc'?'কোম্পানি ও ব্রিড বেছে নিন':'ফিড বেছে নিন'}</option>`+rdTarget().map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');t.value=cur})}const v=$('#rdV')?$('#rdV').value:'';rdPaint();if($('#rdV'))$('#rdV').value=v;rdStatPaint()},rdD(el){RD.err='';RD.far=false;rdStatPaint()},docday(el){pickDay('doc',el.value)},readyday(el){pickDay('ready',el.value)},docZone(el){docZone=el.value;setPref('fn_app_doc_zone',docZone);redraw()},dsort(el){docF.sort=el.value;fill('#rlist',docListHtml())},ritem(el){readyItem=el.value;fill('#rlist',readyListHtml())},titem(el){trendItem=el.value;redraw()},district(el){setDistrict(el.value);redraw()},feedc(el){feedFilter.company=el.value;feedList()},feedt(el){feedFilter.type=el.value;feedList()}};
-const INPUT={feedq(el){feedFilter.q=el.value;feedList()},dq(el){docF.q=el.value;shown=PAGE;fill('#rlist',docListHtml())},rq(el){readyQ=el.value;shown=PAGE;fill('#rlist',readyListHtml())}};
+const INPUT={rgq(el){rgq=el.value;const x=$('#rgx');if(x)x.hidden=!rgq;fill('#rgList',rgList())},feedq(el){feedFilter.q=el.value;feedList()},dq(el){docF.q=el.value;shown=PAGE;fill('#rlist',docListHtml())},rq(el){readyQ=el.value;shown=PAGE;fill('#rlist',readyListHtml())}};
 document.addEventListener('change',e=>{const k=e.target.dataset?.change;if(k&&CHANGE[k])CHANGE[k](e.target)});
 document.addEventListener('input',e=>{const k=e.target.dataset?.input;if(k&&INPUT[k])INPUT[k](e.target)});
 // if a picture host refuses the cross-origin (cacheable) request, show it the plain way
