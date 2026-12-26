@@ -442,12 +442,14 @@ function rdKeep(){const g=i=>$(i)?$(i).value:'',v=g('#rdV'),d=g('#rdD'),t=g('#rd
 Object.assign(A,{rdSend:()=>rdSend(false),rdAgain:()=>rdSend(true),rdMore(){RD.done=null;RD.err='';RD.far=false;rdPaint()}});
 
 // ---------- রেট পাঠান ----------
-const kindOf=()=>['mokam','chick'].includes(arg)?arg:'district';
+// the mokam form is off (owner, 26 Dec 2026); true brings the tab and the "বিশ্বস্ত রেটদাতা" request back
+const SHOW_MOKAM_SEND=false;
+const kindOf=()=>arg==='chick'||(arg==='mokam'&&SHOW_MOKAM_SEND)?arg:'district';
 const rnum=(id,label)=>`<div><label for="r-${id}">${label}</label><input id="r-${id}" data-rate="${id}" inputmode="decimal" placeholder="৳"></div>`;
 const hp='<input id="hp" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">';
 V.send=()=>{const k=kindOf();let p={};try{p=JSON.parse(localStorage.getItem('fn_rate_pref'))||{}}catch(e){}
  return head('রেট পাঠান','tag','rates:'+(k==='chick'?'doc':'ready'),'পাঠালেই সবাই দেখতে পাবে')+`<main>
-<div class="grid3 seg">${[['district','জেলার দর'],['mokam','মোকাম'],['chick','বাচ্চা']].map(x=>`<button class="small ${k===x[0]?'on':''}" data-go="send" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
+<div class="${SHOW_MOKAM_SEND?'grid3':'grid2'} seg">${[['district','জেলার দর'],...(SHOW_MOKAM_SEND?[['mokam','মোকাম']]:[]),['chick','বাচ্চা']].map(x=>`<button class="small ${k===x[0]?'on':''}" data-go="send" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 <div class="card">${k==='district'?`<label for="sd" style="margin:0">জেলা</label><select id="sd">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select><div class="grid2">${DFIELDS.map(f=>rnum(f,FIELD[f]+(isEgg(f)?' (পিস)':' (কেজি)'))).join('')}</div>`
  :`<label for="tg" style="margin:0">${k==='mokam'?'মোকাম':'কোম্পানি ও ব্রিড'}</label><select id="tg" data-change="tg"><option value="">বেছে নিন</option></select><div id="tgNote"></div>${k==='mokam'?'<div id="trBox"></div>':''}${k==='mokam'?`<div class="grid2">${MFIELDS.map(f=>rnum(f,FIELD[f]+(isEgg(f)?' (পিস)':' (কেজি)'))).join('')}</div>`:`${rnum('rate','আপনি যে রেটে বাচ্চা পাচ্ছেন (৳)')}<label for="zone">কোন জোনের রেট?</label><select id="zone"><option value="">সারা দেশ</option>${ZONES.map(z=>`<option value="${z.id}">${z.bn}</option>`).join('')}</select>`}`}
 
