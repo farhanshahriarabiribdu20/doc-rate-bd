@@ -519,6 +519,15 @@ export async function saveChickRates(key, rates) {
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Admin: the moving notice on the app's Home ('' hides it). */
+export async function saveAppNote(key, note) {
+  try {
+    const res = await fetch('/api/gallery?chick=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ note }) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, error: body?.error || '', note: body?.note || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Today's ready-bird / egg country price typed by the admin: { r, p, d, t } or null. */
 export async function fetchReadyQuick() {
   try {

@@ -33,15 +33,26 @@ const CHICK_PATH = 'chick-rates.json';
 const CHICK_KEYS = ['broiler', 'color', 'sonali', 'layer', 'cock'];
 const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
 const pickRates = (o) => { const r = {}; for (const k of CHICK_KEYS) { const n = Number(o?.[k]); if (Number.isFinite(n) && n > 0 && n <= 5000) r[k] = Math.round(n * 100) / 100; } return r; };
+// The notice board on the app's Home, typed by the admin. It travels with this GET (Home polls it anyway), so no extra requests.
+// Doc {text,t}; POST admin {note:'...'} -> one write, empty text = the board is hidden.
+const NOTE_PATH = 'app-note.json';
+const noteClean = (v) => String(v || '').split(/\r?\n/).map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n').slice(0, 600);
 async function chickHandler(req, res) {
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
-    const data = await readFresh(CHICK_PATH);
-    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0 });
+    // a note that could not be read is left out (never sent as empty): the app then keeps the one it has
+    const [data, note] = await Promise.all([readFresh(CHICK_PATH), readFresh(NOTE_PATH).catch(() => undefined)]);
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, ...(note === undefined ? {} : { note: note?.text || '' }) });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;
-  const r = pickRates(parseBody(req)?.rates);
+  const body = parseBody(req);
+  if (typeof body?.note === 'string') {
+    const text = noteClean(body.note), prev = await readFresh(NOTE_PATH);
+    if (text !== (prev?.text || '')) await writeFresh(NOTE_PATH, { text, t: Date.now() }, prev?.v);
+    return res.status(200).json({ success: true, note: text });
+  }
+  const r = pickRates(body?.rates);
   if (!Object.keys(r).length) return res.status(400).json({ success: false, error: 'অন্তত একটা দর লিখুন' });
   const prev = await readFresh(CHICK_PATH);
   const today = dhakaDay();

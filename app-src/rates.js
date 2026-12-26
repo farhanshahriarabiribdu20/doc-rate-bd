@@ -23,9 +23,15 @@ const rateRow=(k,v)=>`<div class="card item">${img(FICON[k])}<span><b>${FIELD[k]
 const pills=vals=>Object.entries(vals).filter(([,v])=>pos(v)).map(([k,v])=>`<span class="pill">${FIELD[k]||esc(k)} <b>৳${fmt(Number(v))}</b>${k==='rate'?'':`<small>/${isEgg(k)?'পিস':'কেজি'}</small>`}</span>`).join('');
 const repNote='ভিজিটরদের পাঠানো রেট, সরকারি বা কোম্পানির রেট নয়। একজন দিলে তাঁর রেট, বেশি জন দিলে সবার গড় দর।';
 
-// ---------- the home screen's "আজকের বাজার দর" card, notice and channels ----------
-function noticeText(){const n=NET.site.data?.notice||'';if(/শীর্ষ কোম্পানিগুলোর অফিসিয়াল বাজারদর/.test(n))return '';
- return n.split(/(?<=[।.!])\s*|\s*•\s*/).filter(x=>x.trim()&&!x.includes('বাচ্চার বুকিং')).join(' ').trim()}
+// ---------- the home screen's "আজকের বাজার দর" card, notice board and channels ----------
+// The moving notice board on top of Home: the text the admin types (one notice per line), hidden when empty. The text is there twice so the
+// loop has no gap. noteRun() is called on every repaint but touches the page only when the text changed: otherwise the line would start again.
+const noteList=()=>String(NET.chick&&NET.chick.data?.note||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function noteRun(){const b=$('#noteBar');if(!b)return;const l=noteList(),k=l.join('\n');if(b.dataset.k===k)return;b.dataset.k=k;
+ if(!l.length){b.innerHTML='';return}
+ const run=l.map(x=>`<span>${esc(x)}</span>`).join('');
+ b.innerHTML=`<div class="nbbar" role="region" aria-label="নোটিশ"><b class="nblab">${img('horn')}নোটিশ</b><div class="nbwin"><div class="nbtrk"><div class="nbrun">${run}</div><div class="nbrun nbtwo" aria-hidden="true">${run}</div></div></div></div>`;
+ const t=b.querySelector('.nbtrk'),w=t.firstElementChild.offsetWidth;t.style.animationDuration=Math.max(7,Math.round(w/45))+'s'}
 // "আজকের বাচ্চার (DOC) দর" on the home screen: the average chick rate per kind (all zones) with the lowest-highest range, from today's list
 // (the admin's report-date rows with visitor rates laid over them, the same list the DOC screen draws from). Nothing is shown until the list is here.
 function homeDoc(){const s=NET.site.data;if(!s)return '';
@@ -46,19 +52,18 @@ function homeStrip(){const c=NET.chick&&NET.chick.data;if(!c||!c.t||Date.now()-c
  if(!rows)return '';
  const tm=new Date(c.t).toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Dhaka'});
  return `<div class="card ckcard"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>${tm}</small></span></div>${rows}</div>`}
-function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]),notice=noticeText();
+function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]);
  const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
  const homeVal=k=>useAvg?mean(hubs,homeKey[k],k==='eggBrown'):sum[k]&&sum[k].v;
- return `${notice?`<div class="testbar"><b>📢 নোটিশ:</b> ${esc(notice)}</div>`:''}
-<a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
+ return `<a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
 <a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener"><span><b>▶ ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
 // "এখন N জন অ্যাপ ব্যবহার করছেন": the number of phones that pinged in the last 5 minutes (this phone included, so never below 1).
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
  return `<div class="online" role="status"><i aria-hidden="true"></i><span><b>এখন ${bn(Math.max(1,o.n))} জন</b> অ্যাপ ব্যবহার করছেন</span></div>`}
 LOAD.home=()=>{need('chick');need('reports');need('site');need('live');need('online');need('chatmeta')};
-PART.home=()=>{fill('#homeStrip',homeStrip());rdStatPaint();fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
+PART.home=()=>{noteRun();fill('#homeStrip',homeStrip());rdStatPaint();fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
 // the egg tab is switched off (owner, 26 Dec 2026); true brings it back
