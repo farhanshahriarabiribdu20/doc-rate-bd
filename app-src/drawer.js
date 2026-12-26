@@ -13,7 +13,7 @@ const DR_ITEMS=[
  ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,3],
  ['broiler','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
  ['graph','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company','visitor'],2],
- ['drumstick','#fdf0d9','রেডি মুরগি ও ডিমের দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],
+ ['drumstick','#fdf0d9','রেডি মুরগির দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
  ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer','vet'],1],
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],

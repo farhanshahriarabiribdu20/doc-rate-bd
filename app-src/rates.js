@@ -61,7 +61,9 @@ LOAD.home=()=>{need('chick');need('reports');need('site');need('live');need('onl
 PART.home=()=>{fill('#homeStrip',homeStrip());rdStatPaint();fill('#homeDyn',homeDyn());fill('#onlineBar',onlineBar())};
 
 // ---------- বাজার দর ----------
-const tabOf=()=>['doc','egg'].includes(arg)?arg:'ready';
+// the egg tab is switched off (owner, 26 Dec 2026); true brings it back
+const SHOW_EGG_TAB=false;
+const tabOf=()=>arg==='doc'||(arg==='egg'&&SHOW_EGG_TAB)?arg:'ready';
 const CHATTOP=(short)=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>ফসল নেক্সা লাইভ চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b>${short?'':'<small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small>'}</span><span class="go">খুলুন ›</span></button>`;
 // unread chat messages: the newest ids come from one shared copy (chatmeta); the phone remembers the last id it showed (fn_chat_seen).
 // Own messages are not counted; a phone that never opened the chat counts only the last 24 hours. Nothing is shown when it cannot be read.
@@ -73,7 +75,7 @@ function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
  document.querySelectorAll('nav [data-go="rchat"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);const m=b.querySelector('.nmk');if(m)m.remove()})}
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
 V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${SHOW_READY_SHEET?CHATTOP():''}
-<div class="grid3 seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],['egg','ডিম']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
+<div class="${SHOW_EGG_TAB?'grid3':'grid2'} seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],...(SHOW_EGG_TAB?[['egg','ডিম']]:[])].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 ${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)?'':dayCard(t)}
 ${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
 <div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
@@ -503,7 +505,7 @@ Object.assign(A,{
  sendRate,
  ratesAgain(){dropFailed();const direct=Date.now()-askedDirect>60000;if(direct)askedDirect=Date.now();
   ['site','live','reports',...(SHOW_RATE_PICTURES?['gallery','views']:[]),...(tabOf()==='ready'?['trend']:[])].forEach(k=>need(k,direct&&(k==='site'||k==='live')?{fresh:true}:{force:true}));toast('নতুন দর আনা হচ্ছে…')},
- shareRates(e){const doc=e.dataset.kind==='doc';shareText(`ফসলনেক্সায় ${doc?'বাচ্চার':'রেডি মুরগি ও ডিমের'} আজকের রেট দেখুন:\nhttps://fosholnexa.com/?tab=${doc?'doc':'ready'}`)},
+ shareRates(e){const doc=e.dataset.kind==='doc';shareText(`ফসলনেক্সায় ${doc?'বাচ্চার':'রেডি মুরগির'} আজকের রেট দেখুন:\nhttps://fosholnexa.com/?tab=${doc?'doc':'ready'}`)},
  openShot(e){shot=findShot(e.dataset.id)||null;big=false;paint()},
  closeShot(){shot=null;paint()},
  zoom(){big=!big;paint()},
