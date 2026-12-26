@@ -1032,6 +1032,9 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .gdp .gpd>p:first-of-type{margin-top:6px}.gpd h3{font-size:14.5px;margin:12px 0 2px;color:#8a5a00}.gpd .gbt td,.gpd .gbt th{padding:6px 7px}
 .nwr{white-space:nowrap}
 .pfmob .pfcc::after{content:'▾';font-size:11px;margin-left:3px;color:#6b776f}.pfbf.pfmob input{padding-left:76px}.pfbf.pfmob select#pfCc{position:absolute;left:0;top:0;width:72px;height:100%;opacity:0;z-index:2;padding:0;margin:0;border:0;cursor:pointer}.pfmob select#pfCc:focus-visible+.pfcc{outline:2px solid #1f7a4d;outline-offset:3px;border-radius:4px}
+/* today's ready rates grouped by bird (owner, 26 Dec 2026, sample 2) */
+.rgvt{display:flex;justify-content:space-between;align-items:center;gap:8px}.rgvt span{font-size:12px;font-weight:600;background:#dff1e5;color:#0f5223;border-radius:20px;padding:3px 11px;white-space:nowrap}.rgvbox{padding:0 14px;overflow:hidden}.rgvhd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 -14px;padding:10px 14px;background:linear-gradient(90deg,#0f4f26,#1e8a45);color:#fff;font-size:15px}.rgvhd span{font-size:13px;font-weight:500;white-space:nowrap}
+.rgvrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #edf1ee}.rgvhd+.rgvrow{border-top:0}.rgvrow>div{min-width:0;flex:1}.rgvrow>div>b{display:block;font-size:15.5px;line-height:1.4;overflow-wrap:anywhere}.rgvrow small{display:block;font-size:12px;line-height:1.55;color:#5f6f65;font-weight:400;overflow-wrap:anywhere}.rgvrow strong{flex:none;font-size:21px;color:#0f6b33;white-space:nowrap}.rgvrow strong em{font-style:normal;font-size:12px;font-weight:400;color:#5f6f65}
 </style>
 </head>
 <body>
@@ -2471,7 +2474,8 @@ const day=v=>isDate(v)?v:'';
 const pos=v=>Number.isFinite(Number(v))&&Number(v)>0?Number(v):0;
 const dhakaDay=(ms=Date.now())=>new Date(ms+6*36e5).toISOString().slice(0,10);
 // "8 hours ago · 26 December, 12:48 at night" (Dhaka), for the lists of people who sent a rate
-const whenAt=t=>`${ago(t)} · <span class="nwr">${new Date(t).toLocaleDateString('bn-BD',{day:'numeric',month:'long',timeZone:'Asia/Dhaka'})}, ${chatClock(t)}</span>`;
+const dayClock=t=>`${new Date(t).toLocaleDateString('bn-BD',{day:'numeric',month:'long',timeZone:'Asia/Dhaka'})}, ${chatClock(t)}`;
+const whenAt=t=>`${ago(t)} · <span class="nwr">${dayClock(t)}</span>`;
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
 const isNew=t=>t>0&&Date.now()-t<2*864e5;
 const nb=t=>isNew(t)?' <em class="newb">নতুন</em>':'';
@@ -2679,7 +2683,11 @@ function readyGivers(){const keep=o=>Object.fromEntries(Object.entries(o||{}).fi
  const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f)}))),
   ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
  if(!l.length)return '';
- return `<h2>আজ যাঁরা রেট দিয়েছেন</h2><div class="card dgbox">${l.slice(0,8).map(x=>`<div class="dgr"><span class="dgb"><span class="dgn"><b>${x.n?esc(x.n):'একজন ভিজিটর'}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}</b><small>${x.where?esc(x.where)+' · ':''}${whenAt(x.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>${l.length>8?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
+ const keys=['broiler','sonali','colorBird',...new Set(l.flatMap(x=>Object.keys(x.v)))].filter((k,i,a)=>a.indexOf(k)===i),MAX=6;let cut=false;
+ const box=k=>{const r=l.filter(x=>x.v[k]);if(!r.length)return '';const p=r.map(x=>Number(x.v[k])),lo=Math.min(...p),hi=Math.max(...p);if(r.length>MAX)cut=true;
+  return `<div class="card rgvbox"><div class="rgvhd"><b>${FIELD[k]}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(r.length)} জন</span></div>${r.slice(0,MAX).map(x=>`<div class="rgvrow"><div><b>${x.where?esc(x.where):(x.n?esc(x.n):'একজন ভিজিটর')}</b><small>${x.where?(x.n?esc(x.n):'একজন ভিজিটর'):''}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}${x.where?' · ':''}${ago(x.t)}</small><small>${dayClock(x.t)}</small></div><strong>৳${fmt(x.v[k])}<em>${per(k).replace('প্রতি ','/')}</em></strong></div>`).join('')}</div>`};
+ const html=keys.map(box).join('');
+ return `<h2 class="rgvt">আজ যাঁরা রেট দিয়েছেন<span>${bn(l.length)} জন</span></h2>${html}${cut?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
 // the admin's picture(s) for the ready market: only those of the newest upload day, with that day in the title
 function readyPicture(){const l=(NET.gallery.data||[]).filter(i=>i.target==='ready'||i.target==='all').sort((a,b)=>b.createdAt-a.createdAt);
  if(!l.length)return status('gallery','রেটের ছবি');

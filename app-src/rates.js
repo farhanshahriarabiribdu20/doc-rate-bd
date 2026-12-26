@@ -93,7 +93,11 @@ function readyGivers(){const keep=o=>Object.fromEntries(Object.entries(o||{}).fi
  const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f)}))),
   ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
  if(!l.length)return '';
- return `<h2>আজ যাঁরা রেট দিয়েছেন</h2><div class="card dgbox">${l.slice(0,8).map(x=>`<div class="dgr"><span class="dgb"><span class="dgn"><b>${x.n?esc(x.n):'একজন ভিজিটর'}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}</b><small>${x.where?esc(x.where)+' · ':''}${whenAt(x.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>${l.length>8?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
+ const keys=['broiler','sonali','colorBird',...new Set(l.flatMap(x=>Object.keys(x.v)))].filter((k,i,a)=>a.indexOf(k)===i),MAX=6;let cut=false;
+ const box=k=>{const r=l.filter(x=>x.v[k]);if(!r.length)return '';const p=r.map(x=>Number(x.v[k])),lo=Math.min(...p),hi=Math.max(...p);if(r.length>MAX)cut=true;
+  return `<div class="card rgvbox"><div class="rgvhd"><b>${FIELD[k]}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(r.length)} জন</span></div>${r.slice(0,MAX).map(x=>`<div class="rgvrow"><div><b>${x.where?esc(x.where):(x.n?esc(x.n):'একজন ভিজিটর')}</b><small>${x.where?(x.n?esc(x.n):'একজন ভিজিটর'):''}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}${x.where?' · ':''}${ago(x.t)}</small><small>${dayClock(x.t)}</small></div><strong>৳${fmt(x.v[k])}<em>${per(k).replace('প্রতি ','/')}</em></strong></div>`).join('')}</div>`};
+ const html=keys.map(box).join('');
+ return `<h2 class="rgvt">আজ যাঁরা রেট দিয়েছেন<span>${bn(l.length)} জন</span></h2>${html}${cut?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
 // the admin's picture(s) for the ready market: only those of the newest upload day, with that day in the title
 function readyPicture(){const l=(NET.gallery.data||[]).filter(i=>i.target==='ready'||i.target==='all').sort((a,b)=>b.createdAt-a.createdAt);
  if(!l.length)return status('gallery','রেটের ছবি');
