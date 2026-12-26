@@ -1046,6 +1046,8 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 /* admin panel (allowed Gmail only) */
 #admFrame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;z-index:9999}#admFrame[hidden]{display:none}body.admopen{overflow:hidden}
 .admbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:#0f5223;border:1.5px solid #f6ac17;cursor:pointer}.admbtn img{width:34px;height:34px}.admbtn b{flex:1;font-size:16px}
+/* settings: old backups, folded away */
+.cbold summary{font-size:14px;min-height:40px;padding-top:9px;color:#5b6b5e}.cbold #cbIn{text-transform:uppercase;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -1145,7 +1147,7 @@ ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} ·
 <div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
 <div id="onlineBar">${onlineBar()}</div>
 ${typeof ptCard==='function'?ptCard():''}
-${storageOk?'':'<p class="mut foot"><b>এখানে সেভ করা যাচ্ছে না।</b> <a href="#" data-go="backup">সেটিংস ও ব্যাকআপ</a></p>'}</main>`};
+${storageOk?'':'<p class="mut foot"><b>এখানে সেভ করা যাচ্ছে না।</b> <a href="#" data-go="backup">সেটিংস</a></p>'}</main>`};
 V.new=()=>head('নতুন ব্যাচ','chick')+`<main><div class="card">${field('bname','ব্যাচের নাম','text','ব্যাচ '+bn(db.batches.length+1),'maxlength="30"')}
 <label for="bird">কোন পাখি?</label><select id="bird">${BIRDS.map(x=>`<option>${x}</option>`).join('')}</select>
 ${numf('count','কয়টা বাচ্চা বা পাখি?')}${field('start','খামারে আনার তারিখ','date',today(),`max="${today()}"`)}${numf('sage','আনার দিন বয়স কত দিন ছিল? (একদিনের বাচ্চা হলে ১)')}</div><button class="btn" data-act="newBatch">ব্যাচ সেভ করুন</button></main>`;
@@ -1183,7 +1185,7 @@ ${notifCard()}${db.batches.filter(b=>vacTodo(b).length).map(b=>`<button class="c
 ${remForm?`<div class="card"><h2>নতুন রিমাইন্ডার</h2>${field('rt','কী কাজ?','text','','maxlength="80" placeholder="যেমন: টিকা, ওজন মাপা"')}${field('rd','কোন তারিখে?','date',today())}<label for="rb">কোন ব্যাচ?</label><select id="rb"><option value="">সব / নির্দিষ্ট নয়</option>${db.batches.map(b=>`<option>${esc(b.name)}</option>`).join('')}</select></div><button class="btn gold" data-act="addRem">রিমাইন্ডার যোগ করুন</button>`:'<button class="btn gold" data-act="remOpen">+ নতুন রিমাইন্ডার</button>'}</main>`};
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const ls=gbSpeech();try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();ls.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
-V.backup=()=>head('সেটিংস ও ব্যাকআপ','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen"><span style="font-size:24px">👤</span><span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'নাম, নম্বর ও পিন দিয়ে খুলুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card howto"><h2>ব্যাকআপ রাখার নিয়ম</h2><p>আপনার হিসাব <b>শুধু এই ফোনে</b> থাকে। অ্যাপ মুছলে বা ফোন বদলালে বা হারালে, ব্যাকআপ না থাকলে হিসাব আর ফিরবে না।</p><b>ব্যাকআপ রাখুন</b><ol><li>নিচের "ব্যাকআপ ফাইল রাখুন" চাপুন। ফাইলটি ফোনের Download ফোল্ডারে যাবে।</li><li>ফাইলটি নিজের WhatsApp বা Google Drive-এ পাঠিয়ে রাখুন, যাতে ফোন হারালেও থাকে।</li><li>সপ্তাহে অন্তত একবার, আর অ্যাপ মোছা বা ফোন বদলানোর আগে অবশ্যই রাখুন।</li></ol><b>হিসাব ফিরিয়ে আনুন</b><ol><li>ফাইলটি ফোনে নামান।</li><li>"ফাইল থেকে ফিরিয়ে আনুন" ঘরে ফাইলটি বেছে নিন।</li><li>"ফিরিয়ে আনুন" চাপুন, তারপর নিশ্চিত করতে আবার চাপুন।</li></ol></div><div class="card"><h2>ফাইলে ব্যাকআপ</h2><p class="mut">খামারের ব্যাচ, টাকার হিসাব ও রিমাইন্ডার একটি ফাইলে রাখুন। টুলসের হিসাব ও আপনার বিজ্ঞাপন এতে থাকে না।</p><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button><label for="backupFile">ফাইল থেকে ফিরিয়ে আনুন</label><input id="backupFile" type="file"><div id="fileNote"></div></div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div><div class="card"><h2>ব্যাকআপ রাখুন</h2><textarea id="out" readonly aria-label="ব্যাকআপ লেখা">${esc(JSON.stringify(db))}</textarea><button class="btn" data-act="copy" style="margin-top:8px">ব্যাকআপ কপি করুন</button></div><div class="card"><h2>ব্যাকআপ ফিরিয়ে আনুন</h2><textarea id="in" aria-label="ব্যাকআপ লেখা পেস্ট করুন"></textarea><button class="btn ${confirmKey==='restore'?'red':'line'}" data-act="restore">${confirmKey==='restore'?'নিশ্চিত? আবার চাপুন':'ফিরিয়ে আনুন'}</button></div></main>`;
+V.backup=()=>head('সেটিংস','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen">${img('user')}<span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'Google দিয়ে লগইন করুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div>${typeof cbOld==='function'?cbOld():''}</main>`;
 const NAV=[['home','হোম','home'],['rchat','লাইভ চ্যাট','chat'],['rates','বাজার দর','tag'],['sell','কেনা-বেচা','shop'],['tools','টুলস','tools']];
 const PARENT={guide:'home',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const IC_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -1223,8 +1225,7 @@ const A={
  done(e){const r=db.reminders.find(r=>r.id===e.dataset.id);r.done=true;save();render()},
  speak, stop:stopSpeak,
  copyKept(){copyText($('#kept'))},
- copy(){copyText($('#out'))},
- restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw);repair(d)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){askYesNo('restore',{title:'হিসাব ফিরিয়ে আনবেন?',text:'এই ফোনের এখনকার হিসাব মুছে ব্যাকআপের হিসাব বসবে।',yes:'হ্যাঁ, ফিরিয়ে আনুন',danger:1},()=>A.restore());return}confirmKey=null;db=d;const ok=save();go('home');if(ok)toast('তথ্য ফিরে এসেছে')}
+ restore(){const raw=$('#in').value;let d;try{d=JSON.parse(raw);repair(d)}catch(e){}if(!valid(d))throw 'ব্যাকআপ লেখাটা ঠিক নেই';if(confirmKey!=='restore'){askYesNo('restore',{title:'হিসাব ফিরিয়ে আনবেন?',text:'এই ফোনের এখনকার হিসাব মুছে ব্যাকআপের হিসাব বসবে।',yes:'হ্যাঁ, ফিরিয়ে আনুন',danger:1},()=>A.restore());return}confirmKey=null;if(cbHasData())keepAside(JSON.stringify(db),'replaced');db=d;const ok=save();go('home');if(ok)toast('তথ্য ফিরে এসেছে')}
 };
 // ids and bird names come from restored backups too, so keep them to safe characters
 const baseValid=valid;
@@ -2407,7 +2408,7 @@ A.saveBackup=()=>{const name=`fosholnexa-backup-${today()}.json`,text=JSON.strin
  if(window.FNApp&&FNApp.shareImage){FNApp.save(name,'application/json',b64(text));return}
  download(new Blob([text],{type:'application/json'}),name);toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে')};
 document.addEventListener('change',async e=>{if(e.target.id!=='backupFile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
- try{if(f.size>5e6)throw 0;const raw=await f.text(),d=JSON.parse(raw);if(!valid(d))throw 0;const box=$('#in');if(box){box.value=raw;confirmKey=null;fill('#fileNote',`<div class="testbar"><b>ফাইল পড়া হয়েছে:</b> ${bn(d.batches.length)}টি ব্যাচ, ${bn(d.reminders.length)}টি রিমাইন্ডার। নিচের "ফিরিয়ে আনুন" চাপুন।</div>`);$('[data-act=restore]').scrollIntoView({block:'center'})}}catch(err){toast('এটি এই অ্যাপের ব্যাকআপ ফাইল নয়')}});
+ try{if(f.size>5e6)throw 0;const raw=await f.text(),d=JSON.parse(raw);if(!valid(d))throw 0;const box=$('#in');if(box){box.value=raw;confirmKey=null;A.restore()}}catch(err){toast('এটি এই অ্যাপের ব্যাকআপ ফাইল নয়')}});
 const bigOn=()=>{try{return localStorage.getItem('fn_app_big')==='1'}catch(e){return false}};
 const applyBig=()=>document.documentElement.classList.toggle('big',bigOn());
 A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}applyBig();render()};
@@ -3679,7 +3680,7 @@ ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (
 <div id="dyn" class="stack"></div>
 <div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required>${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
 <button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
-${listrow('backup','clip','সেটিংস ও ব্যাকআপ')}</main>`;
+${listrow('backup','clip','সেটিংস')}</main>`;
 const CICON={'ইউটিউব চ্যানেল':'yt','ফেসবুক পেজ':'fb','ফেসবুক গ্রুপ':'fb','ওয়েবসাইট':'web','হোয়াটসঅ্যাপ গ্রুপ':'wa','টেলিগ্রাম':'tg'};
 PART.contact=()=>fill('#dyn',channels().map(c=>linkRow(CICON[c[0]]||'phone',c[0],c[1],c[2])).join(''));
 LOAD.contact=()=>need('site');
@@ -4623,8 +4624,8 @@ const cbSupported=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues&&w
 const cbHasData=()=>db.batches.length>0||(db.reminders&&db.reminders.length>0);
 const cbSig=()=>{const s=JSON.stringify(db);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length};
 // called from save(): remember that something changed and upload quietly later
-function cloudDirty(){if(typeof pfDirty==='function')pfDirty();if(!CB.code||CB.off||locked)return;CB.dirty=true;clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),Math.max(20000,CB.at+CB_GAP-Date.now()))}
-async function cloudPush(force){if(CB.busy||!CB.code||!cbSupported()||locked)return false;if(!cbHasData()&&!force)return false;
+function cloudDirty(){if(typeof pfDirty==='function')pfDirty();if(!CB.code||CB.off||locked||PF.local)return;CB.dirty=true;clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),Math.max(20000,CB.at+CB_GAP-Date.now()))}
+async function cloudPush(force){if(CB.busy||PF.local||!CB.code||!cbSupported()||locked)return false;if(!cbHasData()&&!force)return false;
  const sig=cbSig();if(!force&&sig===CB.hash&&!CB.dirty)return true;CB.busy=true;CB.state='busy';
  try{const {id,key}=await cbKeys(CB.code),b=await cbPack(db,key);
   const r=await postJSON('/api/rate-submissions?cb=1',{action:'put',id,b},20000);
@@ -4636,46 +4637,31 @@ async function cloudPush(force){if(CB.busy||!CB.code||!cbSupported()||locked)ret
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&CB.dirty&&CB.code&&Date.now()-CB.at>60000)cloudPush(false)});
 setTimeout(()=>{if(CB.code&&!CB.off&&cbHasData()&&cbSig()!==CB.hash)cloudPush(false)},8000);
 const cbWhen=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<2?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
+// The Google login is the backup (owner, 26 Dec 2026): one status card, nothing to press. The code backup is no longer offered; a phone
+// without a login that already has a code keeps uploading quietly. Old codes and files can still be put back from cbOld().
 function cbCard(){
- if(!cbSupported())return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এই ফোনের ব্রাউজারে এটা চলছে না। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
- if(CB.off)return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এখন চালু নেই। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
- const rest=`<div class="cbrest"><label for="cbIn">নতুন ফোনে? আপনার কোডটি লিখুন</label><input id="cbIn" value="${esc(CB.rcode)}" placeholder="XXXX-XXXX-XXXX" maxlength="14" autocapitalize="characters" autocomplete="off" inputmode="text"><button class="btn line" data-act="cbRestore" ${CB.rbusy?'disabled':''} style="margin-top:8px">${CB.rbusy?'খোঁজা হচ্ছে…':'হিসাব ফিরিয়ে আনুন'}</button><div id="cbNote"></div></div>`;
- if(!CB.code)return `<div class="card cbcard"><h2>☁️ ক্লাউডে ব্যাকআপ রাখুন</h2><p>ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। লগইন লাগে না, বিনা পয়সায়।</p><button class="btn gold" data-act="cbOn">চালু করুন</button>${rest}</div>`;
- const st=CB.state==='busy'?'⏳ রাখা হচ্ছে…':CB.state==='fail'?'⚠️ এবার রাখা যায়নি, একটু পরে নিজে আবার চেষ্টা করবে':CB.at?`✅ শেষ ব্যাকআপ: ${cbWhen(CB.at)}`:'⏳ প্রথম ব্যাকআপ হচ্ছে…';
- return `<div class="card cbcard"><h2>☁️ ক্লাউড ব্যাকআপ চালু আছে</h2><p class="cbst">${st}</p>
- <div class="cbcode"><span>আপনার গোপন কোড</span><b id="cbCodeV">${CB.show?cbFmt(CB.code):'••••-••••-••••'}</b></div>
- <button class="btn gold" data-act="cbWa">কোডটা WhatsApp-এ নিজেকে পাঠান</button>
- <button class="btn line" data-act="cbShow" style="margin-top:8px">${CB.show?'কোড লুকান':'কোড দেখুন'}</button>
- <p class="mut" style="margin-top:8px"><b>কোডটা হারাবেন না।</b> কোড ছাড়া হিসাব ফেরানো যায় না। কাউকে দেবেন না।</p>
- <button class="btn line" data-act="cbNow" style="margin-top:8px" ${CB.busy?'disabled':''}>এখনই ব্যাকআপ রাখুন</button>${rest}
- <button class="btn line" data-act="cbOff" style="margin-top:12px">ক্লাউড ব্যাকআপ বন্ধ করুন</button></div>`}
-const cbRedraw=()=>fill('#cbBox',cbCard());
+ if(PF.local)return `<div class="card cbcard"><h2>হিসাব নিজে সেভ হয়</h2>${pfSt()}</div>`;
+ return cbSupported()?`<div class="card cbcard"><h2>হিসাব নিজে সেভ হবে</h2><p>Gmail দিয়ে শুধু লগইন করুন।</p><button class="btn gold" data-act="pfOpen">লগইন করুন</button></div>`:`<div class="card cbcard"><h2>ব্যাকআপ</h2><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button></div>`}
+const cbOld=()=>`<details class="card cbold"><summary>পুরোনো ব্যাকআপ ফেরান</summary>${cbSupported()?`<label for="cbIn">ব্যাকআপ কোড</label><input id="cbIn" value="${esc(CB.rcode)}" placeholder="XXXX-XXXX-XXXX" maxlength="14" autocapitalize="characters" autocomplete="off" inputmode="text"><button class="btn line" id="cbRb" data-act="cbRestore" ${CB.rbusy?'disabled':''} style="margin-top:8px">ফিরিয়ে আনুন</button><div id="cbNote"></div>`:''}<label for="backupFile">ব্যাকআপ ফাইল</label><input id="backupFile" type="file"><textarea id="in" hidden></textarea></details>`;
+const cbRedraw=()=>{const b=$('#cbRb');if(b){b.disabled=CB.rbusy;b.textContent=CB.rbusy?'খোঁজা হচ্ছে…':'ফিরিয়ে আনুন'}};
 // a small nudge on Home for people who have accounts but no cloud copy
-function cloudNudge(){if(CB.code||CB.off||!cbSupported()||!db.batches.length)return '';let t=0;try{t=Number(localStorage.getItem('fn_cb_nudge'))||0}catch(e){}
+function cloudNudge(){if(PF.local||CB.code||CB.off||!cbSupported()||!db.batches.length)return '';let t=0;try{t=Number(localStorage.getItem('fn_cb_nudge'))||0}catch(e){}
  if(Date.now()-t<3*864e5)return '';
- return `<div class="card cbnudge"><b>☁️ হিসাব হারানোর ভয় নেই</b><p>ফোন হারালে বা বদলালে আপনার হিসাব চলে যায়। এক চাপে ক্লাউডে রাখুন।</p><div class="grid2"><button class="btn gold" data-go="backup">রাখুন</button><button class="btn line" data-act="cbLater">পরে</button></div></div>`}
+ return `<div class="card cbnudge"><b>☁️ হিসাব হারানোর ভয় নেই</b><p>Gmail দিয়ে লগইন করলেই হিসাব নিজে সেভ হবে।</p><div class="grid2"><button class="btn gold" data-act="pfOpen">লগইন করুন</button><button class="btn line" data-act="cbLater">পরে</button></div></div>`}
 Object.assign(A,{
- cbOn(){if(!cbSupported())throw 'এই ফোনে চলছে না';CB.code=cbNew();CB.show=true;CB.hash='';try{localStorage.setItem('fn_cb_code',CB.code);localStorage.removeItem('fn_cb_hash')}catch(e){}cbRedraw();cloudPush(true)},
- cbShow(){CB.show=!CB.show;cbRedraw()},
- cbNow(){cloudPush(true).then(ok=>{toast(ok?'ক্লাউডে ব্যাকআপ রাখা হয়েছে':'এখন রাখা গেল না, পরে আবার চেষ্টা করুন')})},
- cbWa(){const m=`আমার FosholNexa খামারি অ্যাপের ব্যাকআপ কোড: ${cbFmt(CB.code)}\nনতুন ফোনে অ্যাপ খুলে সেটিংস > ক্লাউড ব্যাকআপে এই কোড লিখলে হিসাব ফিরে আসবে। কাউকে দেবেন না।`;
-  openExt('https://wa.me/?text='+encodeURIComponent(m))},
  cbLater(){try{localStorage.setItem('fn_cb_nudge',String(Date.now()))}catch(e){}render()},
- async cbOff(){if(confirmKey!=='cbOff'){askYesNo('cbOff',{title:'ক্লাউড ব্যাকআপ বন্ধ করবেন?',text:'ক্লাউড থেকে আপনার ব্যাকআপ মুছে যাবে। ফোনের হিসাব থাকবে।',yes:'হ্যাঁ, বন্ধ করুন',danger:1},()=>A.cbOff());return}confirmKey=null;
-  try{const {id}=await cbKeys(CB.code);await postJSON('/api/rate-submissions?cb=1',{action:'del',id},15000)}catch(e){}
-  CB.code='';CB.at=0;CB.hash='';CB.show=false;CB.state='idle';try{['fn_cb_code','fn_cb_at','fn_cb_hash'].forEach(k=>localStorage.removeItem(k))}catch(e){}cbRedraw();toast('ক্লাউড ব্যাকআপ বন্ধ করা হয়েছে')},
  async cbRestore(){if(CB.rbusy)return;const inp=$('#cbIn'),code=cbClean(inp&&inp.value);CB.rcode=inp?inp.value:'';
   const note=m=>fill('#cbNote',`<div class="cbnote">${m}</div>`);
   if(!/^[A-Z2-9]{12}$/.test(code))return note('কোডটা ১২টি অক্ষর/সংখ্যার হতে হবে, যেমন AB3K-9XQ2-MN7P');
-  if(confirmKey!=='cbRestore'&&cbHasData()){confirmKey='cbRestore';return note('এই ফোনের হিসাব মুছে ক্লাউডের হিসাব বসবে। ঠিক থাকলে আবার "হিসাব ফিরিয়ে আনুন" চাপুন।')}
+  if(confirmKey!=='cbRestore'&&cbHasData()){askYesNo('cbRestore',{title:'হিসাব ফিরিয়ে আনবেন?',text:'এই ফোনের এখনকার হিসাব মুছে ব্যাকআপের হিসাব বসবে।',yes:'হ্যাঁ, ফিরিয়ে আনুন',danger:1},()=>A.cbRestore());return}
   confirmKey=null;CB.rbusy=true;cbRedraw();
   try{const {id,key}=await cbKeys(code);const r=await postJSON('/api/rate-submissions?cb=1',{action:'get',id},20000);
    if(r.status===404){CB.rbusy=false;cbRedraw();return note('এই কোডে কোনো ব্যাকআপ পাওয়া যায়নি। কোডটা মিলিয়ে দেখুন।')}
    if(!r.ok||!r.b)throw 0;
    let d;try{d=await cbUnpack(r.b,key);repair(d)}catch(e){d=null}
    if(!valid(d)){CB.rbusy=false;cbRedraw();return note('ব্যাকআপ খোলা গেল না। কোডটা আবার দেখুন।')}
-  db=d;CB.code=code;CB.show=false;CB.hash='';try{localStorage.setItem('fn_cb_code',code);localStorage.removeItem('fn_cb_hash')}catch(e){}
-   CB.rbusy=false;CB.rcode='';const ok=save();go('home');if(ok){toast('হিসাব ফিরে এসেছে ✅');cloudPush(true)}
+  if(cbHasData())keepAside(JSON.stringify(db),'replaced');db=d;if(!PF.local){CB.code=code;CB.hash='';try{localStorage.setItem('fn_cb_code',code);localStorage.removeItem('fn_cb_hash')}catch(e){}}
+   CB.rbusy=false;CB.rcode='';const ok=save();go('home');if(ok){toast('হিসাব ফিরে এসেছে ✅');PF.local?pfPush(true):cloudPush(true)}
   }catch(e){CB.rbusy=false;cbRedraw();note('এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}}
 });
 // the sell-now screen (farm.js) needs the market list; farm.js loads before net.js, so its hooks are registered here
@@ -4720,9 +4706,13 @@ const glKeep=v=>{try{localStorage.setItem('fn_gl_v',JSON.stringify({v,t:Date.now
 const glDrop=()=>{try{localStorage.removeItem('fn_gl_v')}catch(e){}};
 function glResume(){if(PF.local||PF.gw||PF.gcfg!==true)return;let o=null;try{o=JSON.parse(localStorage.getItem('fn_gl_v')||'null')}catch(e){}
  if(!o||!o.v||Date.now()-o.t>300000){glDrop();return}PF.gb=1;PF.gw=1;render();pfGPoll(o.v,o.t)}
+// what this phone last had in step with the cloud: {id, t = the server's time of that copy}. Logging in again must never replace newer accounts on the phone by an older copy.
+const pfLast=()=>{try{return JSON.parse(localStorage.getItem('fn_pf_last')||'null')}catch(e){return null}};
+const pfMark=(id,t)=>{PF.at=Date.now();PF.state='ok';try{localStorage.setItem('fn_pf_last',JSON.stringify({id,t}));localStorage.setItem('fn_pf_at',String(PF.at))}catch(e){}};
+const pfSt=()=>`<p class="cbst">${PF.state==='busy'?'⏳ সেভ হচ্ছে…':PF.state==='fail'?'⚠️ নেট পেলে নিজে সেভ হবে':PF.state==='authbad'?'⚠️ আবার লগইন করতে হবে':PF.at?'✅ শেষ সেভ: '+cbWhen(PF.at):cbHasData()?'⏳ একটু পরে সেভ হবে':'✅ চালু আছে'}</p>${PF.state==='authbad'?'<button class="btn gold" data-act="pfRe">লগইন করুন</button>':''}`;
 async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;glDrop();PF.gw=0;PF.gb=0;PF.err='';
- if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}let d=null;try{if(x.b){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
-  try{localStorage.removeItem('fn_pf_hash')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':'স্বাগতম ✅');if(d)pfPush(true);else if(cbHasData())pfPush(true);go('home');return}
+ if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}const ls=pfLast(),mine=cbHasData()&&!!ls&&ls.id===g.id&&ls.t>=(x.t||0);let d=null;try{if(x.b&&!mine){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
+  const unread=!!x.b&&!mine&&!d;try{localStorage.removeItem('fn_pf_hash');if(unread)localStorage.setItem('fn_pf_keep','1');else localStorage.removeItem('fn_pf_keep')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':unread?'আগের হিসাব খোলা গেল না, কপি রাখা আছে':'স্বাগতম ✅');if(d){pfMark(g.id,x.t||0);try{localStorage.setItem('fn_pf_hash',cbSig())}catch(e){}}else if(cbHasData())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
  if(!tok){PF.gb=0;PF.gw=0;render();PF.nat=0;if(err==='cancel')return toast('লগইন হয়নি, আবার চাপুন');try{localStorage.setItem('fn_gl_err',String(err).slice(0,200))}catch(e){}return A.pfGoogle()}
@@ -4735,15 +4725,16 @@ async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){glDrop();
  setTimeout(()=>pfGPoll(v,t0),2500)}
 // quiet upload of the accounts, same rules as the code backup (batched, only when changed)
 function pfDirty(){if(!PF.local||locked)return;clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),Math.max(25000,PF.at+CB_GAP-Date.now()))}
-async function pfPush(force){const l=PF.local;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force)return false;
+async function pfPush(force){const l=PF.local;if(PF.state==='authbad')return false;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force)return false;
  const sig=cbSig();let h='';try{h=localStorage.getItem('fn_pf_hash')||''}catch(e){}if(!force&&sig===h)return true;PF.busyPush=true;PF.state='busy';
- try{const b=await cbPack(db,await pfData(cbUn64(l.k)));const r=await postJSON(PFU,{action:'put',id:l.id,auth:l.auth,b},20000);
-  if(!r.ok){if(r.status===401){PF.state='authbad';return false}throw 0}
-  PF.at=Date.now();PF.state='ok';try{localStorage.setItem('fn_pf_at',String(PF.at));localStorage.setItem('fn_pf_hash',sig)}catch(e){}return true
+ try{const b=await cbPack(db,await pfData(cbUn64(l.k)));let kp=false;try{kp=localStorage.getItem('fn_pf_keep')==='1'}catch(e){}const r=await postJSON(PFU,{action:'put',id:l.id,auth:l.auth,b,...(kp?{keep:1}:{})},20000);
+  if(!r.ok){if(r.status===401||r.status===404){PF.state='authbad';return false}throw 0}
+  pfMark(l.id,r.t||0);try{localStorage.setItem('fn_pf_hash',sig);localStorage.removeItem('fn_pf_keep')}catch(e){}return true
  }catch(e){PF.state='fail';clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),120000);return false}
- finally{PF.busyPush=false;if(view==='profile')render()}}
+ finally{PF.busyPush=false;if(view==='profile'&&PF.mode==='menu')render();else if(view==='backup')fill('#cbBox',cbCard())}}
 setTimeout(()=>{if(PF.local&&cbHasData())pfPush(false)},9000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>60000)pfPush(false)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>10000)pfPush(false)});
+window.addEventListener('online',()=>{if(PF.local&&PF.state==='fail')pfPush(false)});
 const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist'};
 const pfInp=(id,l,ph,extra='')=>{const i=`<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?(PF.v[PFV[id]]||''):'')}" ${extra}>`;return `<label for="${id}">${l}</label>`+(/type="password"/.test(extra)?`<div class="pwrap">${i}<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button></div>`:i)};
 const pfKeep=()=>{for(const [id,k] of Object.entries(PFV)){const e=$('#'+id);if(e)PF.v[k]=e.value}};
@@ -4780,7 +4771,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  let body='';
  if(!cbSupported())body='<div class="card"><p>এই ফোনের ব্রাউজারে প্রোফাইল চলছে না।</p></div>';
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
- else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}<p class="cbst">${PF.state==='busy'?'⏳ ব্যাকআপ হচ্ছে…':PF.state==='fail'?'⚠️ এবার ব্যাকআপ হয়নি, নিজে আবার চেষ্টা করবে':PF.state==='authbad'?'⚠️ আবার লগইন করুন':PF.at?'✅ শেষ ব্যাকআপ: '+cbWhen(PF.at):'⏳ প্রথম ব্যাকআপ হবে…'}</p>${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম দিন'}</button>${l.ls?`<button class="btn ${l.cl?'line':'gold'}" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ সরাসরি কল চালু · বন্ধ করুন':'সরাসরি কল ও WhatsApp চালু করুন'}</button>`:''}`:''}<button class="btn gold" data-act="pfNow" ${PF.busyPush?'disabled':''}>এখনই ব্যাকআপ রাখুন</button><button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
+ else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}${pfSt()}${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম দিন'}</button>${l.ls?`<button class="btn ${l.cl?'line':'gold'}" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ সরাসরি কল চালু · বন্ধ করুন':'সরাসরি কল ও WhatsApp চালু করুন'}</button>`:''}`:''}<button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
  else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfMobF(l.ph)}${pfDistF(l.dt)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
  else if(m==='new')body=pfNewForm();
@@ -4855,7 +4846,7 @@ Object.assign(A,{
    try{localStorage.removeItem('fn_pf_hash')}catch(e){}
    await pfFinish({id,name:r.name,type:r.type,auth,k:cbB64(K)},d,'নতুন পিন বসেছে ✅')
   }catch(e){pfSet('forgot','এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}},
- pfNow(){pfPush(true).then(ok=>toast(ok?'ব্যাকআপ রাখা হয়েছে':'এখন রাখা গেল না, পরে আবার চেষ্টা করুন'))},
+ pfRe(){pfSave(null);PF.state='idle';A.pfOpen()},
  async pfDel(){const l=PF.local;if(!l||PF.busy)return;if(confirmKey!=='pfDel'){askYesNo('pfDel',{title:'প্রোফাইল মুছে ফেলবেন?',text:'সার্ভার থেকে আপনার প্রোফাইল, নাম, মোবাইল নম্বর, জেলা ও ক্লাউড ব্যাকআপ মুছে যাবে। এটা ফেরানো যাবে না। এই ফোনের হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, মুছে ফেলুন',no:'না, থাকুন',danger:1},()=>A.pfDel());return}confirmKey=null;
   PF.busy=true;render();
   try{const r=await postJSON(PFU,{action:'del',id:l.id,auth:l.auth},20000);PF.busy=false;
@@ -4870,7 +4861,7 @@ Object.assign(A,{
  async pfList(){const l=PF.local;if(!l||PF.busy)return;if(!l.ph||!l.dt)return toast('আগে মোবাইল নম্বর ও জেলা দিন');const on=l.ls?0:1;PF.busy=true;
   try{const r=await postJSON(PFU,{action:'dir',id:l.id,auth:l.auth,on:!!on},20000);PF.busy=false;if(!r.ok)throw 0;pfSave({...l,ls:on,...(on?{}:{cl:0})});toast(on?'তালিকায় নাম যোগ হয়েছে ✅':'তালিকা থেকে সরানো হয়েছে');if(view==='profile')render()}
   catch(e){PF.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
- pfOut(){if(confirmKey!=='pfOut'){askYesNo('pfOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.pfOut());return}confirmKey=null;pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
+ async pfOut(){if(confirmKey!=='pfOut'){askYesNo('pfOut',{title:'লগআউট করবেন?',text:'এই ফোন থেকে প্রোফাইল বের হবে। আপনার হিসাব ফোনেই থাকবে।',yes:'হ্যাঁ, লগআউট',no:'না, থাকুন',danger:1},()=>A.pfOut());return}confirmKey=null;if(cbHasData()){toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}pfSave(null);PF.mode='menu';PF.state='idle';render();toast('এই ফোন থেকে বের হয়েছেন। হিসাব ফোনে থেকে গেছে।')},
  pfRecWa(){openExt('https://wa.me/?text='+encodeURIComponent(`আমার FosholNexa প্রোফাইলের রিকভারি কোড: ${pfRecFmt(PF.rec)}\nপিন ভুলে গেলে এই কোড দিয়ে নতুন পিন দিতে পারব। কাউকে দেবেন না।`))}
 });
 
@@ -4925,7 +4916,7 @@ const DR_ITEMS=[
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
  ['book','#e1effa','খামার পরিচালনা গাইড',{go:'guide'},DR_ALL,1],
  ['books','#f3ecdf','বই',{go:'books'},DR_ALL,3],
- ['cog','#ececec','সেটিংস ও ব্যাকআপ',{go:'backup'},DR_ALL,3]];
+ ['cog','#ececec','সেটিংস',{go:'backup'},DR_ALL,3]];
 const drType=()=>(typeof PF==='object'&&PF.local&&PF.local.type)||'';
 const DR_SEC=['মূল','আমার খামার','বাজার','আরও'];
 function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'',g=!!(l&&/^g-/.test(l.id||''));

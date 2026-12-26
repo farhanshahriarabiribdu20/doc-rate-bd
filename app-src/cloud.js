@@ -27,8 +27,8 @@ const cbSupported=()=>!!(window.crypto&&crypto.subtle&&crypto.getRandomValues&&w
 const cbHasData=()=>db.batches.length>0||(db.reminders&&db.reminders.length>0);
 const cbSig=()=>{const s=JSON.stringify(db);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return h+':'+s.length};
 // called from save(): remember that something changed and upload quietly later
-function cloudDirty(){if(typeof pfDirty==='function')pfDirty();if(!CB.code||CB.off||locked)return;CB.dirty=true;clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),Math.max(20000,CB.at+CB_GAP-Date.now()))}
-async function cloudPush(force){if(CB.busy||!CB.code||!cbSupported()||locked)return false;if(!cbHasData()&&!force)return false;
+function cloudDirty(){if(typeof pfDirty==='function')pfDirty();if(!CB.code||CB.off||locked||PF.local)return;CB.dirty=true;clearTimeout(CB.timer);CB.timer=setTimeout(()=>cloudPush(false),Math.max(20000,CB.at+CB_GAP-Date.now()))}
+async function cloudPush(force){if(CB.busy||PF.local||!CB.code||!cbSupported()||locked)return false;if(!cbHasData()&&!force)return false;
  const sig=cbSig();if(!force&&sig===CB.hash&&!CB.dirty)return true;CB.busy=true;CB.state='busy';
  try{const {id,key}=await cbKeys(CB.code),b=await cbPack(db,key);
   const r=await postJSON('/api/rate-submissions?cb=1',{action:'put',id,b},20000);
@@ -40,46 +40,31 @@ async function cloudPush(force){if(CB.busy||!CB.code||!cbSupported()||locked)ret
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&CB.dirty&&CB.code&&Date.now()-CB.at>60000)cloudPush(false)});
 setTimeout(()=>{if(CB.code&&!CB.off&&cbHasData()&&cbSig()!==CB.hash)cloudPush(false)},8000);
 const cbWhen=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<2?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
+// The Google login is the backup (owner, 26 Dec 2026): one status card, nothing to press. The code backup is no longer offered; a phone
+// without a login that already has a code keeps uploading quietly. Old codes and files can still be put back from cbOld().
 function cbCard(){
- if(!cbSupported())return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এই ফোনের ব্রাউজারে এটা চলছে না। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
- if(CB.off)return `<div class="card"><h2>☁️ ক্লাউড ব্যাকআপ</h2><p class="mut">এখন চালু নেই। নিচের ফাইল ব্যাকআপ ব্যবহার করুন।</p></div>`;
- const rest=`<div class="cbrest"><label for="cbIn">নতুন ফোনে? আপনার কোডটি লিখুন</label><input id="cbIn" value="${esc(CB.rcode)}" placeholder="XXXX-XXXX-XXXX" maxlength="14" autocapitalize="characters" autocomplete="off" inputmode="text"><button class="btn line" data-act="cbRestore" ${CB.rbusy?'disabled':''} style="margin-top:8px">${CB.rbusy?'খোঁজা হচ্ছে…':'হিসাব ফিরিয়ে আনুন'}</button><div id="cbNote"></div></div>`;
- if(!CB.code)return `<div class="card cbcard"><h2>☁️ ক্লাউডে ব্যাকআপ রাখুন</h2><p>ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। লগইন লাগে না, বিনা পয়সায়।</p><button class="btn gold" data-act="cbOn">চালু করুন</button>${rest}</div>`;
- const st=CB.state==='busy'?'⏳ রাখা হচ্ছে…':CB.state==='fail'?'⚠️ এবার রাখা যায়নি, একটু পরে নিজে আবার চেষ্টা করবে':CB.at?`✅ শেষ ব্যাকআপ: ${cbWhen(CB.at)}`:'⏳ প্রথম ব্যাকআপ হচ্ছে…';
- return `<div class="card cbcard"><h2>☁️ ক্লাউড ব্যাকআপ চালু আছে</h2><p class="cbst">${st}</p>
- <div class="cbcode"><span>আপনার গোপন কোড</span><b id="cbCodeV">${CB.show?cbFmt(CB.code):'••••-••••-••••'}</b></div>
- <button class="btn gold" data-act="cbWa">কোডটা WhatsApp-এ নিজেকে পাঠান</button>
- <button class="btn line" data-act="cbShow" style="margin-top:8px">${CB.show?'কোড লুকান':'কোড দেখুন'}</button>
- <p class="mut" style="margin-top:8px"><b>কোডটা হারাবেন না।</b> কোড ছাড়া হিসাব ফেরানো যায় না। কাউকে দেবেন না।</p>
- <button class="btn line" data-act="cbNow" style="margin-top:8px" ${CB.busy?'disabled':''}>এখনই ব্যাকআপ রাখুন</button>${rest}
- <button class="btn line" data-act="cbOff" style="margin-top:12px">ক্লাউড ব্যাকআপ বন্ধ করুন</button></div>`}
-const cbRedraw=()=>fill('#cbBox',cbCard());
+ if(PF.local)return `<div class="card cbcard"><h2>হিসাব নিজে সেভ হয়</h2>${pfSt()}</div>`;
+ return cbSupported()?`<div class="card cbcard"><h2>হিসাব নিজে সেভ হবে</h2><p>Gmail দিয়ে শুধু লগইন করুন।</p><button class="btn gold" data-act="pfOpen">লগইন করুন</button></div>`:`<div class="card cbcard"><h2>ব্যাকআপ</h2><button class="btn gold" data-act="saveBackup">ব্যাকআপ ফাইল রাখুন</button></div>`}
+const cbOld=()=>`<details class="card cbold"><summary>পুরোনো ব্যাকআপ ফেরান</summary>${cbSupported()?`<label for="cbIn">ব্যাকআপ কোড</label><input id="cbIn" value="${esc(CB.rcode)}" placeholder="XXXX-XXXX-XXXX" maxlength="14" autocapitalize="characters" autocomplete="off" inputmode="text"><button class="btn line" id="cbRb" data-act="cbRestore" ${CB.rbusy?'disabled':''} style="margin-top:8px">ফিরিয়ে আনুন</button><div id="cbNote"></div>`:''}<label for="backupFile">ব্যাকআপ ফাইল</label><input id="backupFile" type="file"><textarea id="in" hidden></textarea></details>`;
+const cbRedraw=()=>{const b=$('#cbRb');if(b){b.disabled=CB.rbusy;b.textContent=CB.rbusy?'খোঁজা হচ্ছে…':'ফিরিয়ে আনুন'}};
 // a small nudge on Home for people who have accounts but no cloud copy
-function cloudNudge(){if(CB.code||CB.off||!cbSupported()||!db.batches.length)return '';let t=0;try{t=Number(localStorage.getItem('fn_cb_nudge'))||0}catch(e){}
+function cloudNudge(){if(PF.local||CB.code||CB.off||!cbSupported()||!db.batches.length)return '';let t=0;try{t=Number(localStorage.getItem('fn_cb_nudge'))||0}catch(e){}
  if(Date.now()-t<3*864e5)return '';
- return `<div class="card cbnudge"><b>☁️ হিসাব হারানোর ভয় নেই</b><p>ফোন হারালে বা বদলালে আপনার হিসাব চলে যায়। এক চাপে ক্লাউডে রাখুন।</p><div class="grid2"><button class="btn gold" data-go="backup">রাখুন</button><button class="btn line" data-act="cbLater">পরে</button></div></div>`}
+ return `<div class="card cbnudge"><b>☁️ হিসাব হারানোর ভয় নেই</b><p>Gmail দিয়ে লগইন করলেই হিসাব নিজে সেভ হবে।</p><div class="grid2"><button class="btn gold" data-act="pfOpen">লগইন করুন</button><button class="btn line" data-act="cbLater">পরে</button></div></div>`}
 Object.assign(A,{
- cbOn(){if(!cbSupported())throw 'এই ফোনে চলছে না';CB.code=cbNew();CB.show=true;CB.hash='';try{localStorage.setItem('fn_cb_code',CB.code);localStorage.removeItem('fn_cb_hash')}catch(e){}cbRedraw();cloudPush(true)},
- cbShow(){CB.show=!CB.show;cbRedraw()},
- cbNow(){cloudPush(true).then(ok=>{toast(ok?'ক্লাউডে ব্যাকআপ রাখা হয়েছে':'এখন রাখা গেল না, পরে আবার চেষ্টা করুন')})},
- cbWa(){const m=`আমার FosholNexa খামারি অ্যাপের ব্যাকআপ কোড: ${cbFmt(CB.code)}\nনতুন ফোনে অ্যাপ খুলে সেটিংস > ক্লাউড ব্যাকআপে এই কোড লিখলে হিসাব ফিরে আসবে। কাউকে দেবেন না।`;
-  openExt('https://wa.me/?text='+encodeURIComponent(m))},
  cbLater(){try{localStorage.setItem('fn_cb_nudge',String(Date.now()))}catch(e){}render()},
- async cbOff(){if(confirmKey!=='cbOff'){askYesNo('cbOff',{title:'ক্লাউড ব্যাকআপ বন্ধ করবেন?',text:'ক্লাউড থেকে আপনার ব্যাকআপ মুছে যাবে। ফোনের হিসাব থাকবে।',yes:'হ্যাঁ, বন্ধ করুন',danger:1},()=>A.cbOff());return}confirmKey=null;
-  try{const {id}=await cbKeys(CB.code);await postJSON('/api/rate-submissions?cb=1',{action:'del',id},15000)}catch(e){}
-  CB.code='';CB.at=0;CB.hash='';CB.show=false;CB.state='idle';try{['fn_cb_code','fn_cb_at','fn_cb_hash'].forEach(k=>localStorage.removeItem(k))}catch(e){}cbRedraw();toast('ক্লাউড ব্যাকআপ বন্ধ করা হয়েছে')},
  async cbRestore(){if(CB.rbusy)return;const inp=$('#cbIn'),code=cbClean(inp&&inp.value);CB.rcode=inp?inp.value:'';
   const note=m=>fill('#cbNote',`<div class="cbnote">${m}</div>`);
   if(!/^[A-Z2-9]{12}$/.test(code))return note('কোডটা ১২টি অক্ষর/সংখ্যার হতে হবে, যেমন AB3K-9XQ2-MN7P');
-  if(confirmKey!=='cbRestore'&&cbHasData()){confirmKey='cbRestore';return note('এই ফোনের হিসাব মুছে ক্লাউডের হিসাব বসবে। ঠিক থাকলে আবার "হিসাব ফিরিয়ে আনুন" চাপুন।')}
+  if(confirmKey!=='cbRestore'&&cbHasData()){askYesNo('cbRestore',{title:'হিসাব ফিরিয়ে আনবেন?',text:'এই ফোনের এখনকার হিসাব মুছে ব্যাকআপের হিসাব বসবে।',yes:'হ্যাঁ, ফিরিয়ে আনুন',danger:1},()=>A.cbRestore());return}
   confirmKey=null;CB.rbusy=true;cbRedraw();
   try{const {id,key}=await cbKeys(code);const r=await postJSON('/api/rate-submissions?cb=1',{action:'get',id},20000);
    if(r.status===404){CB.rbusy=false;cbRedraw();return note('এই কোডে কোনো ব্যাকআপ পাওয়া যায়নি। কোডটা মিলিয়ে দেখুন।')}
    if(!r.ok||!r.b)throw 0;
    let d;try{d=await cbUnpack(r.b,key);repair(d)}catch(e){d=null}
    if(!valid(d)){CB.rbusy=false;cbRedraw();return note('ব্যাকআপ খোলা গেল না। কোডটা আবার দেখুন।')}
-  db=d;CB.code=code;CB.show=false;CB.hash='';try{localStorage.setItem('fn_cb_code',code);localStorage.removeItem('fn_cb_hash')}catch(e){}
-   CB.rbusy=false;CB.rcode='';const ok=save();go('home');if(ok){toast('হিসাব ফিরে এসেছে ✅');cloudPush(true)}
+  if(cbHasData())keepAside(JSON.stringify(db),'replaced');db=d;if(!PF.local){CB.code=code;CB.hash='';try{localStorage.setItem('fn_cb_code',code);localStorage.removeItem('fn_cb_hash')}catch(e){}}
+   CB.rbusy=false;CB.rcode='';const ok=save();go('home');if(ok){toast('হিসাব ফিরে এসেছে ✅');PF.local?pfPush(true):cloudPush(true)}
   }catch(e){CB.rbusy=false;cbRedraw();note('এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।')}}
 });
 // the sell-now screen (farm.js) needs the market list; farm.js loads before net.js, so its hooks are registered here

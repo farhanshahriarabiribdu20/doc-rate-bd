@@ -110,7 +110,8 @@ export default async function handler(req, res) {
       if (body.ticket) await ticketDrop(body.ticket);
       return res.status(200).json({ success: true });
     }
-    if (tooMany(`l${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });
+    // uploads are counted per profile: many phones share one mobile-network address
+    if (act === 'put' ? tooMany(`p${body.id}`, 60) || tooMany(`P${ip}`, 1500) : tooMany(`l${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });
     const doc = await getDoc(path);
     if (!doc) return res.status(404).json({ success: false, error: 'not found' });
     if (act === 'setc') {
@@ -141,8 +142,10 @@ export default async function handler(req, res) {
       if (act === 'del') { await delDocs([path]); if (doc.ls) await dirDrop(body.id); return res.status(200).json({ success: true }); }
       const b = typeof body.b === 'string' ? body.b : '';
       if (!b || b.length > MAX_B || !/^[A-Za-z0-9+/=_-]+$/.test(b)) return res.status(400).json({ success: false, error: 'bad data' });
-      await putDoc(path, { ...doc, b, t: Date.now() });
-      return res.status(200).json({ success: true, t: Date.now() });
+      const t = Date.now();
+      // keep: this phone could not open the stored copy, so that copy is set aside (ob), never lost
+      await putDoc(path, { ...doc, ...(body.keep && doc.b ? { ob: doc.b } : {}), b, t });
+      return res.status(200).json({ success: true, t });
     }
     if (act === 'rec1' || act === 'rec2') {
       const c = await check(path, doc, 'ra', body.rauth);

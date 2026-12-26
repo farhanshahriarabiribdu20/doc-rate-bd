@@ -65,7 +65,7 @@ ${linkRow('phone','ফোন করুন','০১৭৯০-২২০৬৮৬ (
 <div id="dyn" class="stack"></div>
 <div class="card"><h2>মতামত দিন</h2><select data-change="fbk" aria-label="বিষয়">${FB_KINDS.map(k=>`<option ${k===feedback.kind?'selected':''}>${k}</option>`).join('')}</select><textarea class="plain" data-input="fbt" maxlength="2000" placeholder="আপনার কথা লিখুন" aria-label="মতামত">${esc(feedback.text)}</textarea><input data-input="fbn" maxlength="80" value="${esc(feedback.name)}" placeholder="আপনার নাম (লিখতেই হবে)" aria-label="নাম" required><input data-input="fbp" type="tel" maxlength="20" value="${esc(feedback.phone)}" placeholder="মোবাইল নম্বর, যেমন ০১৭XXXXXXXX (লিখতেই হবে)" aria-label="মোবাইল নম্বর" inputmode="numeric" required>${hp}<button class="btn" data-act="sendFeedback" id="go" style="margin-top:8px">মতামত পাঠান</button></div>
 <button class="btn gold" data-act="shareApp">অ্যাপটি অন্য খামারিকে পাঠান</button>
-${listrow('backup','clip','সেটিংস ও ব্যাকআপ')}</main>`;
+${listrow('backup','clip','সেটিংস')}</main>`;
 const CICON={'ইউটিউব চ্যানেল':'yt','ফেসবুক পেজ':'fb','ফেসবুক গ্রুপ':'fb','ওয়েবসাইট':'web','হোয়াটসঅ্যাপ গ্রুপ':'wa','টেলিগ্রাম':'tg'};
 PART.contact=()=>fill('#dyn',channels().map(c=>linkRow(CICON[c[0]]||'phone',c[0],c[1],c[2])).join(''));
 LOAD.contact=()=>need('site');

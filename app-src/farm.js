@@ -172,7 +172,7 @@ A.saveBackup=()=>{const name=`fosholnexa-backup-${today()}.json`,text=JSON.strin
  if(window.FNApp&&FNApp.shareImage){FNApp.save(name,'application/json',b64(text));return}
  download(new Blob([text],{type:'application/json'}),name);toast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে')};
 document.addEventListener('change',async e=>{if(e.target.id!=='backupFile')return;const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
- try{if(f.size>5e6)throw 0;const raw=await f.text(),d=JSON.parse(raw);if(!valid(d))throw 0;const box=$('#in');if(box){box.value=raw;confirmKey=null;fill('#fileNote',`<div class="testbar"><b>ফাইল পড়া হয়েছে:</b> ${bn(d.batches.length)}টি ব্যাচ, ${bn(d.reminders.length)}টি রিমাইন্ডার। নিচের "ফিরিয়ে আনুন" চাপুন।</div>`);$('[data-act=restore]').scrollIntoView({block:'center'})}}catch(err){toast('এটি এই অ্যাপের ব্যাকআপ ফাইল নয়')}});
+ try{if(f.size>5e6)throw 0;const raw=await f.text(),d=JSON.parse(raw);if(!valid(d))throw 0;const box=$('#in');if(box){box.value=raw;confirmKey=null;A.restore()}}catch(err){toast('এটি এই অ্যাপের ব্যাকআপ ফাইল নয়')}});
 const bigOn=()=>{try{return localStorage.getItem('fn_app_big')==='1'}catch(e){return false}};
 const applyBig=()=>document.documentElement.classList.toggle('big',bigOn());
 A.bigText=()=>{try{localStorage.setItem('fn_app_big',bigOn()?'0':'1')}catch(e){}applyBig();render()};
