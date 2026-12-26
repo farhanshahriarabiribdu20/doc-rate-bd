@@ -30,8 +30,8 @@ const noteList=()=>String(NET.chick&&NET.chick.data?.note||'').split('\n').map(x
 function noteRun(){const b=$('#noteBar');if(!b)return;const l=noteList(),k=l.join('\n');if(b.dataset.k===k)return;b.dataset.k=k;
  if(!l.length){b.innerHTML='';return}
  const run=l.map(x=>`<span>${esc(x)}</span>`).join('');
- b.innerHTML=`<div class="nbbar" role="region" aria-label="নোটিশ"><b class="nblab">${img('horn')}নোটিশ</b><div class="nbwin"><div class="nbtrk"><div class="nbrun">${run}</div><div class="nbrun nbtwo" aria-hidden="true">${run}</div></div></div></div>`;
- const t=b.querySelector('.nbtrk'),w=t.firstElementChild.offsetWidth;t.style.animationDuration=Math.max(7,Math.round(w/45))+'s'}
+ b.innerHTML=`<div class="nbbar" role="region" aria-label="নোটিশ"><span class="nbico">${img('horn')}</span><div class="nbwin"><div class="nbtrk"><div class="nbrun">${run}</div><div class="nbrun nbtwo" aria-hidden="true">${run}</div></div></div></div>`;
+ const t=b.querySelector('.nbtrk'),w=t.firstElementChild.offsetWidth;t.style.animationDuration=Math.max(6,w/60).toFixed(3)+'s'} // 60 px a second = one whole pixel per frame, so the letters stay sharp and even
 // "আজকের বাচ্চার (DOC) দর" on the home screen: the average chick rate per kind (all zones) with the lowest-highest range, from today's list
 // (the admin's report-date rows with visitor rates laid over them, the same list the DOC screen draws from). Nothing is shown until the list is here.
 function homeDoc(){const s=NET.site.data;if(!s)return '';
