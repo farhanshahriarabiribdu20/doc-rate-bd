@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Trash2, Loader2, Save, Bell } from 'lucide-react';
-import { galleryAdmin, fetchPushCount, pushSend } from '../services/api';
+import { ImagePlus, Trash2, Loader2, Save } from 'lucide-react';
+import { galleryAdmin, pushSend } from '../services/api';
 import { compressImageHD } from '../utils/compressImage';
-import NewsAdminCard from './NewsAdminCard';
 
 const TARGETS = [['all', 'দুই ট্যাবেই'], ['doc', 'বাচ্চার (DOC) ট্যাবে'], ['ready', 'রেডি মুরগি ট্যাবে']];
 const KIND_NAME = { doc: 'বাচ্চার (DOC) রেটের', ready: 'রেডি মুরগির রেটের' };
@@ -29,9 +28,6 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
   const [busy, setBusy] = useState(false);
   const [edits, setEdits] = useState({}); // id -> { caption, target }
   const [notify, setNotify] = useState(true); // send a phone notification after publishing
-  const [subs, setSubs] = useState(null);     // { total, doc, ready } people who turned notifications on
-
-  useEffect(() => { fetchPushCount(adminKey).then(setSubs); }, [adminKey]);
 
   // one notification for the whole upload (never one per picture)
   const sendPush = async (cap, tgt, auto) => {
@@ -142,16 +138,9 @@ export default function GalleryAdminPanel({ adminKey, gallery, onChange, showToa
             <input type="checkbox" disabled={!KIND_NAME[target]} checked={notify && !!KIND_NAME[target]} onChange={(e) => setNotify(e.target.checked)} className="mt-0.5 accent-emerald-600" />
             <span>🔔 {KIND_NAME[target] ? `ছবির সাথে শুধু ${KIND_NAME[target]} নোটিফিকেশন যাবে` : target ? 'দুই ট্যাবের ছবিতে নোটিফিকেশন যায় না' : 'ছবির সাথে নোটিফিকেশন পাঠান'} <span className="font-normal text-slate-500">(ক্যাপশনটি নোটিফিকেশনে যাবে)</span></span>
           </label>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600">
-            <span>{subs ? `এখন নোটিফিকেশন চালু আছে ${subs.total} জনের (বাচ্চা ${subs.doc}, ব্রয়লার ${subs.ready})` : 'গ্রাহক সংখ্যা লোড হচ্ছে…'}</span>
-            <button type="button" disabled={busy || !KIND_NAME[target]} onClick={async () => { if (!window.confirm(`এখনই ${KIND_NAME[target]} নোটিফিকেশন পাঠাবেন?`)) return; setBusy(true); await sendPush(caption.trim(), target); setBusy(false); }}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 font-black cursor-pointer disabled:opacity-50"><Bell className="w-3.5 h-3.5" /> এখনই পাঠান</button>
-          </div>
         </div>
         <p className="text-[11px] text-slate-500">ছবি আপলোডের আগে আপনা-আপনি ছোট করা হয় (ফ্রি স্টোরেজ বাঁচাতে)। সর্বোচ্চ ৪০টি ছবি রাখা যায়। একসাথে একাধিক ছবিও দেওয়া যায়।</p>
       </div>
-
-      <NewsAdminCard adminKey={adminKey} showToast={showToast} />
 
       {images.length > 0 && (
         <p className="text-xs font-bold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
