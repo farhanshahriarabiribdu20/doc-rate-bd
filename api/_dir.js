@@ -14,6 +14,7 @@
 //   GET  (public)  ?dir=1&d=<district>[&t=dealer|paikar] -> { items: [{ id, n, t, d, p, v }] }   verified first, then newest
 //   GET  (admin)   ?dir=1&admin=1       -> every row + the blocked ids
 //   POST (admin)   {action:'verify', id, v:1|0} | {action:'remove', id} | {action:'unblock', id} | {action:'add', n, t, d, p}
+import { later, notifyNew } from './_activity.js';
 import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
@@ -27,6 +28,8 @@ const dayKey = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 1
 const reveals = new Map(); // profile id -> { day, n }: numbers opened today (memory only, no writes)
 const REVEAL_MAX = 25;
 const ID_RE = /^[pm]-[a-f0-9]{16}$/;
+
+const tellNew = (row) => notifyNew('dir', { title: '🤝 তালিকায় নতুন '+(row.t === 'dealer' ? 'ডিলার' : 'পাইকার'), body: `${row.d} জেলা থেকে যুক্ত হয়েছেন` }).catch((err) => console.error('dir note failed', err));
 
 async function load() {
   const d = await getDoc(PATH); // a failed read throws, it is never mistaken for an empty list
@@ -56,6 +59,7 @@ export async function dirSync(profileId, doc) {
       d.items.push(row);
     }
     await save(d);
+    if (at < 0) await tellNew(row);
   } catch (err) { console.error('dir sync failed', err); }
 }
 
@@ -119,6 +123,7 @@ async function selfRow(req, res, body) {
   if (old && old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && !!old.cl === !!row.cl && old.s) return res.status(200).json({ success: true });
   if (old) d.items[at] = row; else d.items.push(row);
   await save(d);
+  if (!old) await later(req, () => tellNew(row));
   return res.status(200).json({ success: true });
 }
 

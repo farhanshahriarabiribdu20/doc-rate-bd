@@ -13,6 +13,7 @@
 import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, delDocs, delDocsBefore, readDocsRange, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
+import { later, notifyProfile } from './_activity.js';
 import { clean, phOf, pubId, authProfile } from './_dirlib.js';
 
 const KEEP_DAYS = 30;
@@ -63,7 +64,7 @@ export default async function dmHandler(req, res) {
       const cut = Date.now() - KEEP_DAYS * 86400000;
       const items = rows.map((r) => ({ mid: midOf(r.path), ...r.data })).filter((x) => Number(x.t) > cut).reverse()
         .map((x) => ({ mid: x.mid, f: x.f, fn: x.fn, ft: x.ft, fd: x.fd, text: x.text, ph: x.ph || '', re: x.re || '', t: x.t }));
-      return res.status(200).json({ success: true, enabled: true, items });
+      return res.status(200).json({ success: true, enabled: true, me: mine, items });
     }
 
     if (body.action === 'del') {
@@ -99,6 +100,7 @@ export default async function dmHandler(req, res) {
         f: mine, fn: clean(me.n, 40), ft: me.k, fd: clean(me.dt, 20), text, t: Date.now(),
         ...(body.sp === true && phOf(me.ph) ? { ph: phOf(me.ph) } : {}), ...(re ? { re } : {}),
       });
+      await later(req, () => notifyProfile(to));
       if (Math.random() < 0.1) await sweep(to);
       return res.status(200).json({ success: true, mid });
     }

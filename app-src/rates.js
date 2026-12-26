@@ -489,7 +489,7 @@ async function sendRate(){
  if(Object.values(values).some(v=>!(Number(v)>0)))throw 'সঠিক সংখ্যা লিখুন';
  const name=$('#sname').value.trim(),website=$('#hp').value;
  const pa=typeof ptAuth==='function'&&ptAuth(),au=pa?{gid:pa.id,gauth:pa.auth}:{},sig=target+JSON.stringify(values);
- const body=k==='district'?{district:target,values,name,check:true,again:farSig===sig,...au,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),...au,website};
+ const body=k==='district'?{district:target,values,name,check:true,again:farSig===sig,dev:chatDev(),...au,website}:{kind:k==='mokam'?'ready':'doc',targetId:target,targetLabel:$('#tg').selectedOptions[0].textContent,...(k==='mokam'?{values}:{rate:values.rate,zoneId:$('#zone').value}),name,phone:$('#sphone').value.trim(),note:$('#snote').value.trim(),dev:chatDev(),...au,website};
  sending=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
  const r=await postJSON(k==='district'?'/api/feedback?reports=1':'/api/rate-submissions',body);
  sending=false;

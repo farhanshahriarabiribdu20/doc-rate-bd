@@ -6,6 +6,9 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow, count } from './_budget.js';
 import { awardAuth } from './_points.js';
+import { later, notifyNew } from './_activity.js';
+import { priceLine } from './_news.js';
+import { devHash } from './_push.js';
 
 // ---- "is this rate correct?" votes (?votes=1) ----
 // One small blob holds today's counts: { date, c: { 'Company|Breed': [up, down] }, flushedAt }.
@@ -210,6 +213,11 @@ async function reportsHandler(req, res, districts) {
   d[district] = list.slice(-REPORT_KEEP);
   await writeFresh(REPORTS_PATH, { date: today, d }, stored?.v);
   if (firstToday) await awardAuth(body.gid, body.gauth, 'rate'); // leaderboard points, once per rate per day (never throws)
+  // tell the others: birds only (eggs have no tab), never an unusual price that was sent anyway, no names (they are not checked)
+  // the price itself is only told when 3+ people sent this bird today and it is close to their median: one typing mistake must not reach every phone
+  const line = priceLine(f);
+  const sure = Object.keys(f).filter((k) => !k.startsWith('egg')).every((k) => { const c = reportStats(k, district, d).country; return c.n >= 3 && Math.abs(f[k] - c.med) / c.med <= REPORT_FAR; });
+  if (line && firstToday && body.again !== true) await later(req, () => notifyNew('ready', { title: '🐔 রেডি মুরগির নতুন রেট এসেছে', body: sure ? `${district}: ${line}` : `${district} থেকে নতুন রেট`, dev: /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '' }));
   const field = Object.keys(f)[0];
   return res.status(201).json({ success: true, field, stats: reportStats(field, district, d) });
 }

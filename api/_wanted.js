@@ -9,10 +9,12 @@
 import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
+import { AD_LABEL } from './market.js';
 import { authProfile, pubId } from './_dirlib.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
+import { later, notifyNew, notifyOne } from './_activity.js';
 import { decodeImage, EXT } from './_community.js';
 
 const PREFIX = 'wanted/';
@@ -162,10 +164,12 @@ export default async function wantedHandler(req, res) {
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 12) return res.status(429).json({ success: false, error: 'অনেক লেখা হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
       if (!re && mine.filter((r) => !r.data.re && now - tsOf(r.path) < 864e5).length >= 5) return res.status(429).json({ success: false, error: 'আজ অনেক পোস্ট হয়ে গেছে, কাল আবার দিন' });
       if (text && mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই লেখা আপনি একটু আগেই পাঠিয়েছেন' });
+      let owner = '';
       if (re) {
         const parent = await getDoc(`${PREFIX}${re}`);
         if (!parent || typeof parent.name !== 'string' || parent.re || tsOf(`${PREFIX}${re}`) < now - KEEP_DAYS * 864e5) return res.status(404).json({ success: false, error: 'পোস্টটি আর নেই' });
         if (parent.closed) return res.status(400).json({ success: false, error: 'এই পোস্টে আর উত্তর নেওয়া হচ্ছে না, ওনি পেয়ে গেছেন' });
+        owner = parent.dev;
         if (parent.dev === dev) return res.status(400).json({ success: false, error: 'নিজের পোস্টে নিজে উত্তর দেওয়া যায় না' });
         if (recent.filter((r) => r.data?.re === re && r.data.dev === dev).length >= 3) return res.status(400).json({ success: false, error: 'এই পোস্টে আপনি আগেই উত্তর দিয়েছেন' });
       }
@@ -183,6 +187,9 @@ export default async function wantedHandler(req, res) {
         });
       } catch (err) { if (url) await delImages([url]); throw err; }
       if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)
+      await later(req, () => (re
+        ? notifyOne(owner, { title: 'আপনার "কিনতে চাই" পোস্টে উত্তর এসেছে', body: `${name}${text ? `: ${text}` : ' দাম জানিয়েছেন'}`, open: 'wanted', id: `wt-${re}` })
+        : notifyNew('wanted', { title: '🛒 একজন কিনতে চান', body: [body.pr === 'other' ? custom : AD_LABEL[body.pr], contact.dt].filter(Boolean).join(' · '), dev })));
       if (Math.random() < 0.1) await purgeWanted(1);
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
