@@ -1039,7 +1039,8 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 /* simple chick tab (owner, 26 Dec 2026) */
 .dscats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dscats .small{min-height:46px;padding:0 4px;font-size:14px}.dsmore{display:block;width:calc(100% + 28px);margin:0 -14px;min-height:46px;padding:0 14px;border:0;border-top:1px solid #edf1ee;border-radius:0;background:#f3faf5;box-shadow:none;color:#0f5223;font-size:14px;font-weight:600}.rgvrow strong{text-align:right}.rgvrow strong .dsd{font-size:12px;font-weight:600}.rgvrow .dsd.late{color:#b3261e}.rgvrow .dsd.down{color:#0f6b33}.rgvt span.dsold{background:#fdf0d3;color:#8a5a00}#dsList:empty{display:none}
 /* give-a-rate card on top of the ready tab */
-.rggive{padding:12px}.rggive .btn{margin:0;width:100%}.rggive p{margin:10px 2px 0;text-align:center;font-size:13.5px;line-height:1.55;color:#4d5b52}.rggive p b{display:block;font-size:14.5px;color:#0f5223}
+.rggive .btn{margin:0;height:46px;min-height:46px;font-size:16px;animation:rgblink 1.2s ease-in-out infinite}.rggive p{margin:7px 0 0;text-align:center;font-size:13px;line-height:1.4;font-weight:600;color:#0f5223}
+@keyframes rgblink{0%,100%{box-shadow:inset 0 0 0 40px rgba(255,255,255,0),0 0 0 0 rgba(246,172,23,.6)}50%{box-shadow:inset 0 0 0 40px rgba(255,255,255,.6),0 0 0 5px rgba(246,172,23,.55)}}
 </style>
 </head>
 <body>
@@ -2675,7 +2676,7 @@ ${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)||(t==='doc'&&!SHOW_DOC_FULL)?'':da
 ${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
 ${t==='ready'&&!SHOW_READY_SHEET?RGGIVE+rgBox():t==='doc'&&!SHOW_DOC_FULL?dsTop():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
 // first thing on the ready tab (owner, 26 Dec 2026)
-const RGGIVE=`<div class="card rggive"><button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button><p><b>আপনি রেট দিলে আপনার এলাকার পাশের খামারিরা উপকৃত হবেন।</b>আজ আপনি অন্যকে জানান, কাল অন্যরা আপনাকে জানাবেন।</p></div>`;
+const RGGIVE=`<div class="rggive"><button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button><p>আপনার রেটে পাশের খামারিরা উপকৃত হবেন</p></div>`;
 // a fresh visit starts with an empty box
 function rgBox(){if((document.activeElement||{}).id!=='rgq')rgq='';return srchBox('rgq',rgq,'জেলা বা মুরগির নাম খুঁজুন')}
 function srchBox(id,v,ph){return `<div class="rgsr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input id="${id}" data-input="${id}" type="text" enterkeyhint="search" autocomplete="off" maxlength="40" value="${esc(v)}" placeholder="${ph}" aria-label="${ph}"><button id="${id}x" data-act="srchClear" data-id="${id}" aria-label="মুছুন" ${v?'':'hidden'}>${IC_X}</button></div>`}

@@ -80,7 +80,7 @@ ${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)||(t==='doc'&&!SHOW_DOC_FULL)?'':da
 ${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
 ${t==='ready'&&!SHOW_READY_SHEET?RGGIVE+rgBox():t==='doc'&&!SHOW_DOC_FULL?dsTop():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
 // first thing on the ready tab (owner, 26 Dec 2026)
-const RGGIVE=`<div class="card rggive"><button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button><p><b>আপনি রেট দিলে আপনার এলাকার পাশের খামারিরা উপকৃত হবেন।</b>আজ আপনি অন্যকে জানান, কাল অন্যরা আপনাকে জানাবেন।</p></div>`;
+const RGGIVE=`<div class="rggive"><button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button><p>আপনার রেটে পাশের খামারিরা উপকৃত হবেন</p></div>`;
 // a fresh visit starts with an empty box
 function rgBox(){if((document.activeElement||{}).id!=='rgq')rgq='';return srchBox('rgq',rgq,'জেলা বা মুরগির নাম খুঁজুন')}
 function srchBox(id,v,ph){return `<div class="rgsr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg><input id="${id}" data-input="${id}" type="text" enterkeyhint="search" autocomplete="off" maxlength="40" value="${esc(v)}" placeholder="${ph}" aria-label="${ph}"><button id="${id}x" data-act="srchClear" data-id="${id}" aria-label="মুছুন" ${v?'':'hidden'}>${IC_X}</button></div>`}
