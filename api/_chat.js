@@ -7,6 +7,7 @@
 //   POST (public) {action:'seen', id, dev, name}: "this phone has read up to message <id>" (one small doc chatseen/<mark>.json per phone, overwritten)
 //   GET  (public) &seen=1  every phone's read mark [{w,id,n}] (edge cached 10 s): the app shows "N জন দেখেছেন" under your own messages
 //   DELETE (admin)         {ids:[...]}      POST (admin) {action:'ban'|'unban', dev} | {action:'admin_post', text, c} | {action:'pin', text}
+import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { getDoc, putDoc, delDocs, readDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { decodeImage, EXT } from './_community.js';
@@ -71,9 +72,9 @@ async function notify({ name, text, q, re, dev, key, recent, now }) {
 
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
 const contactOf = (body) => {
-  const ph = String(body.ph || '').replace(/\D/g, '');
+  const ph = phoneAny(body.ph);
   const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
-  return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
+  return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 const REACTS = ['👍', '❤', '😂', '😮', '🙏'];
 const rxCount = (r) => { const o = {}; for (const v of Object.values(r && typeof r === 'object' ? r : {})) if (REACTS.includes(v)) o[v] = (o[v] || 0) + 1; return o; };

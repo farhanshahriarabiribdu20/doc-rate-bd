@@ -3,7 +3,7 @@ import { BadgeCheck, Check, Loader2, MessageCircle, Phone, RefreshCw, Trash2 } f
 import { fetchTrusted, trustedAction } from '../services/api';
 
 const time = (t) => new Date(t).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
-const wa = (x) => `https://wa.me/88${x.ph}?text=${encodeURIComponent(`${x.n} ভাই, আজকের ${x.ml} মোকামের রেটটা ফসল নেক্সা অ্যাপে দিয়ে দিন। (বাজার দর → রেট দিন → মোকাম)`)}`;
+const wa = (x) => `https://wa.me/${x.ph[0] === '+' ? x.ph.slice(1) : `88${x.ph}`}?text=${encodeURIComponent(`${x.n} ভাই, আজকের ${x.ml} মোকামের রেটটা ফসল নেক্সা অ্যাপে দিয়ে দিন। (বাজার দর → রেট দিন → মোকাম)`)}`;
 const btn = 'p-2 rounded-lg border cursor-pointer disabled:opacity-50';
 
 /** Admin: people approved to give one mokam's rate every day. They ask from the app (send a rate -> mokam); call them once before approving. */

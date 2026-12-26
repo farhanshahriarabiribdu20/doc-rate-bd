@@ -16,6 +16,7 @@
 // A no-PIN Google profile keeps its auth token (gauth) and data key (gk) on the server, so the Google login alone opens it on any
 // phone. The server can therefore read those accounts (unlike PIN profiles); the owner chose fewer steps over that.
 // Wrong PIN: 5 misses lock the profile for 15 minutes, doubling each further miss (at most one day).
+import { phoneAny } from './_phone.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getDoc, putDoc, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
@@ -23,9 +24,9 @@ import { ticketOk, ticketDrop } from './_google.js';
 import { dirSync, dirDrop, DIR_TYPES } from './_dir.js';
 
 const contactOf = (body) => {
-  const ph = String(body.ph || '').replace(/\D/g, '');
+  const ph = phoneAny(body.ph);
   const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
-  return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
+  return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 
 const TYPES = ['farmer', 'dealer', 'paikar', 'company', 'vet', 'visitor'];

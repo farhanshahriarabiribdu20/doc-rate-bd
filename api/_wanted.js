@@ -6,6 +6,7 @@
 //   POST (public)   {name, text, pr, cn, q, u, pc, dt, ph, img, dev, website}  -> a post;  {..., re:<post id>} -> an answer (q, pc optional)
 //                   {action:'close'|'del'|'report', id, dev}
 //   DELETE (admin)  {ids:[...]}  (a deleted post takes its answers and picture with it)
+import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
 import { authProfile, pubId } from './_dirlib.js';
@@ -31,9 +32,9 @@ const idOf = (path) => path.slice(PREFIX.length);
 const keyAt = (ms) => `${PREFIX}w-${String(Math.max(0, ms)).padStart(13, '0')}`;
 const num = (v, min, max) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 100) / 100 : null; };
 const contactOf = (body) => {
-  const ph = String(body.ph || '').replace(/\D/g, '');
+  const ph = phoneAny(body.ph);
   const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
-  return { ...(/^01[3-9]\d{8}$/.test(ph) ? { ph } : {}), ...(dt ? { dt } : {}) };
+  return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 const pub = (row) => {
   const d = row.data;

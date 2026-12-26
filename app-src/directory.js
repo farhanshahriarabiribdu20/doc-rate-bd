@@ -30,8 +30,8 @@ Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:''
 Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন');if(DIR.busy)return;const wa=!!e.dataset.wa;DIR.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'tel',id:a.id,auth:a.auth,to:e.dataset.id},15000);DIR.busy=false;
    if(r.status===429)return toast('আজকের জন্য নম্বর খোলার সীমা শেষ, কাল আবার চেষ্টা করুন');
-   const p=r.ok?r.p:'';if(!/^01[3-9]\d{8}$/.test(p||''))return toast('এখন নম্বর পাওয়া গেল না');
-   if(wa)openExt('https://wa.me/88'+p);else location.href='tel:'+p}
+   const p=r.ok?r.p:'';if(!PH_ANY.test(p||''))return toast('এখন নম্বর পাওয়া গেল না');
+   if(wa)openExt('https://wa.me/'+(p[0]==='+'?p.slice(1):'88'+p));else location.href='tel:'+p}
   catch(x){DIR.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
  dirTab(e){DIR.t=e.dataset.id==='dealer'||e.dataset.id==='paikar'?e.dataset.id:'all';dirPaint()},dirLoad(){dirLoad()}});
 
@@ -40,7 +40,7 @@ const DIRF={row:null,busy:false,loaded:false};
 // a new row starts with what the profile already knows (number, district, company, type)
 const dirPf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return {}}};
 V.diradd=()=>head('আমার নাম যোগ করুন','handshake','dir')+`<main><div class="card"><label for="daN">নাম</label><input id="daN" maxlength="40" autocomplete="name" value="${esc(DIRF.row?DIRF.row.n:(dirPf().name||''))}">
- <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
+ <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
  <label for="daD">জেলা</label><select id="daD">${districtOptions(DIRF.row?DIRF.row.d:(dirPf().dt||(typeof myDistrict==='function'?myDistrict():'')),'জেলা বাছুন')}</select>
  <div class="chips"><button class="small ${(DIRF.t||'dealer')==='dealer'?'on':''}" data-act="daType" data-id="dealer">ডিলার</button><button class="small ${DIRF.t==='paikar'?'on':''}" data-act="daType" data-id="paikar">পাইকার</button></div>
  <div id="daCoBox" ${(DIRF.t||'dealer')==='dealer'?'':'hidden'}><label for="daCo">কোন কোম্পানির ডিলার</label><input id="daCo" maxlength="40" placeholder="কোম্পানির নাম লিখুন" value="${esc(DIRF.row?DIRF.row.co||'':(dirPf().type==='dealer'&&dirPf().cn||''))}"></div>
@@ -52,8 +52,8 @@ LOAD.diradd=async()=>{const a=dirAuth();DIRF.loaded=false;if(!a){go('dir');retur
 Object.assign(A,{
  dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t=dirPf().type==='paikar'?'paikar':'';go('diradd')},
  daType(e){DIRF.t=e.dataset.id==='paikar'?'paikar':'dealer';document.querySelectorAll('[data-act="daType"]').forEach(b=>b.classList.toggle('on',b.dataset.id===DIRF.t));const cb=document.getElementById('daCoBox');if(cb)cb.hidden=DIRF.t==='paikar'},
- async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=en(($('#daP')||{}).value||'').replace(/\D/g,''),d=($('#daD')||{}).value||'';
-  if(n.trim().length<2)return toast('নাম লিখুন');if(!/^01[3-9]\d{8}$/.test(p))return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
+ async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=phAny(($('#daP')||{}).value||''),d=($('#daD')||{}).value||'';
+  if(n.trim().length<2)return toast('নাম লিখুন');if(!p)return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
   DIRF.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:isP?'paikar':'dealer',co},15000);DIRF.busy=false;
    if(!r.ok)return toast(r.error||'এখন হলো না, আবার চেষ্টা করুন');
