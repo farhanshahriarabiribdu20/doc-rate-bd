@@ -4,8 +4,8 @@ import { readFresh, writeFresh } from './_fresh.js';
 import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
 import { allow } from './_budget.js';
-import { getKeys, subscribe, stats as pushStats, sendToAll } from './_push.js';
-import { readNews, setAuto, announce } from './_news.js';
+import { getKeys, subscribe, stats as pushStats } from './_push.js';
+import { readNews, setAuto, announce, announceRate, priceLine, stable } from './_news.js';
 
 const FEED_PATH = 'feed-prices.json';
 
@@ -22,7 +22,7 @@ async function feedHandler(req, res) {
   const feeds = sanitizeFeeds(parseBody(req)?.feeds, prev?.feeds);
   if (!feeds) return res.status(400).json({ success: false, error: 'feeds array is required' });
   await writeFresh(FEED_PATH, { feeds }, prev?.v);
-  if (JSON.stringify(feeds) !== JSON.stringify(prev?.feeds || [])) await announce({ k: 'feed', title: '🌾 ফিডের দাম হালনাগাদ হয়েছে', body: 'আজকের ফিডের নতুন দাম দেখুন', url: '/?tab=doc' });
+  if (stable(feeds) !== stable(prev?.feeds || [])) await announce({ k: 'feed', title: '🌾 ফিডের দাম হালনাগাদ হয়েছে', body: 'আজকের ফিডের নতুন দাম দেখুন', url: '/?tab=doc' });
   return res.status(200).json({ success: true, feeds });
 }
 
@@ -48,6 +48,7 @@ async function chickHandler(req, res) {
   // keep the earlier day's values as the comparison; on the same day keep the comparison already stored
   const p = prev?.d && prev.d < today ? (prev.r || {}) : (prev?.p || {});
   await writeFresh(CHICK_PATH, { r, p, d: today, t: Date.now() }, prev?.v);
+  if (prev?.d !== today || stable(r) !== stable(prev?.r)) await announceRate('doc', { body: priceLine(r) });
   return res.status(200).json({ success: true, r, p, d: today });
 }
 
@@ -76,6 +77,8 @@ async function readyQuickHandler(req, res) {
   const today = dhakaDay();
   const p = prev?.d && prev.d < today ? (prev.r || {}) : (prev?.p || {});
   await writeFresh(QUICK_PATH, { r, p, d: today, t: Date.now() }, prev?.v);
+  const line = priceLine(r); // birds only: a save that holds just egg prices sends nothing
+  if (line && (prev?.d !== today || line !== priceLine(prev?.r))) await announceRate('ready', { body: line });
   return res.status(200).json({ success: true, r, p, d: today });
 }
 
@@ -241,7 +244,7 @@ async function booksHandler(req, res) {
 //   GET  (public)            -> { enabled, publicKey } (the browser needs the key to subscribe)
 //   GET  ?count=1 (admin)    -> how many people get notifications
 //   POST (public) {action:'subscribe'|'unsubscribe', sub, kinds:['doc','ready']}
-//   POST (admin)  {action:'send', kind:'doc'|'ready'|'all', title, body, url}
+//   POST (admin)  {action:'send', kind:'doc'|'ready', body, auto?}  (one kind only; app + web)
 async function pushHandler(req, res) {
   const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || 'x').split(',')[0].trim().slice(0, 64);
   const fail = (r) => res.status(r.status || 400).json({ success: false, error: r.error });
@@ -264,7 +267,12 @@ async function pushHandler(req, res) {
   }
   if (body.action === 'send') {
     if (!(await requireAdmin(req, res))) return;
-    const r = await sendToAll(body);
+    // a rate notification is about ONE kind, never both; the title is set on the server. `auto` = right after a picture upload (2 h rule applies)
+    if (!['doc', 'ready'].includes(body.kind)) return res.status(400).json({ success: false, error: 'বাচ্চা না রেডি মুরগি, একটা বেছে নিন' });
+    const n = await announceRate(body.kind, { body: body.body, manual: !body.auto });
+    if (n.skipped) return res.status(200).json({ success: true, skipped: n.skipped, sent: 0, total: 0, failed: 0 });
+    if (!n.ok) return res.status(500).json({ success: false, error: 'পাঠানো যায়নি, আবার চেষ্টা করুন' });
+    const r = { ok: true, sent: n.push?.sent || 0, total: n.push?.total || 0, failed: n.push?.failed || 0 };
     return r.ok ? res.status(200).json({ success: true, ...r }) : fail(r);
   }
   return res.status(400).json({ success: false, error: 'unknown action' });

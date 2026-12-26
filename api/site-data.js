@@ -9,10 +9,12 @@ import {
 } from './_lib.js';
 import { isDate, saveRateDay } from './_days.js';
 import { count } from './_budget.js';
-import { announce } from './_news.js';
+import { announceRate, stable } from './_news.js';
 
 const BLOB_PATH = 'site-data.json';
 const HISTORY_PREFIX = 'history/';
+const DOC_PRICES = ['todayRate', 'divisionRates', 'zoneRates', 'gradeRates'];
+const READY_PRICES = ['broilerGrill', 'broilerMedium', 'broilerBig', 'colorBird', 'sonali', 'sonaliSuper'];
 const HISTORY_KEEP = 40; // versions kept for "undo"
 // Free Blob plan = 2,000 "advanced" operations (put / list / copy) a month, so a publish must stay cheap:
 // the undo copy is made once per editing session (not per publish) and the day archive only when the date changes.
@@ -93,7 +95,7 @@ export default async function handler(req, res) {
       try { prev = await readPublished(); } catch (err) { console.error('previous version read failed:', err); }
 
       // Nothing changed (e.g. the "publish" button pressed again): no writes at all.
-      const same = (a, b) => JSON.stringify([a.rates, a.readyRates, a.notice, a.settings]) === JSON.stringify([b.rates, b.readyRates, b.notice, b.settings]);
+      const same = (a, b) => stable([a.rates, a.readyRates, a.notice, a.settings]) === stable([b.rates, b.readyRates, b.notice, b.settings]);
       if (prev && body.snapshot !== 'force' && same(prev, payload)) return res.status(200).json({ success: true, updatedAt: prev.updatedAt || payload.updatedAt, unchanged: true });
 
       await snapshotPrevious(prev, body.snapshot === 'force');
@@ -124,12 +126,12 @@ export default async function handler(req, res) {
       // Automatic "new rates" notification (app + website). A new report date goes out at once; the same day's edits
       // only when the rates really changed and 2 h passed since the last one (see api/_news.js). Never blocks publishing.
       try {
-        const j = (x) => JSON.stringify(x || []);
         if (prev) {
-          const docNew = payload.settings?.reportDateISO && payload.settings.reportDateISO !== prev.settings?.reportDateISO;
-          if (payload.rates.length && (docNew || j(payload.rates) !== j(prev.rates))) await announce({ k: 'doc', title: '🐥 আজকের বাচ্চার (DOC) রেট এসেছে', body: 'নতুন রেট দেখুন', url: '/?tab=doc', immediate: !!docNew });
-          const readyNew = payload.settings?.readyDateISO && payload.settings.readyDateISO !== prev.settings?.readyDateISO;
-          if (payload.readyRates.length && (readyNew || j(payload.readyRates) !== j(prev.readyRates))) await announce({ k: 'ready', title: '🐔 আজকের রেডি মুরগির রেট এসেছে', body: 'নতুন রেট দেখুন', url: '/?tab=ready', immediate: !!readyNew });
+          // a list counts only when a PRICE in it is new or different (deleted rows, order, phone numbers do not), or its date moved on
+          const newPrice = (now, old, keys) => { const sig = (r) => stable([r.id, keys.map((k) => r[k] || 0)]), had = new Set((old || []).map(sig)); return now.some((r) => !had.has(sig(r))); };
+          const moved = (k) => !!payload.settings?.[k] && payload.settings[k] !== prev.settings?.[k];
+          if (payload.rates.length && (moved('reportDateISO') || newPrice(payload.rates, prev.rates, DOC_PRICES))) await announceRate('doc');
+          if (payload.readyRates.length && (moved('readyDateISO') || newPrice(payload.readyRates, prev.readyRates, READY_PRICES))) await announceRate('ready');
         }
       } catch (err) {
         console.error('news announce failed:', err);

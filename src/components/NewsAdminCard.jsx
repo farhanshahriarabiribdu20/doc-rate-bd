@@ -37,7 +37,7 @@ export default function NewsAdminCard({ adminKey, showToast }) {
       <label className="flex items-start gap-2 text-xs font-bold text-slate-800 cursor-pointer">
         <input type="checkbox" disabled={busy || !st} checked={st?.auto !== false} onChange={(e) => toggle(e.target.checked)} className="mt-0.5 accent-emerald-600" />
         <span>নতুন কিছু আপডেট হলেই নিজে থেকে নোটিফিকেশন যাক
-          <span className="block font-normal text-slate-500">নতুন DOC / রেডি রেট প্রকাশ, নতুন বই, ফিডের দামের বদল। একই ধরনের নোটিফিকেশন ২ ঘণ্টার মধ্যে বারবার যায় না (নতুন তারিখের রেট বাদে)।</span></span>
+          <span className="block font-normal text-slate-500">বাচ্চার রেট দিলে শুধু বাচ্চার, রেডি মুরগির রেট দিলে শুধু রেডি মুরগির নোটিফিকেশন যায়। একই ধরনের নোটিফিকেশন ২ ঘণ্টার মধ্যে দুবার যায় না।</span></span>
       </label>
       <div className="space-y-2">
         <input className={input} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="নিজের ঘোষণা: শিরোনাম (যেমন: আজ বাজারে ডিমের দাম বেড়েছে)" />

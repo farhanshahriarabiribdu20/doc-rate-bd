@@ -459,7 +459,7 @@ export async function pushSend(key, payload) {
   try {
     const res = await fetch('/api/gallery?push=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ action: 'send', ...payload }) });
     const body = await json(res);
-    return { ok: res.ok && body?.success === true, sent: Number(body?.sent) || 0, total: Number(body?.total) || 0, failed: Number(body?.failed) || 0, error: body?.error || '' };
+    return { ok: res.ok && body?.success === true, sent: Number(body?.sent) || 0, total: Number(body?.total) || 0, failed: Number(body?.failed) || 0, skipped: body?.skipped || '', error: body?.error || '' };
   } catch { return { ok: false, sent: 0, total: 0, failed: 0, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
