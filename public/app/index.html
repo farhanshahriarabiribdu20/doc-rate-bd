@@ -1082,6 +1082,12 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .drh-inf{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:5px}.drh-inf i{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:13px;font-weight:500;line-height:1.6;color:rgba(255,255,255,.92);white-space:nowrap}
 .drh-inf svg{width:16px;height:16px;flex:none}.drh-inf .v{fill:#ffc93c}.drh-inf .v path{fill:none;stroke:#0f4a20;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .drh-cta{margin-top:8px;display:inline-block;background:#f4b400;color:#3a2a00;font-weight:700;font-size:13.5px;padding:7px 16px;border-radius:99px}
+/* a book read inside the app (owner, 26 Dec 2026) */
+.bktop small{color:#0f7a43;font-weight:700;font-size:13px}.bktop h1{margin:4px 0 6px;font-size:21px;line-height:1.4;color:#12261a}.bktop p{margin:0;color:#4b5f52;font-size:14.5px;line-height:1.6}
+.bkpage .bkwarn{display:block;font-size:14.5px;line-height:1.7}
+.bkpage .card h2{margin:0 0 10px;font-size:18px;line-height:1.45;color:#0f5223}.bkpage ul{margin:0;padding-left:20px}.bkpage li{margin:0 0 12px;font-size:15.5px;line-height:1.75}.bkpage li:last-child{margin-bottom:4px}.bkpage h3{margin:14px 0 8px;font-size:16px;line-height:1.5;color:#0f5223}
+.bkday{border:1px solid #d6e5d9;border-radius:14px;overflow:hidden;margin:0 0 12px}.bkday:last-child{margin-bottom:0}.bkday h3{margin:0;padding:9px 14px;background:#0f5223;color:#fff;font-size:16px}.bkday h3 small{font-weight:500;font-size:13.5px;color:#dcefe0}
+.bkday dl{margin:0;padding:10px 14px 12px}.bkday dt{font-size:12.5px;font-weight:700;color:#0f7a43;margin-top:9px}.bkday dt:first-child{margin-top:0}.bkday dd{margin:1px 0 0;font-size:15.5px;line-height:1.7}.bkday sub{font-size:.72em;line-height:0}
 </style>
 </head>
 <body>
@@ -1220,7 +1226,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const ls=gbSpeech();try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();ls.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
 V.backup=()=>head('সেটিংস','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen">${img('user')}<span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'Google দিয়ে লগইন করুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div>${typeof cbOld==='function'?cbOld():''}</main>`;
 const NAV=[['home','হোম','home'],['rchat','লাইভ চ্যাট','chat'],['rates','বাজার দর','tag'],['sell','কেনা-বেচা','shop'],['tools','টুলস','tools']];
-const PARENT={guide:'home',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
+const PARENT={guide:'home',read:'books',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const IC_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const IC_BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/></svg>';
 const IC_BELL_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.700 3A6 6 0 0 1 18 8c0 2.700.4 4.700 1 6"/><path d="M17 17H3s3-2 3-9c0-.6.1-1.200.3-1.700"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/><path d="M3 3l18 18"/></svg>';
@@ -3726,8 +3732,10 @@ Object.assign(A,{
 // ---------- বই ----------
 V.books=()=>head('বই','books','home','বিনামূল্যে পিডিএফ')+'<main><div id="dyn" class="stack"></div></main>';
 const sizeText=kb=>!kb?'':kb>=1024?bn((kb/1024).toFixed(1))+' MB':bn(Math.round(kb))+' KB';
-PART.books=()=>{const l=NET.books.data;
- fill('#dyn',status('books','বই')+(l?l.map(b=>`<article class="card book"><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small>✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div><button class="btn" data-act="getBook" data-id="${b.id}">⬇ পিডিএফ ডাউনলোড${b.pdfKb?' ('+sizeText(b.pdfKb)+')':''}</button></article>`).join('')||(NET.books.state!=='loading'?'<div class="card">বই শীঘ্রই এখানে দেওয়া হবে।</div>':''):''))};
+// a book that is built into the app (bookread.js) opens here; the others are still a PDF file
+PART.books=()=>{const l=NET.books.data,ks=(l||[]).map(b=>bkKey(b.title)),own=Object.keys(BKS).filter(k=>!ks.includes(k)&&(l||NET.books.state!=='loading'));
+ const rd=(k,id)=>`<button class="btn" data-act="readBook" data-k="${k}" data-id="${id||''}">পড়ুন</button>`;
+ fill('#dyn',status('books','বই')+own.map(k=>`<article class="card book"><div class="cover">${img('books')}</div><div><b>${esc(BKS[k].t)}</b><p>${esc(BKS[k].sub)}</p></div>${rd(k)}</article>`).join('')+(l?l.map((b,i)=>`<article class="card book"><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small>✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${ks[i]?(b.downloads?bn(b.downloads)+' জন পড়েছেন':''):b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div>${ks[i]?rd(ks[i],b.id):`<button class="btn" data-act="getBook" data-id="${b.id}">⬇ পিডিএফ ডাউনলোড${b.pdfKb?' ('+sizeText(b.pdfKb)+')':''}</button>`}</article>`).join(''):''))};
 LOAD.books=()=>{need('books');need('site')};
 // a Google Drive "share" address is a web page, not the file
 const driveDirect=u=>{const m=/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/.exec(u);return m?'https://drive.google.com/uc?export=download&id='+m[1]:''};
@@ -3815,6 +3823,45 @@ window.fnBack=()=>{if(admBack())return true;
  if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}
  if(Date.now()<exitArm)return false;exitArm=Date.now()+2200;exitToast();return true};
 A.goBack=()=>{if(!window.fnBack())go('home')};
+
+// ---------- বই অ্যাপের ভেতরে পড়া ----------
+// The owner's own books, word for word from his PDF (owner, 26 Dec 2026: read inside the app, no download). Text marks: **bold**, _italic_, ~subscript~.
+// ti = which book of the admin's list this is (its title); without a match the book gets its own card on top of the list.
+const BKS={broiler30:{ti:/ব্রয়লার.*(৩০|30)/,small:'খামারি ব্যবস্থাপনা নির্দেশিকা',t:'ব্রয়লার মুরগি পালন: ১–৩০ দিনের পূর্ণাঙ্গ ব্যবস্থাপনা গাইড',sub:'শীতকালীন ব্রুডিং, ভ্যাকসিন প্রোটোকল, নিরাপদ ওষুধ-সাপোর্ট রুটিন এবং বায়োসিকিউরিটি চেকলিস্ট',
+warn:'**গুরুত্বপূর্ণ ভেটেরিনারি নির্দেশনা:** এই গাইডটি খামারিদের দৈনন্দিন ব্যবস্থাপনা ও সাধারণ সচেতনতার জন্য প্রণীত। যেকোনো রোগ নির্ণয়, অ্যান্টিবায়োটিক নির্বাচন, ওষুধের সঠিক মাত্রা (ডোজ) এবং ভ্যাকসিন শিডিউল অবশ্যই হ্যাচারির নির্দেশিকা ও রেজিস্টার্ড ভেটেরিনারি ডাক্তারের পরামর্শ অনুযায়ী চূড়ান্ত করবেন। অযথা বা একাধিক অ্যান্টিবায়োটিক একসাথে ব্যবহার করবেন না।',
+secs:[
+['১. শীতকালীন ব্রুডিং, তাপমাত্রা ও জায়গার স্ট্যান্ডার্ড',[{ul:[
+'**শেড প্রস্তুতি (Pre-heating):** বাচ্চা তোলার অন্তত ২৪ ঘণ্টা আগে (শীতকালে) ব্রুডার বা হিটার চালু করে মেঝে ও লিটারের ঠান্ডা কাটিয়ে নিন। বাতাসের তাপমাত্রা **৩২–৩৪°C** এবং লিটারের তাপমাত্রা **৩০–৩২°C** নিশ্চিত করুন।',
+'**লিটার নির্বাচন:** মিহি কাঠের গুঁড়ার (sawdust) বদলে শুকনো, ধুলোমুক্ত **কাঠের সাঁই (wood shavings)** অথবা পরিষ্কার তুষ ব্যবহার করুন। প্রথম কয়েকদিন লিটারের ওপর পরিষ্কার কাগজ বা চট বিছিয়ে খাবার দিন।',
+'**ব্রুডিংয়ের জায়গা (প্রতি ৫০০ বাচ্চায়):** প্রথম ১–৩ দিনে প্রায় **১৭–২০ বর্গফুট** থেকে শুরু করে প্রতিদিন একটু একটু করে বাড়ান; ৭ দিন শেষে **১০০–১৫০ বর্গফুটে** নিয়ে যান। বড় ব্যাচে (যেমন ১০,০০০ বাচ্চা) এক বিশাল ঘেরের বদলে ১,০০০ বাচ্চা করে ছোট চিক গার্ডে (ব্রুডিং রিং) ভাগ করুন।',
+'**প্রথম দিনের পরীক্ষা (Crop Check):** বাচ্চা তোলার **৬–১২ ঘণ্টার মধ্যে** কয়েকটি বাচ্চার গলার নিচের খাদ্যথলি (crop) আঙুল দিয়ে টিপে দেখুন। ৯৫% বাচ্চার ক্রপ নরম ও ভরা থাকলে বুঝবেন তাপ, পানি ও খাবার ব্যবস্থাপনা সঠিক আছে।',
+'**বাচ্চা দেখে তাপমাত্রা যাচাই:** সব জায়গায় ছড়িয়ে খাচ্ছে = তাপ ঠিক আছে | হিটারের নিচে গাদাগাদি = ঠান্ডা (তাপ বাড়ান) | দূরে সরে হাঁপাচ্ছে = গরম (তাপ কমান) | এক পাশে জড়ো = বাতাস বা ড্রাফট ঢুকছে (পর্দা ঠিক করুন)।']}]],
+['২. ১–৩০ দিনের ব্যবস্থাপনা, ভ্যাকসিন ও সাপোর্ট রুটিন',[{cols:['মূল লক্ষ্য','নিরাপদ সাপোর্ট ও ভ্যাকসিন নির্দেশিকা','ব্যবস্থাপনা টিপস'],rows:[
+['দিন ০','(প্রথম ৩–৬ ঘণ্টা)','হাইড্রেশন ও এনার্জি','গ্লুকোজ (Glucovet) অথবা ইলেকট্রোলাইট ও ভিটামিন সি (Lysovit / Rena-C) পরিবহনের ধাক্কা ও পানিশূন্যতা কাটাতে।','পানি হালকা কুসুম গরম করে দিন; ৬–১২ ঘণ্টার মধ্যে ক্রপ চেক করুন।'],
+['দিন ১–৫','','ব্রুডিং সাপোর্ট ও অন্ত্রের সুরক্ষা','মাল্টিভিটামিন (Renasol AD~3~E / B-complex) ও প্রোবায়োটিক। নাভির সংক্রমণ বা _E. coli_ ঝুঁকি থাকলে কেবল ভেটের পরামর্শে একটি সঠিক অ্যান্টিবায়োটিক (যেমন: Renamox / Amoxicillin)।','তাপমাত্রা ৩২–৩৪°C বজায় রাখুন; প্রতিদিন ভেজা লিটার বদলে শুকনো রাখুন।'],
+['দিন ৪–৭','(হ্যাচারি অনুযায়ী)','প্রথম ভ্যাকসিন (ND / BCRDV)','রানিখেত (Newcastle – B1/LaSota/BCRDV) ভ্যাকসিন। ভ্যাকসিনের আগে ও পরে Renasol AD~3~E / ইলেকট্রোলাইট এবং ভিটামিন সি (Rena-C) দিন।','ভ্যাকসিনের দিন অ্যান্টিবায়োটিক বা জীবাণুনাশক মেশানো পানি দেবেন না।'],
+['দিন ৬–৯','','হাড় ও স্বাভাবিক বৃদ্ধি','ক্যালসিয়াম ও ফসফরাস (Calplex / Eskavit), ভিটামিন B-complex (Thiamin / B-complex) ও জিংক (Fer Zinc / Zinc) প্রয়োজন ও ভেটের নির্দেশমতো।','৭–১০ দিনে ছোট ও দুর্বল বাচ্চাগুলো আলাদা পেনে গ্রেডিং করে দিন।'],
+['দিন ১০–১৪','','গাম্বোরো ১ম ডোজ ও লিভার সাপোর্ট','হ্যাচারির শিডিউল অনুযায়ী গাম্বোরো (IBD 1st dose) ভ্যাকসিন। ভ্যাকসিন-পরবর্তী সময়ে লিভার টনিক (Liva-Vit) ও কিডনি সাপোর্ট (Urinex / Renal tonic)।','পর্দার ওপরে সামান্য ফাঁকা রেখে শেডের অ্যামোনিয়া গ্যাস বের হতে দিন।'],
+['দিন ১৫–২২','','ককসিডিওসিস ও ফিড পরিবর্তন','লিটার ভিজলে বা রক্ত আমাশয়ের লক্ষণ থাকলে ভেটের পরামর্শে অ্যান্টি-ককসিডিয়াল (Cocci-Off / Amprolium) + ভিটামিন K; সাথে টক্সিন বাইন্ডার (Two-Plus)।','স্টার্টার থেকে গ্রোয়ার বা ফিনিশার ফিডে ধাপে ধাপে পরিবর্তন করুন।'],
+['দিন ১৮–২১','','বুস্টার ভ্যাকসিন (প্রয়োজনে)','গাম্বোরো বুস্টার (IBD booster) এবং প্রয়োজনে ND বুস্টার (রেজিস্টার্ড ভেটের পরামর্শ অনুযায়ী)। আগে ও পরে AD~3~E / ইলেকট্রোলাইট দিন।','ভ্যাকসিন দেওয়ার আগে ও পরে স্ট্রেস কমাতে ইলেকট্রোলাইট ব্যবহার করুন।'],
+['দিন ২২–৩০','','ওজন বৃদ্ধি ও ফিনিশিং','অ্যামিনো অ্যাসিড + মাল্টিভিটামিন, ক্যালসিয়াম (Calplex), জিংক, লিভার টনিক (Liva-Vit) এবং গরম বা বৃষ্টির আর্দ্রতায় ইলেকট্রোলাইট ও ভিটামিন সি (Rena-C)।','বিক্রির অন্তত **৫–৭ দিন আগে** সব অ্যান্টিবায়োটিক বন্ধ রাখুন (Withdrawal Period)।']]}]],
+['৩. জরুরি ব্যাকআপ স্টক ও বায়োসিকিউরিটি চেকলিস্ট',[{b:'খামারে সংরক্ষণযোগ্য জরুরি ব্যাকআপ কিট'},{ul:[
+'**ইলেকট্রোলাইট ও ভিটামিন সি (Glucovet / Lysovit / Rena-C):** তাপ, ঠান্ডা বা ভ্যাকসিনজনিত স্ট্রেস কমানোর জন্য।',
+'**লিভার টনিক ও কিডনি সাপোর্ট (Liva-Vit / Urinex):** ওষুধ বা টক্সিনের চাপ কমিয়ে স্বাভাবিক বৃদ্ধি বজায় রাখতে।',
+'**অ্যান্টি-ককসিডিয়াল ও ভিটামিন K (Cocci-Off / Amprolium):** লিটার ভিজে রক্ত আমাশয় শুরু হলে দ্রুত প্রাথমিক ব্যবস্থা নিতে (ভেটের পরামর্শে)।',
+'**একটি ব্রড-স্পেকট্রাম অ্যান্টিবায়োটিক (যেমন: Renamox বা Doxyvet / Ciprocin-Vet):** কেবল জরুরি প্রয়োজনে রেজিস্টার্ড ভেটেরিনারি ডাক্তারের অনুমোদনে ব্যবহারের জন্য (একাধিক অ্যান্টিবায়োটিক একসাথে নয়)।',
+'**পানি বিশুদ্ধকরণ ট্যাবলেট ও জীবাণুনাশক স্প্রে:** ফুটবাথ, পানির লাইন ও শেডের জীবাণুমুক্ত পরিবেশ নিশ্চিত করতে।']},
+{b:'দৈনন্দিন বায়োসিকিউরিটি ও খামার সুরক্ষা নিয়মাবলি'},{ul:[
+'**প্রবেশপথে ফুটবাথ:** শেডের দরজায় সবসময় জীবাণুনাশক পানির ফুটবাথ রাখুন এবং বহিরাগত ব্যক্তি ও যানবাহন শেডে প্রবেশ থেকে বিরত রাখুন।',
+'**আইসোলেশন পেন:** ঝিমানো, অসুস্থ বা প্যারালাইজড বাচ্চা দেখলেই সাথে সাথে মূল ঝাঁক থেকে আলাদা পেনে সরান, যাতে সংক্রমণ না ছড়ায় এবং অন্য বাচ্চা চাপা না দেয়।',
+'**দ্রুত রোগ নির্ণয়:** ঝাঁকে মৃত্যুর হার বাড়লে বা স্নায়বিক লক্ষণ (ঘাড় বাঁকা বা দাঁড়াতে না পারা) দেখা দিলে নিজে থেকে একাধিক অ্যান্টিবায়োটিক না দিয়ে দ্রুত পোস্টমর্টেম ও ভেটেরিনারি পরামর্শ নিন।',
+'**ডাউনটাইম ও পরিচ্ছন্নতা:** নতুন ব্যাচ তোলার আগে পুরোনো লিটার সরিয়ে শেড ভালোভাবে ধুয়ে-শুকিয়ে জীবাণুমুক্ত করুন এবং অন্তত **৭ দিন ফাঁকা (ডাউনটাইম)** রাখুন।']}]]]}};
+const bkKey=t=>{const n=String(t||'').normalize('NFC');return Object.keys(BKS).find(k=>new RegExp(BKS[k].ti.source.normalize('NFC')).test(n))||''};
+const bkTx=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/_(.+?)_/g,'<i>$1</i>').replace(/~(.+?)~/g,'<sub>$1</sub>');
+const bkBlock=p=>p.b?`<h3>${esc(p.b)}</h3>`:p.ul?`<ul>${p.ul.map(x=>`<li>${bkTx(x)}</li>`).join('')}</ul>`:p.rows.map(r=>`<section class="bkday"><h3>${esc(r[0])}${r[1]?` <small>${esc(r[1])}</small>`:''}</h3><dl>${p.cols.map((c,i)=>`<dt>${esc(c)}</dt><dd>${bkTx(r[i+2])}</dd>`).join('')}</dl></section>`).join('');
+V.read=()=>{const b=BKS[arg]||Object.values(BKS)[0];
+ return head('বই','books','books')+`<main class="gdp bkpage"><div class="card bktop"><small>${esc(b.small)}</small><h1>${esc(b.t)}</h1><p>${esc(b.sub)}</p></div><div class="testbar warn bkwarn"><span>${bkTx(b.warn)}</span></div>${b.secs.map(([h,ps])=>`<div class="card"><h2>${esc(h)}</h2>${ps.map(bkBlock).join('')}</div>`).join('')}</main>`};
+A.readBook=e=>{const b=(NET.books.data||[]).find(x=>x.id===e.dataset.id);go('read',e.dataset.k);if(b)countBook(b)};
 
 // ---------- রেট চ্যাট: গ্রুপ চ্যাটের মতো (WhatsApp/Messenger style); "❓ রেট জিজ্ঞাসা" দিলে প্রশ্ন হিসেবে সবাইকে জানায় ----------
 // /api/rate-submissions?chat=1 (Supabase only). Polled every 8 s while the screen is open and the app is in front;
