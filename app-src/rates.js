@@ -31,7 +31,19 @@ function noteRun(){const b=$('#noteBar');if(!b)return;const l=noteList(),k=l.joi
  if(!l.length){b.innerHTML='';return}
  const run=l.map(x=>`<span>${esc(x)}</span>`).join('');
  b.innerHTML=`<div class="nbbar" role="region" aria-label="নোটিশ"><span class="nbico">${img('horn')}</span><div class="nbwin"><div class="nbtrk"><div class="nbrun">${run}</div><div class="nbrun nbtwo" aria-hidden="true">${run}</div></div></div></div>`;
- const t=b.querySelector('.nbtrk'),w=t.firstElementChild.offsetWidth;t.style.animationDuration=Math.max(6,w/60).toFixed(3)+'s'} // 60 px a second = one whole pixel per frame, so the letters stay sharp and even
+ nbGo()}
+// The line moves a WHOLE number of screen dots on every frame (also when the phone switches between 60 and 120 pictures a second), so the letters never shiver.
+// A 90 Hz screen gets its own speed once it is recognised. Only `transform` moves, the graphics chip does it alone.
+let NBA=null;
+function nbGo(){const t=$('.nbtrk');if(!t||!t.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const old=NBA,at=old&&old.effect&&old.effect.target===t?(old.currentTime||0)/old.effect.getTiming().duration%1:0;if(old)old.cancel();
+ const d=devicePixelRatio||1,run=[...t.children],spd=hz=>Math.max(1,Math.round(45*d/hz))*hz/d,v=spd(d<1.6?60:120);run.forEach(r=>r.style.width='');
+ const w=Math.ceil(Math.max(run[0].getBoundingClientRect().width,t.parentElement.clientWidth)*d)/d;run.forEach(r=>r.style.width=w+'px');
+ const a=NBA=t.animate([{transform:'translate3d(0,0,0)'},{transform:`translate3d(${-w}px,0,0)`}],{duration:w/v*1000,iterations:Infinity});a.currentTime=at*w/v*1000;
+ const g=[];let p=0;const f=n=>{if(NBA!==a||!t.isConnected)return;if(p)g.push(n-p);p=n;if(g.length<50)return requestAnimationFrame(f);
+  const hz=1000/g.sort((x,y)=>x-y)[25];if(hz>80&&hz<100)a.updatePlaybackRate(spd(90)/v)};setTimeout(()=>requestAnimationFrame(f),2500)}
+// the width is only right once the Bengali font is there
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',()=>nbGo());addEventListener('resize',()=>nbGo());
 // "আজকের বাচ্চার (DOC) দর" on the home screen: the average chick rate per kind (all zones) with the lowest-highest range, from today's list
 // (the admin's report-date rows with visitor rates laid over them, the same list the DOC screen draws from). Nothing is shown until the list is here.
 function homeDoc(){const s=NET.site.data;if(!s)return '';
