@@ -131,7 +131,7 @@ function useEverTrue(flag) {
   return flag || seen;
 }
 
-export default function App() {
+export default function App({ appAdmin = false }) { // appAdmin: only the admin panel, inside the farmer app (src/appAdmin.jsx)
   const [cached] = useState(readCache);
   const [lang, setLang] = useState('bn');
   const [isDark, setIsDark] = useState(() => {
@@ -164,8 +164,8 @@ export default function App() {
     return next;
   });
   const favFor = (it) => ({ on: favKeys.includes(favKeyOf(it)), onToggle: () => toggleFav(it) });
-  useEffect(() => { trackVisit(); }, []);
-  useEffect(() => { track(`tab:${activeTab}`); }, [activeTab]);
+  useEffect(() => { if (!appAdmin) trackVisit(); }, [appAdmin]);
+  useEffect(() => { if (!appAdmin) track(`tab:${activeTab}`); }, [activeTab, appAdmin]);
 
   // Site data: published (server) data wins over bundled defaults.
   const [settings, setSettings] = useState(() => buildSettings(cached?.settings));
@@ -190,11 +190,13 @@ export default function App() {
   const setNoticeDraft = draft(setNotice);
   const setSettingsDraft = draft((value) => setSettings((prev) => buildSettings(typeof value === 'function' ? value(prev) : value)));
 
+  const [siteLoad, setSiteLoad] = useState({ ok: false, failed: false, n: 0 }); // the app's admin panel opens only on the real published data, never on an old copy or the defaults
   // Load the latest published data for every visitor.
   useEffect(() => {
     LEGACY_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
     let cancelled = false;
     fetchSiteData().then((data) => {
+      if (!cancelled) setSiteLoad((s) => ({ ...s, ok: Boolean(data), failed: !data }));
       if (cancelled || !data || dirtyRef.current) return;
       if (Array.isArray(data.rates) && data.rates.length) setRates(data.rates);
       if (Array.isArray(data.readyRates) && data.readyRates.length) setReadyRates(data.readyRates);
@@ -204,7 +206,7 @@ export default function App() {
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch { /* ignore */ }
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [siteLoad.n]);
 
   // Date-wise view: visitors can look at an earlier day. Default = the latest published rates.
   const [archiveDates, setArchiveDates] = useState([]);
@@ -367,11 +369,11 @@ export default function App() {
   const [isShareOpen, setIsShareOpen] = useState(false);
   useEffect(() => { if (isShareOpen) track('share'); }, [isShareOpen]);
   const [isBannerOpen, setIsBannerOpen] = useState(false);
-  useLiveVisitors(true); // heartbeat only: feeds the admin statistics, nothing is shown on the site
+  useLiveVisitors(!appAdmin); // heartbeat only: feeds the admin statistics, nothing is shown on the site
   const [sellerOpen, setSellerOpen] = useState(false); // seller login / ads modal
   const [marketKey, setMarketKey] = useState(0); // bump to reload the public listings
   const [submitKind, setSubmitKind] = useState(null); // visitor rate form: null | 'ready' | 'doc'
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(appAdmin);
   const [toolStart, setToolStart] = useState('fcr');
   const [readyPreset, setReadyPreset] = useState({ q: '', n: 0 });
   const scrollToId = (sel) => setTimeout(() => { document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
@@ -419,6 +421,14 @@ export default function App() {
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
+
+  // the farmer app (app-src/admin.js) opens, closes and goes back through these
+  useEffect(() => {
+    if (!appAdmin) return;
+    window.fnAdminOpen = () => setIsAdminOpen(true);
+    window.fnAdminBack = () => { if (isBannerOpen) { setIsBannerOpen(false); setIsAdminOpen(true); } else setIsAdminOpen(false); return isBannerOpen; };
+  }, [appAdmin, isBannerOpen]);
+  const closeAdmin = () => { setIsAdminOpen(false); if (appAdmin) window.parent.fnAdminClosed?.(); };
 
   // Filter pipeline for DOC rates
   const filteredRates = shownRates.filter((item) => {
@@ -470,6 +480,55 @@ export default function App() {
     if (sortBy === 'company_asc') return a.company.localeCompare(b.company);
     return 0;
   });
+
+  const adminPart = mountAdmin && (
+        <ErrorBoundary onClose={closeAdmin}><Suspense fallback={null}>
+          <AdminModal
+            isOpen={isAdminOpen}
+            onClose={closeAdmin}
+            rates={rates}
+            setRates={setRatesDraft}
+            readyRates={readyRates}
+            setReadyRates={setReadyRatesDraft}
+            notice={notice}
+            setNotice={setNoticeDraft}
+            settings={settings}
+            setSettings={setSettingsDraft}
+            dirty={dirty}
+            updatedAt={updatedAt}
+            onPublished={handlePublished}
+            onResetDefaults={handleResetDefaults}
+            onOpenPostKit={() => { setIsAdminOpen(false); setIsBannerOpen(true); }}
+            lang={lang}
+            appMode={appAdmin}
+          />
+        </Suspense></ErrorBoundary>
+      );
+  const bannerPart = mountBanner && (
+        <Suspense fallback={null}>
+          <BannerGeneratorModal
+            isOpen={isBannerOpen}
+            onClose={() => { setIsBannerOpen(false); if (appAdmin) setIsAdminOpen(true); }}
+            rates={officialRates}
+            readyRates={readyRates}
+            feeds={feeds}
+            settings={settings}
+            notice={notice}
+            lang={lang}
+          />
+        </Suspense>
+      );
+
+  if (appAdmin) {
+    if (siteLoad.ok) return <>{adminPart}{bannerPart}</>;
+    return (
+      <div className="min-h-dvh grid place-content-center gap-3 p-8 text-center text-sm font-bold text-slate-600">
+        {siteLoad.failed ? 'সাইটের তথ্য আনা যায়নি' : 'খুলছে…'}
+        {siteLoad.failed && <button onClick={() => setSiteLoad((x) => ({ ok: false, failed: false, n: x.n + 1 }))} className="px-5 py-2.5 rounded-xl bg-emerald-600 text-white cursor-pointer">আবার চেষ্টা করুন</button>}
+        {siteLoad.failed && <button onClick={closeAdmin} className="px-5 py-2.5 rounded-xl bg-slate-200 cursor-pointer">বন্ধ করুন</button>}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -831,20 +890,7 @@ export default function App() {
           onClose={() => setSubmitKind(null)}
         />
       )}
-      {mountBanner && (
-        <Suspense fallback={null}>
-          <BannerGeneratorModal
-            isOpen={isBannerOpen}
-            onClose={() => setIsBannerOpen(false)}
-            rates={officialRates}
-            readyRates={readyRates}
-            feeds={feeds}
-            settings={settings}
-            notice={notice}
-            lang={lang}
-          />
-        </Suspense>
-      )}
+      {bannerPart}
 
       {mountTools && (
         <Suspense fallback={null}>
@@ -885,28 +931,7 @@ export default function App() {
         lang={lang}
       />
 
-      {mountAdmin && (
-        <ErrorBoundary onClose={() => setIsAdminOpen(false)}><Suspense fallback={null}>
-          <AdminModal
-            isOpen={isAdminOpen}
-            onClose={() => setIsAdminOpen(false)}
-            rates={rates}
-            setRates={setRatesDraft}
-            readyRates={readyRates}
-            setReadyRates={setReadyRatesDraft}
-            notice={notice}
-            setNotice={setNoticeDraft}
-            settings={settings}
-            setSettings={setSettingsDraft}
-            dirty={dirty}
-            updatedAt={updatedAt}
-            onPublished={handlePublished}
-            onResetDefaults={handleResetDefaults}
-            onOpenPostKit={() => { setIsAdminOpen(false); setIsBannerOpen(true); }}
-            lang={lang}
-          />
-        </Suspense></ErrorBoundary>
-      )}
+      {adminPart}
 
       {/* Floating Website Feedback Widget (Bottom-Right) */}
       <FeedbackWidget

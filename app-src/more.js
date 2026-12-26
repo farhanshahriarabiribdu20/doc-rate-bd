@@ -108,7 +108,7 @@ document.addEventListener('focusout',()=>document.body.classList.remove('typing'
 // Android back button: close what is open, then go one screen up, then let the app close
 let exitArm=0;
 function exitToast(){let t=document.getElementById('exitToast');if(!t){t=document.createElement('div');t.id='exitToast';t.className='exit-toast';t.textContent='আবার পেছনে চাপলে অ্যাপ বন্ধ হবে';document.body.appendChild(t)}t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
-window.fnBack=()=>{
+window.fnBack=()=>{if(admBack())return true;
  const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
  const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
  if(document.getElementById('pcSheet')){pcClose();return true}
