@@ -5,7 +5,7 @@ import { fetchCommunityAdmin, communityAdminAction } from '../services/api';
 const TOPICS = { rate: 'রেট', dis: 'রোগ', feed: 'ফিড', sell: 'কেনাবেচা', other: 'অন্যান্য' };
 const when = (t) => new Date(t).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-/** Admin: the app's community board. Everything older than 7 days is removed by the server on its own; here the admin can delete a post
+/** Admin: the app's community board. Everything older than 30 days is removed by the server on its own; here the admin can delete a post
  *  (its answers and pictures go with it) or ban the sender's device and network (one-way marks, no names or numbers). */
 export default function CommunityAdminCard({ adminKey }) {
   const [data, setData] = useState(null);
@@ -33,7 +33,7 @@ export default function CommunityAdminCard({ adminKey }) {
     setBusy(m.id);
     if (await communityAdminAction(adminKey, { action: 'ban', dev: m.dev, ip: m.ip })) {
       const mine = data.items.filter((x) => (m.dev && x.dev === m.dev) || (m.ip && x.ip === m.ip)).map((x) => x.id);
-      await communityAdminAction(adminKey, { ids: mine });
+      for (let i = 0; i < mine.length; i += 100) await communityAdminAction(adminKey, { ids: mine.slice(i, i + 100) });
       await load();
     } else setFailed(true);
     setBusy('');
@@ -50,7 +50,7 @@ export default function CommunityAdminCard({ adminKey }) {
           {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} রিফ্রেশ
         </button>
       </div>
-      <p className="text-xs font-semibold text-slate-600">{data?.keepDays || 7} দিনের পুরোনো সব পোস্ট, উত্তর আর ছবি নিজে থেকে মুছে যায়।</p>
+      <p className="text-xs font-semibold text-slate-600">{data?.keepDays || 30} দিনের পুরোনো সব পোস্ট, উত্তর আর ছবি নিজে থেকে মুছে যায়।</p>
       {failed && <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">কমিউনিটি আনা বা বদলানো যায়নি। আবার চেষ্টা করুন।</div>}
       {data && data.enabled === false && <p className="text-xs font-bold text-slate-600">কমিউনিটি চালু নেই (শুধু Supabase স্টোরে চলে)।</p>}
       {data && data.enabled !== false && (

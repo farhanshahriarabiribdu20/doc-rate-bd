@@ -6,7 +6,6 @@ const WT_URL='/api/rate-submissions?wt=1',WT_ID=/^w-\d{13}-[a-f0-9]{6}$/,WT_KEEP
 const WT={posts:[],reps:new Map(),state:'idle',enabled:true,open:'',menu:'',re:'',busy:false,bust:false,cf:{q:'',pc:'',text:'',name:''}};
 let WD=null,WDopened=0;
 const wtDefaultText='আমার কাছে আছে, যোগাযোগ করুন।';
-const wtLeft=t=>Math.max(1,Math.ceil((t+WT_KEEP*864e5-Date.now())/864e5));
 const wtName=()=>(typeof pfChatName==='function'&&pfChatName())||cmMe()||'';
 const wtBlank=()=>({name:wtName(),product:'broiler',customName:'',quantity:'',unit:'kg',price:'',district:(typeof myDistrict==='function'&&myDistrict())||pfOf().dt||'',details:'',photo:''});
 PARENT.wpost='sell';
@@ -36,7 +35,6 @@ function wtCard(p){const reps=WT.reps.get(p.id)||[],mine=cmMine(p),open=WT.open=
  <div class="wtbox"><span class="wtchip ${p.cl?'ok':''}">${p.cl?'পেয়ে গেছেন':'কিনতে চাই'}</span><b class="wttl">${esc(prodName(p))} · ${fmt(p.quantity)} ${u[0]}</b><strong class="wtpr">${price}</strong>${p.details?`<p class="cmtx">${cmText(p.details)}</p>`:''}</div>
  ${p.img?`<img class="cmimg" loading="lazy" src="${esc(p.img)}" alt="ছবি">`:''}
  <div class="wtacts"><button class="cmact" data-act="wtOpen" data-id="${p.id}" aria-expanded="${open}">${CMI.cmt}<b>${reps.length?bn(reps.length)+' জন জানিয়েছেন':'কেউ জানাননি'}</b></button>${p.cl?'':mine?`<button class="btn line wtbtn" data-act="wtClose" data-id="${p.id}">পেয়ে গেছি</button>`:`<button class="btn gold wtbtn" data-act="wtAnswer" data-id="${p.id}">আমার কাছে আছে</button>`}</div>
- <small class="cmleft">আর ${bn(wtLeft(p.t))} দিন থাকবে${mine?' · আপনার পোস্ট':''}</small>
  ${open||WT.re===p.id?`<div class="cmreps">${reps.map(wtRep).join('')}${WT.re===p.id?wtForm(p):''}</div>`:''}</article>`}
 function wtList(){
  const q=sell.q.trim().toLowerCase(),old=NET.wanted.data,my=myDistrict();

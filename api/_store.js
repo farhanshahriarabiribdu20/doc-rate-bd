@@ -164,13 +164,13 @@ export async function readDocs(prefix, limit = 500, { skip = '' } = {}) { // ski
 }
 
 /** Supabase only (the rate chat): documents under `prefix` whose path sorts after `after` (oldest first), or the newest `limit` when `after` is empty (returned oldest first). */
-export async function readDocsRange(prefix, { after = '', limit = 60 } = {}) {
+export async function readDocsRange(prefix, { after = '', before = '', limit = 60 } = {}) { // before: only keys sorting before it (the next, older page)
   if (!isSupabase()) return [];
   const like = `key.like.${enc(`${String(prefix).replace(/[*%_]/g, '')}*`)}`;
   const n = Math.max(1, Math.min(200, limit));
   const q = after
     ? `?and=(${like},key.gt.${enc(after)})&select=key,data&order=key.asc&limit=${n}`
-    : `?and=(${like})&select=key,data&order=key.desc&limit=${n}`;
+    : `?and=(${like}${before ? `,key.lt.${enc(before)}` : ''})&select=key,data&order=key.desc&limit=${n}`;
   const rows = await rest('GET', q, undefined, {}, prefix);
   if (!Array.isArray(rows)) throw new Error('chat read failed');
   const out = rows.map((r) => ({ path: r.key, data: r.data }));

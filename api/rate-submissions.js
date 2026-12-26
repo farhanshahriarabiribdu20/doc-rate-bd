@@ -132,7 +132,7 @@ function validate(body) {
 
 export default async function handler(req, res) {
   if (req.query?.chat) return chatHandler(req, res); // রেট চ্যাট (see api/_chat.js)
-  if (req.query?.cm) return communityHandler(req, res); // কমিউনিটি বোর্ড, ৭ দিন পর সব মুছে যায় (see api/_community.js)
+  if (req.query?.cm) return communityHandler(req, res); // কমিউনিটি বোর্ড, ৩০ দিন পর সব মুছে যায় (see api/_community.js)
   if (req.query?.pc) return picCommentHandler(req, res); // রেটের ছবির লাইক ও কমেন্ট (see api/_piccom.js)
   if (req.query?.wt) return wantedHandler(req, res); // "কিনতে চাই" পোস্ট ও কমেন্ট, ১৫ দিন (see api/_wanted.js)
   if (req.query?.gl) return googleHandler(req, res); // Google লগইন (see api/_google.js)

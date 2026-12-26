@@ -1,9 +1,9 @@
 // Community board ("কমিউনিটি"): farmers, dealers and others post a question or a story (with one picture if they like), others
-// answer and say "ঠিক আছে / ভুল". EVERYTHING OLDER THAN 7 DAYS DISAPPEARS (owner, 5 Dec 2026): the lists never show older rows,
+// answer and say "ঠিক আছে / ভুল". EVERYTHING OLDER THAN 30 DAYS DISAPPEARS (owner, 26 Dec 2026; 7 days before that): the lists never show older rows,
 // and the rows plus their pictures are really deleted by a clean-up (daily cron + now and then on a post). Only with
 // STORE=supabase (small rows + pictures in the Supabase Storage bucket `images`; Vercel Blob is never used, so no budget kind).
 // Reached as /api/rate-submissions?cm=1.
-//   GET  (public)         newest rows of the last 7 days (edge cached 15 s)
+//   GET  (public)         newest 200 rows of the last 30 days (edge cached 15 s); `next` = there is more, asked for with &before=<next>
 //   POST (public)         {name, text, c, re, img (data URL), dev, website} -> one post, or an answer when `re` is a post id
 //                         {action:'vote', id, v:1|-1|0, dev} -> check an answer
 //   GET  (admin) &admin=1 same list with the hidden device marks     DELETE (admin) {ids:[...]}
@@ -20,7 +20,7 @@ import { later, notifyNew, notifyOne } from './_activity.js';
 
 const PREFIX = 'community/';
 const BAN_PATH = 'community-ban.json';
-export const KEEP_DAYS = 7;
+export const KEEP_DAYS = 30;
 const TOPICS = ['rate', 'dis', 'feed', 'sell', 'other'];
 const topicOf = (v) => (TOPICS.includes(v) ? v : 'other');
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
@@ -70,7 +70,7 @@ async function bans() {
   return banCache;
 }
 
-/** Deletes every post/answer older than 7 days together with its picture. Safe to call often; returns how many rows went. Never throws. */
+/** Deletes every post/answer older than KEEP_DAYS together with its picture. Safe to call often; returns how many rows went. Never throws. */
 export async function purgeCommunity(maxBatches = 5) {
   if (!isSupabase()) return 0;
   let gone = 0;
@@ -86,6 +86,19 @@ export async function purgeCommunity(maxBatches = 5) {
     }
   } catch (err) { console.error('community purge failed', err); }
   return gone;
+}
+
+/** Every row from `id` on (an answer is always newer than its post), however busy the month was. */
+async function rowsFrom(id) {
+  const out = [];
+  let after = `${PREFIX}${id.slice(0, 15)}`; // "p-" + 13-digit time: sorts just before the row itself
+  for (let i = 0; i < 40; i += 1) {
+    const rows = await readDocsRange(PREFIX, { after, limit: 200 });
+    out.push(...rows);
+    if (rows.length < 200) break;
+    after = rows[rows.length - 1].path;
+  }
+  return out;
 }
 
 const voteHits = new Map();
@@ -149,7 +162,7 @@ async function social(req, res, body) {
   }
   if (body.action === 'del') {
     if (!row.dev || row.dev !== dev) return res.status(403).json({ success: false, error: 'শুধু নিজের লেখা মোছা যায়' });
-    const all = row.re ? [] : (await readDocsRange(PREFIX, { limit: 200 })).filter((r) => r.data?.re === id);
+    const all = row.re ? [] : (await rowsFrom(id)).filter((r) => r.data?.re === id);
     await delImages([row.img, ...all.map((r) => r.data?.img)].filter(Boolean));
     await delDocs([key, ...all.map((r) => r.path)]);
     return res.status(200).json({ success: true });
@@ -165,10 +178,13 @@ export default async function communityHandler(req, res) {
       const admin = !!req.query?.admin;
       if (admin && !(await requireAdmin(req, res))) return;
       const oldest = Date.now() - KEEP_DAYS * 864e5;
-      const rows = (await readDocsRange(PREFIX, { limit: 200 })).filter((r) => r.data && typeof r.data.text === 'string' && tsOf(r.path) >= oldest);
-      if (!admin) res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=20');
+      const before = ID_RE.test(String(req.query?.before || '')) ? `${PREFIX}${req.query.before}` : '';
+      const page = await readDocsRange(PREFIX, { limit: 200, before }); // oldest first
+      const next = page.length === 200 && tsOf(page[0].path) >= oldest ? idOf(page[0].path) : '';
+      const rows = page.filter((r) => r.data && typeof r.data.text === 'string' && tsOf(r.path) >= oldest);
+      if (!admin) res.setHeader('Cache-Control', before ? 'public, s-maxage=60, stale-while-revalidate=60' : 'public, s-maxage=15, stale-while-revalidate=20');
       if (Math.random() < 0.03) await purgeCommunity(1); // a cache miss now and then also tidies up
-      return res.status(200).json({ success: true, enabled: true, keepDays: KEEP_DAYS, items: rows.filter((r) => admin || Object.keys(r.data.rep || {}).length < 3).map((r) => (admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip, rp: Object.keys(r.data.rep || {}).length } : pub(r))) });
+      return res.status(200).json({ success: true, enabled: true, keepDays: KEEP_DAYS, next, items: rows.filter((r) => admin || Object.keys(r.data.rep || {}).length < 3).map((r) => (admin ? { ...pub(r), dev: r.data.dev, ip: r.data.ip, rp: Object.keys(r.data.rep || {}).length } : pub(r))) });
     }
 
     if (req.method === 'POST') {
@@ -246,7 +262,7 @@ export default async function communityHandler(req, res) {
       const ids = (Array.isArray(body.ids) ? body.ids : []).filter((i) => ID_RE.test(String(i))).slice(0, 100);
       if (!ids.length) return res.status(400).json({ success: false, error: 'valid ids required' });
       // a deleted post takes its answers with it
-      const all = await readDocsRange(PREFIX, { limit: 200 });
+      const all = await rowsFrom([...ids].sort()[0]);
       const gone = all.filter((r) => ids.includes(idOf(r.path)) || ids.includes(r.data?.re));
       const paths = [...new Set([...ids.map((i) => `${PREFIX}${i}`), ...gone.map((r) => r.path)])];
       await delImages(gone.map((r) => r.data?.img).filter(Boolean));

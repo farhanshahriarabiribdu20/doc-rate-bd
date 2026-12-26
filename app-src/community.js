@@ -1,7 +1,7 @@
-// ---------- কমিউনিটি বোর্ড: প্রশ্ন, অভিজ্ঞতা ও ছবি; ৭ দিন পর সব নিজে থেকে মুছে যায় ----------
+// ---------- কমিউনিটি বোর্ড: প্রশ্ন, অভিজ্ঞতা ও ছবি; ৩০ দিন পর সব নিজে থেকে মুছে যায় ----------
 // /api/rate-submissions?cm=1 (Supabase only). No polling: the list loads when the screen opens, after you post/vote, and with the
-// manual refresh button removed (owner, 7 Dec 2026). The server never returns rows older than 7 days and really deletes them (with their pictures).
-const CM={items:[],state:'idle',enabled:true,tab:'all',open:'',compose:false,re:'',text:'',name:'',topic:'other',photo:'',sending:false,keep:7,kind:'',q:'',find:false,bell:false,menu:'',flt:'all'};
+// manual refresh button removed (owner, 7 Dec 2026). The server never returns rows older than 30 days and really deletes them (with their pictures).
+const CM={items:[],state:'idle',enabled:true,tab:'all',open:'',compose:false,re:'',text:'',name:'',topic:'other',photo:'',sending:false,keep:30,next:'',older:false,kind:'',q:'',find:false,bell:false,menu:'',flt:'all'};
 try{CM.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const CM_URL='/api/rate-submissions?cm=1',CM_ID=/^p-\d{13}-[a-f0-9]{6}$/;
 const CM_TOPICS=[['rate','রেট'],['dis','রোগ'],['feed','ফিড'],['sell','কেনাবেচা'],['other','অন্যান্য']],CM_LAB=Object.fromEntries(CM_TOPICS);
@@ -9,7 +9,6 @@ const cmGet=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){r
 const cmVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_cm_votes'))||{}}catch(e){return {}}};
 const cmDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const cmWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
-const cmLeft=t=>Math.max(1,Math.ceil((t+CM.keep*864e5-Date.now())/864e5));
 const cmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));if(m<1)return 'এখনই';if(m<60)return bn(m)+' মিনিট আগে';const h=Math.round(m/60);if(h<24)return bn(h)+' ঘণ্টা আগে';return bn(Math.round(h/24))+' দিন আগে'};
 const cmText=s=>esc(s).replace(/\n/g,'<br>');
 const cmHomeCard=()=>`<button class="card task cmslim" data-go="comm"><span class="cmi">👥</span><span class="cmtx"><b>ফসল নেক্সা পরিবার</b><small>এখানে আপনার অভিজ্ঞতা, পোস্ট এবং বিভিন্ন কিছু শেয়ার করতে পারেন ফেসবুকের মতো।</small></span><b>›</b></button>`;
@@ -62,7 +61,6 @@ function cmPost(p,reps){const open=CM.open===p.id,sv=cmSaved().some(x=>x.id===p.
  <p class="cmtx">${q?'<span class="cmq">❓</span> ':p.k==='b'?'':''}${cmText(p.text)}</p>${p.img?`<img class="cmimg" loading="lazy" src="${esc(p.img)}" alt="পোস্টের ছবি">`:''}
  ${q?`<div class="cmask"><span>সবার মতামত দিন, উপকার হবে!</span><button class="btn" data-act="cmOpen" data-id="${p.id}">পড়ুন ও উত্তর দিন →</button></div>`:''}
  <div class="cmacts">${cmLikeBtn(p)}<button class="cmact" data-act="cmOpen" data-id="${p.id}" aria-expanded="${open}" aria-label="কমেন্ট">${CMI.cmt}<b>${reps.length?bn(reps.length):''}</b></button><span class="cmact v">${CMI.eye}<b>${p.vn?bn(p.vn):''}</b></span><span class="cmsp"></span><button class="cmact" data-act="cmShare" data-id="${p.id}" aria-label="শেয়ার">${CMI.share}</button><button class="cmact ${sv?'on':''}" data-act="cmSave" data-id="${p.id}" aria-pressed="${sv}" aria-label="সংরক্ষণ">${CMI.save}</button></div>
- <small class="cmleft">আর ${bn(cmLeft(p.t))} দিন থাকবে${cmMine(p)?' · আপনার পোস্ট':''}</small>
  ${open?`<div class="cmreps">${reps.map(cmReply).join('')}${CM.re===p.id?cmComposer(p.id):`<button class="btn line" data-act="cmAnswer" data-id="${p.id}">↪ ${q?'আপনিও উত্তর দিন':'কমেন্ট করুন'}</button>`}</div>`:''}</article>`}
 function cmSavedCard(x){return `<article class="card cmpost"><div class="cmh">${cmAv(x.name)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(x.name)}</b></div><small>সংরক্ষিত • ${cmAgo(x.t)}</small></div><button class="cmdots" data-act="cmSave" data-id="${x.id}" aria-label="সরান">✕</button></div><p class="cmtx">${cmText(x.text)}</p>${x.img?`<img class="cmimg" loading="lazy" src="${esc(x.img)}" alt="ছবি">`:''}</article>`}
 function cmNotes(){const mine=CM.items.filter(m=>!m.re&&cmMine(m)),seen=cmGet('fn_cm_seen',{t:0,lk:{}}),out=[];
@@ -83,7 +81,7 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CM.enabled)return fill('#cmlist','<div class="card">কমিউনিটি এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(CM.flt==='saved'){const sv=cmSaved();return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
- fill('#cmlist',posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''));
+ fill('#cmlist',(posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
  cmWatch()}
 PART.comm=cmPaint;
 // view counting: a post counts once per device when it is mostly on screen; sent in one small batch
@@ -97,10 +95,14 @@ async function cmFlush(){const ids=cmQ.splice(0,8);if(!ids.length)return;const r
 async function cmLoad(){if(CM.busy||!CM.enabled)return;CM.busy=true;if(!CM.items.length){CM.state='loading';cmPaint()}
  try{const {r,j}=await request(CM_URL+(CM.bust?'&n='+Date.now():''),{},12000);CM.bust=false;if(!r.ok||!j||!j.success)throw 0;
   if(j.enabled===false){CM.enabled=false;CM.state='ok';return cmPaint()}
-  CM.keep=pos(j.keepDays)||7;
-  CM.items=arr(j.items).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
+  CM.keep=pos(j.keepDays)||30;
+  const got=cmRows(j.items),nx=CM_ID.test(j.next||'')?j.next:'',kept=nx?CM.items.filter(m=>m.id<nx):[];CM.items=[...kept,...got];if(!kept.length)CM.next=nx; // older pages already on screen stay
   CM.state='ok'}catch(e){CM.state='fail'}finally{CM.busy=false;if(view==='comm')cmPaint()}}
-LOAD.comm=()=>{CM.items=[];CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad()};
+const cmRows=l=>arr(l).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
+async function cmOlder(){if(CM.older||!CM.next)return;CM.older=true;cmPaint();const from=CM.next;
+ try{const {r,j}=await request(CM_URL+'&before='+from,{},12000);if(!r.ok||!j||!j.success)throw 0;if(from===CM.next){const have=new Set(CM.items.map(m=>m.id));CM.items=[...cmRows(j.items).filter(m=>!have.has(m.id)),...CM.items];CM.next=CM_ID.test(j.next||'')?j.next:''}}
+ catch(e){toast('আগের পোস্ট আনা যায়নি, আবার চাপুন')}finally{CM.older=false;if(view==='comm')cmPaint()}}
+LOAD.comm=()=>{CM.items=[];CM.next='';CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad()};
 Object.assign(INPUT,{cmname(el){CM.name=el.value},cmtext(el){CM.text=el.value},cmtopic(el){CM.topic=CM_LAB[el.value]?el.value:'other'},cmq(el){CM.q=el.value;clearTimeout(cmQT);cmQT=setTimeout(()=>{cmPaint();const i=$('#cmq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
 let cmQT=0;
 Object.assign(CHANGE,{async cmphoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;
@@ -108,6 +110,7 @@ Object.assign(CHANGE,{async cmphoto(el){const f=el.files&&el.files[0];el.value='
 const cmOne=id=>CM.items.find(x=>x.id===id);
 Object.assign(A,{
  cmLoad(){CM.state='idle';CM.bust=true;cmLoad()},
+ cmOlder(){cmOlder()},
  cmTab(e){CM.flt=CM_FLT.some(t=>t[0]===e.dataset.id)?e.dataset.id:'all';cmPaint()},
  cmFind(){CM.find=!CM.find;CM.bell=false;if(!CM.find)CM.q='';cmPaint();const i=$('#cmq');if(i)i.focus()},
  cmBell(){CM.bell=!CM.bell;CM.find=false;if(CM.bell){const n=cmNotes(),sn={t:Date.now(),lk:{}};CM.items.filter(m=>!m.re&&cmMine(m)).forEach(m=>sn.lk[m.id]=m.lk);cmSet('fn_cm_seen',sn)}cmPaint()},
