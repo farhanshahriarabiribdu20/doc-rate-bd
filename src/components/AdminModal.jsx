@@ -25,6 +25,7 @@ import AppAdminGmail from './AppAdminGmail';
 import DataStoreCard from './DataStoreCard';
 import QuickDeleteRates from './QuickDeleteRates';
 import ChickRatesCard from './ChickRatesCard';
+import AppNoteCard from './AppNoteCard';
 import ReadyQuickCard from './ReadyQuickCard';
 import TrustedGiversCard from './TrustedGiversCard';
 import { applyReadyPlan } from '../utils/readyExcel';
@@ -1319,6 +1320,7 @@ function AdminModalContent({
             {/* TAB: SETTINGS */}
             {activeTab === 'settings' && (
               <div className="space-y-4">
+                <AppNoteCard adminKey={adminKey} showToast={showToast} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">হটলাইন / কল নম্বর</label>
@@ -1374,7 +1376,7 @@ function AdminModalContent({
                 </div>
 
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                  <label className="block text-xs font-bold text-amber-900 mb-1">লাইভ স্ক্রলিং নোটিশ (বিজ্ঞপ্তি)</label>
+                  <label className="block text-xs font-bold text-amber-900 mb-1">ওয়েবসাইটের স্ক্রলিং নোটিশ</label>
                   <textarea rows={2} value={notice} onChange={(e) => setNotice(e.target.value)} className="w-full p-2.5 bg-white border border-amber-300 rounded-xl text-xs font-medium text-slate-800" />
                 </div>
 
