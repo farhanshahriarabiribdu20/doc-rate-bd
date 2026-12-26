@@ -1080,6 +1080,9 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .chat .crow .msg .mh2 .fnadm,.cmnm .fnadm,.dr-meta .fnadm{margin:0}
 .cmpost.adm{border:1.5px solid #f0c64a}
 .chat .crow .msg.me.adm{background:linear-gradient(135deg,#1e8a45,#0f5223)}
+/* Google picture beside a name: lies on top of the first letter */
+.avp{position:relative;overflow:hidden}.avp>.avimg{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;margin:0!important;border:0!important;border-radius:50%!important;object-fit:cover!important}
+.cmav.xs{width:24px;height:24px;font-size:12px}.cmav.pfav{width:72px;height:72px;font-size:30px;background:#e3f2e6;color:#14532d;margin:0 0 6px;display:flex}.avline{display:flex;align-items:center;gap:8px}
 </style>
 </head>
 <body>
@@ -2547,7 +2550,7 @@ const docClean=a=>arr(a).slice(0,500).map(r=>({id:txt(r.id,64),company:txt(r.com
 const READY_KEYS=['broilerGrill','broilerMedium','broilerBig','colorBird','sonali','sonaliSuper','eggBrown','eggWhite','psCull'];
 const readyClean=a=>arr(a).slice(0,100).filter(r=>txt(r.regionBn||r.regionEn)).map(r=>({id:txt(r.id,64),regionEn:txt(r.regionEn,80),regionBn:txt(r.regionBn||r.regionEn,80),...Object.fromEntries(READY_KEYS.map(k=>[k,pos(r[k])]))}));
 // one market ad, with every field made the type the screens expect
-const adClean=i=>({id:i.id,sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,40),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen','bag'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),kind:i.kind==='buy'?'buy':'sell',verified:i.verified===true,gv:i.gv===1||i.gv===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
+const adClean=i=>({id:i.id,pid:txt(i.pid,20),sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,40),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen','bag'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),kind:i.kind==='buy'?'buy':'sell',verified:i.verified===true,gv:i.gv===1||i.gv===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
 const list=(j,k)=>{if(!Array.isArray(j[k]))throw 0;return arr(j[k])};
 const SRC={
  site:{u:'/api/site-data',keep:'fn_app_site2',pick:j=>{const d=j.data||{},s=d.settings||{},st={};
@@ -2570,8 +2573,8 @@ const SRC={
  gallery:{u:'/api/gallery',keep:'fn_app_gallery',pick:j=>list(j,'images').filter(i=>/^[\w-]+$/.test(i.id)&&okUrl(i.url)).map(i=>({id:i.id,url:i.url,caption:txt(i.caption),target:['doc','ready','all'].includes(i.target)?i.target:'all',createdAt:ts(i.createdAt)}))},
  feed:{u:'/api/gallery?feed=1',keep:'fn_app_feed',pick:j=>({at:ts(j.updatedAt),list:list(j,'feeds').map(f=>({id:txt(f.id,40),company:txt(f.company,80),product:txt(f.product,100),type:txt(f.type,40),weight:txt(f.weight,30),price:pos(f.price),prev:pos(f.prevPrice),changed:day(f.changed)})).filter(f=>f.price)})},
  books:{u:'/api/gallery?books=1',keep:'fn_app_books',pick:j=>list(j,'books').filter(b=>okId(b.id)&&okUrl(b.pdfUrl)).map(b=>({id:b.id,title:txt(b.title),author:txt(b.author,100),desc:txt(b.desc,500),cover:okUrl(b.cover)?b.cover:'',pdfUrl:b.pdfUrl,pdfKb:pos(b.pdfKb),downloads:pos(b.downloads),createdAt:ts(b.createdAt)}))},
- reports:{u:'/api/feedback?reports=1',pick:j=>{if(!j.d||typeof j.d!=='object')throw 0;return {date:txt(j.date,10),d:Object.fromEntries(Object.entries(j.d).map(([k,l])=>[txt(k,40),arr(l).map(r=>({f:r.f||{},t:ts(r.t),n:txt(r.n,40),a:r.a===1}))]))}}},
- ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':e.kind==='feed'?'feed':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t),ok:e.ok===true,a:e.a===1}))},
+ reports:{u:'/api/feedback?reports=1',pick:j=>{if(!j.d||typeof j.d!=='object')throw 0;return {date:txt(j.date,10),d:Object.fromEntries(Object.entries(j.d).map(([k,l])=>[txt(k,40),arr(l).map(r=>({f:r.f||{},t:ts(r.t),n:txt(r.n,40),a:r.a===1,i:txt(r.i,20)}))]))}}},
+ ufeed:{u:'/api/rate-submissions?feed=1',pick:j=>list(j,'items').map(e=>({kind:e.kind==='doc'?'doc':e.kind==='feed'?'feed':'ready',label:txt(e.label,120),zoneId:txt(e.zoneId,24),values:e.values||{},name:txt(e.name,40),t:ts(e.t),ok:e.ok===true,a:e.a===1,i:txt(e.i,20)}))},
  top:{u:'/api/rate-submissions?top=1',pick:j=>({days:pos(j.days),people:pos(j.people),top:list(j,'top').map(g=>({who:txt(g.who,10),name:txt(g.name,40),count:pos(g.count),today:pos(g.today)}))})},
  market:{u:'/api/market',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
  wanted:{u:'/api/market?kind=buy',pick:j=>list(j,'items').filter(i=>okId(i.id)).map(adClean)},
@@ -2637,6 +2640,33 @@ const contactLine=m=>{const ph=PH_ANY.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(
 
 // names the chat/community servers refuse (same list as api/_chat.js RESERVED_NAME): checked here first so the name box opens at once
 const badName=n=>/admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i.test(String(n||""));
+
+// ---------- Google profile picture beside every name (api/_avatar.js, ?av=1) ----------
+// av(name,cls,key) draws the coloured first letter; the picture lies on top of it when it is known, so a missing or broken picture just leaves the letter.
+// key = the person's public id ("p-…") or, for older rows, "d-<phone mark>" (then only if the name is the same). Unknown keys on the screen are asked for together, once, and remembered.
+const AV_URL='/api/rate-submissions?av=1',AVT={m:{},q:new Set(),t:0};
+try{const o=JSON.parse(localStorage.getItem('fn_av')||'{}');for(const k in o)if(Array.isArray(o[k])&&Date.now()-o[k][2]<72e5)AVT.m[k]=o[k]}catch(e){}
+const avOk=u=>/^https:\/\/lh[3-6]\.googleusercontent\.com\/a-?\/[\w\-\/.=]{5,320}$/i.test(u||'');
+const avKey=o=>!o?'':/^p-[a-f0-9]{16}$/.test(o.pid||'')?o.pid:/^[a-f0-9]{8}$/.test(o.who||'')?'d-'+o.who:'';
+const avImg=u=>`<img class="avimg" src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
+const avGet=(k,n)=>{const e=AVT.m[k];return e&&avOk(e[0])&&(k[0]==='p'||e[1]===String(n||'').trim())?avImg(e[0]):''};
+const avHue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+function av(n,cls,k){const h=avHue(n);if(k){const e=AVT.m[k];if(!e||Date.now()-e[2]>(e[0]?72e5:6e5)){AVT.q.add(k);clearTimeout(AVT.t);AVT.t=setTimeout(avAsk,80)}}
+ return `<span class="avp ${cls}" ${k?`data-av="${k}" data-avn="${esc(String(n||'').trim())}"`:''} style="background:hsl(${h} 70% 89%);color:hsl(${h} 60% 28%)">${esc(([...String(n||'?').trim()][0]||'?').toUpperCase())}${k?avGet(k,n):''}</span>`}
+const avKeep=()=>{const l=Object.entries(AVT.m).sort((a,b)=>b[1][2]-a[1][2]).slice(0,400);AVT.m=Object.fromEntries(l);try{localStorage.setItem('fn_av',JSON.stringify(AVT.m))}catch(e){}};
+function avPaint(){document.querySelectorAll('[data-av]').forEach(s=>{const h=avGet(s.dataset.av,s.dataset.avn),i=s.querySelector('.avimg');if(!h){if(i)i.remove();return}if(!i)s.insertAdjacentHTML('beforeend',h)})}
+async function avAsk(){const all=[...AVT.q].sort();AVT.q.clear();for(let i=0;i<all.length;i+=40){const ks=all.slice(i,i+40);
+  try{const {r,j}=await request(AV_URL+'&k='+ks.join(','),{},10000);if(!r.ok||!j||!j.success)continue;const p=j.pics||{};for(const k of ks)AVT.m[k]=[Array.isArray(p[k])&&avOk(p[k][0])?p[k][0]:'',Array.isArray(p[k])?txt(p[k][1],40):'',Date.now()]}catch(e){}}
+ avKeep();avPaint()}
+// this phone's own picture goes to the server once (again only when the picture, the profile or the choice changed)
+const avOffNow=()=>{try{return localStorage.getItem('fn_av_off')==='1'}catch(e){return false}};
+async function avSend(on){const l=PF.local,u=gpic(l);if(!l||!u)return false;const sig=l.id+'|'+l.name+'|'+u;try{if(on!==1&&localStorage.getItem('fn_av_sent')===sig)return true}catch(e){}
+ try{const r=await postJSON(AV_URL,{action:'set',id:l.id,auth:l.auth,pic:u,dev:chatDev(),...(on===1?{on:1}:{})},12000);if(!r.ok||!r.i)return false;
+  localStorage.setItem('fn_av_sent',sig);if(r.off)localStorage.setItem('fn_av_off','1');else{localStorage.removeItem('fn_av_off');const t=Date.now();AVT.m[r.i]=[r.u,'',t];if(r.w)AVT.m['d-'+r.w]=[r.u,l.name,t];avKeep();avPaint()}return true}catch(e){return false}}
+Object.assign(A,{async pfPic(){const l=PF.local;if(!l||PF.busy)return;PF.busy=true;const was=avOffNow();let ok=false;
+  try{if(was)ok=await avSend(1);else{const r=await postJSON(AV_URL,{action:'off',id:l.id,auth:l.auth},12000);ok=!!r.ok;if(ok){localStorage.setItem('fn_av_off','1');AVT.m[r.i]=['','',Date.now()];const d='d-'+chatWho();if(AVT.m[d])AVT.m[d]=['','',Date.now()];avKeep()}}}catch(e){}
+  PF.busy=false;toast(ok?(was?'আপনার ছবি সবাই দেখবে ✅':'আপনার ছবি আর কেউ দেখবে না'):'এখন হলো না, আবার চেষ্টা করুন');if(view==='profile')render()}});
+setTimeout(avSend,4000);
 
 // বাজার দর: the admin's rate pictures, the rates visitors send (by district, mokam or chick company), feed prices.
 // Viewing and zoom are open to everyone; downloading asks for the YouTube + Facebook follow, like the website.
@@ -2760,13 +2790,13 @@ function rgNone(q){const has=k=>q.some(w=>rgWords(BIRD_KW[k]).some(x=>rgHit(w,x)
 const rgList=()=>rgQuery().length?readyGivers():todayCard(false)+readyGivers();
 // everybody who sent a ready-bird rate today (district rates + mokam rates), newest first
 function readyGivers(){const q=rgQuery();const keep=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>FIELD[k]&&!isEgg(k)&&pos(v)));
- const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f),a:r.a}))),
-  ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok,a:e.a}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
+ const l=[...Object.entries(todaysReports()).flatMap(([d,a])=>a.map(r=>({n:r.n,where:d,t:r.t,v:keep(r.f),a:r.a,i:r.i}))),
+  ...(NET.ufeed.data||[]).filter(e=>e.kind==='ready'&&dhakaDay(e.t)===dhakaDay()).map(e=>({n:e.name,where:e.label,t:e.t,v:keep(e.values),ok:e.ok,a:e.a,i:e.i}))].filter(x=>Object.keys(x.v).length).sort((a,b)=>b.t-a.t);
  if(!l.length)return q.length&&NET.reports.state==='ok'?rgNone(q):'';
  const keys=['broiler','sonali','colorBird',...new Set(l.flatMap(x=>Object.keys(x.v)))].filter((k,i,a)=>a.indexOf(k)===i),MAX=q.length?60:6;let cut=false;
  const fits=(x,k)=>{if(!q.length)return true;const h=[...rgDist(x.where),...rgBird(k)];return q.every(w=>h.some(y=>rgHit(w,y)))},seen=new Set();
  const box=k=>{const r=l.filter(x=>x.v[k]&&fits(x,k));r.forEach(x=>seen.add(x));if(!r.length)return '';const p=r.map(x=>Number(x.v[k])),lo=Math.min(...p),hi=Math.max(...p);if(r.length>MAX)cut=true;
-  return `<div class="card rgvbox"><div class="rgvhd"><b>${FIELD[k]}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(r.length)} জন</span></div>${r.slice(0,MAX).map(x=>`<div class="rgvrow"><div><b>${x.where?esc(x.where):(x.n?esc(x.n):'একজন ভিজিটর')}</b><small>${x.where?(x.n?esc(x.n):'একজন ভিজিটর'):''}${x.a?ADMB:''}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}${x.where?' · ':''}${ago(x.t)}</small><small>${dayClock(x.t)}</small></div><strong>৳${fmt(x.v[k])}<em>${per(k).replace('প্রতি ','/')}</em></strong></div>`).join('')}</div>`};
+  return `<div class="card rgvbox"><div class="rgvhd"><b>${FIELD[k]}</b><span>৳${fmt(lo)}${hi>lo?'–'+fmt(hi):''} · ${bn(r.length)} জন</span></div>${r.slice(0,MAX).map(x=>`<div class="rgvrow">${av(x.n||'ভিজিটর','cmav sm',avKey({pid:x.i}))}<div><b>${x.where?esc(x.where):(x.n?esc(x.n):'একজন ভিজিটর')}</b><small>${x.where?(x.n?esc(x.n):'একজন ভিজিটর'):''}${x.a?ADMB:''}${x.ok?' <em class="dgok">✔ বিশ্বস্ত</em>':''}${x.where?' · ':''}${ago(x.t)}</small><small>${dayClock(x.t)}</small></div><strong>৳${fmt(x.v[k])}<em>${per(k).replace('প্রতি ','/')}</em></strong></div>`).join('')}</div>`};
  const html=keys.map(box).join('');if(!html)return rgNone(q);
  return `<h2 class="rgvt">আজ যাঁরা রেট দিয়েছেন<span>${bn(seen.size)} জন</span></h2>${html}${cut?listrow('urates','clip','সব দেখুন','মোট '+bn(l.length)+'টি',undefined,'ready'):''}`}
 // the admin's picture(s) for the ready market: only those of the newest upload day, with that day in the title
@@ -2980,8 +3010,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
  const distBlock=()=>{if(t==='doc')return '';const egg=t==='egg',keys=DFIELDS.filter(k=>isEgg(k)===egg);
   if(!d)return `<div class="card">উপরে আপনার জেলা বেছে নিন, ওই জেলায় আজ কে কত রেট দিয়েছেন দেখা যাবে।</div>`;
   const rows=[...(todaysReports()[d]||[])].sort((a,b)=>b.t-a.t).map(r=>({r,v:Object.fromEntries(keys.filter(k=>pos(r.f[k])).map(k=>[k,r.f[k]]))})).filter(x=>Object.keys(x.v).length);
-  const AV=['#1f7a4d','#c98a00','#2f6fb3','#a24b9c','#d1573c','#0f8b8d'],av=n=>{const t=(n||'?').trim(),c=[...t][0]||'?';let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))%997;return `<i class="dgav" style="background:${AV[h%AV.length]}">${esc(c)}</i>`};
-  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n)}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}${x.r.a?ADMB:''}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
+  return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n||'ভিজিটর','dgav',avKey({pid:x.r.i}))}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}${x.r.a?ADMB:''}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
  if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+readyPicture()),pcLoad();
  if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="chick">বাচ্চার রেট দিন</button>'+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
@@ -3003,12 +3032,12 @@ LOAD.rates=()=>{shown=PAGE;need('chatmeta');if(tabOf()==='doc')need('chick');if(
 // ---------- ইউজারদের দেওয়া দর ----------
 V.urates=()=>{const t=arg==='doc'?'doc':'ready';return head('ইউজারদের দেওয়া দর','clip','rates:'+t,'আজকের, সবচেয়ে নতুন আগে')+`<main><div class="grid2">${[['ready','রেডি ও ডিম'],['doc','বাচ্চা']].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="urates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div><div id="dyn" class="stack"></div></main>`};
 PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();
- const sent=(NET.ufeed.data||[]).filter(e=>e.kind===t&&dhakaDay(e.t)===dhakaDay()).map(e=>{const z=ZONES.find(z=>z.id===e.zoneId);return {t:e.t,title:(e.label||(t==='doc'?'বাচ্চার রেট':'রেডি রেট'))+(z?' · '+z.bn:''),name:e.name,a:e.a,vals:e.values}});
- const card=(title,sub,vals)=>`<div class="card"><b>${esc(title)}</b><div class="mut">${sub}</div><div class="pills">${pills(vals)}</div></div>`;
+ const sent=(NET.ufeed.data||[]).filter(e=>e.kind===t&&dhakaDay(e.t)===dhakaDay()).map(e=>{const z=ZONES.find(z=>z.id===e.zoneId);return {t:e.t,title:(e.label||(t==='doc'?'বাচ্চার রেট':'রেডি রেট'))+(z?' · '+z.bn:''),name:e.name,a:e.a,i:e.i,vals:e.values}});
+ const card=(title,sub,vals)=>`<div class="card"><b>${esc(title)}</b><div class="mut avline">${sub}</div><div class="pills">${pills(vals)}</div></div>`;
  const areas=t==='doc'?[]:Object.entries(todaysReports()).filter(([,l])=>l.length).map(([name,l])=>({name,n:l.length,last:Math.max(...l.map(r=>r.t)),sum:summary(l)})).sort((a,b)=>(b.name===d)-(a.name===d)||b.last-a.last);
  const failed=status('ufeed','দর')+(t==='doc'?'':status('reports','জেলার দর'));
  fill('#dyn',failed+(areas.length?'<h2>জেলা অনুযায়ী</h2>'+areas.map(a=>card(a.name+' জেলা',bn(a.n)+' জন দিয়েছেন · '+whenAt(a.last),Object.fromEntries(Object.entries(a.sum).map(([k,s])=>[k,s.v])))).join(''):'')
- +(sent.length?`<h2>${t==='doc'?'বাচ্চার রেট':'মোকামের রেট'}</h2>`+sent.sort((a,b)=>b.t-a.t).map(r=>card(r.title,(r.name?esc(r.name):'একজন ভিজিটর')+(r.a?ADMB:'')+' · '+whenAt(r.t),r.vals)).join(''):'')
+ +(sent.length?`<h2>${t==='doc'?'বাচ্চার রেট':'মোকামের রেট'}</h2>`+sent.sort((a,b)=>b.t-a.t).map(r=>card(r.title,av(r.name||'ভিজিটর','cmav xs',avKey({pid:r.i}))+'<span>'+(r.name?esc(r.name):'একজন ভিজিটর')+(r.a?ADMB:'')+' · '+whenAt(r.t)+'</span>',r.vals)).join(''):'')
  +(!failed&&!areas.length&&!sent.length&&NET.ufeed.data?'<div class="card">আজ এখনো কেউ রেট দেননি। প্রথম রেটটি আপনি দিন।</div>':'')
  +`<p class="mut">${repNote}</p><button class="btn gold" data-go="send" data-arg="${t==='doc'?'chick':'district'}">রেট দিন</button>`)};
 LOAD.urates=()=>{need('ufeed');need('reports')};
@@ -3502,7 +3531,7 @@ ${phoneOk(phone)?`<a class="btn link call" href="tel:${phone}">${svg('phone')} $
 function adPost(it){
  const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),buy=it.kind==='buy',ref=!buy&&pos(it.price)?refPrice(it):0;
  const msg=`আসসালামু আলাইকুম, ফসলনেক্সায় আপনার "${prodName(it)}" ${buy?'কেনার':'বিক্রির'} বিজ্ঞাপন দেখলাম। বিস্তারিত জানতে চাই।`,place=[it.location,it.district].filter(Boolean).map(esc).join(', ');
- return `<article class="card wtp adpost">${heart(it.id)}<div class="cmh">${cmAv(it.sellerName||'?')}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(it.sellerName)}</b>${it.verified?'<em class="cmtag">✔ যাচাইকৃত</em>':''}${it.gv?'<em class="cmtag">✓ Google</em>':''}</div><small>${ago(Number(it.createdAt)||Date.now())}${place?' · '+place:''}</small></div></div>
+ return `<article class="card wtp adpost">${heart(it.id)}<div class="cmh">${cmAv(it.sellerName||'?','',it)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(it.sellerName)}</b>${it.verified?'<em class="cmtag">✔ যাচাইকৃত</em>':''}${it.gv?'<em class="cmtag">✓ Google</em>':''}</div><small>${ago(Number(it.createdAt)||Date.now())}${place?' · '+place:''}</small></div></div>
  <div class="wtbox"><span class="wtchip ${buy?'':'sellc'}">${buy?'কিনতে চাই':'বিক্রি হবে'}</span>${nb(Number(it.createdAt))}<b class="wttl">${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><strong class="wtpr">${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}</strong>${ref?`<small class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)} প্রতি কেজি</small>`:''}${it.details?`<p class="cmtx">${esc(it.details)}</p>`:''}</div>
  ${imgs[0]?`<button class="adwide adpic1" data-act="openPic" data-src="${esc(imgs[0])}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(imgs[0])}" alt="" loading="lazy"></button>`:''}
  ${phoneOk(phone)?`<div class="wtacts"><a class="btn gold wtbtn call" href="tel:${phone}">${svg('phone')} ফোন করুন</a><a class="small link" href="https://wa.me/88${phone}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="small" data-act="shareAd" data-id="${it.id}">শেয়ার</button></div>`:''}
@@ -3869,8 +3898,8 @@ function chatTel(m){const ph=PH_ANY.test(m.ph||'')?m.ph:'';return ph?`<button cl
 function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,20)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
 function chatBody(m,par){const qi=par?QUICK.indexOf(m.text):-1;if(qi>=0)return `<p class="qa k${qi}">${QSV[qi]}${esc(m.text.replace(/^\S+\s+/,''))}</p>`;return m.text?`<p>${chatText(m.text)}</p>`:''}
 function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),par=m.re&&byId.get(m.re);
- const av=mine?'':cont?'<span class="mav sp"></span>':`<span class="mav" style="background:hsl(${chatHue(m.name)} 70% 88%);color:hsl(${chatHue(m.name)} 60% 28%)">${esc(String(m.name||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
- return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${av}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod||m.pt==='admin'?'adm':''}" id="m-${m.id}">${mine?(m.q||m.pt==='admin'&&!cont?`<div class="mh2">${m.pt==='admin'?ADMB:''}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}</div>`:''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${ptTag(PTL,m.pt,'ptag '+m.pt,m.mod)}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}${chatTel(m)}</div>${chatMeta(m)}`}
+ const pic=mine?'':cont?'<span class="mav sp"></span>':av(m.name,'mav',m.mod?'':avKey(m));
+ return `<div class="crow ${mine?'me':''} ${cont?'cont':''}">${pic}<div class="msg ${mine?'me':''} ${m.q?'ask':''} ${m.mod||m.pt==='admin'?'adm':''}" id="m-${m.id}">${mine?(m.q||m.pt==='admin'&&!cont?`<div class="mh2">${m.pt==='admin'?ADMB:''}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}</div>`:''):`<div class="mh2"><b class="nm" style="color:hsl(${chatHue(m.name)} 55% 30%)">${esc(m.name)}</b>${ptTag(PTL,m.pt,'ptag '+m.pt,m.mod)}${m.q?'<em class="newb ask">প্রশ্ন</em>':''}${chatTel(m)}</div>${chatMeta(m)}`}
  ${par?`<div class="quote"><b>${esc(par.name)}</b><span>${esc(par.text||'ছবি')}</span></div>`:''}${m.img?`<img class="cimg" loading="lazy" src="${esc(m.img)}" alt="ছবি" data-act="chatPic" data-src="${esc(m.img)}">`:''}${m.rc&&RCL[m.rc.k]?`<div class="rcard"><span class="rcd">📍 ${esc(m.rc.d)}</span><b>${esc(RCL[m.rc.k][1])}</b><strong>${bn(m.rc.p)} <small>টাকা/${RCU[RCL[m.rc.k][2]]}</small></strong></div>`:chatBody(m,par)}
  <div class="mf2">${mine?seenTag(m):''}${!mine&&m.pid?`<button class="reply dmb" data-act="chatDm" data-id="${m.id}" aria-label="ব্যক্তিগত চ্যাট">${CI.dm}</button>`:''}<button class="reply" data-act="chatReply" data-id="${m.id}" aria-label="জবাব দিন">${CI.reply}</button>${CHAT.pinned&&CHAT.pinned.has(m.id)?`<span class="cpinm" role="img" aria-label="পিন করা">${TACK}</span>`:''}${m.ed?'<small class="edt">এডিট করা</small>':''}<small class="tm">${chatClock(m.t)}</small></div>${rxBar(m)}${m.q?qBar(m,mine):''}</div></div>`}
 function qBar(m,mine){const rs=repliesTo(m.id),me=chatWho(),done=rs.some(r=>r.who&&r.who===me);
@@ -4120,7 +4149,7 @@ const CMI={like:'<svg viewBox="0 0 24 24"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 
  q:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>',chart:'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>'};
 const cmSaved=()=>cmGet('fn_cm_saved',[]),cmLikes=()=>cmGet('fn_cm_likes',{});
 const cmInit=n=>esc(String(n||'?').trim().charAt(0).toUpperCase()||'?');
-const cmAv=(n,cls='')=>`<span class="cmav ${cls}" style="background:hsl(${chatHue(n)} 70% 90%);color:hsl(${chatHue(n)} 60% 28%)">${cmInit(n)}</span>`;
+const cmAv=(n,cls,o)=>av(n,'cmav '+(cls||''),avKey(o));
 const cmMine=m=>m.who&&m.who===cmWho();
 const cmIsQ=m=>m.k==='q'||(!m.k&&/[?？]|প্রশ্ন/.test(m.text));
 function cmBatchText(){try{const b=(db.batches||[]).find(x=>!x.closed&&stats(x).live>0);if(!b)return '';const s=stats(b),a=analyse(b),w=a.weighed&&a.weighed.length?a.weighed[a.weighed.length-1]:null;
@@ -4141,7 +4170,7 @@ function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!
  <div class="cmpic">${CM.photo?`<img src="${esc(CM.photo)}" alt="বাছাই করা ছবি"><button class="small" data-act="cmDrop">ছবি সরান</button>`:`<label class="small cmfile" id="cmfile">📷 ছবি দিন (ইচ্ছা হলে)<input type="file" accept="image/*" data-change="cmphoto" hidden></label>`}</div>
  <div class="cmbtns"><button class="btn gold" data-act="cmSend" id="cmsend">${CM.sending?'পাঠানো হচ্ছে…':re?'উত্তর পাঠান':'পোস্ট করুন'}</button><button class="small" data-act="cmCancel">বাতিল</button></div>${hp}</div>`}
 function cmTopBox(){if(!CM.enabled)return '';if(CM.compose&&!CM.re)return cmComposer('');
- return `<div class="card cmstart"><div class="cmsr">${cmAv(cmMe()||'?')}<button class="cmfake" data-act="cmNew">আপনার মনে কী আছে? লিখুন…</button></div>
+ return `<div class="card cmstart"><div class="cmsr">${cmAv(cmMe()||'?').replace('</span>',(!avOffNow()&&gpic(PF.local)?avImg(gpic(PF.local)):'')+'</span>')}<button class="cmfake" data-act="cmNew">আপনার মনে কী আছে? লিখুন…</button></div>
  <div class="cmqk"><button data-act="cmNewPhoto"><i class="g">${CMI.img}</i>ছবি পোস্ট</button><button data-act="cmNewQ"><i class="o">${CMI.q}</i>প্রশ্ন করুন</button><button data-act="cmNewB"><i class="b">${CMI.chart}</i>ব্যাচ রিপোর্ট</button></div></div>`}
 function cmVoteBar(m){const mine=cmMine(m),mv=cmVotes()[m.id]||0;
  const badge=m.up>=3&&m.up>=2*m.down?'<em class="newb ok">বেশি জন ঠিক বলেছেন</em>':m.down>=3&&m.down>m.up?'<em class="newb bad">সন্দেহজনক, যাচাই করে নিন</em>':'';
@@ -4149,16 +4178,16 @@ function cmVoteBar(m){const mine=cmMine(m),mv=cmVotes()[m.id]||0;
  return `<div class="votes"><button class="small ${mv===1?'on':''}" data-act="cmVote" data-id="${m.id}" data-v="1" aria-pressed="${mv===1}">✅ ঠিক আছে ${m.up?bn(m.up):''}</button><button class="small ${mv===-1?'bad':''}" data-act="cmVote" data-id="${m.id}" data-v="-1" aria-pressed="${mv===-1}">❌ ভুল ${m.down?bn(m.down):''}</button>${badge}</div>`}
 const cmLikeBtn=m=>{const on=!!cmLikes()[m.id];return `<button class="cmact ${on?'on':''}" data-act="cmLike" data-id="${m.id}" aria-pressed="${on}" aria-label="লাইক">${CMI.like}<b>${m.lk?bn(m.lk):''}</b></button>`};
 function cmReply(r){
- return `<div class="cmrep ${cmMine(r)?'me':''}">${cmAv(r.name,'sm')}<div class="cmrb"><div class="cmbub"><b class="nm" style="color:hsl(${chatHue(r.name)} 55% 30%)">${esc(r.name)}</b>${ptTag(CM_TAG,r.pt,'cmtag',r.mod)}<p>${cmText(r.text)}</p></div>${r.img?`<img class="cmimg" loading="lazy" src="${esc(r.img)}" alt="ছবি">`:''}<div class="cmrm"><small>${cmAgo(r.t)}</small>${cmLikeBtn(r)}${contactLine(r)}</div>${cmVoteBar(r)}</div></div>`}
+ return `<div class="cmrep ${cmMine(r)?'me':''}">${cmAv(r.name,'sm',r)}<div class="cmrb"><div class="cmbub"><b class="nm" style="color:hsl(${chatHue(r.name)} 55% 30%)">${esc(r.name)}</b>${ptTag(CM_TAG,r.pt,'cmtag',r.mod)}<p>${cmText(r.text)}</p></div>${r.img?`<img class="cmimg" loading="lazy" src="${esc(r.img)}" alt="ছবি">`:''}<div class="cmrm"><small>${cmAgo(r.t)}</small>${cmLikeBtn(r)}${contactLine(r)}</div>${cmVoteBar(r)}</div></div>`}
 function cmMenu(p){const sv=cmSaved().some(x=>x.id===p.id);
  return `<div class="cmmenu" role="menu"><button data-act="cmSave" data-id="${p.id}">${CMI.save}<span>${sv?'সংরক্ষণ থেকে সরান':'সংরক্ষণ করুন'}</span></button><button data-act="cmShare" data-id="${p.id}">${CMI.share}<span>শেয়ার করুন</span></button>${cmMine(p)?`<button class="red" data-act="cmDel" data-id="${p.id}">🗑<span>পোস্ট মুছুন</span></button>`:`<button class="red" data-act="cmReport" data-id="${p.id}">⚑<span>রিপোর্ট করুন</span></button>`}</div>`}
 function cmPost(p,reps){const open=CM.open===p.id,sv=cmSaved().some(x=>x.id===p.id),q=cmIsQ(p),adm=p.mod||p.pt==='admin';
- return `<article class="card cmpost ${adm?'adm':''}" id="cm-${p.id}" data-pid="${p.id}"><div class="cmh">${cmAv(p.name)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag',p.mod)}</div><small>${p.dt?'📍 '+esc(p.dt)+' • ':''}${cmAgo(p.t)}${p.c&&p.c!=='other'?' • '+CM_LAB[p.c]:''}</small></div><button class="cmdots" data-act="cmMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${CM.menu===p.id?cmMenu(p):''}</div>
+ return `<article class="card cmpost ${adm?'adm':''}" id="cm-${p.id}" data-pid="${p.id}"><div class="cmh">${cmAv(p.name,'',p)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag',p.mod)}</div><small>${p.dt?'📍 '+esc(p.dt)+' • ':''}${cmAgo(p.t)}${p.c&&p.c!=='other'?' • '+CM_LAB[p.c]:''}</small></div><button class="cmdots" data-act="cmMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${CM.menu===p.id?cmMenu(p):''}</div>
  <p class="cmtx">${q?'<span class="cmq">❓</span> ':p.k==='b'?'':''}${cmText(p.text)}</p>${p.img?`<img class="cmimg" loading="lazy" src="${esc(p.img)}" alt="পোস্টের ছবি">`:''}
  ${q?`<div class="cmask"><span>সবার মতামত দিন, উপকার হবে!</span><button class="btn" data-act="cmOpen" data-id="${p.id}">পড়ুন ও উত্তর দিন →</button></div>`:''}
  <div class="cmacts">${cmLikeBtn(p)}<button class="cmact" data-act="cmOpen" data-id="${p.id}" aria-expanded="${open}" aria-label="কমেন্ট">${CMI.cmt}<b>${reps.length?bn(reps.length):''}</b></button><span class="cmact v">${CMI.eye}<b>${p.vn?bn(p.vn):''}</b></span><span class="cmsp"></span><button class="cmact" data-act="cmShare" data-id="${p.id}" aria-label="শেয়ার">${CMI.share}</button><button class="cmact ${sv?'on':''}" data-act="cmSave" data-id="${p.id}" aria-pressed="${sv}" aria-label="সংরক্ষণ">${CMI.save}</button></div>
  ${open?`<div class="cmreps">${reps.map(cmReply).join('')}${CM.re===p.id?cmComposer(p.id):`<button class="btn line" data-act="cmAnswer" data-id="${p.id}">↪ ${q?'আপনিও উত্তর দিন':'কমেন্ট করুন'}</button>`}</div>`:''}</article>`}
-function cmSavedCard(x){return `<article class="card cmpost"><div class="cmh">${cmAv(x.name)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(x.name)}</b></div><small>সংরক্ষিত • ${cmAgo(x.t)}</small></div><button class="cmdots" data-act="cmSave" data-id="${x.id}" aria-label="সরান">✕</button></div><p class="cmtx">${cmText(x.text)}</p>${x.img?`<img class="cmimg" loading="lazy" src="${esc(x.img)}" alt="ছবি">`:''}</article>`}
+function cmSavedCard(x){return `<article class="card cmpost"><div class="cmh">${cmAv(x.name,'',x)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(x.name)}</b></div><small>সংরক্ষিত • ${cmAgo(x.t)}</small></div><button class="cmdots" data-act="cmSave" data-id="${x.id}" aria-label="সরান">✕</button></div><p class="cmtx">${cmText(x.text)}</p>${x.img?`<img class="cmimg" loading="lazy" src="${esc(x.img)}" alt="ছবি">`:''}</article>`}
 function cmNotes(){const mine=CM.items.filter(m=>!m.re&&cmMine(m)),seen=cmGet('fn_cm_seen',{t:0,lk:{}}),out=[];
  for(const p of mine){CM.items.filter(r=>r.re===p.id&&!cmMine(r)).forEach(r=>out.push({t:r.t,id:p.id,x:`${r.name} আপনার পোস্টে ${cmIsQ(p)?'উত্তর':'কমেন্ট'} দিয়েছেন`}));
   const was=(seen.lk||{})[p.id]||0;if(p.lk>was)out.push({t:Date.now(),id:p.id,x:`আপনার পোস্টে ${bn(p.lk-was)} টি নতুন লাইক`,lk:1})}
@@ -4194,7 +4223,7 @@ async function cmLoad(){if(CM.busy||!CM.enabled)return;CM.busy=true;if(!CM.items
   CM.keep=pos(j.keepDays)||30;
   const got=cmRows(j.items),nx=CM_ID.test(j.next||'')?j.next:'',kept=nx?CM.items.filter(m=>m.id<nx):[];CM.items=[...kept,...got];if(!kept.length)CM.next=nx; // older pages already on screen stay
   CM.state='ok'}catch(e){CM.state='fail'}finally{CM.busy=false;if(view==='comm')cmPaint()}}
-const cmRows=l=>arr(l).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
+const cmRows=l=>arr(l).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),pid:txt(m.pid,20),ph:txt(m.ph,16),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
 async function cmOlder(){if(CM.older||!CM.next)return;CM.older=true;cmPaint();const from=CM.next;
  try{const {r,j}=await request(CM_URL+'&before='+from,{},12000);if(!r.ok||!j||!j.success)throw 0;if(from===CM.next){const have=new Set(CM.items.map(m=>m.id));CM.items=[...cmRows(j.items).filter(m=>!have.has(m.id)),...CM.items];CM.next=CM_ID.test(j.next||'')?j.next:''}}
  catch(e){toast('আগের পোস্ট আনা যায়নি, আবার চাপুন')}finally{CM.older=false;if(view==='comm')cmPaint()}}
@@ -4267,7 +4296,7 @@ async function pcLoad(force){const ids=[...document.querySelectorAll('.pcslot')]
  try{const {r,j}=await request(PC_URL+'&ids='+ids.sort().join(',')+(PC.bust?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;
   if(act!==PC.act)return; // a like or comment was made meanwhile: this answer is older than what the screen shows
   PC.bust=false;PC.on=j.enabled!==false;PC.got=Date.now();
-  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pt:CM_TAG[m.pt]?m.pt:''}))}}
+  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pid:txt(m.pid,20),pt:CM_TAG[m.pt]?m.pt:''}))}}
   pcBars();pcList();pcWatch()}catch(e){}finally{PC.busy=false}}
 // "N জন দেখেছেন": a phone counts once per picture, when at least a third of the picture was on screen for a second
 let pcIO=null;const pcVT={};
@@ -4279,7 +4308,7 @@ async function pcView(id){if(cmGet('fn_pic_seen',{})[id]||PC['v'+id]||document.h
  const d=cmGet('fn_pic_seen',{});d[id]=1;const k=Object.keys(d);if(k.length>100)k.slice(0,k.length-100).forEach(x=>delete d[x]);cmSet('fn_pic_seen',d);
  const p=PC.pics[id];if(p){p.vw=Math.max(p.vw,pos(r.vw));PC.bust=true;pcBars()}}
 const pcRow=m=>{const mine=m.who&&m.who===cmWho();
- return `<div class="pcrow">${cmAv(m.name,'sm')}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${ptTag(CM_TAG,m.pt,'cmtag')}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
+ return `<div class="pcrow">${cmAv(m.name,'sm',m)}<div class="pcrb"><div class="pcbub"><b>${esc(m.name)}</b>${ptTag(CM_TAG,m.pt,'cmtag')}<p>${cmText(m.text)}</p></div><div class="pcrm"><small>${m.pending?'পাঠানো হচ্ছে…':cmAgo(m.t)}</small>${m.pending?'':mine?`<button data-act="pcDel" data-id="${m.id}">মুছুন</button>`:`<button data-act="pcReport" data-id="${m.id}">রিপোর্ট</button>`}</div></div></div>`};
 function pcList(end){const p=PC.pics[PC.open],el=document.getElementById('pcList');if(!p||!el)return;
  el.innerHTML=p.items.length?p.items.map(pcRow).join(''):'<p class="pcnone">এখনো কোনো কমেন্ট নেই</p>';
  const h=document.getElementById('pcHead');if(h)h.textContent='কমেন্ট'+(p.items.length?' '+bn(p.items.length):'');if(end)el.scrollTop=el.scrollHeight}
@@ -4336,7 +4365,7 @@ function wtMenu(p){const mine=cmMine(p);
  return `<div class="cmmenu" role="menu">${mine?`${p.cl?'':`<button data-act="wtClose" data-id="${p.id}">${img('check')}<span>পেয়ে গেছি</span></button>`}<button class="red" data-act="wtDel" data-id="${p.id}">🗑<span>পোস্ট মুছুন</span></button>`:`<button class="red" data-act="wtReport" data-id="${p.id}">⚑<span>রিপোর্ট করুন</span></button>`}</div>`}
 function wtRep(r){const mine=cmMine(r);
  const offer=(r.quantity||r.price)?`<span class="wtoffer">${r.quantity?`পরিমাণ ${fmt(r.quantity)}`:''}${r.quantity&&r.price?' · ':''}${r.price?`দাম ৳ ${fmt(r.price)}`:''}</span>`:'';
- return `<div class="cmrep">${cmAv(r.name,'sm')}<div class="cmrb"><div class="cmbub"><b class="nm" style="color:hsl(${chatHue(r.name)} 55% 30%)">${esc(r.name)}</b>${ptTag(CM_TAG,r.pt,'cmtag')}${offer}<p>${cmText(r.text)}</p></div>
+ return `<div class="cmrep">${cmAv(r.name,'sm',r)}<div class="cmrb"><div class="cmbub"><b class="nm" style="color:hsl(${chatHue(r.name)} 55% 30%)">${esc(r.name)}</b>${ptTag(CM_TAG,r.pt,'cmtag')}${offer}<p>${cmText(r.text)}</p></div>
  <div class="cmrm"><small>${cmAgo(r.t)}</small>${contactLine(r)}${!mine&&r.pid?`<button class="small" data-act="wtDm" data-pid="${r.pid}" data-name="${esc(r.name)}">মেসেজ</button>`:''}${mine?`<button class="small" data-act="wtDel" data-id="${r.id}">মুছুন</button>`:''}</div></div></div>`}
 function wtForm(p){const u=UNITS[p.unit]||UNITS.kg,nm=wtName();
  return `<div class="card cmform wtform">${nm?'':`<input class="cnamein" data-input="wtname" maxlength="30" value="${esc(WT.cf.name)}" placeholder="আপনার নাম" aria-label="আপনার নাম">`}
@@ -4345,7 +4374,7 @@ function wtForm(p){const u=UNITS[p.unit]||UNITS.kg,nm=wtName();
  <div class="cmbtns"><button class="btn gold" data-act="wtSend" data-id="${p.id}" id="wtsend">${WT.sending?'পাঠানো হচ্ছে…':'জানান'}</button><button class="small" data-act="wtCancel">বাতিল</button></div>${hp}</div>`}
 function wtCard(p){const reps=WT.reps.get(p.id)||[],mine=cmMine(p),open=WT.open===p.id,u=UNITS[p.unit]||UNITS.kg;
  const price=pos(p.price)?`৳ ${fmt(p.price)} ${u[1]} দামে`:'দর আলোচনা সাপেক্ষে';
- return `<article class="card wtp ${p.cl?'done':''}" id="wt-${p.id}"><div class="cmh">${cmAv(p.name)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag')}${contactLine(p)}</div><small>${cmAgo(p.t)}</small></div><button class="cmdots" data-act="wtMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${WT.menu===p.id?wtMenu(p):''}</div>
+ return `<article class="card wtp ${p.cl?'done':''}" id="wt-${p.id}"><div class="cmh">${cmAv(p.name,'',p)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag')}${contactLine(p)}</div><small>${cmAgo(p.t)}</small></div><button class="cmdots" data-act="wtMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${WT.menu===p.id?wtMenu(p):''}</div>
  <div class="wtbox"><span class="wtchip ${p.cl?'ok':''}">${p.cl?'পেয়ে গেছেন':'কিনতে চাই'}</span><b class="wttl">${esc(prodName(p))} · ${fmt(p.quantity)} ${u[0]}</b><strong class="wtpr">${price}</strong>${p.details?`<p class="cmtx">${cmText(p.details)}</p>`:''}</div>
  ${p.img?`<img class="cmimg" loading="lazy" src="${esc(p.img)}" alt="ছবি">`:''}
  <div class="wtacts"><button class="cmact" data-act="wtOpen" data-id="${p.id}" aria-expanded="${open}">${CMI.cmt}<b>${reps.length?bn(reps.length)+' জন জানিয়েছেন':'কেউ জানাননি'}</b></button>${p.cl?'':mine?`<button class="btn line wtbtn" data-act="wtClose" data-id="${p.id}">পেয়ে গেছি</button>`:`<button class="btn gold wtbtn" data-act="wtAnswer" data-id="${p.id}">আমার কাছে আছে</button>`}</div>
@@ -4431,7 +4460,7 @@ const DIR_URL='/api/rate-submissions?dir=1',DIR_ID=/^[pm]-[a-f0-9]{16}$/;
 const DIR_TYPE={dealer:'ডিলার / ব্যবসায়ী',paikar:'পাইকার'};
 const dirAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{id:l.id,auth:l.auth}:null}catch(e){return null}};
 function dirCard(x){
- return `<article class="card dircard"><div class="dirh"><b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
+ return `<article class="card dircard"><div class="dirh">${av(x.n,'cmav sm',avKey({pid:x.id}))}<b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span>${x.co?`<small>🏢 ${esc(x.co)}</small>`:''}<small>📍 ${esc(x.d)}</small></div>
  <div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>
  <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}
@@ -4502,7 +4531,7 @@ function boardMe(){const m=BD.me;if(!ptAuth())return `<div class="card bdme"><b>
  <div class="bdbar"><i style="width:${pct}%"></i></div><small class="bdnx">${nx?`পরের ধাপ ${nx[1]}: আরও ${bn(nx[0]-m.tot)} পয়েন্ট`:'সর্বোচ্চ ধাপে আছেন'}</small>
  <div class="bdst"><div><b>${bn(m.w)}</b><small>এই সপ্তাহ${m.rankWk?' · '+bn(m.rankWk)+' নম্বর':''}</small></div><div><b>${m.rankTot?bn(m.rankTot):'—'}</b><small>সর্বকালীন র‍্যাংক</small></div><div><b>${bn(m.today)}/${bn(m.cap||40)}</b><small>আজকের পয়েন্ট</small></div></div></div>`}
 function boardRow(x){const me=BD.me&&BD.me.i===x.i,medal=x.r===1?'🥇':x.r===2?'🥈':x.r===3?'🥉':bn(x.r);
- return `<div class="bdrow ${me?'me':''} ${x.r<=3?'top':''}"><span class="bdr">${medal}</span><div class="bdn"><b>${esc(x.n)}${me?' (আপনি)':''}${x.t==='admin'?ADMB:''}</b><small>${PT_TYPE[x.t]?PT_TYPE[x.t]+' · ':''}${esc(x.d||'')}</small></div><span class="bdp">${bn(x.p)}<small>পয়েন্ট</small></span></div>`}
+ return `<div class="bdrow ${me?'me':''} ${x.r<=3?'top':''}"><span class="bdr">${medal}</span>${av(x.n,'cmav sm',avKey({pid:x.i}))}<div class="bdn"><b>${esc(x.n)}${me?' (আপনি)':''}${x.t==='admin'?ADMB:''}</b><small>${PT_TYPE[x.t]?PT_TYPE[x.t]+' · ':''}${esc(x.d||'')}</small></div><span class="bdp">${bn(x.p)}<small>পয়েন্ট</small></span></div>`}
 V.board=()=>head('লিডারবোর্ড','trophy','home')+`<main><div id="bdme"></div><div class="chips"><button class="small ${BD.tab==='week'?'on':''}" data-act="bdTab" data-id="week">এই সপ্তাহ</button><button class="small ${BD.tab==='total'?'on':''}" data-act="bdTab" data-id="total">সর্বকালীন</button></div><div id="bdlist"></div>
 <div class="card bdhow"><b>কিভাবে পয়েন্ট পাবেন</b><ul><li><span>রেট পাঠালে</span><b>+৫</b></li><li><span>চ্যাটে দর কার্ড দিলে</span><b>+৫</b></li><li><span>কারও প্রশ্নের উত্তর দিলে</span><b>+৩</b></li><li><span>খামারি আড্ডায় পোস্ট করলে</span><b>+২</b></li><li><span>চ্যাটে মেসেজ দিলে</span><b>+১</b></li></ul><small>দিনে সর্বোচ্চ ৪০ পয়েন্ট। সপ্তাহের তালিকা প্রতি শনিবার রাত থেকে নতুন হয়।</small></div></main>`;
 function boardPaint(){if(view!=='board')return;fill('#bdme',boardMe());
@@ -4569,7 +4598,7 @@ function dmPaint(){if(view!=='inbox')return;
  if(!dmAuth())return fill('#dmlist',empty('chat','বার্তা দেখতে প্রোফাইলে লগইন করুন',`<button class="btn gold" data-act="pfOpen">প্রোফাইল</button>`));
  fill('#dmstat',DM.state==='loading'?'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>':DM.state==='fail'?'<button class="rtdot" data-act="dmReload" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  const seen=DM.seenAtOpen||'';
- fill('#dmlist',DM.items.length?DM.items.map(x=>`<article class="card dmc${!seen||x.mid>seen?' new':''}"><div class="dirh"><b class="nm">${esc(x.fn||'ইউজার')}</b>${x.ft==='admin'?ADMB:DIR_TYPE&&DIR_TYPE[x.ft]?`<span class="chip">${DIR_TYPE[x.ft]}</span>`:''}${!seen||x.mid>seen?'<em class="newb">নতুন</em>':''}</div>
+ fill('#dmlist',DM.items.length?DM.items.map(x=>`<article class="card dmc${!seen||x.mid>seen?' new':''}"><div class="dirh">${av(x.fn||'ইউজার','cmav sm',avKey({pid:x.f}))}<b class="nm">${esc(x.fn||'ইউজার')}</b>${x.ft==='admin'?ADMB:DIR_TYPE&&DIR_TYPE[x.ft]?`<span class="chip">${DIR_TYPE[x.ft]}</span>`:''}${!seen||x.mid>seen?'<em class="newb">নতুন</em>':''}</div>
  <small>${x.fd?'📍 '+esc(x.fd)+' · ':''}${dmAgo(x.t)}</small><p>${esc(x.text)}</p>
  <div class="dirb"><button class="btn gold" data-act="dmReply" data-id="${x.mid}">উত্তর দিন</button>${x.ph?`<a class="btn line call" href="tel:${x.ph}">${svg('phone')} কল</a>`:''}<button class="btn line" data-act="dmDel" data-id="${x.mid}" aria-label="মুছুন">মুছুন</button></div></article>`).join(''):(DM.state==='ok'?empty('chat','এখনো কোনো বার্তা আসেনি'):''))}
 PART.inbox=dmPaint;
@@ -4732,7 +4761,7 @@ async function pfUnwrap(s,key){const all=cbUn64(s);return new Uint8Array(await c
 const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
-const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
+const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}if(l)setTimeout(avSend,1500);else try{localStorage.removeItem('fn_av_off');localStorage.removeItem('fn_av_sent')}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
 const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
 const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
@@ -4814,7 +4843,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  let body='';
  if(!cbSupported())body='<div class="card"><p>এই ফোনের ব্রাউজারে প্রোফাইল চলছে না।</p></div>';
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
- else if(l&&m==='menu')body=`<div class="card cbcard"><h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}${pfSt()}${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম দিন'}</button>${l.ls?`<button class="btn ${l.cl?'line':'gold'}" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ সরাসরি কল চালু · বন্ধ করুন':'সরাসরি কল ও WhatsApp চালু করুন'}</button>`:''}`:''}<button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
+ else if(l&&m==='menu')body=`<div class="card cbcard">${gpic(l)?`<span class="avp cmav pfav">${esc(([...l.name][0]||'?').toUpperCase())}${avImg(gpic(l))}</span>`:''}<h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}${pfSt()}${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম দিন'}</button>${l.ls?`<button class="btn ${l.cl?'line':'gold'}" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ সরাসরি কল চালু · বন্ধ করুন':'সরাসরি কল ও WhatsApp চালু করুন'}</button>`:''}`:''}${gpic(l)?`<button class="btn line" data-act="pfPic" style="margin-top:8px">${avOffNow()?'আমার ছবি সবাইকে দেখান':'✔ ছবি সবাই দেখছে · বন্ধ করুন'}</button>`:''}<button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
  else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfMobF(l.ph)}${pfDistF(l.dt)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
  else if(m==='new')body=pfNewForm();

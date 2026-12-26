@@ -6,7 +6,7 @@ const DIR_URL='/api/rate-submissions?dir=1',DIR_ID=/^[pm]-[a-f0-9]{16}$/;
 const DIR_TYPE={dealer:'ডিলার / ব্যবসায়ী',paikar:'পাইকার'};
 const dirAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{id:l.id,auth:l.auth}:null}catch(e){return null}};
 function dirCard(x){
- return `<article class="card dircard"><div class="dirh"><b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
+ return `<article class="card dircard"><div class="dirh">${av(x.n,'cmav sm',avKey({pid:x.id}))}<b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span>${x.co?`<small>🏢 ${esc(x.co)}</small>`:''}<small>📍 ${esc(x.d)}</small></div>
  <div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>
  <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}

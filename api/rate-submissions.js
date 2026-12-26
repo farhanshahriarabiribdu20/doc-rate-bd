@@ -13,6 +13,8 @@ import dmHandler from './_dm.js';
 import wantedHandler from './_wanted.js';
 import picCommentHandler from './_piccom.js';
 import pointsHandler, { awardAuth } from './_points.js';
+import avatarHandler from './_avatar.js';
+import { senderId } from './_dirlib.js';
 import { isAdminPhone } from './_adminGoogle.js';
 import { later, notifyNew } from './_activity.js';
 import { devHash } from './_push.js';
@@ -137,6 +139,7 @@ export default async function handler(req, res) {
   if (req.query?.wt) return wantedHandler(req, res); // "কিনতে চাই" পোস্ট ও কমেন্ট, ১৫ দিন (see api/_wanted.js)
   if (req.query?.gl) return googleHandler(req, res); // Google লগইন (see api/_google.js)
   if (req.query?.dm) return dmHandler(req, res); // in-app messages (see api/_dm.js)
+  if (req.query?.av) return avatarHandler(req, res); // Google ছবি, নামের পাশে (see api/_avatar.js)
   if (req.query?.pt) return pointsHandler(req, res); // লিডারবোর্ড (see api/_points.js)
   if (req.query?.dir) return dirHandler(req, res); // ডিলার ও পাইকার তালিকা (see api/_dir.js)
   if (req.query?.tr) return trustedHandler(req, res); // বিশ্বস্ত রেটদাতা (see api/_trusted.js)
@@ -171,6 +174,7 @@ export default async function handler(req, res) {
       if (typo) return res.status(400).json({ success: false, code: 'FAR', error: typo });
 
       const trusted = v.kind === 'ready' ? await trustedFor(body.gid, body.gauth, v.targetId) : null;
+      const pi = await senderId(body.gid, body.gauth);
       const entry = {
         id: `rs-${hash}-${Date.now()}-${randomBytes(3).toString('hex')}`,
         kind: v.kind,
@@ -182,6 +186,7 @@ export default async function handler(req, res) {
         name: trusted?.name || str(body.name, 80) || 'ভিজিটর',
         ...(trusted ? { pb: trusted.pb } : {}), // the approved giver of this mokam: this rate wins over other visitors' rates
         ...(await isAdminPhone(body.gid, body.gauth) ? { ad: 1 } : {}), // "অ্যাডমিন" badge beside the name
+        ...(pi ? { pi } : {}), // public id: the picture beside the name
         phone: str(body.phone, 20),
         note: str(body.note, 300),
         createdAt: new Date().toISOString()
@@ -206,7 +211,7 @@ export default async function handler(req, res) {
       const list = items.filter((e) => e.rateDate === today)
         .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
         .slice(0, 40)
-        .map((e) => ({ kind: e.kind, label: e.targetLabel || '', zoneId: e.zoneId || '', values: e.values || {}, name: e.name && e.name !== 'ভিজিটর' ? String(e.name).split(' ')[0] : '', t: Date.parse(e.createdAt) || 0, ...(e.pb ? { ok: true } : {}), ...(e.ad ? { a: 1 } : {}) }));
+        .map((e) => ({ kind: e.kind, label: e.targetLabel || '', zoneId: e.zoneId || '', values: e.values || {}, name: e.name && e.name !== 'ভিজিটর' ? String(e.name).split(' ')[0] : '', t: Date.parse(e.createdAt) || 0, ...(e.pb ? { ok: true } : {}), ...(e.ad ? { a: 1 } : {}), ...(e.pi ? { i: e.pi } : {}) }));
       return res.status(200).json({ success: true, date: today, items: list });
     }
 

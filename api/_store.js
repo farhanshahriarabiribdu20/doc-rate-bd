@@ -93,6 +93,14 @@ export async function getDocFields(path, fields) {
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
 
+/** Supabase only: the documents with exactly these paths (one prefix = one project), missing ones are left out: [{ path, data }]. THROWS when it cannot be read. */
+export async function readDocsByKey(paths) {
+  if (!isSupabase() || !paths.length) return [];
+  const rows = await rest('GET', `?key=in.(${enc(paths.map((k) => `"${String(k).replace(/"/g, '')}"`).join(','))})&select=key,data`, undefined, {}, paths[0]);
+  if (!Array.isArray(rows)) throw new Error('read by key failed');
+  return rows.map((r) => ({ path: r.key, data: r.data }));
+}
+
 /** All documents whose path starts with `prefix`: [{ path, updatedAt, url? }] (newest first). */
 export async function listDocs(prefix) {
   if (isSupabase()) {
@@ -204,11 +212,11 @@ export async function delDocsBefore(prefix, before) {
 }
 
 // Paths that are not site data: the undo history, daily backups and the write meter are rebuilt on their own.
-const EXCLUDED = /^(history|backups|meta|appuse|ratechat|community|cbk|pf|dm|piccom)\//;
+const EXCLUDED = /^(history|backups|meta|appuse|ratechat|community|cbk|pf|pfpic|dm|piccom)\//;
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {
-  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'gl/', 'community/', 'chatseen/', 'piccom/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
+  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'pfpic/', 'gl/', 'community/', 'chatseen/', 'piccom/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
   const out = {};
   docs.forEach((d) => { out[d.path] = d.data; });
   return out;
