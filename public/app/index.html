@@ -1048,18 +1048,32 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .admbtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:#0f5223;border:1.5px solid #f6ac17;cursor:pointer}.admbtn img{width:34px;height:34px}.admbtn b{flex:1;font-size:16px}
 /* settings: old backups, folded away */
 .cbold summary{font-size:14px;min-height:40px;padding-top:9px;color:#5b6b5e}.cbold #cbIn{text-transform:uppercase;letter-spacing:1px}
-/* moving notice board on top of Home */
+/* moving notice board on top of Home: dark green pill, gold line and icon. Only `transform` moves, so the phone never redraws it while it runs */
 #noteBar:empty{display:none}
-.nbbar{display:flex;align-items:center;height:44px;border-radius:14px;overflow:hidden;background:#fff8e1;border:1px solid #f3cf6b;box-shadow:0 4px 14px rgba(120,80,0,.10)}
-.nblab{flex:none;align-self:stretch;display:flex;align-items:center;gap:5px;padding:0 12px 0 9px;background:linear-gradient(135deg,#0f5223,#1b7a2f);color:#fff;font-size:13px;font-weight:700}
-.nblab img{width:20px;height:20px}
-.nbwin{flex:1;min-width:0;overflow:hidden}
-.nbtrk{display:flex;width:max-content;min-width:200%;animation:nbmove 14s linear infinite;will-change:transform}
-.nbrun{flex:1 0 auto;min-width:50%;display:flex;white-space:nowrap;font-size:14.5px;font-weight:600;line-height:1.6;color:#3b2f05}
-.nbrun span{padding:0 22px 0 14px;position:relative}
-.nbrun span:after{content:"";position:absolute;right:4px;top:50%;width:6px;height:6px;margin-top:-3px;background:#e0a100;transform:rotate(45deg)}
-@keyframes nbmove{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.nbbar{height:auto;min-height:44px}.nbtrk{animation:none;width:auto;min-width:0}.nbtwo{display:none}.nbrun{flex:1;min-width:0;flex-direction:column;white-space:normal;padding:8px 0}.nbrun span{padding:0 12px}.nbrun span:after{display:none}}
+.nbbar{position:relative;display:flex;align-items:center;height:42px;padding:2px;border-radius:21px;background:linear-gradient(180deg,#ffe48a,#e0a100);box-shadow:0 6px 16px rgba(9,50,22,.28)}
+.nbbar:before{content:"";position:absolute;inset:2px;border-radius:19px;background:#0d4720;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -8px 14px rgba(0,0,0,.16)}
+.nbico{position:relative;z-index:2;flex:none;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff6d0,#ffd24d 55%,#eeb01a);display:grid;place-items:center;box-shadow:3px 0 8px rgba(0,0,0,.28)}
+.nbico img{width:24px;height:24px;animation:nbring 5s ease-in-out infinite;transform-origin:30% 70%}
+.nbwin{position:relative;z-index:1;flex:1;min-width:0;height:38px;margin-left:-14px;overflow:hidden;border-radius:0 19px 19px 0}
+.nbwin:before,.nbwin:after{content:"";position:absolute;top:0;bottom:0;z-index:1;pointer-events:none}
+.nbwin:before{left:0;width:34px;background:linear-gradient(90deg,#0d4720 45%,rgba(13,71,32,0))}
+.nbwin:after{right:0;width:30px;background:linear-gradient(270deg,#0d4720 15%,rgba(13,71,32,0))}
+.nbtrk{display:flex;align-items:center;height:100%;width:max-content;min-width:200%;animation:nbmove 14s linear infinite;will-change:transform;backface-visibility:hidden}
+.nbrun{flex:1 0 auto;min-width:50%;display:flex;white-space:nowrap;font-size:12.5px;font-weight:600;line-height:1.7;color:#fffdf3}
+.nbrun span{padding:0 20px 0 10px;position:relative}
+.nbrun span:after{content:"";position:absolute;right:3px;top:50%;width:6px;height:6px;margin-top:-3px;background:#ffcf4a;transform:rotate(45deg)}
+@keyframes nbmove{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes nbring{0%,84%,100%{transform:rotate(0)}87%,93%{transform:rotate(-14deg)}90%,96%{transform:rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.nbico img{animation:none}.nbbar{height:auto;min-height:42px}.nbwin{height:auto;margin-left:0}.nbwin:before,.nbwin:after{display:none}.nbtrk{animation:none;width:auto;min-width:0;height:auto}.nbtwo{display:none}.nbrun{flex:1;min-width:0;flex-direction:column;white-space:normal;padding:7px 0}.nbrun span{padding:0 16px 0 10px}.nbrun span:after{display:none}}
+/* the glowing cards, "নতুন" marks and the online dot: a fixed glow that fades in and out. An animated box-shadow made the phone redraw Home 60 times a second and the notice line stuttered */
+.chatTop,.nmk,.online i{animation:none}
+.chatTop,.online i{position:relative}
+.chatTop:after,.nmk:after,.online i:after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none;opacity:0;animation:fnglow 1.8s ease-in-out infinite}
+.chatTop:after{box-shadow:0 8px 26px rgba(246,172,23,.75)}
+.nmk:after{box-shadow:0 0 0 6px rgba(229,57,53,.28)}
+.online i:after{inset:0;box-shadow:0 0 0 5px rgba(31,168,67,.28)}
+@keyframes fnglow{50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.chatTop:after,.nmk:after,.online i:after{animation:none}}
 </style>
 </head>
 <body>
@@ -2647,8 +2661,8 @@ const noteList=()=>String(NET.chick&&NET.chick.data?.note||'').split('\n').map(x
 function noteRun(){const b=$('#noteBar');if(!b)return;const l=noteList(),k=l.join('\n');if(b.dataset.k===k)return;b.dataset.k=k;
  if(!l.length){b.innerHTML='';return}
  const run=l.map(x=>`<span>${esc(x)}</span>`).join('');
- b.innerHTML=`<div class="nbbar" role="region" aria-label="নোটিশ"><b class="nblab">${img('horn')}নোটিশ</b><div class="nbwin"><div class="nbtrk"><div class="nbrun">${run}</div><div class="nbrun nbtwo" aria-hidden="true">${run}</div></div></div></div>`;
- const t=b.querySelector('.nbtrk'),w=t.firstElementChild.offsetWidth;t.style.animationDuration=Math.max(7,Math.round(w/45))+'s'}
+ b.innerHTML=`<div class="nbbar" role="region" aria-label="নোটিশ"><span class="nbico">${img('horn')}</span><div class="nbwin"><div class="nbtrk"><div class="nbrun">${run}</div><div class="nbrun nbtwo" aria-hidden="true">${run}</div></div></div></div>`;
+ const t=b.querySelector('.nbtrk'),w=t.firstElementChild.offsetWidth;t.style.animationDuration=Math.max(6,w/60).toFixed(3)+'s'} // 60 px a second = one whole pixel per frame, so the letters stay sharp and even
 // "আজকের বাচ্চার (DOC) দর" on the home screen: the average chick rate per kind (all zones) with the lowest-highest range, from today's list
 // (the admin's report-date rows with visitor rates laid over them, the same list the DOC screen draws from). Nothing is shown until the list is here.
 function homeDoc(){const s=NET.site.data;if(!s)return '';
