@@ -242,6 +242,7 @@ async function booksHandler(req, res) {
       const out = await save(books.filter((b) => b.id !== id));
       await delBookFile(old.pdfUrl);
       if (old.cover) await delImages([old.cover]);
+      await dropPicture(id); // its likes and comments (never throws)
       return out;
     }
   } catch (err) {

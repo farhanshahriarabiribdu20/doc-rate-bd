@@ -2,22 +2,26 @@
 // /api/rate-submissions?pc=1 (Supabase only; the bar is hidden when it is off or cannot be read). Comments open in a sheet of their own (#pcSheet
 // on <body>), because the rate screen redraws itself every minute or two and would wipe what is being typed.
 const PC={pics:{},got:0,busy:false,on:false,bust:false,open:'',text:'',name:'',edit:false,sending:false};
-const PC_URL='/api/rate-submissions?pc=1',PC_ID=/^c-g-[a-z0-9]{6,12}-[a-f0-9]{6}-\d{13}-[a-f0-9]{6}$/;
+const PC_URL='/api/rate-submissions?pc=1',PC_ID=/^c-[gb]-[a-z0-9]{6,12}-[a-f0-9]{6}-\d{13}-[a-f0-9]{6}$/;
 const pcLikes=()=>cmGet('fn_pic_likes',{});
 const pcName=()=>pfChatName()||PC.name||(()=>{try{return localStorage.getItem('fn_chat_name')||''}catch(e){return ''}})();
 const pcWho=r=>{if(r.who)try{localStorage.setItem('fn_chat_who',r.who)}catch(e){}};
-function pcBarIn(id){const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
+// the picture of a like / comment bar: a rate picture, or a book (b-…, booksoc.js)
+function pcBarIn(id){if(id[0]==='b')return bkBarIn(id);const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
  return `${p.vw?`<div class="pcvw">${CMI.eye}<span>${bn(p.vw)} জন দেখেছেন</span></div>`:''}<div class="pcbar"><button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}">${CMI.like}<span>লাইক${p.lk?' '+bn(p.lk):''}</span></button><button data-act="pcOpen" data-id="${id}">${CMI.cmt}<span>কমেন্ট${n?' '+bn(n):''}</span></button></div>`}
 const pcBar=id=>`<div class="pcslot" data-pcs="${id}">${pcBarIn(id)}</div>`;
 const pcBars=()=>document.querySelectorAll('.pcslot').forEach(e=>{e.innerHTML=pcBarIn(e.dataset.pcs)});
-async function pcLoad(force){const ids=[...document.querySelectorAll('.pcslot')].map(e=>e.dataset.pcs).slice(0,4);
+async function pcLoad(force){const ids=[...new Set([...document.querySelectorAll('.pcslot')].map(e=>e.dataset.pcs))].slice(0,20);
  if(ids.length&&PC.on)pcWatch(); // the screen was just redrawn: watch the new elements
  if(!ids.length||PC.busy||(!force&&Date.now()-PC.got<45000&&ids.every(i=>PC.pics[i])))return;PC.busy=true;
  const act=PC.act;
- try{const {r,j}=await request(PC_URL+'&ids='+ids.sort().join(',')+(PC.bust?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;
+ const n=PC.bust?'&n='+Date.now():'',view0=view;ids.sort();
+ try{for(let q=0;q<ids.length;q+=4){const part=ids.slice(q,q+4); // the server answers for 4 at a time
+  const {r,j}=await request(PC_URL+'&ids='+part.join(',')+n,{},12000);if(!r.ok||!j||!j.success)throw 0;
   if(act!==PC.act)return; // a like or comment was made meanwhile: this answer is older than what the screen shows
   PC.bust=false;PC.on=j.enabled!==false;PC.got=Date.now();
-  for(const i of ids){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pid:txt(m.pid,20),pt:CM_TAG[m.pt]?m.pt:''}))}}
+  for(const i of part){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pid:txt(m.pid,20),pt:CM_TAG[m.pt]?m.pt:''}))}}
+  if(view!==view0)break}
   pcBars();pcList();pcWatch()}catch(e){}finally{PC.busy=false}}
 // "N জন দেখেছেন": a phone counts once per picture, when at least a third of the picture was on screen for a second
 let pcIO=null;const pcVT={};
