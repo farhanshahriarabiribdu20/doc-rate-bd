@@ -1,4 +1,5 @@
-// Likes and comments under the admin's rate pictures in the app (owner, 25 Dec 2026). Supabase only (small rows, Vercel Blob is never used,
+// Likes and comments under the admin's rate pictures (owner, 25 Dec 2026) and under the books (27 Dec 2026; ids b-…, kept as long as the book).
+// Supabase only (small rows, Vercel Blob is never used,
 // so no budget kind). Reached as /api/rate-submissions?pc=1.
 //   GET  (public) &ids=<picture ids, max 4>  -> { pics: { <id>: { lk, vw, items:[{id,t,name,text,who,pt}] } } } (edge cached 15 s)
 //   POST (public) {pic, name, text, dev, website, gid?, gauth?} -> one comment
@@ -16,7 +17,7 @@ import { devHash } from './_push.js';
 
 const PREFIX = 'piccom/';
 const KEEP_DAYS = 30;
-const PIC = 'g-[a-z0-9]{6,12}-[a-f0-9]{6}';
+const PIC = '[gb]-[a-z0-9]{6,12}-[a-f0-9]{6}'; // g- = rate picture, b- = book
 const PIC_RE = new RegExp(`^${PIC}$`);
 const ID_RE = new RegExp(`^c-(${PIC})-(\\d{13})-[a-f0-9]{6}$`);
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
@@ -50,11 +51,11 @@ export async function dropPicture(pic) {
   if (!isSupabase() || !PIC_RE.test(String(pic))) return;
   try { for (const k of ['c', 'l', 'v']) await delDocs(await listDocs(`${PREFIX}${k}-${pic}-`)); } catch (err) { console.error('picture comments delete failed', err); }
 }
-/** Rows of pictures older than 30 days (a picture id starts with its upload time, so ids sort by time). Never throws. */
+/** Rows of rate pictures older than 30 days, never those of books: the prefix must keep the g- (a picture id starts with its upload time, so ids sort by time). Never throws. */
 export async function purgePicComments() {
   if (!isSupabase()) return;
   const cut = `g-${(Date.now() - KEEP_DAYS * 864e5).toString(36)}`;
-  try { for (const k of ['c', 'l', 'v']) await delDocsBefore(`${PREFIX}${k}-`, `${PREFIX}${k}-${cut}`); } catch (err) { console.error('picture comments purge failed', err); }
+  try { for (const k of ['c', 'l', 'v']) await delDocsBefore(`${PREFIX}${k}-g-`, `${PREFIX}${k}-${cut}`); } catch (err) { console.error('picture comments purge failed', err); }
 }
 
 export default async function picCommentHandler(req, res) {
@@ -71,7 +72,7 @@ export default async function picCommentHandler(req, res) {
       const ids = [...new Set(String(req.query?.ids || '').split(','))].filter((i) => PIC_RE.test(i)).slice(0, 4);
       const pics = {};
       await Promise.all(ids.map(async (pic) => {
-        const [lk, vw, rows] = await Promise.all([countDocs(`${PREFIX}l-${pic}-`), countDocs(`${PREFIX}v-${pic}-`), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
+        const [lk, vw, rows] = await Promise.all([countDocs(`${PREFIX}l-${pic}-`), pic[0] === 'b' ? 0 : countDocs(`${PREFIX}v-${pic}-`), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
         pics[pic] = { lk, vw, items: rowsOk(rows).filter((r) => !hidden(r.data)).map(pub) };
       }));
       res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=20');
@@ -103,19 +104,21 @@ export default async function picCommentHandler(req, res) {
       }
 
       const pic = String(body.pic || '');
-      if (!PIC_RE.test(pic)) return bad(400, 'ছবিটি পাওয়া যায়নি');
-      const exists = async () => ((await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
+      const book = pic[0] === 'b';
+      const gone = book ? 'বইটি আর নেই' : 'ছবিটি আর নেই';
+      if (!PIC_RE.test(pic)) return bad(400, book ? 'বইটি পাওয়া যায়নি' : 'ছবিটি পাওয়া যায়নি');
+      const exists = async () => (book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
 
       if (body.action === 'like') {
         const key = `${PREFIX}l-${pic}-${dev}.json`;
         if (Number(body.v) === 1) {
-          if (!(await exists())) return bad(404, 'ছবিটি আর নেই');
+          if (!(await exists())) return bad(404, gone);
           await putDoc(key, { t: Date.now() });
         } else await delDocs([key]);
         return res.status(200).json({ success: true, lk: await countDocs(`${PREFIX}l-${pic}-`), who: dev });
       }
       if (body.action === 'view') {
-        if (!(await exists())) return bad(404, 'ছবিটি আর নেই');
+        if (!(await exists())) return bad(404, gone);
         await putDoc(`${PREFIX}v-${pic}-${dev}.json`, { t: Date.now() });
         return res.status(200).json({ success: true, vw: await countDocs(`${PREFIX}v-${pic}-`) });
       }
@@ -128,7 +131,7 @@ export default async function picCommentHandler(req, res) {
       if (RESERVED_NAME.test(name)) return bad(400, 'এই নামটি ব্যবহার করা যাবে না, অন্য নাম লিখুন');
       if (LINK_RE.test(text) || LINK_RE.test(name)) return bad(400, 'এখানে লিংক বা ওয়েবসাইটের ঠিকানা দেওয়া যাবে না');
       const [there, rows, pf] = await Promise.all([exists(), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 }), body.gid && body.gauth ? authProfileLite(body.gid, body.gauth) : null]);
-      if (!there) return bad(404, 'ছবিটি আর নেই');
+      if (!there) return bad(404, gone);
       const now = Date.now();
       const mine = rowsOk(rows).filter((r) => r.data.dev === dev || r.data.ip === ip);
       const since = (ms) => mine.filter((r) => now - partsOf(idOf(r.path)).t < ms);

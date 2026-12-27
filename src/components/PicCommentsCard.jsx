@@ -4,8 +4,8 @@ import { fetchPicComments, deletePicComments, communityAdminAction } from '../se
 
 const when = (t) => new Date(t).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-/** Admin (picture tab): the comments app users wrote under the rate pictures; delete one, or ban its sender (same ban list as the community board). */
-export default function PicCommentsCard({ adminKey, images }) {
+/** Admin (picture tab; books tab with `book`): the comments app users wrote under the rate pictures or the books; delete one, or ban its sender (same ban list as the community board). */
+export default function PicCommentsCard({ adminKey, images, book = false }) {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,17 +20,17 @@ export default function PicCommentsCard({ adminKey, images }) {
 
   const remove = async (ids) => { setBusy(true); if (await deletePicComments(adminKey, ids)) await load(); else setFailed(true); setBusy(false); };
   const ban = async (m) => {
-    if (!window.confirm(`${m.name} এর ডিভাইস ও নেটওয়ার্ক থেকে আর লেখা বন্ধ করবেন? ছবির নিচে তার সব কমেন্ট মুছে যাবে।`)) return;
+    if (!window.confirm(`${m.name} এর ডিভাইস ও নেটওয়ার্ক থেকে আর লেখা বন্ধ করবেন? ছবি ও বইয়ের নিচে তার সব কমেন্ট মুছে যাবে।`)) return;
     setBusy(true);
     if (await communityAdminAction(adminKey, { action: 'ban', dev: m.dev, ip: m.ip })) await remove(data.items.filter((x) => x.dev === m.dev || x.ip === m.ip).map((x) => x.id));
     else setFailed(true);
     setBusy(false);
   };
-  const items = data?.items || [];
+  const items = (data?.items || []).filter((m) => String(m.pic).startsWith('b-') === book);
   return (
     <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 sm:p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-black text-slate-900"><MessageCircle className="w-5 h-5 text-emerald-700" /> ছবির কমেন্ট</div>
+        <div className="flex items-center gap-2 font-black text-slate-900"><MessageCircle className="w-5 h-5 text-emerald-700" /> {book ? 'বইয়ের কমেন্ট' : 'ছবির কমেন্ট'}</div>
         <button onClick={load} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 cursor-pointer">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} রিফ্রেশ
         </button>

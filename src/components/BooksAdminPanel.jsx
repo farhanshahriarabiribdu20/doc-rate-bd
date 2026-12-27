@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import PicCommentsCard from './PicCommentsCard';
 import { BookOpen, Trash2, Loader2, UploadCloud, Link2, Save } from 'lucide-react';
 import { booksAdmin, fetchBooks } from '../services/api';
 import { compressImage } from '../utils/compressImage';
@@ -176,6 +177,7 @@ export default function BooksAdminPanel({ adminKey, showToast }) {
           })}
         </div>
       )}
+      <PicCommentsCard adminKey={adminKey} book images={(books || []).map((b) => ({ id: b.id, caption: b.title }))} />
     </div>
   );
 }
