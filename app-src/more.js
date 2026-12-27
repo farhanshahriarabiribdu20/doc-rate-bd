@@ -28,12 +28,16 @@ Object.assign(A,{
 });
 
 // ---------- বই ----------
-V.books=()=>head('বই','books','home','বিনামূল্যে পিডিএফ')+'<main><div id="dyn" class="stack"></div></main>';
+// book list: three looks of the same cards (CSS only, .bkv-*), the choice stays on the phone
+const BKVIEWS=[['card','কার্ড'],['grid','গ্রিড'],['list','তালিকা']];
+let bkView=store('fn_app_book_view','card');if(!BKVIEWS.some(l=>l[0]===bkView))bkView='card';
+V.books=()=>head('বই','books','home','বিনামূল্যে পিডিএফ')+`<main><div class="laybar" role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${BKVIEWS.map(l=>`<button class="small ${bkView===l[0]?'on':''}" data-act="bkview" data-id="${l[0]}" aria-pressed="${bkView===l[0]}">${l[1]}</button>`).join('')}</div><div id="dyn" class="stack bkv-${bkView}"></div></main>`;
+A.bkview=e=>{bkView=e.dataset.id;keep('fn_app_book_view',bkView);document.querySelectorAll('[data-act=bkview]').forEach(b=>{const on=b===e;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});const d=$('#dyn');if(d)d.className='stack bkv-'+bkView};
 const sizeText=kb=>!kb?'':kb>=1024?bn((kb/1024).toFixed(1))+' MB':bn(Math.round(kb))+' KB';
 // a book that is built into the app (bookread.js) opens here; the others are still a PDF file
 PART.books=()=>{const l=NET.books.data,ks=(l||[]).map(b=>bkKey(b.title)),own=Object.keys(BKS).filter(k=>!ks.includes(k)&&(l||NET.books.state!=='loading'));
  const rd=(k,id)=>`<button class="btn" data-act="readBook" data-k="${k}" data-id="${id||''}">পড়ুন</button>`;
- fill('#dyn',status('books','বই')+own.map(k=>`<article class="card book"><div class="cover">${BKS[k].cov?`<img src="${IMG[BKS[k].cov]}" alt="">`:img('books')}</div><div><b>${esc(BKS[k].t)}</b><p>${esc(BKS[k].sub)}</p></div>${rd(k)}</article>`).join('')+(l?l.map((b,i)=>`<article class="card book"><div class="cover">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small>✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${ks[i]?(b.downloads?bn(b.downloads)+' জন পড়েছেন':''):b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div>${ks[i]?rd(ks[i],b.id):`<button class="btn" data-act="getBook" data-id="${b.id}">⬇ পিডিএফ ডাউনলোড${b.pdfKb?' ('+sizeText(b.pdfKb)+')':''}</button>`}</article>`).join(''):''))};
+ fill('#dyn',status('books','বই')+own.map(k=>`<article class="card book"><div class="cover" data-act="readBook" data-k="${k}">${BKS[k].cov?`<img src="${IMG[BKS[k].cov]}" alt="">`:img('books')}</div><div><b>${esc(BKS[k].t)}</b><p>${esc(BKS[k].sub)}</p></div>${rd(k)}</article>`).join('')+(l?l.map((b,i)=>`<article class="card book"><div class="cover" data-act="${ks[i]?'readBook':'getBook'}" data-k="${ks[i]}" data-id="${b.id}">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small class="bkau">✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${ks[i]?(b.downloads?bn(b.downloads)+' জন পড়েছেন':''):b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div>${ks[i]?rd(ks[i],b.id):`<button class="btn" data-act="getBook" data-id="${b.id}">⬇ <span class="bkvx">পিডিএফ </span>ডাউনলোড${b.pdfKb?`<span class="bkvx"> (${sizeText(b.pdfKb)})</span>`:''}</button>`}</article>`).join(''):''))};
 LOAD.books=()=>{need('books');need('site')};
 // a Google Drive "share" address is a web page, not the file
 const driveDirect=u=>{const m=/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/.exec(u);return m?'https://drive.google.com/uc?export=download&id='+m[1]:''};
