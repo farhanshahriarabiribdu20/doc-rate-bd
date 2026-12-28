@@ -145,7 +145,11 @@ self.addEventListener('fetch', (e) => {{
 self.addEventListener('push', (e) => {{
   let d = {{}};
   try {{ d = e.data ? e.data.json() : {{}}; }} catch {{ d = {{ body: e.data ? e.data.text() : '' }}; }}
-  e.waitUntil(self.registration.showNotification(d.title || 'FosholNexa', {{ body: d.body || '', icon: '/app/icon-192.png', badge: '/app/icon-192.png', tag: d.tag || 'fn-chat', renotify: true, lang: 'bn', data: {{ url: d.url || '/app' }} }}));
+  e.waitUntil((async () => {{
+    // the chat is already on the screen: a notification would only repeat it
+    if (/^fn-chat/.test(d.tag || '') && (await self.clients.matchAll({{ type: 'window' }})).some((c) => c.visibilityState === 'visible')) return;
+    await self.registration.showNotification(d.title || 'FosholNexa', {{ body: d.body || '', icon: '/app/icon-192.png', badge: '/app/icon-192.png', tag: d.tag || 'fn-chat', renotify: true, lang: 'bn', data: {{ url: d.url || '/app' }} }});
+  }})());
 }});
 self.addEventListener('notificationclick', (e) => {{
   e.notification.close();

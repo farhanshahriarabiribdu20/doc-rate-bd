@@ -3,19 +3,19 @@
 //   notifyNew(kind, ...)   to everybody: new community post, "কিনতে চাই" post, a rate sent by a farmer, a new dealer / paikar in the list
 //   notifyOne(mark, ...)   to ONE phone, at once, every time: somebody answered your post
 //   notifyProfile(pid)     to ONE profile, at once: a private message (no text and no name in it: the topic name is a public id)
-// Everybody-messages are held back so people do not switch the notifications off: one kind at most once per GAP, any two at least ANY_GAP apart, DAY_MAX a day,
-// none between 23:00 and 06:00. What was held back is counted and told with the next one ("আরও ৩টি"). The admin's auto switch turns them off.
+// Everybody-messages are held back so people do not switch the notifications off: one kind at most once per GAP, any two at least ANY_GAP apart (what the admin
+// announced counts too), DAY_MAX a day, none between 23:00 and 07:00. New sale ads (`sell`) follow the same rules since 28 Dec 2026. What was held back is counted and told with the next one ("আরও ৩টি"). The admin's auto switch turns them off.
 // Supabase only, no Blob. Cost: 2 small reads and 1 write (`activity-note.json`) per event. Never throws: posting must not fail because of a notification.
 import { getDoc, putDoc, isSupabase } from './_store.js';
 import { readNews } from './_news.js';
-import { sendFcm } from './_fcm.js';
+import { sendFcm, quiet } from './_fcm.js';
 import { sendToAll } from './_push.js';
 
 const PATH = 'activity-note.json'; // { last:{kind: ms}, wait:{kind: held back}, day, n }
 const MIN = 60000;
-const GAP = { comm: 45 * MIN, wanted: 20 * MIN, ready: 120 * MIN, doc: 120 * MIN, dir: 360 * MIN };
-const ANY_GAP = 15 * MIN;
-const DAY_MAX = 12;
+const GAP = { comm: 180 * MIN, wanted: 120 * MIN, sell: 180 * MIN, ready: 240 * MIN, doc: 240 * MIN, dir: 1440 * MIN };
+const ANY_GAP = 60 * MIN;
+const DAY_MAX = 6;
 const URLS = { comm: '/app#comm', wanted: '/app#wanted', ready: '/?tab=ready', doc: '/?tab=doc', dir: '/app#dir' };
 const clip = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const bn = (n) => Number(n).toLocaleString('bn-BD');
@@ -38,11 +38,10 @@ export async function notifyNew(kind, { title, body, dev = '' }) {
   const last = d?.last || {};
   const wait = d?.wait || {};
   const n = d?.day === day ? Number(d.n) || 0 : 0;
-  const h = local.getUTCHours();
-  const newest = Math.max(0, ...Object.values(last).map(Number));
+  const newest = Math.max(0, ...Object.values(last).map(Number), ...Object.values(news.last).map(Number));
   // the admin's own rate of this kind has just been announced: a second "rate" message would only repeat it
-  const justSaid = (kind === 'ready' || kind === 'doc') && now - (Number(news.last[kind]) || 0) < 30 * MIN;
-  if (h >= 23 || h < 6 || n >= DAY_MAX || justSaid || now - (Number(last[kind]) || 0) < GAP[kind] || now - newest < ANY_GAP) {
+  const justSaid = (kind === 'ready' || kind === 'doc') && now - (Number(news.last[kind]) || 0) < GAP[kind];
+  if (quiet(now) || n >= DAY_MAX || justSaid || now - (Number(last[kind]) || 0) < GAP[kind] || now - newest < ANY_GAP) {
     await putDoc(PATH, { last, wait: { ...wait, [kind]: (Number(wait[kind]) || 0) + 1 }, day, n });
     return { skipped: 'held' };
   }
@@ -50,20 +49,21 @@ export async function notifyNew(kind, { title, body, dev = '' }) {
   await putDoc(PATH, { last: { ...last, [kind]: now }, wait: { ...wait, [kind]: 0 }, day, n: n + 1 });
   const text = clip(body, 120) + (more ? ` · আরও ${bn(more)}টি নতুন` : '');
   await Promise.all([
-    sendFcm('news', { title, body: text, id: `act-${kind}`, open: kind }, topicOf(dev)), // same id: a newer one replaces the older on the phone
-    sendToAll({ kind: kind === 'ready' || kind === 'doc' ? kind : 'news', title, body: text, url: URLS[kind], tag: `fn-act-${kind}`, budgetMs: 4000, only: (s) => !dev || s.d !== dev })
+    sendFcm(kind === 'sell' ? 'market' : 'news', { title, body: text, id: `act-${kind}`, open: kind }, topicOf(dev), { key: 'act' }), // same id: a newer one replaces the older on the phone
+    kind === 'sell' ? null : sendToAll({ kind: kind === 'ready' || kind === 'doc' ? kind : 'news', title, body: text, url: URLS[kind], tag: `fn-act-${kind}`, budgetMs: 4000, only: (s) => !dev || s.d !== dev })
   ]);
   return { ok: true };
 }
 
+const PERSONAL_TTL = 3 * 86400; // a phone that was off still hears of an answer or a message when it comes back
 /** One phone: the person whose post was answered. */
 export async function notifyOne(mark, { title, body, open, id }) {
   const topic = topicOf(mark);
   if (!topic) return;
   await Promise.all([
-    sendFcm(topic, { title, body: clip(body, 140), id, open }),
+    sendFcm(topic, { title, body: clip(body, 140), id, open }, '', { ttl: PERSONAL_TTL }),
     sendToAll({ kind: 'chat', title, body: clip(body, 140), url: URLS[open], tag: `fn-one-${id}`, budgetMs: 3000, only: (s) => s.d === mark })
   ]);
 }
 
-export const notifyProfile = (pid) => sendFcm(`u-${pid}`, { title: '✉️ আপনার কাছে নতুন বার্তা এসেছে', body: 'কে লিখেছেন দেখতে চাপ দিন', id: 'dm', open: 'inbox' });
+export const notifyProfile = (pid) => sendFcm(`u-${pid}`, { title: '✉️ আপনার কাছে নতুন বার্তা এসেছে', body: 'কে লিখেছেন দেখতে চাপ দিন', id: 'dm', open: 'inbox' }, '', { ttl: PERSONAL_TTL });

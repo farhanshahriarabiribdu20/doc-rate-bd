@@ -50,7 +50,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.ge
 setTimeout(()=>{try{
  if(!window.FNApp||!FNApp.notifState||!FNApp.setChat)return;
  const uid=localStorage.getItem('fn_app_uid');if(!uid||document.body.classList.contains('gated'))return;
- if(localStorage.getItem('fn_notif_auto'))return;
+ if(localStorage.getItem('fn_notif_auto')||noteOff())return;
  localStorage.setItem('fn_notif_auto','1');
  if(FNApp.notifState()==='on')return;
  FNApp.setChat(uid,true);

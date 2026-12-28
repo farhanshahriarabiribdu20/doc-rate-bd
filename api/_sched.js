@@ -3,7 +3,7 @@
 // whoever creates the row `sched/<job>-<day>.json` first runs it (claimDoc is atomic in the database), everybody else does nothing.
 // GitHub Actions stays as a backup for a day on which nobody opens the app. Supabase only. Cost: 1 write + 1 delete per job and day.
 import { claimDoc, delDocs, getDoc, isSupabase } from './_store.js';
-import { announce } from './_news.js';
+import { announce, flushHeld } from './_news.js';
 import { readReadyTrend } from './_readyTrend.js';
 import { weeklyTop } from './_points.js';
 
@@ -14,14 +14,15 @@ const bn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
 /** Morning notification text. With real numbers (last two archived ready days, broiler "বড়" average) a notification gets opened far more than a
  *  generic question; if the trend cannot be read, or has fewer than two days, the old generic text is used. Reads one small doc, writes nothing. */
 async function morningText() {
-  const generic = { title: 'আজকের রেডি মুরগির দর কত?', body: 'আপনার এলাকার দরটা জানান: ১০ সেকেন্ডেই হবে, সবাই উপকার পাবে।' };
+  // no fresh number: the bare question goes out twice a week only (Saturday, Tuesday); the same line every morning only annoys
+  const generic = ![6, 2].includes(dhaka().getUTCDay()) ? null : { title: 'আজকের রেডি মুরগির দর কত?', body: 'আপনার এলাকার দরটা জানান: ১০ সেকেন্ডেই হবে, সবাই উপকার পাবে।' };
   try {
     const { days } = await readReadyTrend();
     const keys = Object.keys(days).sort();
     const val = (d) => Number(days[d]?.broilerBig) || Number(days[d]?.broilerGrill) || 0;
     const last = keys[keys.length - 1];
     const now = val(last);
-    if (!now || Date.now() - Date.parse(`${last}T00:00:00+06:00`) > 4 * 86400e3) return generic; // empty or stale history: do not print old numbers as news
+    if (!now || Date.now() - Date.parse(`${last}T00:00:00+06:00`) > 2 * 86400e3) return generic; // empty or stale history: do not print old numbers as news
     const prevKey = [...keys].reverse().slice(1).find((d) => val(d));
     const diff = prevKey ? Math.round(now - val(prevKey)) : 0;
     const dir = diff > 0 ? `আগের দিনের চেয়ে ৳${bn(diff)} বেশি` : diff < 0 ? `আগের দিনের চেয়ে ৳${bn(-diff)} কম` : 'আগের দিনের মতোই';
@@ -45,7 +46,9 @@ async function readyReminder() {
 }
 
 async function morning() {
-  const { title, body } = await morningText();
+  const text = await morningText();
+  if (!text) return { skipped: 'nothing new' };
+  const { title, body } = text;
   const sent = await announce({ k: 'note', title, body, url: '/?tab=ready', immediate: true });
   return { sent: !!sent?.ok, skipped: sent?.skipped || '' };
 }
@@ -61,14 +64,16 @@ async function weekly() {
 
 // from/to: Dhaka hours in which app traffic may start the job; dow: only on this weekday (0 = Sunday)
 const JOBS = {
+  held: { from: 7, to: 12, run: flushHeld }, // what the admin published at night
   morning: { from: 8, to: 12, run: morning },
   readycheck: { from: 10, to: 16, run: readyReminder },
-  weekly: { from: 21, to: 24, dow: 0, run: weekly }
+  weekly: { from: 21, to: 23, dow: 0, run: weekly }
 };
 export const JOB_NAMES = Object.keys(JOBS);
 
 /** Runs a job unless it already ran for its day. A weekly backup call that comes after midnight still belongs to Sunday. */
 export async function runJob(name) {
+  if (name === 'morning' && dhaka().getUTCHours() >= JOBS.morning.to) return { skipped: 'late' }; // the backup caller can be hours late: no "morning" message in the afternoon
   const day = dhakaDay(Date.now() - (name === 'weekly' ? 12 * 3600e3 : 0));
   if (isSupabase()) {
     if (!(await claimDoc(`sched/${name}-${day}.json`, { t: Date.now() }))) return { skipped: 'done' };
@@ -83,9 +88,11 @@ export function runDue(req) {
   if (!isSupabase() || typeof req.waitUntil !== 'function') return;
   const d = dhaka();
   const day = d.toISOString().slice(0, 10);
+  let chain = Promise.resolve(); // one after the other: they write the same document
   for (const [name, j] of Object.entries(JOBS)) {
     if (d.getUTCHours() < j.from || d.getUTCHours() >= j.to || (j.dow !== undefined && d.getUTCDay() !== j.dow) || tried.get(name) === day) continue;
     tried.set(name, day);
-    req.waitUntil(runJob(name).catch((err) => { tried.delete(name); console.error('timed job failed', name, err); }));
+    chain = chain.then(() => runJob(name)).catch((err) => { tried.delete(name); console.error('timed job failed', name, err); });
   }
+  req.waitUntil(chain);
 }

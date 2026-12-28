@@ -4,7 +4,8 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
 import { pubId } from './_dirlib.js';
-import { sendFcm } from './_fcm.js';
+import { later, notifyNew } from './_activity.js';
+import { devHash } from './_push.js';
 import { DISTRICTS } from '../src/data/districts.js';
 
 // Seller marketplace: NO login. Anyone posts a listing with name, mobile number and location. The
@@ -42,7 +43,6 @@ const MIN_FORM_MS = 2500;
 const REPORT_HIDE_AT = 3; // distinct devices that must report an ad before it is hidden (admin still sees it)
 
 const PRODUCTS = ['broiler', 'sonali', 'color', 'layer_hen', 'egg', 'duck', 'quail', 'quailegg', 'doc', 'feed', 'litter', 'crop', 'veg', 'fruit', 'cow', 'goat', 'fish', 'milk', 'seed', 'equip', 'other'];
-let lastAdFcm = 0;
 export const AD_LABEL = { broiler: 'ব্রয়লার মুরগি', sonali: 'সোনালী মুরগি', color: 'কালার মুরগি', layer_hen: 'লেয়ার মুরগি', egg: 'ডিম', duck: 'হাঁস', quail: 'কোয়েল পাখি', quailegg: 'কোয়েলের ডিম', doc: 'বাচ্চা', feed: 'ফিড', litter: 'লিটার', crop: 'ধান/চাল/ডাল', veg: 'সবজি', fruit: 'ফল', cow: 'গরু', goat: 'ছাগল', fish: 'মাছ', milk: 'দুধ', seed: 'সার/বীজ', equip: 'সরঞ্জাম', other: 'অন্যান্য' };
 const UNITS = ['kg', 'pcs', 'hali', 'dozen', 'bag', 'mon', 'litre'];
 
@@ -267,11 +267,9 @@ async function postListing(body, req, res) {
     await dropImages(imgs);
     return res.status(outcome.status || 400).json({ success: false, error: outcome.error });
   }
-  // Android app: instant message about the new ad (topic "market"); at most one per 20 s so a busy hour cannot flood phones
-  if (outcome.status === 'live' && now - lastAdFcm > 20000) {
-    lastAdFcm = now;
-    const job = sendFcm('market', { title: parsed.value.kind === 'buy' ? '🛒 কেউ কিনতে চায়' : '🛒 কেনা-বেচায় নতুন বিজ্ঞাপন', body: [AD_LABEL[parsed.value?.product] || '', str(body.district, 30)].filter(Boolean).join(' · ') || 'নতুন বিজ্ঞাপন এসেছে', open: 'sell' });
-    if (typeof req.waitUntil === 'function') req.waitUntil(job); else await job;
+  // Android app: a new ad is told to everybody under the shared limits of _activity.js (never at night, never to the seller's own phone)
+  if (outcome.status === 'live') {
+    await later(req, () => notifyNew('sell', { title: parsed.value.kind === 'buy' ? '🛒 কেউ কিনতে চায়' : '🛒 কেনা-বেচায় নতুন বিজ্ঞাপন', body: [AD_LABEL[parsed.value?.product] || '', str(body.district, 30)].filter(Boolean).join(' · ') || 'নতুন বিজ্ঞাপন এসেছে', dev: /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '' }));
   }
   return res.status(200).json({ success: true, id, editKey, status: outcome.status });
 }

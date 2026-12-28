@@ -13,7 +13,7 @@ import { getDoc, putDoc, delDocs, readDocs, readDocsRange, readDocsBefore, putIm
 import { decodeImage, EXT } from './_community.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
-import { sendChatFcm, sendFcm } from './_fcm.js';
+import { sendChatFcm, sendFcm, quiet } from './_fcm.js';
 import { authProfileLite, pubId } from './_dirlib.js';
 import { tagOf, isAdminPhone } from './_adminGoogle.js';
 import { award } from './_points.js';
@@ -47,18 +47,43 @@ async function bans() {
 
 // Phone notifications, only for people who turned "চ্যাট" on (owner, 26 Dec 2026):
 //   an answer  -> the person who was answered, at once, every time
-//   the rest   -> everybody else at most once per 10 minutes (NOTE_GAP), whatever is written in between
+//   the rest   -> everybody else, held back (28 Dec 2026): a question 30 min after the last one, plain talk 2 h, at most 8 a day, none 23:00-07:00;
+//                 what was written in between is told as a number with the next one ("আরও N টি মেসেজ")
 const clip = (v, n) => (v.length > n ? `${v.slice(0, n - 1)}…` : v);
-const NOTE_PATH = 'ratechat-note.json'; // {t: when the last general notification went out}: one small read per message, one write per 10 min at most
-const NOTE_GAP = 10 * 60000;
-async function generalTurn(now) {
-  const last = Number((await getDoc(NOTE_PATH))?.t) || 0; // a failed read throws: then nothing is sent, better than a flood
-  if (now - last < NOTE_GAP) return false;
-  await putDoc(NOTE_PATH, { t: now });
-  return true;
+const NOTE_PATH = 'ratechat-note.json'; // {t: last general notification, day, n, ids: the messages that were told}: one small read per message, a write only when one goes out
+const NOTE_GAP = { q: 30 * 60000, talk: 120 * 60000 };
+const NOTE_DAY_MAX = 8;
+/** Time of the previous general notification when it is a message's turn now, otherwise -1. */
+async function generalTurn(now, q, id) {
+  if (quiet(now)) return -1;
+  const d = await getDoc(NOTE_PATH); // a failed read throws: then nothing is sent, better than a flood
+  const last = Number(d?.t) || 0;
+  const day = new Date(now + 6 * 3600e3).toISOString().slice(0, 10);
+  const n = d?.day === day ? Number(d.n) || 0 : 0;
+  if (n >= NOTE_DAY_MAX || now - last < (q ? NOTE_GAP.q : NOTE_GAP.talk)) return -1;
+  await putDoc(NOTE_PATH, { t: Math.max(now, tsOf(`${PREFIX}${id}`)), day, n: n + 1, ids: [...(Array.isArray(d?.ids) ? d.ids : []), id].slice(-8) });
+  return last;
 }
-async function notify({ name, text, q, re, dev, recent, now }) {
-  const body = `${name}: ${clip(text, 110)}`;
+
+/** The list for the Android background check (every ~20 min; cf/adapter.js adds &job=1 for it): only messages that were really announced. It used to get the
+ *  whole room and so told every message the server had held back, also at night, also those already read, and even edits. Its Java code counts every row that
+ *  is not vote / react / del, so the rest is dressed as such: the answered message (it needs its `who`) and one empty row that moves the phone's "seen" mark on. */
+async function jobList() {
+  const [d, newest] = await Promise.all([getDoc(NOTE_PATH), readDocsRange(PREFIX, { limit: 40 })]);
+  const row = async (id) => newest.find((r) => idOf(r.path) === id) || { path: `${PREFIX}${id}`, data: await getDoc(`${PREFIX}${id}`) };
+  const out = [];
+  for (const id of (Array.isArray(d?.ids) ? d.ids : []).filter((x) => Date.now() - tsOf(`${PREFIX}${x}`) < 12 * 3600e3)) {
+    const r = await row(id);
+    if (typeof r.data?.text !== 'string') continue; // deleted meanwhile
+    if (r.data.re) { const p = await row(r.data.re); if (p.data) out.push({ id: idOf(p.path), t: tsOf(p.path), who: p.data.dev || '', del: true }); }
+    out.push(pub(r));
+  }
+  const old = newest.filter((r) => Date.now() - tsOf(r.path) > 60000).pop(); // not the last minute: its announcement may still be on the way
+  if (old) out.push({ id: `${idOf(old.path)}`, t: tsOf(old.path), react: true });
+  return out;
+}
+async function notify({ id, name, text, q, re, dev, recent, now }) {
+  const body = `${name}: ${clip(text || '📷 ছবি', 110)}`;
   let asker = '';
   try {
     if (re) {
@@ -68,17 +93,20 @@ async function notify({ name, text, q, re, dev, recent, now }) {
     if (asker) {
       const title = 'আপনার মেসেজের উত্তর এসেছে';
       await Promise.all([
-        sendFcm(`u-${asker}`, { title, body, d: dev, to: asker }), // the phone joins its own topic when the app opens (polish.js)
+        sendFcm(`u-${asker}`, { title, body, d: dev, to: asker }, '', { ttl: 3 * 86400 }), // the phone joins its own topic when the app opens (polish.js)
         sendToAll({ kind: 'chat', title, body, url: '/app#rchat', tag: `fn-chat-re-${re}`, budgetMs: 3000, only: (s) => s.d === asker })
       ]);
     }
   } catch (err) { console.error('chat reply notify failed', err); }
   try {
-    if (!(await generalTurn(now))) return;
+    const last = await generalTurn(now, q, id);
+    if (last < 0) return;
+    const more = last ? recent.filter((r) => typeof r.data?.text === 'string' && tsOf(r.path) > last).length : 0;
+    const all = more ? `${body} · আরও ${more.toLocaleString('bn-BD')}টি মেসেজ` : body;
     const title = q ? 'নতুন প্রশ্ন' : 'ফসল নেক্সা লাইভ চ্যাট';
     await Promise.all([
-      sendChatFcm({ title, body, d: dev, to: asker }, asker ? `u-${asker}` : ''),
-      sendToAll({ kind: 'chat', title, body, url: '/app#rchat', tag: 'fn-chat-m', budgetMs: 4000, only: (s) => s.d !== dev && s.d !== asker })
+      sendChatFcm({ title, body: all, d: dev, to: asker }, asker ? `u-${asker}` : ''),
+      sendToAll({ kind: 'chat', title, body: all, url: '/app#rchat', tag: 'fn-chat-m', budgetMs: 4000, only: (s) => s.d !== dev && s.d !== asker })
     ]);
   } catch (err) { console.error('chat notify failed', err); }
 }
@@ -263,6 +291,11 @@ export default async function chatHandler(req, res) {
         if (req.headers?.['if-none-match'] === etag) return res.status(304).end();
         return res.status(200).json({ success: true, enabled: true, list });
       }
+      if (req.query?.job) {
+        const items = await jobList();
+        res.setHeader('Cache-Control', 'public, s-maxage=60');
+        return res.status(200).json({ success: true, enabled: true, items });
+      }
       const admin = !!req.query?.admin;
       if (admin && !(await requireAdmin(req, res))) return;
       const after = /^m-\d{13}-[a-f0-9]{6}$/.test(String(req.query?.after || '')) ? `${PREFIX}${req.query.after}` : '';
@@ -362,7 +395,7 @@ export default async function chatHandler(req, res) {
         readDocsBefore(PREFIX, `${PREFIX}m-${String(now - KEEP_DAYS * 864e5).padStart(13, '0')}`, 100).then(async (old) => { await delImages(old.map((r) => r.data?.img).filter(Boolean)); await delDocs(old.map((r) => r.path)); }).catch(() => {});
       }
       // the push is sent after the answer (Cloudflare waitUntil), so sending feels instant; elsewhere it is still awaited
-      const pushJob = notify({ name, text, q: body.q === true, re, dev, recent, now }); // never throws
+      const pushJob = notify({ id: idOf(key), name, text, q: body.q === true, re, dev, recent, now }); // never throws
       if (typeof req.waitUntil === 'function') { req.waitUntil(pushJob); if (awardJob) req.waitUntil(awardJob); } else { await pushJob; if (awardJob) await awardJob; }
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }

@@ -24,18 +24,25 @@ async function accessToken(sa) {
   return cached.token;
 }
 
-/** data: strings only (title, body, d = sender mark, to = mark of the person whose question was answered). */
-export async function sendFcm(topic, data, except = '') { // except: phones that joined this topic are left out
+/** Night in Dhaka (23:00-07:00): nothing goes to everybody then. */
+export const quiet = (ms = Date.now()) => { const h = new Date(ms + 6 * 3600e3).getUTCHours(); return h >= 23 || h < 7; };
+// Phones whose bell is off join this topic (app-src/chat.js `noteMute`): the Android side can not leave "news" / "market" by itself.
+const MUTE = 'u-mute-all';
+
+/** data: strings only (title, body, d = sender mark, to = mark of the person whose question was answered).
+ *  except: phones that joined this topic are left out. ttl: seconds Firebase keeps it for a phone that is offline. key: only the newest of this key is kept. */
+export async function sendFcm(topic, data, except = '', { ttl = 6 * 3600, key = '' } = {}) {
   try {
     const raw = process.env.FCM_SERVICE_ACCOUNT;
     if (!raw) return false;
     const sa = JSON.parse(raw);
     const tok = await accessToken(sa);
     const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v ?? '')]));
+    const not = [topic === 'news' || topic === 'market' ? MUTE : '', except].filter(Boolean);
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { ...(except ? { condition: `'${topic}' in topics && !('${except}' in topics)` } : { topic }), data: clean, android: { priority: 'HIGH', ttl: '3600s' } } }),
+      body: JSON.stringify({ message: { ...(not.length ? { condition: [`'${topic}' in topics`, ...not.map((t) => `!('${t}' in topics)`)].join(' && ') } : { topic }), data: clean, android: { priority: 'HIGH', ttl: `${ttl}s`, ...(key ? { collapse_key: key } : {}) } } }),
     });
     if (!r.ok) console.error('fcm send', r.status, (await r.text()).slice(0, 200));
     return r.ok;
@@ -43,4 +50,4 @@ export async function sendFcm(topic, data, except = '') { // except: phones that
 }
 
 /** chat messages (topic "chat"). `except` = the personal topic of the person who has just been told separately. */
-export const sendChatFcm = (data, except) => sendFcm('chat', data, except);
+export const sendChatFcm = (data, except) => sendFcm('chat', data, except, { ttl: 2 * 3600, key: 'chat' });

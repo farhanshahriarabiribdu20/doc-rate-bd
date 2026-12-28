@@ -109,7 +109,7 @@ async function postAd(){
  const age=en(d.age),amount=en(d.price);if((age&&!(Number(age)>=0))||(amount&&!(Number(amount)>=0)))throw 'বয়স ও দামে শুধু সংখ্যা লিখুন';
  if(!d.district)throw 'জেলা বেছে নিন';if(d.location.trim().length<2)throw 'এলাকা বা ঠিকানা লিখুন';
  if(d.kind!=='buy'&&!d.photo)throw 'ছবি দিন — ছবি ছাড়া বিজ্ঞাপন জমা হবে না';
- const body={action:'post',kind:d.kind==='buy'?'buy':'sell',name:d.name.trim(),phone,product:d.product,customName:d.customName,quantity,unit:d.unit,age,ageUnit:d.ageUnit,price:amount,district:d.district,location:d.location.trim(),details:d.details,images:d.photo?[d.photo]:[],website:$('#hp').value,formMs:Date.now()-openedAt,...(()=>{const f=pfOf();return /^g-[a-f0-9]{32}$/.test(f.id||'')&&f.auth?{gid:f.id,gauth:f.auth}:{}})()};
+ const body={action:'post',kind:d.kind==='buy'?'buy':'sell',name:d.name.trim(),phone,product:d.product,customName:d.customName,quantity,unit:d.unit,age,ageUnit:d.ageUnit,price:amount,district:d.district,location:d.location.trim(),details:d.details,images:d.photo?[d.photo]:[],dev:chatDev(),website:$('#hp').value,formMs:Date.now()-openedAt,...(()=>{const f=pfOf();return /^g-[a-f0-9]{32}$/.test(f.id||'')&&f.auth?{gid:f.id,gauth:f.auth}:{}})()};
  posting=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
  const r=await postJSON('/api/market',body,60000);
  posting=false;
