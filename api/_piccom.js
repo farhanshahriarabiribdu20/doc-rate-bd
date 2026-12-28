@@ -18,6 +18,8 @@ import { devHash } from './_push.js';
 const PREFIX = 'piccom/';
 const KEEP_DAYS = 30;
 const PIC = '[gb]-[a-z0-9]{6,12}-[a-f0-9]{6}'; // g- = rate picture, b- = book
+// books built into the app that carry their own id (`soc` in app-src/bookread.js), so likes and comments need no entry in the admin's book list
+const OWN_BOOKS = ['b-color60-000001'];
 const PIC_RE = new RegExp(`^${PIC}$`);
 const ID_RE = new RegExp(`^c-(${PIC})-(\\d{13})-[a-f0-9]{6}$`);
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
@@ -107,7 +109,7 @@ export default async function picCommentHandler(req, res) {
       const book = pic[0] === 'b';
       const gone = book ? 'বইটি আর নেই' : 'ছবিটি আর নেই';
       if (!PIC_RE.test(pic)) return bad(400, book ? 'বইটি পাওয়া যায়নি' : 'ছবিটি পাওয়া যায়নি');
-      const exists = async () => (book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
+      const exists = async () => OWN_BOOKS.includes(pic) || (book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
 
       if (body.action === 'like') {
         const key = `${PREFIX}l-${pic}-${dev}.json`;
