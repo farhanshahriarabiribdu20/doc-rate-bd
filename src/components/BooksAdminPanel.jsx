@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PicCommentsCard from './PicCommentsCard';
+import { OWN_BOOKS } from '../../api/_ownBooks.js';
 import { BookOpen, Trash2, Loader2, UploadCloud, Link2, Save } from 'lucide-react';
 import { booksAdmin, fetchBooks } from '../services/api';
 import { compressImage } from '../utils/compressImage';
@@ -177,7 +178,7 @@ export default function BooksAdminPanel({ adminKey, showToast }) {
           })}
         </div>
       )}
-      <PicCommentsCard adminKey={adminKey} book images={[...(books || []).map((b) => ({ id: b.id, caption: b.title })), { id: 'b-color60-000001', caption: 'কালার বার্ডের মেডিসিন ও ভ্যাকসিন চার্ট' }]} />
+      <PicCommentsCard adminKey={adminKey} book images={[...(books || []).map((b) => ({ id: b.id, caption: b.title })), ...OWN_BOOKS.map((b) => ({ id: b.id, caption: b.title }))]} />
     </div>
   );
 }

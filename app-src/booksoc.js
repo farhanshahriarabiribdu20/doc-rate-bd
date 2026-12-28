@@ -5,7 +5,9 @@ const BSI={wa:'<svg viewBox="0 0 24 24"><path d="M4 20l1.200-4.100A8 8 0 1 1 8.3
  fb:'<svg viewBox="0 0 24 24"><path d="M14 21v-7h3l.5-3.500H14V8.300c0-1 .4-1.800 1.900-1.800h1.800V3.300C17.300 3.200 16.400 3 15.400 3 12.700 3 11 4.700 11 7.700v2.800H8V14h3v7z"/></svg>',
  pic:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5 4 3.500 2.500-2 4 3.500"/></svg>',
  copy:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.500"/><path d="M16 8V5.500A2.500 2.500 0 0 0 13.500 3h-7A2.500 2.500 0 0 0 4 5.500v9A2.500 2.500 0 0 0 6.500 17H8"/></svg>'};
-// a built-in book may carry its own id for likes and comments (`soc`, also listed in OWN_BOOKS of api/_piccom.js): they work without an entry in the admin's list and stay when one is added
+// Every built-in book gets its own id for likes, comments and readers from its key, so they work without an entry in the admin's list and stay when one is added.
+// The server's list of these ids (api/_ownBooks.js) is written by build.py with the same rule. The first three books keep the ids of their admin entries.
+Object.keys(BKS).forEach(k=>{if(!['broiler30','winter','broiler'].includes(k))BKS[k].soc=`b-${k.padEnd(6,'0')}-000001`});
 const bkOf=(id,k)=>{const o=id&&Object.keys(BKS).find(x=>BKS[x].soc===id);if(o){id='';k=o}const b=(NET.books.data||[]).find(x=>id?x.id===id:bkKey(x.title)===k);return b||(BKS[k]?{id:'',title:BKS[k].t,cover:BKS[k].cov==='logo'?'':IMG[BKS[k].cov]||''}:null)};
 const bkShBtn=(id,k)=>`<button data-act="bkShare" data-id="${id}" data-k="${k||''}" aria-label="শেয়ার">${CMI.share}<span>শেয়ার</span></button>`;
 function bkBarIn(id){const p=PC.on&&PC.pics[id],on=!!pcLikes()[id];
