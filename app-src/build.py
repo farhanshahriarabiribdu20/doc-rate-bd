@@ -83,6 +83,20 @@ def rate_rules():
         have+=names
     return out
 modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','community.js','piccom.js','booksoc.js','wanted.js','directory.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js'])
+def own_books():
+    # ids of the books built into the app (same rule as booksoc.js): likes, comments and the reader count accept them without an admin entry
+    out=[]
+    for f in sorted(x for x in os.listdir(HERE) if re.match(r'book\w*\.js$',x)):
+        src=rd(f);at=[m for m in re.finditer(r'^BKS\.(\w+)=\{',src,flags=re.M)]
+        for i,m in enumerate(at):
+            k=m[1]
+            if k in ('winter','broiler'): continue
+            assert re.fullmatch(r'[a-z0-9]{1,12}',k),f'book key {k}: only a-z and 0-9, at most 12'
+            t=re.search(r'''[,{]"?t"?:(['"])(.+?)\1''',src[m.end()-1:at[i+1].start() if i+1<len(at) else None])
+            assert t,f'book {k} has no title'
+            out.append({'id':f"b-{k.ljust(6,'0')}-000001",'title':t[2]})
+    return out
+open(os.path.join(HERE,'..','api','_ownBooks.js'),'w',encoding='utf-8').write('// written by app-src/build.py, do not edit: books built into the app\nexport const OWN_BOOKS = '+json.dumps(own_books(),ensure_ascii=False,indent=2)+';\n')
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))
 def page(mods,t=tpl): return t.replace('@JS',js.replace('//@MODULES',mods))
 OUT=os.path.join(HERE,'..','public','app','');os.makedirs(OUT,exist_ok=True)
