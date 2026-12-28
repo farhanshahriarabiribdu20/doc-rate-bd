@@ -5,11 +5,12 @@ const BSI={wa:'<svg viewBox="0 0 24 24"><path d="M4 20l1.200-4.100A8 8 0 1 1 8.3
  fb:'<svg viewBox="0 0 24 24"><path d="M14 21v-7h3l.5-3.500H14V8.300c0-1 .4-1.800 1.900-1.800h1.800V3.300C17.300 3.200 16.400 3 15.400 3 12.700 3 11 4.700 11 7.700v2.800H8V14h3v7z"/></svg>',
  pic:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5 4 3.500 2.500-2 4 3.500"/></svg>',
  copy:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.500"/><path d="M16 8V5.500A2.500 2.500 0 0 0 13.500 3h-7A2.500 2.500 0 0 0 4 5.500v9A2.500 2.500 0 0 0 6.500 17H8"/></svg>'};
-const bkOf=(id,k)=>{const b=(NET.books.data||[]).find(x=>id?x.id===id:bkKey(x.title)===k);return b||(BKS[k]?{id:'',title:BKS[k].t,cover:BKS[k].cov==='logo'?'':IMG[BKS[k].cov]||''}:null)};
+// a built-in book may carry its own id for likes and comments (`soc`, also listed in OWN_BOOKS of api/_piccom.js): they work without an entry in the admin's list and stay when one is added
+const bkOf=(id,k)=>{const o=id&&Object.keys(BKS).find(x=>BKS[x].soc===id);if(o){id='';k=o}const b=(NET.books.data||[]).find(x=>id?x.id===id:bkKey(x.title)===k);return b||(BKS[k]?{id:'',title:BKS[k].t,cover:BKS[k].cov==='logo'?'':IMG[BKS[k].cov]||''}:null)};
 const bkShBtn=(id,k)=>`<button data-act="bkShare" data-id="${id}" data-k="${k||''}" aria-label="শেয়ার">${CMI.share}<span>শেয়ার</span></button>`;
 function bkBarIn(id){const p=PC.on&&PC.pics[id],on=!!pcLikes()[id];
  return `<div class="pcbar bksocb">${p?`<button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}" aria-label="লাইক">${CMI.like}<span>লাইক</span>${p.lk?`<i>${bn(p.lk)}</i>`:''}</button><button data-act="pcOpen" data-id="${id}" aria-label="কমেন্ট">${CMI.cmt}<span>কমেন্ট</span>${p.items.length?`<i>${bn(p.items.length)}</i>`:''}</button>`:''}${bkShBtn(id)}</div>`}
-const bkSoc=(id,k)=>id&&/^b-[a-z0-9]{6,12}-[a-f0-9]{6}$/.test(id)?`<div class="pcslot bksoc" data-pcs="${id}">${bkBarIn(id)}</div>`:`<div class="bksoc"><div class="pcbar bksocb">${bkShBtn(id||'',k)}</div></div>`;
+const bkSoc=(id,k)=>(id=k&&BKS[k]&&BKS[k].soc||id)&&/^b-[a-z0-9]{6,12}-[a-f0-9]{6}$/.test(id)?`<div class="pcslot bksoc" data-pcs="${id}">${bkBarIn(id)}</div>`:`<div class="bksoc"><div class="pcbar bksocb">${bkShBtn(id||'',k)}</div></div>`;
 // at the end of an opened book
 const bkSocRead=()=>{const b=bkOf('',arg);return `<div class="card bksoccard">${bkSoc(b?b.id:'',arg)}</div>`};
 LOAD.read=()=>pcLoad();

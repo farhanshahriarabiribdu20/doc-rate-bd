@@ -177,7 +177,7 @@ export default function BooksAdminPanel({ adminKey, showToast }) {
           })}
         </div>
       )}
-      <PicCommentsCard adminKey={adminKey} book images={(books || []).map((b) => ({ id: b.id, caption: b.title }))} />
+      <PicCommentsCard adminKey={adminKey} book images={[...(books || []).map((b) => ({ id: b.id, caption: b.title })), { id: 'b-color60-000001', caption: 'কালার বার্ডের মেডিসিন ও ভ্যাকসিন চার্ট' }]} />
     </div>
   );
 }
