@@ -3638,7 +3638,7 @@ async function postAd(){
  const age=en(d.age),amount=en(d.price);if((age&&!(Number(age)>=0))||(amount&&!(Number(amount)>=0)))throw 'বয়স ও দামে শুধু সংখ্যা লিখুন';
  if(!d.district)throw 'জেলা বেছে নিন';if(d.location.trim().length<2)throw 'এলাকা বা ঠিকানা লিখুন';
  if(d.kind!=='buy'&&!d.photo)throw 'ছবি দিন — ছবি ছাড়া বিজ্ঞাপন জমা হবে না';
- const body={action:'post',kind:d.kind==='buy'?'buy':'sell',name:d.name.trim(),phone,product:d.product,customName:d.customName,quantity,unit:d.unit,age,ageUnit:d.ageUnit,price:amount,district:d.district,location:d.location.trim(),details:d.details,images:d.photo?[d.photo]:[],website:$('#hp').value,formMs:Date.now()-openedAt,...(()=>{const f=pfOf();return /^g-[a-f0-9]{32}$/.test(f.id||'')&&f.auth?{gid:f.id,gauth:f.auth}:{}})()};
+ const body={action:'post',kind:d.kind==='buy'?'buy':'sell',name:d.name.trim(),phone,product:d.product,customName:d.customName,quantity,unit:d.unit,age,ageUnit:d.ageUnit,price:amount,district:d.district,location:d.location.trim(),details:d.details,images:d.photo?[d.photo]:[],dev:chatDev(),website:$('#hp').value,formMs:Date.now()-openedAt,...(()=>{const f=pfOf();return /^g-[a-f0-9]{32}$/.test(f.id||'')&&f.auth?{gid:f.id,gauth:f.auth}:{}})()};
  posting=true;const btn=$('#go');btn.disabled=true;btn.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
  const r=await postJSON('/api/market',body,60000);
  posting=false;
@@ -4479,8 +4479,11 @@ try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
 // this phone's own notification topic (APK 29+): an answer to my message is told only to me, at once
 async function chatOwnTopic(){let w=chatWho();if(!w)try{w=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn-chat:'+chatDev()))).slice(0,4),b=>b.toString(16).padStart(2,'0')).join('')}catch(e){} // a phone that never wrote in the chat has the same mark
- if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
-setTimeout(chatOwnTopic,3000);
+ if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,!noteOff())}catch(e){}}
+// bell off = off for everything. The Android side only leaves the chat, so the phone joins "u-mute-all" (api/_fcm.js leaves it out) and leaves its personal topics.
+const noteOff=()=>{try{return localStorage.getItem('fn_notif_pref')==='off'}catch(e){return false}};
+function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();const p=localStorage.getItem('fn_dm_topic');if(p)FNApp.setTopic('u-'+p,!noteOff())}catch(e){}}
+setTimeout(noteMute,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
@@ -4632,7 +4635,7 @@ Object.assign(A,{
   CHAT.tally[id]={up:pos(r.up),down:pos(r.down)};PART.rchat()},
  chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm());$('#ctext').focus()},
  notifBell(){const was=notifIsOn();try{localStorage.setItem('fn_notif_pref',was?'off':'on')}catch(e){}
-  if(CNATIVE()){const want=FNApp.chatState()!=='on';FNApp.setChat(chatDev(),want);if(CFAST()&&((FNApp.fastState()==='on')!==want))FNApp.setFast(want);toast(want?'নোটিফিকেশন চালু হচ্ছে':'নোটিফিকেশন বন্ধ হয়েছে');setTimeout(refreshBell,800);return}
+  if(CNATIVE()){const want=FNApp.chatState()!=='on';FNApp.setChat(chatDev(),want);noteMute();if(CFAST()&&((FNApp.fastState()==='on')!==want))FNApp.setFast(want);toast(want?'নোটিফিকেশন চালু হচ্ছে':'নোটিফিকেশন বন্ধ হয়েছে');setTimeout(refreshBell,800);return}
   if(!CPUSH_OK())return toast('এই ফোন বা ব্রাউজারে নোটিফিকেশন চলবে না');if(cpush.denied)return toast('ফোনের সেটিংসে এই সাইটের নোটিফিকেশন Allow করুন');chatPushToggle()},
  chatDrop(){CHAT.photo='';fill('#cform',chatForm())},
  chatPic(e){const d=document.createElement('div');d.className='pview';d.innerHTML=`<img src="${esc(e.dataset.src)}" alt="ছবি">`;d.onclick=()=>d.remove();document.body.appendChild(d)},
@@ -5253,7 +5256,7 @@ const dmCount=()=>{const s=dmSeen();return DM.items.filter(x=>!s||x.mid>s).lengt
 const dmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
 // Android: this profile's own Firebase topic, so a private message is announced at once; left again on logout
 function dmTopic(me){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{const old=localStorage.getItem('fn_dm_topic')||'';if(old&&old!==me)FNApp.setTopic('u-'+old,false);
- if(/^p-[a-f0-9]{16}$/.test(me||'')){FNApp.setTopic('u-'+me,true);localStorage.setItem('fn_dm_topic',me)}else localStorage.removeItem('fn_dm_topic')}catch(e){}}
+ if(/^p-[a-f0-9]{16}$/.test(me||'')){FNApp.setTopic('u-'+me,!noteOff());localStorage.setItem('fn_dm_topic',me)}else localStorage.removeItem('fn_dm_topic')}catch(e){}}
 async function dmFetch(){const a=dmAuth();if(!a)return false;const r=await postJSON(DM_URL,{action:'inbox',...a},15000);
  if(!r.ok)return false;if(r.enabled===false){DM.enabled=false;return true}
  DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
@@ -5766,7 +5769,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const d=document.ge
 setTimeout(()=>{try{
  if(!window.FNApp||!FNApp.notifState||!FNApp.setChat)return;
  const uid=localStorage.getItem('fn_app_uid');if(!uid||document.body.classList.contains('gated'))return;
- if(localStorage.getItem('fn_notif_auto'))return;
+ if(localStorage.getItem('fn_notif_auto')||noteOff())return;
  localStorage.setItem('fn_notif_auto','1');
  if(FNApp.notifState()==='on')return;
  FNApp.setChat(uid,true);

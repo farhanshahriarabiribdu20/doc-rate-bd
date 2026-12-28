@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
 import { allow } from './_budget.js';
 import { getKeys, subscribe, stats as pushStats } from './_push.js';
-import { readNews, setAuto, announce, announceRate, priceLine, stable } from './_news.js';
+import { readNews, setAuto, announce, announceRate, openOf, priceLine, stable } from './_news.js';
 
 const FEED_PATH = 'feed-prices.json';
 
@@ -302,7 +302,7 @@ async function newsHandler(req, res) {
       return res.status(200).json({ success: true, auto: n.auto, items: n.items });
     }
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
-    return res.status(200).json({ success: true, items: n.items.map(({ id, k, t, title, body, url }) => ({ id, k, t, title, body, url })), now: Date.now() });
+    return res.status(200).json({ success: true, items: n.items.map((i) => ({ id: i.id, k: openOf(i) || i.k, t: i.t, title: i.title, body: i.body, url: i.url })), now: Date.now() });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;

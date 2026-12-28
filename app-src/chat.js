@@ -54,8 +54,11 @@ try{CHAT.name=localStorage.getItem('fn_chat_name')||''}catch(e){}
 const chatWho=()=>{try{return localStorage.getItem('fn_chat_who')||''}catch(e){return ''}};
 // this phone's own notification topic (APK 29+): an answer to my message is told only to me, at once
 async function chatOwnTopic(){let w=chatWho();if(!w)try{w=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn-chat:'+chatDev()))).slice(0,4),b=>b.toString(16).padStart(2,'0')).join('')}catch(e){} // a phone that never wrote in the chat has the same mark
- if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,true)}catch(e){}}
-setTimeout(chatOwnTopic,3000);
+ if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,!noteOff())}catch(e){}}
+// bell off = off for everything. The Android side only leaves the chat, so the phone joins "u-mute-all" (api/_fcm.js leaves it out) and leaves its personal topics.
+const noteOff=()=>{try{return localStorage.getItem('fn_notif_pref')==='off'}catch(e){return false}};
+function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();const p=localStorage.getItem('fn_dm_topic');if(p)FNApp.setTopic('u-'+p,!noteOff())}catch(e){}}
+setTimeout(noteMute,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
@@ -207,7 +210,7 @@ Object.assign(A,{
   CHAT.tally[id]={up:pos(r.up),down:pos(r.down)};PART.rchat()},
  chatMode(e){CHAT.q=e.dataset.id==='1';CHAT.re='';fill('#cform',chatForm());$('#ctext').focus()},
  notifBell(){const was=notifIsOn();try{localStorage.setItem('fn_notif_pref',was?'off':'on')}catch(e){}
-  if(CNATIVE()){const want=FNApp.chatState()!=='on';FNApp.setChat(chatDev(),want);if(CFAST()&&((FNApp.fastState()==='on')!==want))FNApp.setFast(want);toast(want?'নোটিফিকেশন চালু হচ্ছে':'নোটিফিকেশন বন্ধ হয়েছে');setTimeout(refreshBell,800);return}
+  if(CNATIVE()){const want=FNApp.chatState()!=='on';FNApp.setChat(chatDev(),want);noteMute();if(CFAST()&&((FNApp.fastState()==='on')!==want))FNApp.setFast(want);toast(want?'নোটিফিকেশন চালু হচ্ছে':'নোটিফিকেশন বন্ধ হয়েছে');setTimeout(refreshBell,800);return}
   if(!CPUSH_OK())return toast('এই ফোন বা ব্রাউজারে নোটিফিকেশন চলবে না');if(cpush.denied)return toast('ফোনের সেটিংসে এই সাইটের নোটিফিকেশন Allow করুন');chatPushToggle()},
  chatDrop(){CHAT.photo='';fill('#cform',chatForm())},
  chatPic(e){const d=document.createElement('div');d.className='pview';d.innerHTML=`<img src="${esc(e.dataset.src)}" alt="ছবি">`;d.onclick=()=>d.remove();document.body.appendChild(d)},

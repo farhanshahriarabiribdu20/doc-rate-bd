@@ -48,11 +48,13 @@ export async function runApi(name, ctx, extra = {}) {
   // handlers read configuration from process.env, as on Vercel
   if (typeof process !== 'undefined') Object.assign(process.env, env);
   const url = new URL(request.url);
+  // the Android app's background check (plain Java, no browser) gets the short chat list: see jobList() in api/_chat.js
+  if (name === 'rate-submissions' && url.search === '?chat=1' && /^Dalvik\//.test(request.headers.get('user-agent') || '')) url.searchParams.set('job', '1');
   const maps = fileMaps(env, url.origin);
   // Functions answers are not edge cached by themselves (unlike Vercel): public GETs that say s-maxage use the Cache API,
   // so the free limits behave as the app's notes assume (a cache miss is the only thing that reads Supabase).
   const cacheable = request.method === 'GET' && !request.headers.get('authorization') && typeof caches !== 'undefined' && caches.default;
-  const cacheKey = cacheable ? new Request(request.url, { method: 'GET' }) : null;
+  const cacheKey = cacheable ? new Request(url.toString(), { method: 'GET' }) : null;
   if (cacheKey) { const hit = await caches.default.match(cacheKey); if (hit) return hit; }
   for (const [k, v] of Object.entries(extra)) url.searchParams.set(k, v);
   const handler = HANDLERS[name];

@@ -68,14 +68,14 @@ export default function NotifyAdminPanel({ adminKey, showToast }) {
       <label className="flex items-start gap-2.5 p-4 rounded-2xl border border-slate-200 text-sm font-bold text-slate-800 cursor-pointer">
         <input type="checkbox" disabled={busy || !st} checked={st?.auto !== false} onChange={(e) => toggle(e.target.checked)} className="mt-1 w-4 h-4 accent-emerald-600" />
         <span>নতুন কিছু এলে নিজে থেকে নোটিফিকেশন যাবে
-          <span className="block text-xs font-normal text-slate-500">বাচ্চার রেট দিলে শুধু বাচ্চার, রেডি মুরগির রেট দিলে শুধু রেডি মুরগির। একই ধরনেরটা ২ ঘণ্টায় একবারের বেশি যায় না।</span></span>
+          <span className="block text-xs font-normal text-slate-500">বাচ্চার রেট দিলে শুধু বাচ্চার, রেডি মুরগির রেট দিলে শুধু রেডি মুরগির। একই ধরনেরটা দিনে সর্বোচ্চ ২ বার যায়। রাত ১১টা থেকে সকাল ৭টার মধ্যে দিলে সকালে যায়।</span></span>
       </label>
 
       {st?.items?.length > 0 && (
         <div className="p-4 rounded-2xl border border-slate-200">
           <h3 className="text-sm font-black text-slate-800 mb-2">আগে যা পাঠানো হয়েছে</h3>
           <ul className="text-xs text-slate-700 divide-y divide-slate-100">
-            {st.items.slice(0, 8).map((i) => <li key={i.id} className="py-2"><b>{i.title}</b>{i.body ? ` · ${i.body}` : ''}<span className="block text-slate-500">{KIND[i.k] || 'নতুন খবর'} · {when(i.t)}</span></li>)}
+            {st.items.slice(0, 8).map((i) => <li key={i.id + i.t} className="py-2"><b>{i.title}</b>{i.body ? ` · ${i.body}` : ''}<span className="block text-slate-500">{KIND[i.k] || 'নতুন খবর'} · {when(i.t)}</span></li>)}
           </ul>
         </div>
       )}
