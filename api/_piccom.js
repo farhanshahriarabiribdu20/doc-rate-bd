@@ -19,7 +19,7 @@ const PREFIX = 'piccom/';
 const KEEP_DAYS = 30;
 const PIC = '[gb]-[a-z0-9]{6,12}-[a-f0-9]{6}'; // g- = rate picture, b- = book
 // books built into the app that carry their own id (`soc` in app-src/bookread.js), so likes and comments need no entry in the admin's book list
-const OWN_BOOKS = ['b-color60-000001'];
+export const OWN_BOOKS = ['b-color60-000001'];
 const PIC_RE = new RegExp(`^${PIC}$`);
 const ID_RE = new RegExp(`^c-(${PIC})-(\\d{13})-[a-f0-9]{6}$`);
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;

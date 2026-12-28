@@ -1,4 +1,4 @@
-import { dropPicture } from './_piccom.js';
+import { dropPicture, OWN_BOOKS } from './_piccom.js';
 import { putImage, delImages, signBookUpload, delBookFile } from './_store.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { randomBytes } from 'node:crypto';
@@ -158,7 +158,7 @@ async function booksHandler(req, res) {
     let counts = {};
     try { const d = await readFresh(DL_PATH); counts = d?.counts && typeof d.counts === 'object' ? d.counts : {}; } catch { /* a failed read only hides the numbers */ }
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
-    return res.status(200).json({ success: true, books: books.map((b) => ({ ...b, downloads: Number(counts[b.id]) || 0 })), v });
+    return res.status(200).json({ success: true, books: books.map((b) => ({ ...b, downloads: Number(counts[b.id]) || 0 })), own: Object.fromEntries(OWN_BOOKS.map((id) => [id, Number(counts[id]) || 0])), v }); // own = readers of books built into the app
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
 
@@ -166,8 +166,7 @@ async function booksHandler(req, res) {
   if (req.query?.dl) {
     const id = str(String(req.query.dl), 40);
     try {
-      const { books } = await read();
-      if (!books.some((b) => b.id === id)) return res.status(404).json({ success: false });
+      if (!OWN_BOOKS.includes(id) && !(await read()).books.some((b) => b.id === id)) return res.status(404).json({ success: false });
       const gate = await allow('bookdl');
       if (!gate.ok) return res.status(200).json({ success: true, counted: false });
       const d = await readFresh(DL_PATH);
