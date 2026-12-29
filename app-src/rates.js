@@ -81,15 +81,15 @@ PART.home=()=>{noteRun();fill('#homeStrip',homeStrip());rdStatPaint();fill('#hom
 // the egg tab is switched off (owner, 26 Dec 2026); true brings it back
 const SHOW_EGG_TAB=false;
 const tabOf=()=>arg==='doc'||(arg==='egg'&&SHOW_EGG_TAB)?arg:'ready';
-const CHATTOP=(short)=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>ফসল নেক্সা লাইভ চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b>${short?'':'<small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small>'}</span><span class="go">খুলুন ›</span></button>`;
+const CHATTOP=(short)=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>ফসল নেক্সা লাইভ চ্যাট <em class="unr" hidden></em></b>${short?'':'<small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small>'}</span><span class="go">খুলুন ›</span></button>`;
 // unread chat messages: the newest ids come from one shared copy (chatmeta); the phone remembers the last id it showed (fn_chat_seen).
 // Own messages are not counted; a phone that never opened the chat counts only the last 24 hours. Nothing is shown when it cannot be read.
 function unreadCount(){const n=NET.chatmeta,d=n.data;if(!d||Date.now()-(n.got||0)>900000)return 0;
  let seen='',me='';try{seen=localStorage.getItem('fn_chat_seen')||'';me=localStorage.getItem('fn_chat_who')||''}catch(e){}
  const from=seen||'m-'+String(Date.now()-864e5).padStart(13,'0');return d.list.filter(e=>e.id>from&&(!me||e.w!==me)).length}
 function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
- document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr'),w=b.querySelector('.nw');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}if(w)w.hidden=!!c});
- document.querySelectorAll('nav [data-go="rchat"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);const m=b.querySelector('.nmk');if(m)m.remove()})}
+ document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}});
+ document.querySelectorAll('nav [data-go="rchat"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);})}
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
 V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${SHOW_READY_SHEET?CHATTOP():''}
 <div class="${SHOW_EGG_TAB?'grid3':'grid2'} seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],...(SHOW_EGG_TAB?[['egg','ডিম']]:[])].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
