@@ -100,6 +100,14 @@ secs:[
 '**অ্যান্টি-ককসিডিয়াল ও ভিটামিন K:** লিটার ভিজে রক্ত আমাশয় দেখা দিলে প্রাথমিক ব্যবস্থায় (ভেটের পরামর্শে)।',
 '**টক্সিন বাইন্ডার ও জীবাণুনাশক স্প্রে:** ফিডের সুরক্ষা, ফুটবাথ ও শেডের বায়োসিকিউরিটি বজায় রাখতে।',
 '**একটি ব্রড-স্পেকট্রাম অ্যান্টিবায়োটিক:** কেবল জরুরি প্রয়োজনে রেজিস্টার্ড ভেটের অনুমোদনে ব্যবহারের জন্য।']}]]]};
+// fifth book (owner's own text, 29 Dec 2026), word for word; the title is new
+BKS.feeder={ti:/(ফিডার|খাবারের? পাত্র)/,cov:'bf_cov',small:'মুরগির খামার ব্যবস্থাপনা',t:'কোন বয়সে কয়টা ফিডার?',sub:'বয়স অনুযায়ী ফিডারের হিসাব (১,০০০ মুরগির জন্য)',
+secs:[
+['১ম ও ২য় দিন',['বাচ্চা আসার পর প্রথম দুদিন খবরের কাগজ বা চিক ট্রে-তে খাবার দিতে হবে। ১,০০০ বাচ্চার জন্য প্রায় **১০টি চিক ট্রে** দিয়ে শুরু করতে পারেন। তবে খাবার যেন নষ্ট না হয়, সেজন্য দ্রুত বড় পাত্রে যাওয়ার অভ্যাস করাতে হবে।']],
+['১ম থেকে ২য় সপ্তাহ',['এই সময়ে প্রায় **২০টি ঝুলন্ত ফিডার** লাগবে। অর্থাৎ, ৭ দিন বয়সে প্রতি ৫০টি মুরগির জন্য ১টি করে পাত্র দেবেন, এবং ১৪ দিন বয়স হলে পাত্রের সংখ্যা আস্তে আস্তে বাড়াতে শুরু করবেন।']],
+['৩য় থেকে ৪র্থ সপ্তাহ',['মুরগি বড় হওয়ার সাথে সাথে জায়গা বেশি লাগে, তাই এই সময়ে **৩০ থেকে ৪০টি ফিডার** দিতে হবে (প্রতি ২৫ থেকে ৩৩টি মুরগির জন্য ১টি পাত্র)। এতে খাবার খাওয়ার সময় ভিড় কম হবে।']],
+['৩৫ দিন বা তার বেশি / বিক্রির ওজন',['মুরগি যখন পুরোপুরি বড় হয়ে বিক্রির উপযোগী হবে, তখন **৪০ থেকে ৪৫টি ফিডার** রাখতে হবে। কয়েকটি পাত্র বাড়তি রাখলে সব মুরগি সমানভাবে খাবার পাবে এবং বড় বা শক্তিশালী মুরগিগুলো দুর্বল মুরগিদের তাড়িয়ে দিতে পারবে না।']],
+['সহজ পরামর্শ',['মুরগির বয়স বাড়ার সাথে সাথে ফিডারগুলো এমন উচ্চতায় ঝুলিয়ে রাখবেন যেন পাত্রের কিনারা মুরগির পিঠের সমান থাকে। এতে খাবার মাটিতে পড়ে নষ্ট হবে না।']]]};
 const bkKey=t=>{const n=String(t||'').normalize('NFC');return Object.keys(BKS).find(k=>new RegExp(BKS[k].ti.source.normalize('NFC')).test(n))||''};
 const bkTx=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/_(.+?)_/g,'<i>$1</i>').replace(/~(.+?)~/g,'<sub>$1</sub>').replace(/\n/g,'<br>');
 const bkFig=(p,body)=>`<figure class="bkfig"><div class="bkfh"><b>${esc(p.h)}</b>${p.s?`<span>${esc(p.s)}</span>`:''}</div>${body}${p.ft?`<p class="bkft" style="background:${p.ft[0]}">${esc(p.ft[1])}</p>`:''}${p.cap?`<figcaption>${esc(p.cap)}</figcaption>`:''}</figure>`;
@@ -127,7 +135,7 @@ const bkBlock=p=>typeof p==='string'?`<p>${bkTx(p)}</p>`:p.box?`<div class="bkbo
 const bkCh=(b,i)=>/^পরিশিষ্ট/.test(b.ch[i][1])?b.ch[i][1]:`অধ্যায় ${bn(i+1)}: ${b.ch[i][1]}`;
 V.read=()=>{const b=BKS[arg]||Object.values(BKS)[0];
  if(b.ch)return head('বই','books','books')+`<main class="gdp bkpage"><div class="card bktop"><img class="bkcov${b.lg?' bklogo':''}" src="${IMG[b.cov]}" alt=""><h1>${esc(b.t)}</h1><p><b>${esc(b.tag)}</b></p><p>${esc(b.sm)}</p>${b.kind?`<p><b>${esc(b.kind)}</b></p><p>${esc(b.sub)}</p>`:''}<p>${esc(b.ed)}</p></div><div class="testbar warn bkwarn"><span>${bkTx(b.warn)}</span></div>${b.ch.map((c,i)=>listrow('readc',c[0],esc(bkCh(b,i)),'',undefined,arg+'-'+i)).join('')}${bkSocRead()}<p class="bkend">${esc(b.end)}</p></main>`;
- return head('বই','books','books')+`<main class="gdp bkpage"><div class="card bktop"><small>${esc(b.small)}</small><h1>${esc(b.t)}</h1><p>${esc(b.sub)}</p></div><div class="testbar warn bkwarn"><span>${bkTx(b.warn)}</span></div>${b.secs.map(([h,ps])=>`<div class="card"><h2>${esc(h)}</h2>${ps.map(bkBlock).join('')}</div>`).join('')}${bkSocRead()}</main>`};
+ return head('বই','books','books')+`<main class="gdp bkpage"><div class="card bktop"><small>${esc(b.small)}</small><h1>${esc(b.t)}</h1><p>${esc(b.sub)}</p></div>${b.warn?`<div class="testbar warn bkwarn"><span>${bkTx(b.warn)}</span></div>`:''}${b.secs.map(([h,ps])=>`<div class="card"><h2>${esc(h)}</h2>${ps.map(bkBlock).join('')}</div>`).join('')}${bkSocRead()}</main>`};
 A.readBook=e=>{const b=(NET.books.data||[]).find(x=>x.id===e.dataset.id);const s=BKS[e.dataset.k]&&BKS[e.dataset.k].soc;if(s)countOwn(s);go('read',e.dataset.k);if(b&&!s)countBook(b)};
 V.readc=()=>{const [k,n]=String(arg||'').split('-'),b=BKS[k]&&BKS[k].ch?BKS[k]:BKS.winter,i=Math.min(b.ch.length-1,Math.max(0,Number(n)||0)),key=Object.keys(BKS).find(x=>BKS[x]===b);
  return head(esc(b.t),'books','read')+`<main class="gdp bkpage"><div class="card"><h2>${esc(bkCh(b,i))}</h2>${b.ch[i][2].map(bkBlock).join('')}</div>${i+1<b.ch.length?`<button class="btn" data-act="bkNext" data-k="${key}-${i+1}">${esc(bkCh(b,i+1))} ›</button>`:'<button class="btn" data-act="goBack">সব অধ্যায় দেখুন</button>'}</main>`};
