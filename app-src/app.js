@@ -1,6 +1,6 @@
 'use strict';
 const KEY='fn_app_v1';
-const BIRDS=['ব্রয়লার','সোনালী','কক','লেয়ার','দেশি','হাঁস'];
+const BIRDS=['ব্রয়লার','কালার বার্ড','সোনালী','কক','লেয়ার','ফাওমি','দেশি','হাঁস'];
 const blank=()=>({v:1,name:'',batches:[],cur:null,reminders:[]});
 let storageOk=true, locked=false, db=blank(); // the stored accounts are read by boot(), at the end
 function valid(d){return d&&d.v===1&&Array.isArray(d.batches)&&Array.isArray(d.reminders)&&d.batches.every(b=>b&&typeof b.id==='string'&&Array.isArray(b.logs)&&Array.isArray(b.money))}

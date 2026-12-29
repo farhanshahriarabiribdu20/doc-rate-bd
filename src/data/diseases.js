@@ -396,13 +396,17 @@ const withTreatment = (d) => ({ ...d, sx: { ...d.sx, ...Object.fromEntries(Objec
 
 export const DISEASES = [...OLD_DISEASES.map(withTreatment), ...NEW_DISEASES.map(withTreatment)];
 
-/** Ranked likely causes for the symptoms ticked. type = broiler | sonali | layer, age in days (0/empty = unknown). */
+// birds without a list of their own: a disease counts when it fits one of the two nearest types
+const TYPE_AS = { color: ['broiler', 'sonali'], fayoumi: ['sonali', 'layer'] };
+
+/** Ranked likely causes for the symptoms ticked. type = broiler | color | sonali | layer | fayoumi, age in days (0/empty = unknown). */
 export function diagnose(selected, type, age) {
   const sel = new Set(selected);
   const a = Number(age) || 0;
+  const kinds = TYPE_AS[type] || [type];
   const out = [];
   for (const d of DISEASES) {
-    if (!d.types.includes(type)) continue;
+    if (!kinds.some((t) => d.types.includes(t))) continue;
     const matched = Object.keys(d.sx).filter((k) => sel.has(k));
     if (!matched.length) continue;
     const got = matched.reduce((s, k) => s + d.sx[k], 0);
