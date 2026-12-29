@@ -103,6 +103,10 @@ export const prodOf = (it) => {
   return it.customName ? { ...base, bn: it.customName } : base;
 };
 
+// one chick post can offer several breeds, each with its own pieces and price (`bs`, see api/market.js)
+const CHICK_BN = { broiler: 'ব্রয়লার', color: 'কালার বার্ড', sonali: 'সোনালী', layer: 'লেয়ার', cock: 'কক', fayoumi: 'ফাওমি', desi: 'দেশি', duck: 'হাঁস', quail: 'কোয়েল', other: 'অন্যান্য' };
+export const breedLines = (it) => (Array.isArray(it.bs) ? it.bs.map((x) => `${CHICK_BN[x.b] || ''}${x.c ? ` (${x.c})` : ''}: ${Number(x.q).toLocaleString('bn-BD')} পিস, ${x.p > 0 ? `৳${Number(x.p).toLocaleString('bn-BD')}` : 'দর আলোচনা'}`) : []);
+
 export const UNIT_OPTIONS = [
   { key: 'kg', bn: 'কেজি', per: 'প্রতি কেজি' },
   { key: 'pcs', bn: 'পিস', per: 'প্রতি পিস' },

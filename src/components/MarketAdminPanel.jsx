@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Check, X, Ban, EyeOff, Trash2, Pencil, RefreshCw, Loader2, Store, UserCheck, BadgeCheck, Star } from 'lucide-react';
-import { prodOf, PRODUCT_OPTIONS, UNIT_OPTIONS, AGE_UNITS, ageUnitBn, UNIT_BN } from '../services/market';
+import { breedLines, prodOf, PRODUCT_OPTIONS, UNIT_OPTIONS, AGE_UNITS, ageUnitBn, UNIT_BN } from '../services/market';
 import { DISTRICT_GROUPS } from '../data/districts';
 
 const bnNum = (n) => new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 2 }).format(n);
@@ -47,7 +47,7 @@ function EditForm({ it, onSave, onCancel }) {
           </select>
         </div>
         {f.product === 'other' && <div><label className={lbl}>পণ্যের নাম</label><input className={fld} value={f.customName} onChange={set('customName')} maxLength={40} /></div>}
-        <div><label className={lbl}>পরিমাণ</label><input type="number" min="1" step="any" className={fld} value={f.quantity} onChange={set('quantity')} /></div>
+        {!it.bs && <div><label className={lbl}>পরিমাণ</label><input type="number" min="1" step="any" className={fld} value={f.quantity} onChange={set('quantity')} /></div>}
         <div>
           <label className={lbl}>একক</label>
           <select className={fld} value={f.unit} onChange={set('unit')}>{UNIT_OPTIONS.map((u) => <option key={u.key} value={u.key}>{u.bn}</option>)}</select>
@@ -57,7 +57,7 @@ function EditForm({ it, onSave, onCancel }) {
           <label className={lbl}>বয়সের একক</label>
           <select className={fld} value={f.ageUnit} onChange={set('ageUnit')}>{AGE_UNITS.map((u) => <option key={u.key} value={u.key}>{u.bn}</option>)}</select>
         </div>
-        <div className="col-span-2"><label className={lbl}>দাম (৳) — ফাঁকা বা ০ হলে "দর আলোচনা সাপেক্ষে"</label><input type="number" min="0" step="any" className={fld} value={f.price} onChange={set('price')} /></div>
+        {!it.bs && <div className="col-span-2"><label className={lbl}>দাম (৳) — ফাঁকা বা ০ হলে "দর আলোচনা সাপেক্ষে"</label><input type="number" min="0" step="any" className={fld} value={f.price} onChange={set('price')} /></div>}
         <div>
           <label className={lbl}>জেলা</label>
           <select className={fld} value={f.district} onChange={set('district')}>
@@ -115,9 +115,10 @@ export default function MarketAdminPanel({ data, loading, error, onReload, onAct
                   <p className="text-xs text-slate-600">
                     {it.price > 0 ? `৳${bnNum(it.price)} ${UNIT_BN[it.unit]?.per}` : 'দর আলোচনা সাপেক্ষে'} · {it.location}
                   </p>
+                  {breedLines(it).map((l) => <p key={l} className="text-xs text-slate-600">• {l}</p>)}
                   {it.details && <p className="text-xs text-slate-600 mt-1 whitespace-pre-line break-words">{it.details}</p>}
                   {it.imgs?.length > 0 && (
-                    <div className="flex gap-2 mt-2">
+                    <div className="flex flex-wrap gap-2 mt-2">
                       {it.imgs.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="" loading="lazy" className="w-20 h-20 rounded-lg object-cover border border-slate-200" /></a>)}
                     </div>
                   )}
