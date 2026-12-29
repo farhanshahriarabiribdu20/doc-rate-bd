@@ -1145,6 +1145,10 @@ textarea.cheasy{min-height:140px;margin:0 0 10px;font-size:16px;line-height:1.55
 .vdhome .cardhead img{width:24px;height:24px;vertical-align:-6px;margin-right:6px}.vdstrip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:4px -14px 0;padding:0 14px 4px;scrollbar-width:none}.vdstrip::-webkit-scrollbar{display:none}.vdstrip button{flex:none;width:168px;border:0;background:none;padding:0;text-align:left;font-family:inherit;color:inherit;scroll-snap-align:center}.vdstrip .vdth{width:168px}.vdstrip b{font-size:13px;line-height:1.45;font-weight:600;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#homeVid:empty{display:none}
 .vdchips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:2px 14px;scrollbar-width:none}.vdchips::-webkit-scrollbar{display:none}.vdchips .small{flex:none}
 .vdplayer{display:block}.vdfr{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.vdfr.s{width:min(100%,calc(62vh*9/16));aspect-ratio:9/16;margin:0 auto}.vdfr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.vdplayer h2{margin:12px 0 2px;font-size:16px;line-height:1.5}.vdplayer .grid2{margin-top:10px}
+#homeToday:empty{display:none}.tdcard{display:block;border:1.5px solid #cfe6d3}.tdb{margin-bottom:10px}.tdh{display:flex;align-items:center;gap:12px}.tdh img{width:44px;height:44px}.tdh b{display:block;font-size:20px;line-height:1.3;color:#0f5223}.tdh small{font-size:13px;color:var(--sub)}
+.tdf{display:grid;gap:8px;margin-top:12px}.tdf.n3{grid-template-columns:repeat(3,1fr)}.tdf.n2{grid-template-columns:1fr 1fr}.tdf>div{background:#f1f8f1;border-radius:12px;padding:9px 6px;text-align:center;min-width:0}.tdf img{width:24px;height:24px;display:block;margin:0 auto 3px}.tdf b{display:block;font-size:15px;line-height:1.35}.tdf small{display:block;font-size:12px;line-height:1.35;color:var(--sub)}
+.tdcard h3{margin:14px 0 4px;font-size:15px}.tdcard h3 small{font-weight:600;color:#0f7a35;font-size:12.5px;margin-left:6px}.tdt button{display:flex;gap:11px;align-items:flex-start;width:100%;min-height:44px;border:0;border-top:1px solid #edf1ee;background:none;padding:10px 0;text-align:left;font-family:inherit;font-size:14.5px;line-height:1.5;color:inherit}.tdt button:first-child{border-top:0}.tdt i{flex:none;width:24px;height:24px;border:2px solid #9cbfa5;border-radius:7px;font-style:normal;font-weight:700;font-size:15px;line-height:20px;text-align:center;color:#fff}.tdt [aria-checked=true] i{background:#0f7a35;border-color:#0f7a35}.tdt [aria-checked=true] span{color:#6c7c70;text-decoration:line-through}
+.tdn{margin:10px 0 0;font-size:14px;line-height:1.55}.tdl{margin:0;padding-left:20px;font-size:14.5px;line-height:1.6}.tdv{margin:6px 0 0;font-size:12px;color:#8a4b00}.tdvid{margin-top:10px}.tdvid .vdtx small{margin:0 0 2px;color:#0f7a35;font-weight:600}.tda{margin-top:8px}.tdask .btn{margin-top:12px}.tdask .lrow img{width:40px;height:40px}
 </style>
 </head>
 <body>
@@ -1241,7 +1245,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main><div id="noteBar"></div>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeToday"></div><div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeVid">${typeof vdHome==='function'?vdHome():''}</div><div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
@@ -2465,7 +2469,7 @@ const nativeNotes=()=>!!(window.FNApp&&FNApp.setReminders);
 // Daily habit nudge: for each running batch, the next 7 mornings (08:00, the time the phone app already uses) ask "did you write yesterday's feed and deaths?".
 // Built from the batch itself (nothing stored, nothing sent to a server); a morning is skipped when that day is already written. Max 3 batches, 60 reminders for real tasks stay first.
 function habitNudges(){try{const out=[],t=today(),add=(d,n)=>new Date(Date.parse(d)+n*dayMs).toISOString().slice(0,10);
- for(const b of db.batches.filter(b=>!b.closed&&stats(b).live>0).slice(0,3))for(let k=0;k<7;k++){const wrote=add(t,k);if(b.logs.some(l=>l.date===wrote))continue;out.push({date:add(t,k+1),title:'ফিড ও মৃত্যুর হিসাব লিখেছেন? ('+b.name+')'})}
+ for(const b of db.batches.filter(b=>!b.closed&&stats(b).live>0).slice(0,3))for(let k=0;k<7;k++){const wrote=add(t,k);if(b.logs.some(l=>l.date===wrote))continue;out.push({date:add(t,k+1),title:(typeof tdNote==='function'&&tdNote(b,add(t,k+1)))||'ফিড ও মৃত্যুর হিসাব লিখেছেন? ('+b.name+')'})}
  return out}catch(e){return []}}
 function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,70).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')})).concat(habitNudges())))}catch(e){console.error(e)}}
 function notifCard(){if(!nativeNotes())return '';
@@ -5396,6 +5400,61 @@ Object.assign(A,{
 PARENT.vids='home';PARENT.vid='vids';
 {const p=PART.home;PART.home=()=>{p&&p();const b=document.getElementById('homeVid');if(b){const h=vdHome();if(b._h!==h){b._h=h;b.innerHTML=h}}}}
 {const p=LOAD.home;LOAD.home=()=>{p&&p();need('vids',{quiet:true})}}
+
+// ---------- Home card "আজ N তম দিন": today's figures, tasks and one video for the farmer's own batch (owner, 29 Dec 2026) ----------
+// Nothing is typed here: tasks = gpTasks (birdplan.js), feed / weight / warmth = FARM, video = videos.js. Phone-side only: no requests, no writes to a server.
+// কক uses the Sonali plan for vaccines and days, but gets no feed / weight figures (no table of its own); হাঁস has no plan = no card.
+const TD={id:''};
+const tdOrd=n=>bn(n)+(n===1||n===5||n>=7&&n<=10?'ম':n===2||n===3?'য়':n===4?'র্থ':n===6?'ষ্ঠ':'তম');
+// same day count as the vaccine reminders (a chick bought at one day old is on day 1 that day)
+const tdDay=(b,on=today())=>Math.round((Date.parse(on)-Date.parse(b.start))/dayMs)+Math.max(1,b.startAge);
+const tdBatches=()=>db.batches.filter(b=>!b.closed&&VAC_TYPE[b.bird]&&b.start<=today()&&stats(b).live>0);
+const tdCold=()=>{const m=Number(today().slice(5,7));return m>=11||m<=2}; // no summer tasks then
+const tdOwn=b=>b.bird!=='কক'; // has figures of its own
+function tdTasks(b,d){const k=VAC_TYPE[b.bird];if(d>GP[k].end)return [];let l=gpTasks(k,d);if(tdCold())l=l.filter(x=>!/^গরমের প্রস্তুতি|হাঁপালে/.test(x));return tdOwn(b)?l:l.filter(x=>!/সোনালী|গ্রাম/.test(x)||x.startsWith('টিকা')).concat(d%7===0?['কয়েকটা মেপে গড় ওজন লিখুন']:[])}
+const tdStore=()=>{const o=store('fn_today_done',{});return o&&typeof o==='object'&&!Array.isArray(o)?o:{}};
+const tdDone=(b,d)=>{const x=tdStore()[b.id];return x&&x.d===d&&Array.isArray(x.l)?x.l:[]};
+// egg birds after the day plan: the guide's own later stages, by age
+function tdAfter(k,d){const a=GP[k].after,w=Math.ceil(d/7);if(!a)return null;return k==='layer'?a[w<=30?0:w<=72?1:2]:a[w<=(k==='desi'?26:24)?0:1]}
+function tdFacts(b,d,live){const k=VAC_TYPE[b.bird],o=[];
+ if(tdOwn(b)&&d<=FARM.BIRD_TYPES[k].cycle){const kg=gpFeed(k,d)*live/1000;o.push(['feed','আজকের খাবার, প্রায়',bn(kg<20?+kg.toFixed(1):Math.round(kg))+' কেজি'],['scale','গড় ওজন হওয়ার কথা',gbKg(FARM.idealAt(k,d).w)])}
+ if(d<=28){const t=gpRow(k,d).tempC;o.push(['thermo','ঘরের তাপ',`${bn(t[0])}–${bn(t[1])}°`])}
+ return o}
+// one video a day that fits the age; the same one all day
+function tdVideo(b,d){const l=vdAll(),k=VAC_TYPE[b.bird],cold=tdCold(),sale=GB_EGG.includes(k)?1e9:FARM.BIRD_TYPES[k].saleDay-6;
+ const c=d<=7?['chick','chick',...(cold?['winter']:[])]:d>=sale?['market','dis','market','grow']:['grow','dis',...(cold?['winter']:[]),'farm'];
+ const s=l.filter(v=>v.c===c[d%c.length]);return s.length?s[Math.floor(d/c.length)%s.length]:null}
+function tdCard(){const bs=tdBatches();
+ if(!bs.length){if(db.batches.length||(typeof drType==='function'&&!['','farmer'].includes(drType())))return '';
+  return `<div class="card tdcard tdask"><div class="lrow">${img('chick')}<span><b>আপনার মুরগির আজ কত দিন?</b><small>বয়স দিন, রোজ দেখুন কত খাবার, কত ওজন আর আজকের কাজ</small></span></div><button class="btn gold" data-go="new">মুরগির বয়স দিন</button></div>`}
+ const b=bs.find(x=>x.id===TD.id)||bs.find(x=>x.id===db.cur)||bs[0],k=VAC_TYPE[b.bird],d=tdDay(b),live=stats(b).live,l=tdTasks(b,d),done=tdDone(b,d),f=tdFacts(b,d,live),v=tdVideo(b,d),meat=!GP[k].after;
+ let body='';
+ if(d>GP[k].end){const a=tdAfter(k,d);body=a?`<h3>${esc(a[0])}</h3><ul class="tdl">${a[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="tdn">সাধারণত এ বয়সের আগেই বিক্রি হয়। আজ বিক্রি করলে লাভ কত, দেখে নিন।</p>'}
+ else if(l.length)body=`<h3>আজকের কাজ${done.length?` <small>${bn(Math.min(done.length,l.length))}/${bn(l.length)} হয়েছে</small>`:''}</h3><div class="tdt">${l.map((x,i)=>`<button data-act="tdTick" data-id="${b.id}" data-i="${i}" role="checkbox" aria-checked="${done.includes(i)}"><i>${done.includes(i)?'✓':''}</i><span>${esc(x)}</span></button>`).join('')}</div>`;
+ else{let n=d+1;while(n<=GP[k].end&&!tdTasks(b,n).length)n++;body=n<=GP[k].end?`<p class="tdn"><b>পরের কাজ, ${tdOrd(n)} দিনে:</b> ${esc(tdTasks(b,n)[0])}</p>`:''}
+ const tm=d<GP[k].end&&l.length?tdTasks(b,d+1).find(x=>x.startsWith('টিকা')):'';
+ if(tm)body+=`<p class="tdn"><b>কাল</b> ${esc(tm.split('। ')[0])}</p>`;
+ return `<div class="card tdcard">${bs.length>1?`<div class="chips tdb">${bs.map(x=>`<button class="small ${x.id===b.id?'on':''}" data-act="tdPick" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>`:''}
+<div class="tdh">${img({color:'colorbird',desi:'rooster',fayoumi:'layer'}[k]||k)}<span><b>আজ ${tdOrd(d)} দিন</b><small>${esc(b.name)} · ${b.bird} · ${bn(live)}টি</small></span></div>
+${f.length?`<div class="tdf n${f.length}">${f.map(x=>`<div>${img(x[0])}<b>${x[2]}</b><small>${x[1]}</small></div>`).join('')}</div>`:''}
+${body}${/টিকা|ওষুধ/.test(body)?'<p class="tdv">টিকা ও ওষুধ ভেটের পরামর্শে দিন।</p>':''}
+${v?`<button class="vdrow tdvid" data-act="vdOpen" data-id="${v.i}">${vdImg(v)}<span class="vdtx"><small>আজকের ভিডিও</small><b>${esc(v.t)}</b></span></button>`:''}
+<div class="${meat&&d>=FARM.BIRD_TYPES[k].saleDay-4?'grid2':''} tda"><button class="btn line" data-act="tdPlan" data-id="${k}">পুরো দিনের তালিকা</button>${meat&&d>=FARM.BIRD_TYPES[k].saleDay-4?`<button class="btn line" data-act="tdSell" data-id="${b.id}">আজ বেচলে লাভ</button>`:''}</div></div>`}
+function tdPaint(){const e=document.getElementById('homeToday');if(!e)return;const h=tdCard();if(e._h!==h){e._h=h;e.innerHTML=h}}
+{const p=PART.home;PART.home=()=>{p&&p();tdPaint()}}
+Object.assign(A,{
+ tdPick(e){TD.id=e.dataset.id;tdPaint()},
+ tdTick(e){const b=db.batches.find(x=>x.id===e.dataset.id),i=Number(e.dataset.i);if(!b)return;const d=tdDay(b),l=tdDone(b,d),on=!l.includes(i),n=on?[...l,i]:l.filter(x=>x!==i),o=tdStore();
+  for(const k in o)if(!db.batches.some(x=>x.id===k))delete o[k];o[b.id]={d,l:n};keep('fn_today_done',o);
+  // the vaccine of today may also be a reminder: one tick is enough
+  const r=(tdTasks(b,d)[i]||'').startsWith('টিকা')&&db.reminders.find(x=>x.src===`vac:${b.id}:${d}`);
+  if(r&&r.done!==on){r.done=on;save();const y=scrollY;render();scrollTo(0,y)}else tdPaint();
+  if(on&&n.length===tdTasks(b,d).length)toast('আজকের সব কাজ হয়েছে ✅')},
+ tdPlan(e){gbK=e.dataset.id;try{localStorage.setItem('fn_guide_bird',gbK)}catch(x){}go('topic','line')},
+ tdSell(e){db.cur=e.dataset.id;save();go('sellnow')}
+});
+// the morning note says what the day brings (same number of notes as before)
+function tdNote(b,on){if(!VAC_TYPE[b.bird])return '';const d=tdDay(b,on),t=tdTasks(b,d)[0];if(!t)return '';const s=t.length>90?t.slice(0,t.lastIndexOf(' ',88))+'…':t;return `${b.name}: আজ ${tdOrd(d)} দিন। ${s}`}
 
 // ---------- ডিলার ও পাইকার তালিকা (জেলা অনুযায়ী) ----------
 // /api/rate-submissions?dir=1 (Supabase only, api/_dir.js). Lists only people who ticked "show me in the list" in their profile and
