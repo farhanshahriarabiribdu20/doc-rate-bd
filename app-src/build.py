@@ -95,7 +95,9 @@ def own_books():
             assert re.fullmatch(r'[a-z0-9]{1,12}',k),f'book key {k}: only a-z and 0-9, at most 12'
             t=re.search(r'''[,{]"?t"?:(['"])(.+?)\1''',src[m.end()-1:at[i+1].start() if i+1<len(at) else None])
             assert t,f'book {k} has no title'
-            out.append({'id':f"b-{k.ljust(6,'0')}-000001",'title':t[2]})
+            d=re.search(r'''\bat:'(20\d\d-\d\d-\d\dT\d\d:\d\d\+06:00)' '''[:-1],src[m.end()-1:at[i+1].start() if i+1<len(at) else None])
+            assert d,f"book {k}: write at:'YYYY-MM-DDTHH:MM+06:00', without it nobody sees that the book is new"
+            out.append({'id':f"b-{k.ljust(6,'0')}-000001",'title':t[2],'at':d[1]})
     return out
 open(os.path.join(HERE,'..','api','_ownBooks.js'),'w',encoding='utf-8').write('// written by app-src/build.py, do not edit: books built into the app\nexport const OWN_BOOKS = '+json.dumps(own_books(),ensure_ascii=False,indent=2)+';\n')
 tpl=open(HERE+'app.tpl.html',encoding='utf-8').read().replace('url(@farm)',f'url({imgs["farm"]})').replace('@IMG',json.dumps(imgs))

@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { putImage, delImages, isSupabase, getDoc } from './_store.js';
+import { putImage, delImages, isSupabase, getDoc, readDocsRange } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
@@ -507,6 +507,22 @@ async function rateSeller(body, req, res) {
   return res.status(200).json({ success: true, ...trustOf(outcome.store, outcome.userId) });
 }
 
+/** Times of the newest things for the app's red "নতুন" marks (app-src/newmark.js): one shared answer instead of one request per section. A part that cannot be read is left out. */
+async function newestOf() {
+  if (!isSupabase()) return {};
+  const at = (rows) => Math.max(0, ...rows.filter((r) => r.data && !r.data.re && !(Object.keys(r.data.rep || {}).length >= 3)).map((r) => Number(/-(\d{13})-/.exec(r.path)?.[1]) || 0));
+  const jobs = {
+    quick: async () => Number((await getDoc('ready-quick.json'))?.t) || 0,
+    pic: async () => Math.max(0, ...((await getDoc('gallery/index.json'))?.images || []).filter((i) => i?.target !== 'doc').map((i) => Number(i.createdAt) || 0)),
+    comm: async () => at(await readDocsRange('community/p-', { limit: 30 })),
+    wanted: async () => at(await readDocsRange('wanted/w-', { limit: 30 })),
+    dir: async () => Math.max(0, ...((await getDoc('dir.json'))?.items || []).map((i) => Number(i?.u) || 0))
+  };
+  const out = {};
+  await Promise.all(Object.entries(jobs).map(async ([k, f]) => { try { out[k] = await f(); } catch (err) { console.error('newest', k, err); } }));
+  return out;
+}
+
 export default async function handler(req, res) {
   noStore(res);
   try {
@@ -523,10 +539,10 @@ export default async function handler(req, res) {
       }
       if (req.query?.latest) {
         // tiny answer for the "new" blink on the market tab: just the newest visible ad's time
-        const store = await readStore();
+        const [store, more] = await Promise.all([readStore(), newestOf()]);
         const latest = Math.max(0, ...store.items.filter((it) => !hiddenReason(it, now, store)).map((it) => Number(it.createdAt) || 0));
         res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
-        return res.status(200).json({ success: true, latest });
+        return res.status(200).json({ success: true, latest, more });
       }
       const store = await readStore();
       const wantKind = req.query?.kind === 'buy' ? 'buy' : 'sell';

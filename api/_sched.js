@@ -6,6 +6,7 @@ import { claimDoc, delDocs, getDoc, isSupabase } from './_store.js';
 import { announce, flushHeld } from './_news.js';
 import { readReadyTrend } from './_readyTrend.js';
 import { weeklyTop } from './_points.js';
+import { OWN_BOOKS } from './_ownBooks.js';
 
 const dhaka = (ms = Date.now()) => new Date(ms + 6 * 3600e3);
 const dhakaDay = (ms) => dhaka(ms).toISOString().slice(0, 10);
@@ -62,6 +63,16 @@ async function weekly() {
   return { sent: !!sent?.ok, skipped: sent?.skipped || '' };
 }
 
+// A book that is built into the app has no admin upload that could announce it: the first phone after the deploy does. Once per book, for ever (its mark is never deleted).
+const BOOKS_FROM = Date.parse('2026-12-29T12:00:00+06:00'); // older books were there before this existed
+async function ownBooks() {
+  for (const b of OWN_BOOKS) {
+    const at = Date.parse(b.at) || 0;
+    if (at < BOOKS_FROM || Date.now() - at > 5 * 86400e3) continue;
+    if (await claimDoc(`sched/book-${b.id}.json`, { t: Date.now() })) await announce({ k: 'book', title: '📚 নতুন বই এসেছে', body: b.title, url: '/?tab=books', immediate: true });
+  }
+}
+
 // from/to: Dhaka hours in which app traffic may start the job; dow: only on this weekday (0 = Sunday)
 const JOBS = {
   held: { from: 7, to: 12, run: flushHeld }, // what the admin published at night
@@ -93,6 +104,10 @@ export function runDue(req) {
     if (d.getUTCHours() < j.from || d.getUTCHours() >= j.to || (j.dow !== undefined && d.getUTCDay() !== j.dow) || tried.get(name) === day) continue;
     tried.set(name, day);
     chain = chain.then(() => runJob(name)).catch((err) => { tried.delete(name); console.error('timed job failed', name, err); });
+  }
+  if (d.getUTCHours() >= 7 && d.getUTCHours() < 23 && tried.get('books') !== day) { // a deploy starts new instances, so a new book is noticed at once
+    tried.set('books', day);
+    chain = chain.then(ownBooks).catch((err) => { tried.delete('books'); console.error('book note failed', err); });
   }
   req.waitUntil(chain);
 }

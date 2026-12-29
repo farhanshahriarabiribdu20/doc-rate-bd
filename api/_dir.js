@@ -149,7 +149,7 @@ export default async function dirHandler(req, res) {
       const items = d.items.filter((x) => (all || x.d === dt) && (!t || x.t === t))
         .sort((a, b) => (b.v - a.v) || (b.u - a.u))
         .slice(0, 300)
-        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, co: x.co || '', pm: maskPhone(x.p), c: x.cl ? 1 : 0, m: x.a === 'p' ? 1 : 0, v: x.v ? 1 : 0 })); // the number itself is never in the list
+        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, co: x.co || '', pm: maskPhone(x.p), c: x.cl ? 1 : 0, m: x.a === 'p' ? 1 : 0, ...(Date.now() - (Number(x.u) || 0) < 2 * 86400e3 ? { nw: 1 } : {}), v: x.v ? 1 : 0 })); // the number itself is never in the list
       return res.status(200).json({ success: true, enabled: true, items });
     }
     if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'method not allowed' });

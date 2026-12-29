@@ -50,4 +50,5 @@ export async function sendFcm(topic, data, except = '', { ttl = 6 * 3600, key = 
 }
 
 /** chat messages (topic "chat"). `except` = the personal topic of the person who has just been told separately. */
-export const sendChatFcm = (data, except) => sendFcm('chat', data, except, { ttl: 2 * 3600, key: 'chat' });
+// No collapse key: Firebase lets only 20 collapsible messages through at once and then one every 3 minutes, a lively chat would arrive late.
+export const sendChatFcm = (data, except) => sendFcm('chat', data, except, { ttl: 2 * 3600 });

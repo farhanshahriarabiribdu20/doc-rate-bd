@@ -97,7 +97,7 @@ function softRedraw(){const el=document.activeElement;
  if(el&&el.closest&&el.closest('#dyn')&&(el.tagName==='SELECT'||el.type==='date')){redrawLater=true;return}
  redrawLater=false;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x}
 document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0)});
-function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread()}
+function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew()}
 // the one admin badge (chat, community, "কিনতে চাই", comments, messages, rate lists, leaderboard): only the server sets it, for the Gmails on the admin list
 const ADMB='<em class="fnadm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.400 9.200-8 11-4.600-1.800-8-6-8-11V5z"/><path class="t" d="M8.300 11.900l2.600 2.600 4.900-5.100"/></svg>অ্যাডমিন</em>';
 const ptTag=(tbl,pt,cls,adm)=>adm||pt==='admin'?ADMB:tbl[pt]?`<em class="${cls}">${tbl[pt]}</em>`:'';

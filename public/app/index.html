@@ -1136,6 +1136,9 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .chmode{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e3ece4;border-radius:14px;padding:4px}.chmode button{border:0;background:none;border-radius:11px;min-height:44px;font-family:inherit;font-size:14.5px;font-weight:600;color:#3f5146}.chmode button.on{background:#0f5223;color:#fff}
 textarea.cheasy{min-height:140px;margin:0 0 10px;font-size:16px;line-height:1.55}.chtgs{display:flex;flex-wrap:wrap;gap:8px}.chtgs button{border:1.5px solid #dfe7e1;background:#fff;border-radius:20px;min-height:40px;padding:0 14px;font-family:inherit;font-size:14px;font-weight:600;color:#17301f}.chtgs button.on{border-color:#0f5223;background:#e7f5e9;color:#0f5223}
 .chwho{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;border-top:1px solid #e6eee7;padding-top:6px}.chwho span{display:flex;align-items:center;gap:6px;font-size:14px;min-width:0}.chwho svg{width:18px;height:18px;flex:none}.chtxt{font-size:16px;line-height:1.55;margin:0}
+.dr-tx .nmk{position:relative;display:inline-block;top:auto;right:auto;margin-left:8px;vertical-align:middle;box-shadow:none}.hmcm .nmk{top:-8px;right:8px}
+#cwbar{position:fixed;left:10px;right:10px;top:calc(10px + var(--sat,0px));z-index:1150;display:flex;align-items:center;gap:10px;border:1.5px solid #f3c44a;border-radius:16px;background:#0f5223;color:#fff;padding:10px 12px;text-align:left;font-family:inherit;box-shadow:0 10px 26px rgba(0,0,0,.32);transform:translateY(-160%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s}#cwbar.on{transform:none;visibility:visible;transition:transform .28s ease}
+#cwbar img{width:32px;height:32px;flex:none}#cwbar span{flex:1;min-width:0}#cwbar b{display:block;font-size:14.5px}#cwbar small{display:block;font-size:13.5px;color:#e3f3e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cwbar i{font-style:normal;font-weight:700;font-size:13.5px;color:#ffd964;flex:none}
 </style>
 </head>
 <body>
@@ -1228,7 +1231,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main><div id="noteBar"></div>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="nw">নতুন</em><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
@@ -2665,7 +2668,7 @@ function softRedraw(){const el=document.activeElement;
  if(el&&el.closest&&el.closest('#dyn')&&(el.tagName==='SELECT'||el.type==='date')){redrawLater=true;return}
  redrawLater=false;const x=$('.chips.scroll')?.scrollLeft||0;redraw();const c=$('.chips.scroll');if(c)c.scrollLeft=x}
 document.addEventListener('focusout',()=>{if(redrawLater)setTimeout(softRedraw,0)});
-function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread()}
+function redraw(){if(PART[view]&&$('#app'))PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew()}
 // the one admin badge (chat, community, "কিনতে চাই", comments, messages, rate lists, leaderboard): only the server sets it, for the Gmails on the admin list
 const ADMB='<em class="fnadm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.400 9.200-8 11-4.600-1.800-8-6-8-11V5z"/><path class="t" d="M8.300 11.900l2.600 2.600 4.900-5.100"/></svg>অ্যাডমিন</em>';
 const ptTag=(tbl,pt,cls,adm)=>adm||pt==='admin'?ADMB:tbl[pt]?`<em class="${cls}">${tbl[pt]}</em>`:'';
@@ -2810,15 +2813,15 @@ PART.home=()=>{noteRun();fill('#homeStrip',homeStrip());rdStatPaint();fill('#hom
 // the egg tab is switched off (owner, 26 Dec 2026); true brings it back
 const SHOW_EGG_TAB=false;
 const tabOf=()=>arg==='doc'||(arg==='egg'&&SHOW_EGG_TAB)?arg:'ready';
-const CHATTOP=(short)=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>ফসল নেক্সা লাইভ চ্যাট <em class="nw">নতুন</em><em class="unr" hidden></em></b>${short?'':'<small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small>'}</span><span class="go">খুলুন ›</span></button>`;
+const CHATTOP=(short)=>`<button class="chatTop" data-go="rchat">${img('chat')}<span><b>ফসল নেক্সা লাইভ চ্যাট <em class="unr" hidden></em></b>${short?'':'<small>রেট, রোগ, ফিড, কেনাবেচা: জিজ্ঞাসা করুন, অন্য খামারিরা উত্তর দেবে</small>'}</span><span class="go">খুলুন ›</span></button>`;
 // unread chat messages: the newest ids come from one shared copy (chatmeta); the phone remembers the last id it showed (fn_chat_seen).
 // Own messages are not counted; a phone that never opened the chat counts only the last 24 hours. Nothing is shown when it cannot be read.
 function unreadCount(){const n=NET.chatmeta,d=n.data;if(!d||Date.now()-(n.got||0)>900000)return 0;
  let seen='',me='';try{seen=localStorage.getItem('fn_chat_seen')||'';me=localStorage.getItem('fn_chat_who')||''}catch(e){}
  const from=seen||'m-'+String(Date.now()-864e5).padStart(13,'0');return d.list.filter(e=>e.id>from&&(!me||e.w!==me)).length}
 function paintUnread(){const c=unreadCount(),t=c>=50?'৫০+':bn(c);
- document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr'),w=b.querySelector('.nw');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}if(w)w.hidden=!!c});
- document.querySelectorAll('nav [data-go="rchat"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);const m=b.querySelector('.nmk');if(m)m.remove()})}
+ document.querySelectorAll('.chatTop').forEach(b=>{const u=b.querySelector('.unr');if(u){u.hidden=!c;u.textContent=c?t+'টি নতুন মেসেজ':''}});
+ document.querySelectorAll('nav [data-go="rchat"]').forEach(b=>{let d=b.querySelector('.ndot');if(!c||view==='rchat'){if(d)d.remove();return}if(!d){d=document.createElement('i');d.className='ndot';b.appendChild(d)}d.textContent=c>=50?'৫০+':bn(c);})}
 const sendKind=()=>tabOf()==='doc'?'chick':'district';
 V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return head(old?(t==='doc'?'বাচ্চার দর':'রেডি মুরগি ও ডিমের দর'):'আজকের বাজার দর','tag','home',old?'বাছাই করা তারিখ: '+longDay(old):'ফসলনেক্সার দর')+`<main>${SHOW_READY_SHEET?CHATTOP():''}
 <div class="${SHOW_EGG_TAB?'grid3':'grid2'} seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],...(SHOW_EGG_TAB?[['egg','ডিম']]:[])].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
@@ -3794,10 +3797,10 @@ V.books=()=>head('বই','books','home','বিনামূল্যে পি�
 A.bkview=e=>{bkView=e.dataset.id;keep('fn_app_book_view',bkView);document.querySelectorAll('[data-act=bkview]').forEach(b=>{const on=b===e;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});const d=$('#dyn');if(d)d.className='stack bkv-'+bkView};
 const sizeText=kb=>!kb?'':kb>=1024?bn((kb/1024).toFixed(1))+' MB':bn(Math.round(kb))+' KB';
 // a book that is built into the app (bookread.js) opens here; the others are still a PDF file
-PART.books=()=>{const l=NET.books.data,ks=(l||[]).map(b=>bkKey(b.title)),own=Object.keys(BKS).filter(k=>!ks.includes(k)&&(l||NET.books.state!=='loading'));
+PART.books=()=>{const l=NET.books.data,ks=(l||[]).map(b=>bkKey(b.title)),own=Object.keys(BKS).filter(k=>!ks.includes(k)&&(l||NET.books.state!=='loading')).sort((a,b)=>(BKS[b].t0||0)-(BKS[a].t0||0));
  const rd=(k,id)=>`<button class="btn" data-act="readBook" data-k="${k}" data-id="${id||''}">পড়ুন</button>`;
  const rn=(k,d)=>{const n=(BKOWN[BKS[k].soc]||0)+(d||0);return n?bn(n)+' জন পড়েছেন':''};
- fill('#dyn',status('books','বই')+own.map(k=>`<article class="card book"><div class="cover" data-act="readBook" data-k="${k}">${BKS[k].cov?`<img${BKS[k].lg?'':' class="bkcv"'} src="${IMG[BKS[k].cov]}" alt="">`:img('books')}</div><div><b>${esc(BKS[k].t)}</b><p>${esc(BKS[k].sub)}</p><small>${rn(k)}</small></div>${rd(k)}${bkSoc('',k)}</article>`).join('')+(l?l.map((b,i)=>`<article class="card book"><div class="cover" data-act="${ks[i]?'readBook':'getBook'}" data-k="${ks[i]}" data-id="${b.id}">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${nb(b.createdAt)}</b>${b.author?`<small class="bkau">✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${ks[i]?rn(ks[i],b.downloads):b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div>${ks[i]?rd(ks[i],b.id):`<button class="btn" data-act="getBook" data-id="${b.id}">⬇ <span class="bkvx">পিডিএফ </span>ডাউনলোড${b.pdfKb?`<span class="bkvx"> (${sizeText(b.pdfKb)})</span>`:''}</button>`}${bkSoc(b.id,ks[i])}</article>`).join(''):''));pcLoad()};
+ fill('#dyn',status('books','বই')+own.map(k=>`<article class="card book"><div class="cover" data-act="readBook" data-k="${k}">${BKS[k].cov?`<img${BKS[k].lg?'':' class="bkcv"'} src="${IMG[BKS[k].cov]}" alt="">`:img('books')}</div><div><b>${esc(BKS[k].t)}${bkNew(BKS[k].t0)}</b><p>${esc(BKS[k].sub)}</p><small>${rn(k)}</small></div>${rd(k)}${bkSoc('',k)}</article>`).join('')+(l?l.map((b,i)=>`<article class="card book"><div class="cover" data-act="${ks[i]?'readBook':'getBook'}" data-k="${ks[i]}" data-id="${b.id}">${b.cover?`<img src="${esc(b.cover)}" alt="" loading="lazy">`:img('books')}</div><div><b>${esc(b.title)}${bkNew(b.createdAt)}</b>${b.author?`<small class="bkau">✍️ ${esc(b.author)}</small>`:''}${b.desc?`<p>${esc(b.desc)}</p>`:''}<small>${ks[i]?rn(ks[i],b.downloads):b.downloads?bn(b.downloads)+' জন ডাউনলোড করেছেন':'প্রথম ডাউনলোডকারী আপনিই হোন'}</small></div>${ks[i]?rd(ks[i],b.id):`<button class="btn" data-act="getBook" data-id="${b.id}">⬇ <span class="bkvx">পিডিএফ </span>ডাউনলোড${b.pdfKb?`<span class="bkvx"> (${sizeText(b.pdfKb)})</span>`:''}</button>`}${bkSoc(b.id,ks[i])}</article>`).join(''):''));pcLoad()};
 LOAD.books=()=>{need('books');need('site')};
 // a Google Drive "share" address is a web page, not the file
 const driveDirect=u=>{const m=/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]{10,})/.exec(u);return m?'https://drive.google.com/uc?export=download&id='+m[1]:''};
@@ -3959,7 +3962,7 @@ ch:[
 ['book','প্রথম সপ্তাহের রেকর্ড শিট',['প্রতিদিন সকাল ও রাতে লিখে রাখুন। এতে সমস্যা আগে ধরা পড়ে।',{rec:1},{box:'মনে রাখার তিন লাইন',c:'g',l:['১. বাচ্চার আচরণই আসল থার্মোমিটার।','২. ঠান্ডা আটকান, কিন্তু ওপরে বাতাস চলাচলের ফাঁক রাখুন।','৩. লিটার শুকনো, পানি কুসুম-গরম, ব্রুডার ২৪ ঘণ্টা আগে চালু।']}]]
 ]};
 // fourth book: the owner's 2-page chart (28 Dec 2026). One wording differs from the PDF on purpose: antibiotics before sale stop by the label / the vet (as in his other books), not "5-7 days".
-BKS.color60={ti:/কালার.*(মেডিসিন|ওষুধ|ঔষধ|ভ্যাকসিন|টিকা|চার্ট|৬০|60)/,cov:'bc_cov',small:'পোল্ট্রি খামার ব্যবস্থাপনা নির্দেশিকা',t:'কালার বার্ডের মেডিসিন ও ভ্যাকসিন চার্ট (০–৬০ দিন)',sub:'বাচ্চা আনা থেকে বিক্রি পর্যন্ত (Hubbard Color / সোনালি-টাইপ) নিরাপদ সাপোর্ট, টিকা ও বায়োসিকিউরিটি গাইড',
+BKS.color60={at:'2026-12-28T18:00+06:00',ti:/কালার.*(মেডিসিন|ওষুধ|ঔষধ|ভ্যাকসিন|টিকা|চার্ট|৬০|60)/,cov:'bc_cov',small:'পোল্ট্রি খামার ব্যবস্থাপনা নির্দেশিকা',t:'কালার বার্ডের মেডিসিন ও ভ্যাকসিন চার্ট (০–৬০ দিন)',sub:'বাচ্চা আনা থেকে বিক্রি পর্যন্ত (Hubbard Color / সোনালি-টাইপ) নিরাপদ সাপোর্ট, টিকা ও বায়োসিকিউরিটি গাইড',
 warn:'**গুরুত্বপূর্ণ ভেটেরিনারি নির্দেশনা:** এই গাইডটি খামারিদের সাধারণ সচেতনতা ও দৈনন্দিন ব্যবস্থাপনার জন্য তৈরি। যেকোনো রোগ নির্ণয়, অ্যান্টিবায়োটিক নির্বাচন, ওষুধের সঠিক মাত্রা (ডোজ) এবং ভ্যাকসিন শিডিউল অবশ্যই হ্যাচারির নির্দেশিকা ও রেজিস্টার্ড ভেটেরিনারি ডাক্তারের পরামর্শ অনুযায়ী চূড়ান্ত করবেন। অযথা বা একাধিক অ্যান্টিবায়োটিক একসাথে ব্যবহার করবেন না।',
 secs:[
 ['১. বয়স অনুযায়ী ০–৬০ দিনের মেডিসিন ও ভ্যাকসিন চার্ট',[{cols:['ধাপ / মূল লক্ষ্য','ঔষধ, সাপোর্ট ও ভ্যাকসিন (জেনেরিক / প্রচলিত গ্রুপ)','ব্যবস্থাপনা ও সতর্কতা'],rows:[
@@ -3991,8 +3994,9 @@ secs:[
 '**অ্যান্টি-ককসিডিয়াল ও ভিটামিন K:** লিটার ভিজে রক্ত আমাশয় দেখা দিলে প্রাথমিক ব্যবস্থায় (ভেটের পরামর্শে)।',
 '**টক্সিন বাইন্ডার ও জীবাণুনাশক স্প্রে:** ফিডের সুরক্ষা, ফুটবাথ ও শেডের বায়োসিকিউরিটি বজায় রাখতে।',
 '**একটি ব্রড-স্পেকট্রাম অ্যান্টিবায়োটিক:** কেবল জরুরি প্রয়োজনে রেজিস্টার্ড ভেটের অনুমোদনে ব্যবহারের জন্য।']}]]]};
+// `at` = when the book reaches the phones: the red "নতুন" mark and the notification to everybody come from it (build.py stops when it is missing)
 // fifth book (owner's own text, 29 Dec 2026), word for word; the title is new
-BKS.feeder={ti:/(ফিডার|খাবারের? পাত্র)/,cov:'bf_cov',small:'মুরগির খামার ব্যবস্থাপনা',t:'কোন বয়সে কয়টা ফিডার?',sub:'বয়স অনুযায়ী ফিডারের হিসাব (১,০০০ মুরগির জন্য)',
+BKS.feeder={at:'2026-12-29T21:00+06:00',ti:/(ফিডার|খাবারের? পাত্র)/,cov:'bf_cov',small:'মুরগির খামার ব্যবস্থাপনা',t:'কোন বয়সে কয়টা ফিডার?',sub:'বয়স অনুযায়ী ফিডারের হিসাব (১,০০০ মুরগির জন্য)',
 secs:[
 ['১ম ও ২য় দিন',['বাচ্চা আসার পর প্রথম দুদিন খবরের কাগজ বা চিক ট্রে-তে খাবার দিতে হবে। ১,০০০ বাচ্চার জন্য প্রায় **১০টি চিক ট্রে** দিয়ে শুরু করতে পারেন। তবে খাবার যেন নষ্ট না হয়, সেজন্য দ্রুত বড় পাত্রে যাওয়ার অভ্যাস করাতে হবে।']],
 ['১ম থেকে ২য় সপ্তাহ',['এই সময়ে প্রায় **২০টি ঝুলন্ত ফিডার** লাগবে। অর্থাৎ, ৭ দিন বয়সে প্রতি ৫০টি মুরগির জন্য ১টি করে পাত্র দেবেন, এবং ১৪ দিন বয়স হলে পাত্রের সংখ্যা আস্তে আস্তে বাড়াতে শুরু করবেন।']],
@@ -4906,7 +4910,7 @@ function cmReply(r){
 function cmMenu(p){const sv=cmSaved().some(x=>x.id===p.id);
  return `<div class="cmmenu" role="menu"><button data-act="cmSave" data-id="${p.id}">${CMI.save}<span>${sv?'সংরক্ষণ থেকে সরান':'সংরক্ষণ করুন'}</span></button><button data-act="cmShare" data-id="${p.id}">${CMI.share}<span>শেয়ার করুন</span></button>${cmMine(p)?`<button class="red" data-act="cmDel" data-id="${p.id}">🗑<span>পোস্ট মুছুন</span></button>`:`<button class="red" data-act="cmReport" data-id="${p.id}">⚑<span>রিপোর্ট করুন</span></button>`}</div>`}
 function cmPost(p,reps){const open=CM.open===p.id,sv=cmSaved().some(x=>x.id===p.id),q=cmIsQ(p),adm=p.mod||p.pt==='admin';
- return `<article class="card cmpost ${adm?'adm':''}" id="cm-${p.id}" data-pid="${p.id}"><div class="cmh">${cmAv(p.name,'',p)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag',p.mod)}</div><small>${p.dt?'📍 '+esc(p.dt)+' • ':''}${cmAgo(p.t)}${p.c&&p.c!=='other'?' • '+CM_LAB[p.c]:''}</small></div><button class="cmdots" data-act="cmMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${CM.menu===p.id?cmMenu(p):''}</div>
+ return `<article class="card cmpost ${adm?'adm':''}" id="cm-${p.id}" data-pid="${p.id}"><div class="cmh">${cmAv(p.name,'',p)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag',p.mod)}</div><small>${p.dt?'📍 '+esc(p.dt)+' • ':''}${cmAgo(p.t)}${nb(p.t)}${p.c&&p.c!=='other'?' • '+CM_LAB[p.c]:''}</small></div><button class="cmdots" data-act="cmMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${CM.menu===p.id?cmMenu(p):''}</div>
  <p class="cmtx">${q?'<span class="cmq">❓</span> ':p.k==='b'?'':''}${cmText(p.text)}</p>${p.img?`<img class="cmimg" loading="lazy" src="${esc(p.img)}" alt="পোস্টের ছবি">`:''}
  ${q?`<div class="cmask"><span>সবার মতামত দিন, উপকার হবে!</span><button class="btn" data-act="cmOpen" data-id="${p.id}">পড়ুন ও উত্তর দিন →</button></div>`:''}
  <div class="cmacts">${cmLikeBtn(p)}<button class="cmact" data-act="cmOpen" data-id="${p.id}" aria-expanded="${open}" aria-label="কমেন্ট">${CMI.cmt}<b>${reps.length?bn(reps.length):''}</b></button><span class="cmact v">${CMI.eye}<b>${p.vn?bn(p.vn):''}</b></span><span class="cmsp"></span><button class="cmact" data-act="cmShare" data-id="${p.id}" aria-label="শেয়ার">${CMI.share}</button><button class="cmact ${sv?'on':''}" data-act="cmSave" data-id="${p.id}" aria-pressed="${sv}" aria-label="সংরক্ষণ">${CMI.save}</button></div>
@@ -5082,7 +5086,9 @@ const BSI={wa:'<svg viewBox="0 0 24 24"><path d="M4 20l1.200-4.100A8 8 0 1 1 8.3
  copy:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2.500"/><path d="M16 8V5.500A2.500 2.500 0 0 0 13.500 3h-7A2.500 2.500 0 0 0 4 5.500v9A2.500 2.500 0 0 0 6.500 17H8"/></svg>'};
 // Every built-in book gets its own id for likes, comments and readers from its key, so they work without an entry in the admin's list and stay when one is added.
 // The server's list of these ids (api/_ownBooks.js) is written by build.py with the same rule. The first three books keep the ids of their admin entries.
-Object.keys(BKS).forEach(k=>{if(!['broiler30','winter','broiler'].includes(k))BKS[k].soc=`b-${k.padEnd(6,'0')}-000001`});
+Object.keys(BKS).forEach(k=>{if(!['broiler30','winter','broiler'].includes(k))BKS[k].soc=`b-${k.padEnd(6,'0')}-000001`;BKS[k].t0=Date.parse(BKS[k].at||'')||0});
+// a book is marked for a week (other things two days): the list is short and people come back to it slowly
+const bkNew=t=>t>0&&Date.now()-t<7*864e5?' <em class="newb">নতুন</em>':'';
 const bkOf=(id,k)=>{const o=id&&Object.keys(BKS).find(x=>BKS[x].soc===id);if(o){id='';k=o}const b=(NET.books.data||[]).find(x=>id?x.id===id:bkKey(x.title)===k);return b||(BKS[k]?{id:'',title:BKS[k].t,cover:BKS[k].cov==='logo'?'':IMG[BKS[k].cov]||''}:null)};
 const bkShBtn=(id,k)=>`<button data-act="bkShare" data-id="${id}" data-k="${k||''}" aria-label="শেয়ার">${CMI.share}<span>শেয়ার</span></button>`;
 function bkBarIn(id){const p=PC.on&&PC.pics[id],on=!!pcLikes()[id];
@@ -5157,7 +5163,7 @@ function wtForm(p){const u=UNITS[p.unit]||UNITS.kg,nm=wtName();
  <div class="cmbtns"><button class="btn gold" data-act="wtSend" data-id="${p.id}" id="wtsend">${WT.sending?'পাঠানো হচ্ছে…':'জানান'}</button><button class="small" data-act="wtCancel">বাতিল</button></div>${hp}</div>`}
 function wtCard(p){const reps=WT.reps.get(p.id)||[],mine=cmMine(p),open=WT.open===p.id,u=UNITS[p.unit]||UNITS.kg;
  const price=pos(p.price)?`৳ ${fmt(p.price)} ${u[1]} দামে`:'দর আলোচনা সাপেক্ষে';
- return `<article class="card wtp ${p.cl?'done':''}" id="wt-${p.id}"><div class="cmh">${cmAv(p.name,'',p)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag')}${contactLine(p)}</div><small>${cmAgo(p.t)}</small></div><button class="cmdots" data-act="wtMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${WT.menu===p.id?wtMenu(p):''}</div>
+ return `<article class="card wtp ${p.cl?'done':''}" id="wt-${p.id}"><div class="cmh">${cmAv(p.name,'',p)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(p.name)}</b>${ptTag(CM_TAG,p.pt,'cmtag')}${contactLine(p)}</div><small>${cmAgo(p.t)}${p.cl?'':nb(p.t)}</small></div><button class="cmdots" data-act="wtMenu" data-id="${p.id}" aria-label="আরও">${CMI.dots}</button>${WT.menu===p.id?wtMenu(p):''}</div>
  <div class="wtbox"><span class="wtchip ${p.cl?'ok':''}">${p.cl?'পেয়ে গেছেন':'কিনতে চাই'}</span><b class="wttl">${esc(prodName(p))} · ${fmt(p.quantity)} ${u[0]}</b><strong class="wtpr">${price}</strong>${p.details?`<p class="cmtx">${cmText(p.details)}</p>`:''}</div>
  ${p.img?`<img class="cmimg" loading="lazy" src="${esc(p.img)}" alt="ছবি">`:''}
  <div class="wtacts"><button class="cmact" data-act="wtOpen" data-id="${p.id}" aria-expanded="${open}">${CMI.cmt}<b>${reps.length?bn(reps.length)+' জন জানিয়েছেন':'কেউ জানাননি'}</b></button>${p.cl?'':mine?`<button class="btn line wtbtn" data-act="wtClose" data-id="${p.id}">পেয়ে গেছি</button>`:`<button class="btn gold wtbtn" data-act="wtAnswer" data-id="${p.id}">আমার কাছে আছে</button>`}</div>
@@ -5340,7 +5346,7 @@ const DIR_URL='/api/rate-submissions?dir=1',DIR_ID=/^[pm]-[a-f0-9]{16}$/;
 const DIR_TYPE={dealer:'ডিলার / ব্যবসায়ী',paikar:'পাইকার'};
 const dirAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{id:l.id,auth:l.auth}:null}catch(e){return null}};
 function dirCard(x){
- return `<article class="card dircard"><div class="dirh">${av(x.n,'cmav sm',avKey({pid:x.id}))}<b class="nm">${esc(x.n)}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
+ return `<article class="card dircard"><div class="dirh">${av(x.n,'cmav sm',avKey({pid:x.id}))}<b class="nm">${esc(x.n)}${x.nw?' <em class="newb">নতুন</em>':''}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span>${x.co?`<small>🏢 ${esc(x.co)}</small>`:''}<small>📍 ${esc(x.d)}</small></div>
  <div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>
  <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}
@@ -5357,7 +5363,7 @@ PART.dir=dirPaint;
 async function dirLoad(){const d=DIR.d;DIR.busy=true;DIR.state='loading';DIR.items=[];dirPaint();
  try{const {r,j}=await request(DIR_URL+(d?'&d='+encodeURIComponent(d):'&all=1')+(DIR.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(d!==DIR.d)return;
   if(j.enabled===false){DIR.enabled=false;DIR.state='ok';return}
-  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0}));DIR.state='ok';DIR.fresh=0}
+  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}));DIR.state='ok';DIR.fresh=0}
  catch(e){if(d===DIR.d)DIR.state='fail'}finally{DIR.busy=false;if(view==='dir')dirPaint()}}
 LOAD.dir=()=>{DIR.enabled=true;DIR.t='all';DIR.items=[];DIR.state='idle';DIR.d='';dirLoad()};
 Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:'';dirLoad()}});
@@ -5881,7 +5887,7 @@ function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l
  const out=l?`<div class="dr-gout"><button class="dr-logout" data-act="menuLogout"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>লগআউট</span></button></div>`:'';
  return `<div class="dr-back" data-act="menuClose"></div><aside class="dr-panel" role="dialog" aria-label="মেনু"><div class="drh" style="background-image:linear-gradient(160deg,rgba(6,48,22,.9),rgba(16,96,42,.94)),url(${IMG.farm})"><div class="drh-acts">${typeof notifCan==='function'&&notifCan()?`<button class="drh-ib" id="drBell" data-act="notifBell" aria-label="নোটিফিকেশন" aria-pressed="${notifIsOn()}">${notifIsOn()?IC_BELL:IC_BELL_OFF}</button>`:''}<button class="drh-ib" data-act="menuClose" aria-label="বন্ধ করুন">${IC_X}</button></div><button class="drh-me" data-act="pfOpen"><span class="dr-av">${l?(gpic(l)?`<img src="${esc(gpic(l))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'')+esc([...nm][0]||'?').toUpperCase():img('user')}</span><span class="drh-nm"><b>${l?esc(nm):'স্বাগতম'}</b>${l&&admOn()?ADMB:''}</span>${l?`<span class="drh-inf"><i>${DRH_U}${esc(lab)}</i>${g?`<i>${DRH_V}Google যাচাইকৃত</i>`:''}</span>`:'<span class="drh-cta">লগ ইন করুন ›</span>'}</button></div><div class="dr-list">${secs}${out}<p class="dr-foot">FosholNexa BD · fosholnexa.com<br><a href="/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> · <a href="/privacy.html" target="_blank" rel="noopener">গোপনীয়তা নীতি</a></p></div></aside>`}
 function drawerEl(){let d=$('#drawer');if(!d){d=document.createElement('div');d.id='drawer';d.hidden=true;document.body.appendChild(d)}return d}
-function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml()}
+function drawerPaint(){const d=drawerEl();d.innerHTML=drawerHtml();if(typeof paintNew==='function')paintNew()}
 const drawerClose=()=>{const d=$('#drawer');if(d&&!d.hidden){d.classList.remove('open');document.body.classList.remove('dr-lock');setTimeout(()=>{if(!d.classList.contains('open'))d.hidden=true},220)}};
 document.addEventListener('click',e=>{if(e.target.closest('#drawer .dr-item,#drawer .drh-me')&&!e.target.closest('[data-act="menuLogout"]'))drawerClose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')drawerClose()});
@@ -5895,31 +5901,52 @@ Object.assign(A,{
 Object.assign(A,{fabToggle(){const f=$('#fabs');if(!f)return;const o=f.classList.toggle('open');const b=f.querySelector('.fab-main');if(b)b.setAttribute('aria-expanded',o?'true':'false')}});
 document.addEventListener('click',e=>{const f=$('#fabs');if(f&&f.classList.contains('open')&&!e.target.closest('[data-act="fabToggle"]'))f.classList.remove('open')},true);
 
-// ---------- red "নতুন" mark on top of Home tiles and bottom tabs (owner, 5 Dec 2026) ----------
-// A tile/tab shows the mark when its section has something newer than this phone last opened it (localStorage fn_app_seen).
-// Content: rates = the admin's last save (site-data updatedAt), books = newest book, sell = newest ad (GET /api/market?latest=1,
-// one shared CDN copy). New app features: add {k:<tile/tab key>, t:'YYYY-MM-DD'} to APP_NEW; shown for 7 days or until opened.
-// Reads only, no writes. First run: only things from the last 24 h count as new.
-const APP_NEW=[{k:'guide',t:'2026-12-26'},{k:'books',t:'2026-12-28'}];
-SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0})};NET.mkt={data:null,state:'idle',at:0};
+// ---------- red "নতুন" marks (owner, 5 Dec 2026; whole app checked 29 Dec 2026) ----------
+// A tile, tab, card or side-menu row shows the mark when its section has something newer than this phone last had it open (localStorage fn_app_seen); opening clears it.
+// Newest times: SRC.mkt = one shared answer for ads, "কিনতে চাই", খামারি আড্ডা, dealer list, ready price box and ready picture; the rest is loaded on Home anyway.
+// New app features: add {k:<section>, t:'YYYY-MM-DD'} to APP_NEW (7 days or until opened). Built-in books: their own `at`. Reads only. First run: only the last 24 h count.
+const APP_NEW=[{k:'guide',t:'2026-12-26'}];
+SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0,...Object.fromEntries(['quick','pic','comm','wanted','dir'].map(k=>[k,ts(obj(j.more)[k])]))})};NET.mkt={data:null,state:'idle',at:0};
 const NM={seen:{}};
 try{NM.seen=JSON.parse(localStorage.getItem('fn_app_seen')||'{}')||{};if(!NM.seen._0){NM.seen._0=Date.now()-86400000;localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}}catch(e){NM.seen={_0:Date.now()-86400000}}
 const nmSeen=k=>NM.seen[k]||NM.seen._0||0;
-function nmNewest(k){let t=0;
- if(k==='rates'){const d=NET.site.data;t=d&&d.updatedAt?Date.parse(d.updatedAt)||0:0;const f=NET.feed.data;if(f&&f.at)t=Math.max(t,f.at)}
- else if(k==='books'){const b=NET.books.data;if(Array.isArray(b))t=Math.max(0,...b.map(x=>x.createdAt||0))}
- else if(k==='sell'){const m=NET.mkt.data;t=m&&m.latest||0}
- for(const u of APP_NEW)if(u.k===k){const d=Date.parse(u.t);if(d&&Date.now()-d<7*86400000)t=Math.max(t,d)}
- return t>Date.now()+86400000?0:t}
+function nmNewest(k){const m=NET.mkt.data||{};let t=0;const up=(...x)=>{for(const v of x)if(v>t&&v<Date.now()+864e5)t=v};
+ if(k==='rates'){const d=NET.site.data,f=NET.feed.data,r=NET.reports.data,c=NET.chick.data;up(d&&d.updatedAt?Date.parse(d.updatedAt)||0:0,f&&f.at||0,m.quick,m.pic,c&&Object.keys(c.r||{}).length?c.t:0);if(r&&r.date===dhakaDay())for(const l of Object.values(r.d))for(const x of l)up(x.t)}
+ else if(k==='books')up(...(NET.books.data||[]).map(x=>x.createdAt||0),...Object.values(BKS).map(b=>b.t0||0));
+ else if(k==='sell')up(m.latest,m.wanted);
+ else if(k==='comm')up(m.comm);
+ else if(k==='dir')up(m.dir);
+ else if(k==='chicks')up(...chAds().map(x=>x.createdAt));
+ for(const u of APP_NEW)if(u.k===k&&Date.now()-Date.parse(u.t)<7*864e5)up(Date.parse(u.t));
+ return t}
+const NM_K=['rates','books','sell','comm','dir','chicks','guide','tools'];
 const nmIs=k=>{const t=nmNewest(k);return t>0&&t>nmSeen(k)};
-function nmMark(k){NM.seen[k]=Date.now();try{localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}catch(e){}}
-const NM_PAR={batch:'batch',rates:'rates',rchat:'rates',sell:'sell',books:'books',health:'health',home:'home'};
-function paintNew(){const here=NM_PAR[view]||(typeof PARENT==='object'&&PARENT[view])||view;if(['rates','books','sell','home','batch','health'].includes(here)&&nmIs(here))nmMark(here);
- document.querySelectorAll('.grid3 .tile,nav button').forEach(b=>{const k=b.dataset.go||(b.getAttribute('href')||'').includes('tools')&&'tools';let m=b.querySelector('.nmk');
-  const show=k&&k!==here&&nmIs(k)&&!(k==='rates'&&b.closest('nav')&&b.querySelector('.ndot'));
-  if(!show){if(m)m.remove();return}if(!m){m=document.createElement('span');m.className='nmk';m.textContent='নতুন';b.appendChild(m)}})}
-{const prev=LOAD.home;LOAD.home=()=>{prev&&prev();need('books',{quiet:true});need('mkt',{quiet:true});need('feed',{quiet:true})}}
+function nmMark(k){NM.seen[k]=Math.max(Date.now(),nmNewest(k));try{localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}catch(e){}}
+const nmHere=()=>{let v=view;for(let i=0;v&&i<4;i++){if(NM_K.includes(v))return v;v=PARENT[v]}return ''};
+let nmWas='';
+function paintNew(){if(document.body.classList.contains('gated'))return;const here=nmHere();
+ if(nmWas&&nmWas!==here)nmMark(nmWas);if(here&&(nmWas!==here||nmIs(here)))nmMark(here);nmWas=here; // also on leaving: what you sent yourself there is not new to you
+ document.querySelectorAll('.grid3 .tile,nav button,.hmcm,#drawer .dr-item').forEach(b=>{const k=b.dataset.go||(b.dataset.act==='openTools'||(b.getAttribute('href')||'').includes('tools')?'tools':'');let m=b.querySelector('.nmk');
+  const show=NM_K.includes(k)&&k!==here&&nmIs(k);
+  if(!show){if(m)m.remove();return}if(!m){m=document.createElement('span');m.className='nmk';m.textContent='নতুন';(b.querySelector('.dr-tx')||b).appendChild(m)}})}
+document.addEventListener('click',e=>{if(e.target.closest('a.tile[href*="tools"],[data-act="openTools"]'))nmMark('tools')},true);
+{const prev=LOAD.home;LOAD.home=()=>{prev&&prev();need('books',{quiet:true});need('mkt',{quiet:true});need('feed',{quiet:true});need('market',{quiet:true})}}
+{const w=WATCH.home;WATCH.home=()=>[...w(),'mkt','books','market'];EVERY.mkt=120000;EVERY.books=600000}
 {const prev=PART.home;PART.home=()=>{prev&&prev();paintNew()}}
+
+// ---------- a new chat message while the app is open on another screen (owner, 29 Dec 2026: it must reach everybody at once) ----------
+// The phone shows no notification while the app is in front, so a bar comes down with the message; a tap opens the chat. One small shared answer every 20 s
+// (edge cached 10 s), not on the chat screen itself (that one asks every 2.5-5 s). Never redraws the screen: somebody may be typing.
+const CW={shown:'',t:0,busy:false,wait:0};
+function cwBar(m){let b=document.getElementById('cwbar');if(!b){b=document.createElement('button');b.id='cwbar';b.setAttribute('role','status');b.onclick=()=>{cwHide();if(typeof pcClose==='function')try{pcClose()}catch(e){}go('rchat')};document.body.appendChild(b)}
+ b.innerHTML=`${img('chat')}<span><b>${esc(m.n||'লাইভ চ্যাট')}</b><small>${esc(m.x)}</small></span><i>দেখুন</i>`;requestAnimationFrame(()=>b.classList.add('on'));buzz(20);clearTimeout(CW.t);CW.t=setTimeout(cwHide,7000)}
+function cwHide(){const b=document.getElementById('cwbar');if(b)b.classList.remove('on')}
+async function chatWatch(){if(document.hidden||window.fnAway||CW.busy||Date.now()<CW.wait||navigator.onLine===false||document.body.classList.contains('gated'))return;if(view==='rchat')return cwHide();CW.busy=true;
+ try{const j=await getJSON(SRC.chatmeta.u),n=NET.chatmeta;n.data=SRC.chatmeta.pick(j);n.state='ok';n.at=n.got=Date.now();n.fails=0;paintUnread();
+  const l=obj(j.last),id=/^m-\d{13}-[a-f0-9]{6}$/.test(l.id||'')?l.id:'',seen=localStorage.getItem('fn_chat_seen')||'';
+  if(id&&id>CW.shown){const first=!CW.shown;CW.shown=id;if(view!=='rchat'&&id>seen&&(l.w===''||l.w!==chatWho())&&!noteOff()&&Date.now()-Number(id.slice(2,15))<(first?60000:180000))cwBar({n:txt(l.n,30),x:txt(l.x,90)})}
+ }catch(e){CW.wait=Date.now()+90000}CW.busy=false} // server or net trouble: leave it alone for a while
+setInterval(chatWatch,20000);setTimeout(chatWatch,4000);
 
 if(window.FNApp)document.documentElement.classList.add('apk'); // the APK already pads the system bars itself, so no extra safe-area inset
 // Pro polish: offline banner, pull-to-refresh, haptic tick, page transition, empty-state helper. Looks/behaviour only: no writes.
