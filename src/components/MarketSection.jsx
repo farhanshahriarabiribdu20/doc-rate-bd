@@ -22,7 +22,7 @@ const RATED_KEY = 'fn_rated_listings';
 const loadRated = () => { try { return JSON.parse(localStorage.getItem(RATED_KEY)) || {}; } catch { return {}; } };
 
 const shareListing = async (it, prod, unit) => {
-  const text = `${prod.emoji} ${prod.bn} বিক্রি হবে — ${bnNum(it.quantity)} ${unit.bn}, ${it.price > 0 ? `৳${bnNum(it.price)} ${unit.per}${it.bs ? ' থেকে' : ''}` : 'দর আলোচনা সাপেক্ষে'}${breedLines(it).map((l) => `\n• ${l}`).join('')}\n📍 ${it.location}\n📞 ${it.sellerName}: ${it.phone}\n\nআরও বিজ্ঞাপন: https://fosholnexa.com`;
+  const text = `${prod.emoji} ${prod.bn} বিক্রি হবে — ${it.ez ? it.details : `${bnNum(it.quantity)} ${unit.bn}, `}${it.ez ? '' : it.price > 0 ? `৳${bnNum(it.price)} ${unit.per}${it.bs ? ' থেকে' : ''}` : 'দর আলোচনা সাপেক্ষে'}${breedLines(it).map((l) => `\n• ${l}`).join('')}\n📍 ${it.location || it.district}\n📞 ${it.sellerName}: ${it.phone}\n\nআরও বিজ্ঞাপন: https://fosholnexa.com`;
   try {
     if (navigator.share) { await navigator.share({ title: `${prod.bn} বিক্রি`, text }); return; }
   } catch { return; } // user closed the share sheet
@@ -197,7 +197,7 @@ export default function MarketSection({ lang, onOpenSeller, refreshKey }) {
                     </div>
                   </div>
                   <div className="text-right">
-                    {it.price > 0 ? (
+                    {it.ez ? null : it.price > 0 ? (
                       <>
                         <div className="font-black text-emerald-700 text-lg leading-none">৳{bnNum(it.price)}</div>
                         <div className="text-[11px] text-slate-500 mt-0.5">{unit.per}{it.bs ? ' থেকে' : ''}</div>
@@ -209,10 +209,10 @@ export default function MarketSection({ lang, onOpenSeller, refreshKey }) {
                 </div>
 
                 <div className="text-sm text-slate-700 space-y-1">
-                  <p><span className="font-black">{bn ? 'পরিমাণ:' : 'Quantity:'}</span> {bnNum(it.quantity)} {unit.bn}</p>
+                  {!it.ez && <p><span className="font-black">{bn ? 'পরিমাণ:' : 'Quantity:'}</span> {bnNum(it.quantity)} {unit.bn}</p>}
                   {breedLines(it).map((l) => <p key={l}>• {l}</p>)}
                   {it.age > 0 && <p><span className="font-black">{bn ? 'বয়স:' : 'Age:'}</span> {bnNum(it.age)} {ageUnitBn(it.ageUnit)}</p>}
-                  <p className="flex items-start gap-1"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" /> <span>{it.location}</span></p>
+                  <p className="flex items-start gap-1"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-slate-400" /> <span>{it.location || it.district}</span></p>
                   {it.details && <p className="text-slate-600 whitespace-pre-line break-words">{it.details}</p>}
                 </div>
 

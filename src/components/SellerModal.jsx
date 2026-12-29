@@ -236,7 +236,7 @@ export default function SellerModal({ onClose, onChanged }) {
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <p className="font-black text-slate-900">{prodOf(it).emoji} {prodOf(it).bn}</p>
-                            <p className="text-xs text-slate-600">{bnNum(it.quantity)} {UNIT_BN[it.unit]?.bn}{it.age > 0 ? ` · বয়স ${bnNum(it.age)} ${ageUnitBn(it.ageUnit)}` : ''} · {it.price > 0 ? `৳${bnNum(it.price)} ${UNIT_BN[it.unit]?.per}` : 'দর আলোচনা সাপেক্ষে'} · {it.location}</p>
+                            <p className="text-xs text-slate-600">{it.ez ? it.details : <>{bnNum(it.quantity)} {UNIT_BN[it.unit]?.bn}{it.age > 0 ? ` · বয়স ${bnNum(it.age)} ${ageUnitBn(it.ageUnit)}` : ''} · {it.price > 0 ? `৳${bnNum(it.price)} ${UNIT_BN[it.unit]?.per}` : 'দর আলোচনা সাপেক্ষে'} · {it.location}</>}</p>
                           </div>
                           <span className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black ${st.cls}`}>{st.text}</span>
                         </div>
