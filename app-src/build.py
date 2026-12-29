@@ -83,7 +83,7 @@ def rate_rules():
         out+='Object.assign(SITE,(()=>{\n'+use+re.sub(r'^export ','',c,flags=re.M)+f"\nreturn {{{','.join(names)}}}}})());\n"
         have+=names
     return out
-modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','community.js','piccom.js','booksoc.js','wanted.js','chicks.js','videos.js','directory.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js'])
+modules=site_data()+farm_data()+rate_rules()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','community.js','piccom.js','booksoc.js','wanted.js','chicks.js','videos.js','today.js','directory.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js'])
 def own_books():
     # ids of the books built into the app (same rule as booksoc.js): likes, comments and the reader count accept them without an admin entry
     out=[]

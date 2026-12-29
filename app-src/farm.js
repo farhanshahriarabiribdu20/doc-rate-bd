@@ -125,7 +125,7 @@ const nativeNotes=()=>!!(window.FNApp&&FNApp.setReminders);
 // Daily habit nudge: for each running batch, the next 7 mornings (08:00, the time the phone app already uses) ask "did you write yesterday's feed and deaths?".
 // Built from the batch itself (nothing stored, nothing sent to a server); a morning is skipped when that day is already written. Max 3 batches, 60 reminders for real tasks stay first.
 function habitNudges(){try{const out=[],t=today(),add=(d,n)=>new Date(Date.parse(d)+n*dayMs).toISOString().slice(0,10);
- for(const b of db.batches.filter(b=>!b.closed&&stats(b).live>0).slice(0,3))for(let k=0;k<7;k++){const wrote=add(t,k);if(b.logs.some(l=>l.date===wrote))continue;out.push({date:add(t,k+1),title:'ফিড ও মৃত্যুর হিসাব লিখেছেন? ('+b.name+')'})}
+ for(const b of db.batches.filter(b=>!b.closed&&stats(b).live>0).slice(0,3))for(let k=0;k<7;k++){const wrote=add(t,k);if(b.logs.some(l=>l.date===wrote))continue;out.push({date:add(t,k+1),title:(typeof tdNote==='function'&&tdNote(b,add(t,k+1)))||'ফিড ও মৃত্যুর হিসাব লিখেছেন? ('+b.name+')'})}
  return out}catch(e){return []}}
 function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,70).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')})).concat(habitNudges())))}catch(e){console.error(e)}}
 function notifCard(){if(!nativeNotes())return '';
