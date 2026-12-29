@@ -69,6 +69,7 @@ function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]);
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
  const homeVal=k=>useAvg?mean(hubs,homeKey[k],k==='eggBrown'):sum[k]&&sum[k].v;
  return `<a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
+<a class="card item" href="${esc(follows().fb)}" target="_blank" rel="noopener"><span><b>ফেসবুক পেজ ফলো করুন</b><small>FosholNexa BD</small></span><b class="chev">›</b></a>
 <a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener"><span><b>▶ ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
 // "এখন N জন অ্যাপ ব্যবহার করছেন": the number of phones that pinged in the last 5 minutes (this phone included, so never below 1).
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
@@ -515,7 +516,7 @@ async function sendRate(){
  // district reports answer {success:true} with status 201
  if(r.ok){farSig='';if(k==='district')setDistrict(target);try{const p=JSON.parse(localStorage.getItem('fn_rate_pref'))||{};localStorage.setItem('fn_rate_pref',JSON.stringify({...p,name}))}catch(e){}
   recordRate(r.who);NET.reports.at=NET.ufeed.at=0;need(k==='district'?'reports':'ufeed',{fresh:true});if(k!=='district')need('live',{fresh:true});
-  if(view==='send'){fill('main',`<div class="card thanks"><h2>✓ ধন্যবাদ! আপনার রেট প্রকাশ হয়েছে।</h2></div><button class="btn gold" data-go="urates" data-arg="${k==='chick'?'doc':'ready'}">ইউজারদের দেওয়া দর দেখুন</button><button class="btn line" data-go="send" data-arg="${k}">আরেকটি রেট দিন</button>`);scrollTo(0,0)}else toast('রেট পাঠানো হয়েছে');return}
+  if(view==='send'){fill('main',`<div class="card thanks"><h2>✓ ধন্যবাদ! আপনার রেট প্রকাশ হয়েছে।</h2></div><button class="btn gold" data-done data-go="urates" data-arg="${k==='chick'?'doc':'ready'}">ইউজারদের দেওয়া দর দেখুন</button><button class="btn line" data-go="send" data-arg="${k}">আরেকটি রেট দিন</button>`);scrollTo(0,0)}else toast('রেট পাঠানো হয়েছে');return}
  if(view==='send'&&btn.isConnected){btn.disabled=false;farSig=r.code==='FAR'?sig:'';btn.textContent=farSig?'তবুও এই দর পাঠান':'রেট পাঠান';showError(r.error||NETFAIL)}else toast(r.error||NETFAIL);
 }
 

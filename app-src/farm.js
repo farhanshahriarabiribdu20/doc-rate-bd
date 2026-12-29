@@ -205,7 +205,7 @@ function healthCard(b,full){const h=batchHealth(b);if(!h)return '';const [k,ic,t
  const dd=h.lv===2&&h.r.some(x=>x.l===2&&/মরেছে/.test(x.t)),ww=h.lv===2&&h.r.some(x=>x.l===2&&/ওজন|এফসিআর/.test(x.t));
  const tip=dd?'<p class="hvet"><b>পশু চিকিৎসককে দেখান।</b> মৃত মুরগি ফেলে না দিয়ে ডাক্তারকে দেখালে কারণ বোঝা সহজ হয়।</p>':ww?'<p class="hvet">খাবার, পানি, তাপমাত্রা আর ঘনত্ব ঠিক আছে কিনা দেখুন। ঠিক থাকলেও না বাড়লে পশু চিকিৎসকের পরামর্শ নিন।</p>':'';
  const inner=`<div class="hh"><span>${ic}</span><span><b>${esc(b.name)}</b><br><small>${tx}</small></span>${full?'':'<b>›</b>'}</div><ul>${lines}</ul>${tip}`;
- return full?`<div class="card hcard h${k}">${inner}</div>`:`<button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button>`}
+ return full?`<div class="card hcard h${k}">${inner}</div>`:`<div class="hcwrap"><button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button><button class="hcdel" data-act="del" data-key="batch:${esc(b.id)}" aria-label="${esc(b.name)} মুছুন">${IC_BIN}</button></div>`}
 function healthCards(){const l=db.batches.filter(b=>batchHealth(b)).slice(0,3);return l.length?`<div class="hlist">${l.map(b=>healthCard(b,false)).join('')}</div>`:''}
 function prevLog(b){const l=[...b.logs].filter(x=>x.date<today()&&(x.feed>0||x.water>0||x.temp>0)).sort((x,y)=>y.date.localeCompare(x.date));return l[0]||null}
 Object.assign(A,{

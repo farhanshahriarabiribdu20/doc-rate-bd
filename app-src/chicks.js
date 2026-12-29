@@ -91,6 +91,6 @@ Object.assign(A,{
   const r=await postJSON('/api/market',{action:'post',kind:'sell',name:pfOf().name||'',phone,product:'doc',...(d.ez?{ez:1,tg:chTg()}:{bs,cd:d.cd}),unit:'pcs',age:'',ageUnit:'day',district:d.district,location:d.location.trim(),details:d.details,images:d.photos,dev:chatDev(),website:$('#hp')?.value||'',formMs:Date.now()-CDat,gid:a.id,gauth:a.auth},120000);
   posting=false;
   if(r.ok){if(r.id&&r.editKey)keep('fn_my_ads',[{id:r.id,key:r.editKey},...myAds()].slice(0,20));keep('fn_seller_profile',{...store('fn_seller_profile',{}),phone,loc:d.location.trim()});CD=null;CHF.b='all';CHF.d='';
-   await need('market',{fresh:true});if(view==='chpost')navBack()||go('chicks');toast('পোস্ট হয়ে গেছে, ৭ দিন থাকবে');return}
+   await need('market',{fresh:true});if(view==='chpost')navBack()||goDone('chicks');toast('পোস্ট হয়ে গেছে, ৭ দিন থাকবে');return}
   const m=r.error||'উত্তর পাওয়া যায়নি। পোস্ট চলে গিয়ে থাকতে পারে, আবার দেওয়ার আগে তালিকা দেখুন।';if(view==='chpost'&&b.isConnected){b.disabled=false;b.textContent='পোস্ট করুন';showError(m)}else toast(m)}
 });

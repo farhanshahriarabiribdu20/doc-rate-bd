@@ -125,7 +125,8 @@ window.fnBack=()=>{if(admBack())return true;
  if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
  if(document.body.classList.contains('gated'))return false;
+ if(view==='remind'&&remForm){remForm=false;render();return true}if(view==='profile'&&PF.local&&PF.mode==='fill'){A.pfMode({dataset:{m:'menu'}});return true}
  if(navBack())return true;
- if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}
+ if(view!=='home'){go('home');return true}
  if(Date.now()<exitArm)return false;exitArm=Date.now()+2200;exitToast();return true};
 A.goBack=()=>{if(!window.fnBack())go('home')};

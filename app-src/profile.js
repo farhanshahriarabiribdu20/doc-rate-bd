@@ -41,8 +41,8 @@ const pfLast=()=>{try{return JSON.parse(localStorage.getItem('fn_pf_last')||'nul
 const pfMark=(id,t)=>{PF.at=Date.now();PF.state='ok';try{localStorage.setItem('fn_pf_last',JSON.stringify({id,t}));localStorage.setItem('fn_pf_at',String(PF.at))}catch(e){}};
 const pfSt=()=>`<p class="cbst">${PF.state==='busy'?'⏳ সেভ হচ্ছে…':PF.state==='fail'?'⚠️ নেট পেলে নিজে সেভ হবে':PF.state==='authbad'?'⚠️ আবার লগইন করতে হবে':PF.at?'✅ শেষ সেভ: '+cbWhen(PF.at):cbHasData()?'⏳ একটু পরে সেভ হবে':'✅ চালু আছে'}</p>${PF.state==='authbad'?'<button class="btn gold" data-act="pfRe">লগইন করুন</button>':''}`;
 async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;glDrop();PF.gw=0;PF.gb=0;PF.err='';
- if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}const ls=pfLast(),mine=cbHasData()&&!!ls&&ls.id===g.id&&ls.t>=(x.t||0);let d=null;try{if(x.b&&!mine){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
-  const unread=!!x.b&&!mine&&!d;try{localStorage.removeItem('fn_pf_hash');if(unread)localStorage.setItem('fn_pf_keep','1');else localStorage.removeItem('fn_pf_keep')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':unread?'আগের হিসাব খোলা গেল না, কপি রাখা আছে':'স্বাগতম ✅');if(d){pfMark(g.id,x.t||0);try{localStorage.setItem('fn_pf_hash',cbSig())}catch(e){}}else if(cbHasData())pfPush(true);go('home');return}
+ if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}const ls=pfLast(),mine=(cbHasData()||pfEmptied())&&!!ls&&ls.id===g.id&&ls.t>=(x.t||0);let d=null;try{if(x.b&&!mine){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
+  const unread=!!x.b&&!mine&&!d;try{localStorage.removeItem('fn_pf_hash');if(unread)localStorage.setItem('fn_pf_keep','1');else localStorage.removeItem('fn_pf_keep')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':unread?'আগের হিসাব খোলা গেল না, কপি রাখা আছে':'স্বাগতম ✅');if(d){pfMark(g.id,x.t||0);try{localStorage.setItem('fn_pf_hash',cbSig())}catch(e){}}else if(cbHasData()||pfEmptied())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
  if(!tok){PF.gb=0;PF.gw=0;render();PF.nat=0;if(err==='cancel')return toast('লগইন হয়নি, আবার চাপুন');try{localStorage.setItem('fn_gl_err',String(err).slice(0,200))}catch(e){}return A.pfGoogle()}
@@ -54,17 +54,19 @@ async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){glDrop();
  }catch(e){}
  setTimeout(()=>pfGPoll(v,t0),2500)}
 // quiet upload of the accounts, same rules as the code backup (batched, only when changed)
+// the farmer deleted his last batch himself: the empty account must reach the cloud too, or the next login brings the batch back
+function pfEmptied(set){try{if(set)localStorage.setItem('fn_pf_empty','1');return !cbHasData()&&localStorage.getItem('fn_pf_empty')==='1'}catch(e){return false}}
 function pfDirty(){if(!PF.local||locked)return;clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),Math.max(25000,PF.at+CB_GAP-Date.now()))}
-async function pfPush(force){const l=PF.local;if(PF.state==='authbad')return false;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force)return false;
+async function pfPush(force){const l=PF.local;if(PF.state==='authbad')return false;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force&&!pfEmptied())return false;
  const sig=cbSig();let h='';try{h=localStorage.getItem('fn_pf_hash')||''}catch(e){}if(!force&&sig===h)return true;PF.busyPush=true;PF.state='busy';
  try{const b=await cbPack(db,await pfData(cbUn64(l.k)));let kp=false;try{kp=localStorage.getItem('fn_pf_keep')==='1'}catch(e){}const r=await postJSON(PFU,{action:'put',id:l.id,auth:l.auth,b,...(kp?{keep:1}:{})},20000);
   if(!r.ok){if(r.status===401||r.status===404){PF.state='authbad';return false}throw 0}
-  pfMark(l.id,r.t||0);try{localStorage.setItem('fn_pf_hash',sig);localStorage.removeItem('fn_pf_keep')}catch(e){}return true
+  pfMark(l.id,r.t||0);try{localStorage.setItem('fn_pf_hash',sig);localStorage.removeItem('fn_pf_keep');if(sig===cbSig())localStorage.removeItem('fn_pf_empty')}catch(e){}return true
  }catch(e){PF.state='fail';clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),120000);return false}
  finally{PF.busyPush=false;if(view==='profile'&&PF.mode==='menu')render();else if(view==='backup')fill('#cbBox',cbCard())}}
 // before a logout (profile screen and side menu): the last entries go up first, at most 8 s
-async function pfFlush(){if(!PF.local||!cbHasData())return;toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}
-setTimeout(()=>{if(PF.local&&cbHasData())pfPush(false)},9000);
+async function pfFlush(){if(!PF.local||!cbHasData()&&!pfEmptied())return;toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}
+setTimeout(()=>{if(PF.local&&(cbHasData()||pfEmptied()))pfPush(false)},9000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>10000)pfPush(false)});
 window.addEventListener('online',()=>{if(PF.local&&PF.state==='fail')pfPush(false)});
 const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist'};
