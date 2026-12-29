@@ -116,7 +116,7 @@ async function postAd(){
  posting=false;
  if(r.ok){let saved=true;if(r.id&&r.editKey)saved=keep('fn_my_ads',[{id:r.id,key:r.editKey},...myAds()].slice(0,20));
   keep('fn_seller_profile',{name:body.name,phone});draft=null;need('market',{fresh:true});if(body.kind==='buy'){sell.tab='buy';need('wanted',{fresh:true})}
-  if(view==='post')go('myads');toast(saved?'বিজ্ঞাপন চালু হয়েছে':'বিজ্ঞাপন চালু হয়েছে, কিন্তু এই ফোনে চাবি রাখা যায়নি');return}
+  if(view==='post')goDone('myads');toast(saved?'বিজ্ঞাপন চালু হয়েছে':'বিজ্ঞাপন চালু হয়েছে, কিন্তু এই ফোনে চাবি রাখা যায়নি');return}
  const msg=r.error||'উত্তর পাওয়া যায়নি। বিজ্ঞাপন চলে গিয়ে থাকতে পারে, আবার পাঠানোর আগে বাজারের তালিকা দেখুন।';
  if(view==='post'&&btn.isConnected){btn.disabled=false;btn.textContent='বিজ্ঞাপন জমা দিন';showError(msg)}else toast(msg);
 }

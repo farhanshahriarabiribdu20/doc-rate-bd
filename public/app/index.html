@@ -1139,6 +1139,7 @@ textarea.cheasy{min-height:140px;margin:0 0 10px;font-size:16px;line-height:1.55
 .dr-tx .nmk{position:relative;display:inline-block;top:auto;right:auto;margin-left:8px;vertical-align:middle;box-shadow:none}.hmcm .nmk{top:-8px;right:8px}
 #cwbar{position:fixed;left:10px;right:10px;top:calc(10px + var(--sat,0px));z-index:1150;display:flex;align-items:center;gap:10px;border:1.5px solid #f3c44a;border-radius:16px;background:#0f5223;color:#fff;padding:10px 12px;text-align:left;font-family:inherit;box-shadow:0 10px 26px rgba(0,0,0,.32);transform:translateY(-160%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s}#cwbar.on{transform:none;visibility:visible;transition:transform .28s ease}
 #cwbar img{width:32px;height:32px;flex:none}#cwbar span{flex:1;min-width:0}#cwbar b{display:block;font-size:14.5px}#cwbar small{display:block;font-size:13.5px;color:#e3f3e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#cwbar i{font-style:normal;font-weight:700;font-size:13.5px;color:#ffd964;flex:none}
+.hcwrap{position:relative}.hcdel{position:absolute;right:6px;bottom:6px;width:44px;height:44px;border:0;background:none;color:#a61b1b;display:grid;place-items:center;padding:0}.hcdel svg{width:21px;height:21px}.hcwrap .hcard ul{padding-right:44px}.batdel{color:#a61b1b!important;border-color:#e7b9b9!important;display:flex;align-items:center;justify-content:center;gap:8px}.batdel svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -1201,14 +1202,18 @@ function stats(b){
 function num(id,{int=false,req=false,max=1e11}={}){const raw=en($('#'+id).value);if(raw===''){if(req)throw 'সব দরকারি ঘর পূরণ করুন';return 0}const n=Number(raw);if(!Number.isFinite(n)||n<0)throw 'সঠিক সংখ্যা লিখুন';if(int&&!Number.isInteger(n))throw 'পূর্ণ সংখ্যা লিখুন';if(n>max)throw 'সংখ্যাটি অনেক বড়, আবার দেখুন';return n}
 function dateVal(id){const v=$('#'+id).value;if(!v)throw 'তারিখ দিন';if(!isDate(v))throw 'তারিখটি ঠিক নেই, সাল দেখে আবার দিন';return v}
 let view='home', arg=null, confirmKey=null;
-const NAVSTACK=[];let navSkip=false;
-function navTrack(v,a){if(navSkip||v===view&&a===arg)return;if(v==='home'){NAVSTACK.length=0;return}const top=NAVSTACK[NAVSTACK.length-1];if(top&&top[0]===v){NAVSTACK.pop();return}if(view!=='home')NAVSTACK.push([view,arg]);if(NAVSTACK.length>40)NAVSTACK.shift()}
+// The trail of screens behind the open one, Home at the bottom. "Back" (phone button and the arrow in the header) always goes to the screen this one was opened from.
+// Another tab of the same screen adds nothing; a screen that is already in the trail is returned to, never added twice (no loops).
+const NAVSTACK=[];let navSkip=false,navDrop=false;
+function navTrack(v){const drop=navDrop;navDrop=false;if(navSkip||v===view)return;if(v==='home'){NAVSTACK.length=0;return}const i=NAVSTACK.findIndex(x=>x[0]===v);if(i>=0){NAVSTACK.length=i;return}if(!drop)NAVSTACK.push([view,arg])}
+// leave a form that is finished: back must not open it again
+function goDone(v,a=null){navDrop=true;go(v,a)}
 function navBack(){const t=NAVSTACK.pop();if(!t)return false;navSkip=true;try{go(t[0],t[1])}finally{navSkip=false}return true}
-function go(v,a=null){navTrack(v,a);stopSpeak();extra='';remForm=false;if(typeof layer==='object'){shot=null;gate=null;paint()}view=v;arg=a;confirmKey=null;render();scrollTo(0,0);if(typeof LOAD==='object'&&LOAD[v])LOAD[v]()}
+function go(v,a=null){navTrack(v);stopSpeak();extra='';remForm=false;if(typeof layer==='object'){shot=null;gate=null;paint()}view=v;arg=a;confirmKey=null;render();scrollTo(0,0);if(typeof LOAD==='object'&&LOAD[v])LOAD[v]()}
 let extra='', remForm=false;
 const img=(k,n)=>`<img src="${IMG[k]}" alt="" ${n?`width="${n}" height="${n}"`:''}>`;
 const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[n]}</svg>`;
-const head=(t,ic,back='home',sub='')=>{const [b,a]=back.split(':');const top=NAV.some(n=>n[0]===view)&&!a;return `<header class="head">${top?`<button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button>`:`<button class="back" ${view==='dmw'?'data-act="goBack"':`data-go="${b}" ${a?`data-arg="${a}"`:''}`} aria-label="পেছনে যান">${svg('back')}</button>`}<div><h1>${t}</h1></div>${img(ic)}</header>`};
+const head=(t,ic,back='home',sub='')=>{const [b,a]=back.split(':');const top=NAV.some(n=>n[0]===view)&&!a;return `<header class="head">${top?`<button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button>`:`<button class="back" ${b===view?`data-go="${b}" data-arg="${a||''}"`:'data-act="goBack"'} aria-label="পেছনে যান">${svg('back')}</button>`}<div><h1>${t}</h1></div>${img(ic)}</header>`};
 const PATHS={chat:'<path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 20.5l1.4-5A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>',fav:'<path d="M12 21s-7.5-4.7-9.4-9.3A5.2 5.2 0 0 1 12 6.4a5.2 5.2 0 0 1 9.4 5.3C19.5 16.3 12 21 12 21z"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',tools:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',home:'<path d="M3 11l9-8 9 8v10H3z"/>',calc:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',tag:'<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',shop:'<path d="M3 9l2-5h14l2 5M5 9v11h14V9M3 9h18"/>',heart:'<path d="M12 4v16M4 12h16"/>',back:'<path d="M15 5l-7 7 7 7"/>',phone:'<path d="M5 3h4l2 5-3 2a12 12 0 006 6l2-3 5 2v4c-9 2-18-7-16-16z"/>'};
 // a tappable card row: 3D icon, title, one line under it, › or a value on the right
 const listrow=(go,ic,t,sub,right='<b class="chev">›</b>',a='')=>`<button class="card item" data-go="${go}" ${a?`data-arg="${a}"`:''}>${img(ic)}<span><b>${t}</b>${sub?`<small>${sub}</small>`:''}</span>${right}</button>`;
@@ -1250,7 +1255,7 @@ return head('ব্যাচের হিসাব','clip','home',esc(b.name)+' 
 <div class="grid3 six">${[['weight','ওজন'],['water','পানি'],['temp','তাপমাত্রা']].map(x=>`<button class="small" data-act="more" data-id="${x[0]}" aria-expanded="false">${x[1]}</button>`).join('')}<button class="small" data-go="money" data-arg="expense">খরচ</button><button class="small" data-go="ledger">বাকি</button><button class="small" data-go="money" data-arg="sale">বিক্রি</button></div>
 <button class="btn" data-act="saveLog">সেভ করুন</button>
 ${listrow('sellnow','tag','আজ বিক্রি করলে লাভ কত')}${s.live>0?`<button class="card item" data-act="sellBatch">${img('market')}<span><b>এই ব্যাচ বিক্রির বিজ্ঞাপন দিন</b></span><b class="chev">›</b></button>`:''}${listrow('analysis','graph','বিশ্লেষণ ও গ্রাফ')}${VAC_TYPE[b.bird]?listrow('vaccine','alarm','টিকার রিমাইন্ডার',vacTodo(b).length?bn(vacTodo(b).length)+'টি তারিখ যোগ করা বাকি':'টিকার তারিখ দেখুন'):''}
-<button class="btn line" data-go="report">রিপোর্ট দেখুন</button></main>`};
+<button class="btn line" data-go="report">রিপোর্ট দেখুন</button><button class="btn line batdel" data-act="del" data-key="batch:${b.id}">${IC_BIN}এই ব্যাচ মুছুন</button></main>`};
 V.money=()=>{const b=batch();if(!b)return V.new();const t=arg||'expense';
 const form=t==='expense'?`<label for="cat">কীসের খরচ?</label><select id="cat">${['বাচ্চা কেনা','খাবার (ফিড)','ওষুধ ও টিকা','বিদ্যুৎ','লিটার','শ্রমিক','পরিবহন','অন্যান্য'].map(x=>`<option>${x}</option>`).join('')}</select>${numf('amt','মোট কত টাকা?')}${numf('due','এর মধ্যে বাকি কত? (নগদ হলে ফাঁকা রাখুন)')}${whoField('কার কাছ থেকে কিনলেন? (বাকি থাকলে নাম লিখুন)')}`
 :t==='sale'?`<label for="cat">কী বিক্রি করলেন?</label><select id="cat"><option>মুরগি/পাখি</option><option>ডিম</option><option>অন্যান্য</option></select>${numf('birds','কয়টা পাখি? (ডিম বা অন্য হলে ফাঁকা)')}${numf('kg','পাখিগুলোর মোট ওজন কত কেজি? (জানলে, সঠিক এফসিআরের জন্য)')}${numf('amt','মোট বিক্রির টাকা')}${numf('due','এর মধ্যে কত টাকা এখনো পাননি? (সব পেলে ফাঁকা)')}${whoField('কার কাছে বিক্রি করলেন? (বাকি থাকলে নাম লিখুন)')}`
@@ -1278,6 +1283,7 @@ function speak(){const ls=gbSpeech();try{const v=speechSynthesis.getVoices().fin
 V.backup=()=>head('সেটিংস','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen">${img('user')}<span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'Google দিয়ে লগইন করুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div>${typeof cbOld==='function'?cbOld():''}</main>`;
 const NAV=[['home','হোম','home'],['rchat','লাইভ চ্যাট','chat'],['rates','বাজার দর','tag'],['sell','কেনা-বেচা','shop'],['tools','টুলস','tools']];
 const PARENT={chicks:'home',chpost:'chicks',guide:'home',read:'books',readc:'read',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
+const IC_BIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
 const IC_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const IC_BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/></svg>';
 const IC_BELL_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.700 3A6 6 0 0 1 18 8c0 2.700.4 4.700 1 6"/><path d="M17 17H3s3-2 3-9c0-.6.1-1.200.3-1.700"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/><path d="M3 3l18 18"/></svg>';
@@ -1291,7 +1297,7 @@ function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাট
 const A={
  openTools(){location.href='/app/tools.html'},
  name(){db.name=$('#nm').value.trim();if(save())toast('নাম সেভ হয়েছে');render()},
- newBatch(){const count=num('count',{int:true,req:true,max:1e6});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true,max:MAX_AGE}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();go('batch');toast('ব্যাচ যোগ হয়েছে')},
+ newBatch(){const count=num('count',{int:true,req:true,max:1e6});if(!count)throw 'পাখির সংখ্যা লিখুন';const name=$('#bname').value.trim();if(!name)throw 'ব্যাচের নাম দিন';if(db.batches.some(b=>b.name===name))throw 'এই নামে ব্যাচ আছে, অন্য নাম দিন';const start=dateVal('start');if(start>today())throw 'সামনের তারিখ দেওয়া যাবে না';const b={id:uid(),name,bird:$('#bird').value,count,start,startAge:num('sage',{int:true,max:MAX_AGE}),logs:[],money:[]};db.batches.push(b);db.cur=b.id;save();goDone('batch');toast('ব্যাচ যোগ হয়েছে')},
  more(e){const r=$('#row-'+e.dataset.id);r.hidden=!r.hidden;e.classList.toggle('on',!r.hidden);e.setAttribute('aria-expanded',String(!r.hidden));if(!r.hidden)$('#'+e.dataset.id).focus();else $('#'+e.dataset.id).value=''},
  remOpen(){remForm=true;render();$('#rt').focus()},
  pick(e){db.cur=e.dataset.id;save();confirmKey=null;render()},
@@ -1303,12 +1309,12 @@ const A={
   if(type==='expense'||type==='sale'){m.cat=$('#cat').value;m.due=num('due');if(m.due>m.amount)throw 'বাকি মোট টাকার চেয়ে বেশি হতে পারে না';const who=$('#who').value.trim().replace(/\s+/g,' ');if(who)m.who=who}
   if(type==='sale'){m.birds=num('birds',{int:true});const kg=num('kg');if(m.cat==='মুরগি/পাখি'&&!m.birds)throw 'কয়টা পাখি বিক্রি করলেন লিখুন';if(m.cat!=='মুরগি/পাখি')m.birds=0;else if(kg)m.kg=kg;if(m.birds>stats(b).live)throw 'জীবিত পাখির চেয়ে বেশি বিক্রি লেখা যাবে না'}
   if(type==='payment'||type==='receive'){const p=parties(b,type==='payment'?'pay':'get').find(p=>p.key===$('#party').value);if(!p||m.amount>p.due+0.001)throw 'বাকির চেয়ে বেশি লেখা যাবে না';if(p.name)m.who=p.name}
-  b.money.push(m);const ok=save();settling=null;if(type==='payment'||type==='receive')go('ledger',type==='payment'?'pay':'get');else go('report');if(ok)toast('সেভ হয়েছে')},
- del(e){const key=e.dataset.key;if(confirmKey!==key){askYesNo(key,{title:'মুছে ফেলবেন?',text:'মুছলে এটি আর ফিরে পাবেন না।',yes:'হ্যাঁ, মুছুন',danger:1},()=>A.del(e));return}confirmKey=null;const [k,id]=key.split(':');const b=batch();
+  b.money.push(m);const ok=save();settling=null;if(type==='payment'||type==='receive')goDone('ledger',type==='payment'?'pay':'get');else goDone('report');if(ok)toast('সেভ হয়েছে')},
+ del(e){const key=e.dataset.key;if(confirmKey!==key){const x=key.startsWith('batch:')&&db.batches.find(q=>'batch:'+q.id===key),xs=x&&stats(x);askYesNo(key,x?{title:`“${x.name}” মুছে ফেলবেন?`,text:`এই ব্যাচের খাবার, মৃত্যু, খরচ, বিক্রি ও রিমাইন্ডার সব মুছে যাবে, আর ফিরে পাবেন না।${xs.due>0||xs.get>0?' বাকির খাতা থেকেও এর বাকি চলে যাবে।':''}`,yes:'হ্যাঁ, মুছুন',danger:1}:{title:'মুছে ফেলবেন?',text:'মুছলে এটি আর ফিরে পাবেন না।',yes:'হ্যাঁ, মুছুন',danger:1},()=>A.del(e));return}confirmKey=null;const [k,id]=key.split(':');const b=batch();
   if(k==='rem')db.reminders=db.reminders.filter(r=>r.id!==id);
   if(k==='log')b.logs=b.logs.filter(x=>x.id!==id);
   if(k==='money'){const rest=b.money.filter(x=>x.id!==id);if(!ledgerOk({...b,money:rest})){render();return toast('আগে এই বাকির "শোধ" বা "আদায়" লেখাটি মুছুন')}b.money=rest}
-  if(k==='batch'){db.reminders=db.reminders.filter(r=>!String(r.src||'').startsWith('vac:'+id+':'));db.batches=db.batches.filter(x=>x.id!==id);db.cur=db.batches[0]?.id||null;save();return go('home')}
+  if(k==='batch'){const x=db.batches.find(q=>q.id===id);if(!x)return;db.reminders=db.reminders.filter(r=>!String(r.src||'').startsWith('vac:'+id+':')&&r.batch!==x.name);db.batches=db.batches.filter(q=>q.id!==id);if(db.cur===id)db.cur=db.batches[0]?.id||null;if(typeof pfEmptied==='function')pfEmptied(true);const ok=save();go('home');if(ok)toast('ব্যাচ মুছে গেছে');return}
   save();render()},
  addRem(){const title=$('#rt').value.trim();if(!title)throw 'কী কাজ তা লিখুন';db.reminders.push({id:uid(),title,date:dateVal('rd'),batch:$('#rb').value,done:false});remForm=false;if(save())toast('রিমাইন্ডার যোগ হয়েছে');render()},
  done(e){const r=db.reminders.find(r=>r.id===e.dataset.id);r.done=true;save();render()},
@@ -2534,7 +2540,7 @@ function healthCard(b,full){const h=batchHealth(b);if(!h)return '';const [k,ic,t
  const dd=h.lv===2&&h.r.some(x=>x.l===2&&/মরেছে/.test(x.t)),ww=h.lv===2&&h.r.some(x=>x.l===2&&/ওজন|এফসিআর/.test(x.t));
  const tip=dd?'<p class="hvet"><b>পশু চিকিৎসককে দেখান।</b> মৃত মুরগি ফেলে না দিয়ে ডাক্তারকে দেখালে কারণ বোঝা সহজ হয়।</p>':ww?'<p class="hvet">খাবার, পানি, তাপমাত্রা আর ঘনত্ব ঠিক আছে কিনা দেখুন। ঠিক থাকলেও না বাড়লে পশু চিকিৎসকের পরামর্শ নিন।</p>':'';
  const inner=`<div class="hh"><span>${ic}</span><span><b>${esc(b.name)}</b><br><small>${tx}</small></span>${full?'':'<b>›</b>'}</div><ul>${lines}</ul>${tip}`;
- return full?`<div class="card hcard h${k}">${inner}</div>`:`<button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button>`}
+ return full?`<div class="card hcard h${k}">${inner}</div>`:`<div class="hcwrap"><button class="card hcard h${k}" data-act="openBatch" data-id="${esc(b.id)}">${inner}</button><button class="hcdel" data-act="del" data-key="batch:${esc(b.id)}" aria-label="${esc(b.name)} মুছুন">${IC_BIN}</button></div>`}
 function healthCards(){const l=db.batches.filter(b=>batchHealth(b)).slice(0,3);return l.length?`<div class="hlist">${l.map(b=>healthCard(b,false)).join('')}</div>`:''}
 function prevLog(b){const l=[...b.logs].filter(x=>x.date<today()&&(x.feed>0||x.water>0||x.temp>0)).sort((x,y)=>y.date.localeCompare(x.date));return l[0]||null}
 Object.assign(A,{
@@ -2801,6 +2807,7 @@ function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]);
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
  const homeVal=k=>useAvg?mean(hubs,homeKey[k],k==='eggBrown'):sum[k]&&sum[k].v;
  return `<a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
+<a class="card item" href="${esc(follows().fb)}" target="_blank" rel="noopener"><span><b>ফেসবুক পেজ ফলো করুন</b><small>FosholNexa BD</small></span><b class="chev">›</b></a>
 <a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener"><span><b>▶ ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
 // "এখন N জন অ্যাপ ব্যবহার করছেন": the number of phones that pinged in the last 5 minutes (this phone included, so never below 1).
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
@@ -3247,7 +3254,7 @@ async function sendRate(){
  // district reports answer {success:true} with status 201
  if(r.ok){farSig='';if(k==='district')setDistrict(target);try{const p=JSON.parse(localStorage.getItem('fn_rate_pref'))||{};localStorage.setItem('fn_rate_pref',JSON.stringify({...p,name}))}catch(e){}
   recordRate(r.who);NET.reports.at=NET.ufeed.at=0;need(k==='district'?'reports':'ufeed',{fresh:true});if(k!=='district')need('live',{fresh:true});
-  if(view==='send'){fill('main',`<div class="card thanks"><h2>✓ ধন্যবাদ! আপনার রেট প্রকাশ হয়েছে।</h2></div><button class="btn gold" data-go="urates" data-arg="${k==='chick'?'doc':'ready'}">ইউজারদের দেওয়া দর দেখুন</button><button class="btn line" data-go="send" data-arg="${k}">আরেকটি রেট দিন</button>`);scrollTo(0,0)}else toast('রেট পাঠানো হয়েছে');return}
+  if(view==='send'){fill('main',`<div class="card thanks"><h2>✓ ধন্যবাদ! আপনার রেট প্রকাশ হয়েছে।</h2></div><button class="btn gold" data-done data-go="urates" data-arg="${k==='chick'?'doc':'ready'}">ইউজারদের দেওয়া দর দেখুন</button><button class="btn line" data-go="send" data-arg="${k}">আরেকটি রেট দিন</button>`);scrollTo(0,0)}else toast('রেট পাঠানো হয়েছে');return}
  if(view==='send'&&btn.isConnected){btn.disabled=false;farSig=r.code==='FAR'?sig:'';btn.textContent=farSig?'তবুও এই দর পাঠান':'রেট পাঠান';showError(r.error||NETFAIL)}else toast(r.error||NETFAIL);
 }
 
@@ -3680,7 +3687,7 @@ async function postAd(){
  posting=false;
  if(r.ok){let saved=true;if(r.id&&r.editKey)saved=keep('fn_my_ads',[{id:r.id,key:r.editKey},...myAds()].slice(0,20));
   keep('fn_seller_profile',{name:body.name,phone});draft=null;need('market',{fresh:true});if(body.kind==='buy'){sell.tab='buy';need('wanted',{fresh:true})}
-  if(view==='post')go('myads');toast(saved?'বিজ্ঞাপন চালু হয়েছে':'বিজ্ঞাপন চালু হয়েছে, কিন্তু এই ফোনে চাবি রাখা যায়নি');return}
+  if(view==='post')goDone('myads');toast(saved?'বিজ্ঞাপন চালু হয়েছে':'বিজ্ঞাপন চালু হয়েছে, কিন্তু এই ফোনে চাবি রাখা যায়নি');return}
  const msg=r.error||'উত্তর পাওয়া যায়নি। বিজ্ঞাপন চলে গিয়ে থাকতে পারে, আবার পাঠানোর আগে বাজারের তালিকা দেখুন।';
  if(view==='post'&&btn.isConnected){btn.disabled=false;btn.textContent='বিজ্ঞাপন জমা দিন';showError(msg)}else toast(msg);
 }
@@ -3887,8 +3894,9 @@ window.fnBack=()=>{if(admBack())return true;
  if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
  if(document.body.classList.contains('gated'))return false;
+ if(view==='remind'&&remForm){remForm=false;render();return true}if(view==='profile'&&PF.local&&PF.mode==='fill'){A.pfMode({dataset:{m:'menu'}});return true}
  if(navBack())return true;
- if(view!=='home'){go(view==='topic'?'guide':PARENT[view]||'home');return true}
+ if(view!=='home'){go('home');return true}
  if(Date.now()<exitArm)return false;exitArm=Date.now()+2200;exitToast();return true};
 A.goBack=()=>{if(!window.fnBack())go('home')};
 
@@ -5220,7 +5228,7 @@ Object.assign(A,{
   const r=await postJSON(WT_URL,{name,text:d.details||'',pr:d.product,cn:d.customName||'',q:quantity,u:d.unit,pc:price,dt:d.district,ph:myContact().ph,img:d.photo||'',dev:cmDev(),...wtAuth(),website:$('#hp')?.value||''},40000);
   posting=false;
   if(r.ok){try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
-   WD=null;WT.open=r.id||'';WT.bust=true;WT.state='idle';sell.tab='buy';go('sell');wtLoad();toast('পোস্ট হয়ে গেছে, ১৫ দিন থাকবে');return}
+   WD=null;WT.open=r.id||'';WT.bust=true;WT.state='idle';sell.tab='buy';goDone('sell');wtLoad();toast('পোস্ট হয়ে গেছে, ১৫ দিন থাকবে');return}
   if(view==='wpost'&&b.isConnected){b.disabled=false;b.textContent='পোস্ট করুন';showError(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}else toast(r.error||'পাঠানো যায়নি')},
  async wtSend(e){if(WT.sending)return;const id=e.dataset.id,p=wtOne(id);if(!p)return;const name=(wtName()||WT.cf.name||'').trim(),text=WT.cf.text.trim();
   if(name.length<2)throw 'আপনার নাম লিখুন';if(badName(name))throw 'নামে "এডমিন" বা "admin" চলবে না';if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
@@ -5334,7 +5342,7 @@ Object.assign(A,{
   const r=await postJSON('/api/market',{action:'post',kind:'sell',name:pfOf().name||'',phone,product:'doc',...(d.ez?{ez:1,tg:chTg()}:{bs,cd:d.cd}),unit:'pcs',age:'',ageUnit:'day',district:d.district,location:d.location.trim(),details:d.details,images:d.photos,dev:chatDev(),website:$('#hp')?.value||'',formMs:Date.now()-CDat,gid:a.id,gauth:a.auth},120000);
   posting=false;
   if(r.ok){if(r.id&&r.editKey)keep('fn_my_ads',[{id:r.id,key:r.editKey},...myAds()].slice(0,20));keep('fn_seller_profile',{...store('fn_seller_profile',{}),phone,loc:d.location.trim()});CD=null;CHF.b='all';CHF.d='';
-   await need('market',{fresh:true});if(view==='chpost')navBack()||go('chicks');toast('পোস্ট হয়ে গেছে, ৭ দিন থাকবে');return}
+   await need('market',{fresh:true});if(view==='chpost')navBack()||goDone('chicks');toast('পোস্ট হয়ে গেছে, ৭ দিন থাকবে');return}
   const m=r.error||'উত্তর পাওয়া যায়নি। পোস্ট চলে গিয়ে থাকতে পারে, আবার দেওয়ার আগে তালিকা দেখুন।';if(view==='chpost'&&b.isConnected){b.disabled=false;b.textContent='পোস্ট করুন';showError(m)}else toast(m)}
 });
 
@@ -5667,8 +5675,8 @@ const pfLast=()=>{try{return JSON.parse(localStorage.getItem('fn_pf_last')||'nul
 const pfMark=(id,t)=>{PF.at=Date.now();PF.state='ok';try{localStorage.setItem('fn_pf_last',JSON.stringify({id,t}));localStorage.setItem('fn_pf_at',String(PF.at))}catch(e){}};
 const pfSt=()=>`<p class="cbst">${PF.state==='busy'?'⏳ সেভ হচ্ছে…':PF.state==='fail'?'⚠️ নেট পেলে নিজে সেভ হবে':PF.state==='authbad'?'⚠️ আবার লগইন করতে হবে':PF.at?'✅ শেষ সেভ: '+cbWhen(PF.at):cbHasData()?'⏳ একটু পরে সেভ হবে':'✅ চালু আছে'}</p>${PF.state==='authbad'?'<button class="btn gold" data-act="pfRe">লগইন করুন</button>':''}`;
 async function pfGDone(g){try{if(g.pic)localStorage.setItem('fn_gpic',g.pic)}catch(e){}const x=await postJSON(PFU,{action:'gin',id:g.id,ticket:g.ticket},15000);if(!x.ok)throw 0;glDrop();PF.gw=0;PF.gb=0;PF.err='';
- if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}const ls=pfLast(),mine=cbHasData()&&!!ls&&ls.id===g.id&&ls.t>=(x.t||0);let d=null;try{if(x.b&&!mine){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
-  const unread=!!x.b&&!mine&&!d;try{localStorage.removeItem('fn_pf_hash');if(unread)localStorage.setItem('fn_pf_keep','1');else localStorage.removeItem('fn_pf_keep')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':unread?'আগের হিসাব খোলা গেল না, কপি রাখা আছে':'স্বাগতম ✅');if(d){pfMark(g.id,x.t||0);try{localStorage.setItem('fn_pf_hash',cbSig())}catch(e){}}else if(cbHasData())pfPush(true);go('home');return}
+ if(x.exists&&!x.pin){try{if(x.adm===1)localStorage.setItem('fn_adm',g.id);else localStorage.removeItem('fn_adm')}catch(e){}const ls=pfLast(),mine=(cbHasData()||pfEmptied())&&!!ls&&ls.id===g.id&&ls.t>=(x.t||0);let d=null;try{if(x.b&&!mine){d=await cbUnpack(x.b,await pfData(cbUn64(x.k)));repair(d);if(!valid(d))d=null}}catch(e){d=null}
+  const unread=!!x.b&&!mine&&!d;try{localStorage.removeItem('fn_pf_hash');if(unread)localStorage.setItem('fn_pf_keep','1');else localStorage.removeItem('fn_pf_keep')}catch(e){}PF.g=null;await pfFinish({id:g.id,name:x.name,type:x.type,ph:x.ph||'',dt:x.dt||'',ls:x.ls?1:0,cl:x.cl?1:0,auth:x.auth,k:x.k},d,d?'হিসাব ফিরে এসেছে ✅':unread?'আগের হিসাব খোলা গেল না, কপি রাখা আছে':'স্বাগতম ✅');if(d){pfMark(g.id,x.t||0);try{localStorage.setItem('fn_pf_hash',cbSig())}catch(e){}}else if(cbHasData()||pfEmptied())pfPush(true);go('home');return}
  PF.g=g;PF.v.name=g.name;PF.mode=x.exists?'login':'new';if(view!=='profile')go('profile');else render()}
 window.fnGoogleNative=async(tok,err)=>{if(!PF.gb)return;
  if(!tok){PF.gb=0;PF.gw=0;render();PF.nat=0;if(err==='cancel')return toast('লগইন হয়নি, আবার চাপুন');try{localStorage.setItem('fn_gl_err',String(err).slice(0,200))}catch(e){}return A.pfGoogle()}
@@ -5680,17 +5688,19 @@ async function pfGPoll(v,t0){if(!PF.gw)return;if(Date.now()-t0>300000){glDrop();
  }catch(e){}
  setTimeout(()=>pfGPoll(v,t0),2500)}
 // quiet upload of the accounts, same rules as the code backup (batched, only when changed)
+// the farmer deleted his last batch himself: the empty account must reach the cloud too, or the next login brings the batch back
+function pfEmptied(set){try{if(set)localStorage.setItem('fn_pf_empty','1');return !cbHasData()&&localStorage.getItem('fn_pf_empty')==='1'}catch(e){return false}}
 function pfDirty(){if(!PF.local||locked)return;clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),Math.max(25000,PF.at+CB_GAP-Date.now()))}
-async function pfPush(force){const l=PF.local;if(PF.state==='authbad')return false;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force)return false;
+async function pfPush(force){const l=PF.local;if(PF.state==='authbad')return false;if(!l||PF.busyPush||locked||!cbSupported())return false;if(!cbHasData()&&!force&&!pfEmptied())return false;
  const sig=cbSig();let h='';try{h=localStorage.getItem('fn_pf_hash')||''}catch(e){}if(!force&&sig===h)return true;PF.busyPush=true;PF.state='busy';
  try{const b=await cbPack(db,await pfData(cbUn64(l.k)));let kp=false;try{kp=localStorage.getItem('fn_pf_keep')==='1'}catch(e){}const r=await postJSON(PFU,{action:'put',id:l.id,auth:l.auth,b,...(kp?{keep:1}:{})},20000);
   if(!r.ok){if(r.status===401||r.status===404){PF.state='authbad';return false}throw 0}
-  pfMark(l.id,r.t||0);try{localStorage.setItem('fn_pf_hash',sig);localStorage.removeItem('fn_pf_keep')}catch(e){}return true
+  pfMark(l.id,r.t||0);try{localStorage.setItem('fn_pf_hash',sig);localStorage.removeItem('fn_pf_keep');if(sig===cbSig())localStorage.removeItem('fn_pf_empty')}catch(e){}return true
  }catch(e){PF.state='fail';clearTimeout(PF.timer);PF.timer=setTimeout(()=>pfPush(false),120000);return false}
  finally{PF.busyPush=false;if(view==='profile'&&PF.mode==='menu')render();else if(view==='backup')fill('#cbBox',cbCard())}}
 // before a logout (profile screen and side menu): the last entries go up first, at most 8 s
-async function pfFlush(){if(!PF.local||!cbHasData())return;toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}
-setTimeout(()=>{if(PF.local&&cbHasData())pfPush(false)},9000);
+async function pfFlush(){if(!PF.local||!cbHasData()&&!pfEmptied())return;toast('হিসাব সেভ হচ্ছে…');await Promise.race([pfPush(!pfLast()),new Promise(r=>setTimeout(r,8000))])}
+setTimeout(()=>{if(PF.local&&(cbHasData()||pfEmptied()))pfPush(false)},9000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>10000)pfPush(false)});
 window.addEventListener('online',()=>{if(PF.local&&PF.state==='fail')pfPush(false)});
 const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist'};
@@ -6037,7 +6047,7 @@ A.install=async()=>{if(!installEvt)return;const e=installEvt;installEvt=null;e.p
 if(window.FNApp&&'serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
 if('serviceWorker' in navigator&&!window.FNApp)navigator.serviceWorker.register('/app/sw.js',{scope:'/app'}).catch(()=>{});
 
-document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-act]');if(!el)return;e.preventDefault();const fail=err=>{if(typeof err==='string')toast(err);else{console.error(err);toast('কিছু একটা সমস্যা হয়েছে')}};try{const p=el.dataset.act?A[el.dataset.act](el):go(el.dataset.go,el.dataset.arg??null);if(p&&p.catch)p.catch(fail)}catch(err){fail(err)}});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-go],[data-act]');if(!el)return;e.preventDefault();const tab=el.dataset.go&&el.closest('#app>nav');navDrop='done' in el.dataset;const fail=err=>{if(typeof err==='string')toast(err);else{console.error(err);toast('কিছু একটা সমস্যা হয়েছে')}};try{const p=el.dataset.act?A[el.dataset.act](el):go(el.dataset.go,el.dataset.arg??null);navDrop=false;if(tab)NAVSTACK.length=view==='home'?0:Math.min(1,NAVSTACK.length);if(p&&p.catch)p.catch(fail)}catch(err){fail(err)}});
 db=boot();
 applyBig();syncReminders();
 try{speechSynthesis.getVoices()}catch(e){}

@@ -88,7 +88,7 @@ Object.assign(A,{
   const r=await postJSON(WT_URL,{name,text:d.details||'',pr:d.product,cn:d.customName||'',q:quantity,u:d.unit,pc:price,dt:d.district,ph:myContact().ph,img:d.photo||'',dev:cmDev(),...wtAuth(),website:$('#hp')?.value||''},40000);
   posting=false;
   if(r.ok){try{localStorage.setItem('fn_chat_name',name);if(r.who)localStorage.setItem('fn_chat_who',r.who)}catch(e){}
-   WD=null;WT.open=r.id||'';WT.bust=true;WT.state='idle';sell.tab='buy';go('sell');wtLoad();toast('পোস্ট হয়ে গেছে, ১৫ দিন থাকবে');return}
+   WD=null;WT.open=r.id||'';WT.bust=true;WT.state='idle';sell.tab='buy';goDone('sell');wtLoad();toast('পোস্ট হয়ে গেছে, ১৫ দিন থাকবে');return}
   if(view==='wpost'&&b.isConnected){b.disabled=false;b.textContent='পোস্ট করুন';showError(r.error||'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।')}else toast(r.error||'পাঠানো যায়নি')},
  async wtSend(e){if(WT.sending)return;const id=e.dataset.id,p=wtOne(id);if(!p)return;const name=(wtName()||WT.cf.name||'').trim(),text=WT.cf.text.trim();
   if(name.length<2)throw 'আপনার নাম লিখুন';if(badName(name))throw 'নামে "এডমিন" বা "admin" চলবে না';if(text.length<3)throw 'কিছু লিখুন (অন্তত ৩ অক্ষর)';
