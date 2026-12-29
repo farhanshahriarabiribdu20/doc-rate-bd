@@ -1,6 +1,6 @@
 // রোগ শনাক্তকরণ ও সমাধান (two steps, as in the design), বই, যোগাযোগ and the Android back button.
 // ---------- রোগে সাহায্য: the website's disease guide data and rules (src/data/diseases.js) ----------
-const HBIRDS=[['ব্রয়লার','broiler'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['দেশি',''],['হাঁস','']];
+const HBIRDS=[['ব্রয়লার','broiler'],['কালার বার্ড','color'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['ফাওমি','fayoumi'],['দেশি',''],['হাঁস','']];
 const health={bird:-1,age:'',sel:new Set(),shown:false,open:''};
 V.health=()=>head('রোগ শনাক্তকরণ ও সমাধান','steth','home','')+`<main>
 <h2>ধাপ ১: কোন পাখি?</h2><div class="grid3">${HBIRDS.map((b,i)=>`<button class="small ${health.bird===i?'on':''}" data-act="hbird" data-id="${i}" aria-pressed="${health.bird===i}">${b[0]}</button>`).join('')}</div>

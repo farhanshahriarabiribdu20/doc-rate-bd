@@ -172,11 +172,11 @@ const picLayer=document.createElement('div');document.body.appendChild(picLayer)
 function paintPic(){picLayer.innerHTML=pic?`<div class="viewer" role="dialog" aria-modal="true" aria-label="ছবি"><div class="vbar"><button class="vclose" data-act="closePic" aria-label="বন্ধ করুন">${IC_X}</button></div><div class="vbody"><img src="${esc(pic)}" alt=""></div></div>`:'';document.body.style.overflow=pic?'hidden':''}
 
 // ---------- sell a batch: the ad form filled from the batch (count, weight, age) ----------
-const BATCH_PRODUCT={'ব্রয়লার':'broiler','সোনালী':'sonali','কক':'sonali','লেয়ার':'layer_hen','হাঁস':'duck'};
+const BATCH_PRODUCT={'ব্রয়লার':'broiler','কালার বার্ড':'color','সোনালী':'sonali','কক':'sonali','লেয়ার':'layer_hen','হাঁস':'duck'};
 Object.assign(A,{sellBatch(){
  const b=batch();if(!b)return;const a=analyse(b),live=a.s.live;
  if(!(live>0))return toast('এই ব্যাচে জীবিত পাখি নেই');
- const product=BATCH_PRODUCT[b.bird]||'other',meat=product==='broiler'||product==='sonali',kg=a.liveKg>0?Math.round(a.liveKg):0,avg=live>0&&a.liveKg>0?a.liveKg/live:0;
+ const product=BATCH_PRODUCT[b.bird]||'other',meat=['broiler','color','sonali'].includes(product),kg=a.liveKg>0?Math.round(a.liveKg):0,avg=live>0&&a.liveKg>0?a.liveKg/live:0;
  const d={...blankDraft('sell'),product,customName:product==='other'?b.bird+' মুরগি':'',age:String(a.s.age),ageUnit:'day'};
  if(meat&&kg>0){d.unit='kg';d.quantity=String(kg);d.details=`মোট ${bn(live)}টি পাখি, গড় ওজন ${fmt(Math.round(avg*100)/100)} কেজি`}
  else{d.unit='pcs';d.quantity=String(live);d.details=meat?`মোট ${bn(live)}টি পাখি`:''}

@@ -1,7 +1,8 @@
 // Batch analysis and charts, the dues ledger, vaccine reminders, report picture, backup file, large text.
 // Standard weight and vaccine tables are the website's own (src/utils/farmCalc.js).
+// no weight / FCR standard for the other birds on purpose: without a checked table a healthy batch would turn yellow or red
 const STD_TYPE={'ব্রয়লার':'broiler','সোনালী':'sonali'};
-const VAC_TYPE={'ব্রয়লার':'broiler','সোনালী':'sonali','কক':'sonali','লেয়ার':'layer'};
+const VAC_TYPE={'ব্রয়লার':'broiler','কালার বার্ড':'color','সোনালী':'sonali','কক':'sonali','লেয়ার':'layer','ফাওমি':'fayoumi','দেশি':'desi'};
 const dayMs=864e5;
 const isoAdd=(iso,n)=>new Date(Date.parse(iso)+n*dayMs).toISOString().slice(0,10);
 const ageOn=(b,date)=>Math.max(0,Math.round((Date.parse(date)-Date.parse(b.start))/dayMs))+b.startAge;
@@ -58,7 +59,7 @@ V.analysis=()=>{const b=batch();if(!b)return V.new();const a=analyse(b),s=a.s;
  let std=[];if(type&&wp.length){const t=FARM.GROWTH_REF[type],end=t[t.length-1].day,from=Math.min(wp[0].x,end),to=Math.min(wp[wp.length-1].x,end);
   for(const d of [...new Set([from,...t.map(r=>r.day).filter(d=>d>from&&d<to),to])])std.push({x:d,y:Math.round(FARM.idealAt(type,d).w*1000)})}
  const deaths=byDate(b,'dead');let total=0;const cum=deaths.map(p=>({x:p.x,y:total+=p.y}));
- const feed=byDate(b,'feed'),laying=b.bird==='লেয়ার'||(b.bird==='হাঁস'&&s.eggs>0),eggs=byDate(b,'eggs');
+ const feed=byDate(b,'feed'),laying=b.bird==='লেয়ার'||(['হাঁস','ফাওমি','দেশি'].includes(b.bird)&&s.eggs>0),eggs=byDate(b,'eggs');
  const diff=a.stdWeight?Math.round((a.weighed[a.weighed.length-1].weight-a.stdWeight)/a.stdWeight*100):null;
  return head('ব্যাচের বিশ্লেষণ','graph','batch',esc(b.name)+' · '+b.bird)+`<main>${picker()}
 <div class="grid2">${stat('এফসিআর (FCR)',a.fcr?dec(a.fcr):'——',a.fcr?`${bn(a.weighAge)} দিন বয়সে${a.stdFcr?' · আদর্শ '+dec(a.stdFcr):''}`:'খাবার ও ওজন লিখলে দেখাবে')}
@@ -216,7 +217,7 @@ Object.assign(A,{
 // ---------- আজ বিক্রি করলে লাভ কত ----------
 // Three boxes (birds, average weight, price per kg), prefilled from the batch; the answer is one big line: profit or loss in taka.
 // Uses only what the farmer wrote: all costs so far, income from earlier sales, and today's expected sale.
-const MKT_KEY={'ব্রয়লার':'broilerGrill','সোনালী':'sonali','কক':'colorBird'};
+const MKT_KEY={'ব্রয়লার':'broilerGrill','কালার বার্ড':'colorBird','সোনালী':'sonali','কক':'colorBird'};
 const lastKgPrice=b=>{const l=b.money.filter(m=>isBirdSale(m)&&m.kg>0&&m.amount>0).sort((x,y)=>y.date.localeCompare(x.date))[0];return l?Math.round(l.amount/l.kg):0};
 const mktPrice=b=>{const k=MKT_KEY[b.bird];if(!k||typeof liveReady!=='function')return 0;try{return mean(liveReady(),k)||0}catch(e){return 0}};
 function sellCalc(){const b=batch(),box=$('#sellRes');if(!b||!box)return;const s=stats(b),a=analyse(b);
