@@ -30,8 +30,8 @@ const USER_PREFIX = 'market/u/';
 const LISTING_TTL_MS = 30 * 24 * 3600 * 1000;
 const KEEP_MS = 30 * 24 * 3600 * 1000; // old listings are dropped after this
 const MAX_ACTIVE_PER_SELLER = 5; // per phone number
-const MAX_ACTIVE_PER_IP = 8;
-const MAX_POSTS_PER_IP_DAY = 10;
+const MAX_ACTIVE_PER_IP = 60; // one address = a whole mobile network, only against floods
+const MAX_POSTS_PER_IP_DAY = 40;
 const MAX_MINE = 20;
 const MAX_IMAGES = 1; // pictures per listing (phone photos are shrunk in the browser first)
 const MAX_IMAGE_BYTES = 450 * 1024;

@@ -54,7 +54,7 @@ export default async function dmHandler(req, res) {
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
   try {
     const body = parseBody(req) || {};
-    if (tooMany(`dm${ipOf(req)}`, 120)) return res.status(429).json({ success: false, error: 'too many' });
+    if (tooMany(`dm${ipOf(req)}`, 1500)) return res.status(429).json({ success: false, error: 'too many' });
     const me = await authProfile(body.id, body.auth);
     if (!me) return res.status(401).json({ success: false, error: 'login' });
     const mine = pubId(body.id);

@@ -43,7 +43,7 @@ Object.assign(A,{
  async dmSend(){const a=dmAuth();if(!a||!DM.to||DM.busy)return;const text=($('#dmText')||{}).value||'';if(text.trim().length<2)return toast('বার্তা লিখুন');
   DM.sp=!!($('#dmSp')||{}).checked;DM.busy=true;render();
   const r=await postJSON(DM_URL,{action:'send',...a,to:DM.to.id,text,sp:DM.sp,...(DM.re?{re:DM.re}:{})},20000);DM.busy=false;
-  if(r.ok){toast('বার্তা পাঠানো হয়েছে ✅');DM.sp=false;if(DM.re){go('inbox')}else go('dir')}
+  if(r.ok){toast('বার্তা পাঠানো হয়েছে ✅');DM.sp=false;if(DM.re)go('inbox');else if(!navBack())go('dir')}
   else{render();const t=$('#dmText');if(t)t.value=text;toast(r.error&&/[া-৿]/.test(r.error)?r.error:r.status===401?'আবার লগইন করুন':r.status===404?'এই ব্যক্তিকে বার্তা পাঠানো যাচ্ছে না':'এখন হলো না, আবার চেষ্টা করুন')}},
  async dmDel(e){const a=dmAuth();if(!a)return;const mid=e.dataset.id;const r=await postJSON(DM_URL,{action:'del',...a,mid},15000);if(r.ok){DM.items=DM.items.filter(x=>x.mid!==mid);dmPaint()}else toast('এখন মোছা গেল না')},
  dmReload(){LOAD.inbox()}

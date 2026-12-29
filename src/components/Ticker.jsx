@@ -12,7 +12,7 @@ export default function Ticker({ notice, lang }) {
   const extra = lang === 'bn' ? EXTRA_BN : EXTRA_EN;
   // The chick-sale (booking) announcement is no longer shown, wherever the notice was saved from.
   // the old default text (saved earlier) is swapped for the new evergreen notice
-  const base = (isOldNotice(notice) ? INITIAL_TICKER_NOTICE : (notice || '')).split(/(?<=[।.!])\s*/).filter((x) => x && !x.includes('বাচ্চার বুকিং')).join(' ');
+  const base = ((isOldNotice(notice) ? INITIAL_TICKER_NOTICE : (notice || '')).match(/[^।.!]*[।.!]\s*|[^।.!]+$/g) || []).map((x) => x.trim()).filter((x) => x && !x.includes('বাচ্চার বুকিং')).join(' ');
   const text = base.includes(extra) ? base : `${base}   •   ${extra}`;
   // one notice per item, with a gold diamond between them, so the line reads as a tidy list
   const items = text.split(/\s*•\s*/).map((x) => x.trim()).filter(Boolean);

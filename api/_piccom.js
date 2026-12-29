@@ -46,7 +46,7 @@ async function banned(dev, ip) {
   return banCache.devs.includes(dev) || banCache.ips.includes(ip);
 }
 const hits = new Map();
-const tooMany = (k) => { const now = Date.now(); const a = (hits.get(k) || []).filter((t) => now - t < 60000); a.push(now); if (hits.size > 3000) hits.clear(); hits.set(k, a); return a.length > 20; };
+const tooMany = (k, max = 20) => { const now = Date.now(); const a = (hits.get(k) || []).filter((t) => now - t < 60000); a.push(now); if (hits.size > 3000) hits.clear(); hits.set(k, a); return a.length > max; };
 
 /** The admin deleted a picture: its likes and comments go too. Never throws. */
 export async function dropPicture(pic) {
@@ -88,7 +88,7 @@ export default async function picCommentHandler(req, res) {
       if (!/^[a-z0-9]{16,40}$/.test(devRaw)) return bad(400, 'অ্যাপটি নতুন করে খুলুন');
       const dev = devHash(devRaw); const ip = ipHash(ipOf(req));
       if (await banned(dev, ip)) return bad(403, 'আপনি এখন এটা করতে পারবেন না');
-      if (tooMany(`d${dev}`) || tooMany(`i${ip}`)) return bad(429, 'একটু থামুন, কিছুক্ষণ পরে আবার চেষ্টা করুন');
+      if (tooMany(`d${dev}`) || tooMany(`i${ip}`, 200)) return bad(429, 'একটু থামুন, কিছুক্ষণ পরে আবার চেষ্টা করুন');
 
       if (body.action === 'del' || body.action === 'report') {
         const id = String(body.id || '');
@@ -135,9 +135,9 @@ export default async function picCommentHandler(req, res) {
       const [there, rows, pf] = await Promise.all([exists(), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 }), body.gid && body.gauth ? authProfileLite(body.gid, body.gauth) : null]);
       if (!there) return bad(404, gone);
       const now = Date.now();
-      const mine = rowsOk(rows).filter((r) => r.data.dev === dev || r.data.ip === ip);
-      const since = (ms) => mine.filter((r) => now - partsOf(idOf(r.path)).t < ms);
-      if (since(60000).length >= 4 || since(600000).length >= 15) return bad(429, 'একটু থামুন, অনেক কমেন্ট হয়ে গেছে');
+      const all = rowsOk(rows); const mine = all.filter((r) => r.data.dev === dev);
+      const since = (ms, l = mine) => l.filter((r) => now - partsOf(idOf(r.path)).t < ms);
+      if (since(60000).length >= 4 || since(600000).length >= 15 || since(60000, all.filter((r) => r.data.ip === ip)).length >= 20) return bad(429, 'একটু থামুন, অনেক কমেন্ট হয়ে গেছে');
       if (since(300000).some((r) => r.data.dev === dev && r.data.text === text)) return bad(400, 'এই কমেন্ট আপনি একটু আগেই দিয়েছেন');
       const id = `c-${pic}-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
       const pt = pf ? await tagOf(body.gid, pf.k) : '';

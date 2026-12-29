@@ -82,7 +82,7 @@ async function act(req, res, body) {
   const dev = devHash(devRaw); const ip = ipHash(ipOf(req));
   const b = await bans();
   if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন এটা করতে পারবেন না' });
-  if (tooMany(`a${dev}`, 20) || tooMany(`a${ip}`, 20)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  if (tooMany(`a${dev}`, 20) || tooMany(`a${ip}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
   const id = String(body.id || '');
   if (!ID_RE.test(id)) return res.status(400).json({ success: false, error: 'পাওয়া যায়নি' });
   const key = `${PREFIX}${id}`;
@@ -160,8 +160,9 @@ export default async function wantedHandler(req, res) {
       if (img?.error) return res.status(400).json({ success: false, error: img.error });
       const now = Date.now();
       const recent = await readDocsRange(PREFIX, { limit: 200 });
-      const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
-      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 3) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক লেখা হয়ে গেছে' });
+      const mine = recent.filter((r) => r.data && r.data.dev === dev);
+      const net = recent.filter((r) => r.data && r.data.ip === ip); // whole network: far looser, many phones share one address
+      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 3 || net.filter((r) => now - tsOf(r.path) < 60000).length >= 15) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক লেখা হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 12) return res.status(429).json({ success: false, error: 'অনেক লেখা হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
       if (!re && mine.filter((r) => !r.data.re && now - tsOf(r.path) < 864e5).length >= 5) return res.status(429).json({ success: false, error: 'আজ অনেক পোস্ট হয়ে গেছে, কাল আবার দিন' });
       if (text && mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই লেখা আপনি একটু আগেই পাঠিয়েছেন' });

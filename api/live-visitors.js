@@ -189,7 +189,7 @@ const APP_ID_RE = /^[a-z0-9]{16,40}$/;
 const APP_NOW_MS = 5 * 60 * 1000;
 const APP_KEEP_MS = 60 * 86400000;
 const APP_REPEAT_MS = 45 * 1000; // the same phone asking again sooner is not written again
-const APP_IDS_PER_IP = 300; // new ids per hour from one address (mobile networks share addresses, so generous)
+const APP_IDS_PER_IP = 400; // new ids per hour from one address (mobile networks share addresses, so generous)
 const appSeen = new Map(); // id -> { t, src }
 const appIps = new Map(); // ip -> { since, ids:Set } (memory only, to slow down made-up ids)
 

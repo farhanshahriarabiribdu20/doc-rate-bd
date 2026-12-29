@@ -72,7 +72,7 @@ export default async function handler(req, res) {
     if (act === 'exists') return res.status(200).json({ success: true, exists: !!(await getDoc(path)) });
     if (act === 'gin' || act === 'greg') {
       if (!body.id.startsWith('g-')) return res.status(400).json({ success: false, error: 'bad id' });
-      if (tooMany(`g${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });
+      if (tooMany(`g${ip}`, 300)) return res.status(429).json({ success: false, error: 'too many' });
       const doc = await getDoc(path);
       if (act === 'gin') {
         if (!doc) return res.status(200).json({ success: true, exists: false });
@@ -112,7 +112,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ success: true });
     }
     // uploads are counted per profile: many phones share one mobile-network address
-    if (act === 'put' ? tooMany(`p${body.id}`, 60) || tooMany(`P${ip}`, 1500) : tooMany(`l${ip}`, 60)) return res.status(429).json({ success: false, error: 'too many' });
+    if (act === 'put' ? tooMany(`p${body.id}`, 60) || tooMany(`P${ip}`, 1500) : tooMany(`l${body.id}`, 60) || tooMany(`l${ip}`, 600)) return res.status(429).json({ success: false, error: 'too many' });
     const doc = await getDoc(path);
     if (!doc) return res.status(404).json({ success: false, error: 'not found' });
     if (act === 'setc') {

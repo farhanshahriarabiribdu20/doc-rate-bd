@@ -153,8 +153,8 @@ Object.assign(A,{
  async rateAd(e){if(adBusy)return;adBusy=true;const id=e.dataset.id,n=Number(e.dataset.n),r=await postJSON('/api/market',{action:'rate',id,stars:n});adBusy=false;sell.rate='';
   if(r.ok||r.status===409){keep('fn_rated_listings',{...store('fn_rated_listings',{}),[id]:n});if(r.ok){const it=(NET.market.data||[]).find(x=>x.id===id);if(it)(NET.market.data||[]).forEach(x=>{if(x.phone===it.phone)x.rating=r.rating})}toast(r.ok?'ধন্যবাদ, রেটিং যোগ হয়েছে':r.error)}else toast(r.error||'রেটিং দেওয়া যায়নি');
   if(view==='sell')sellList()},
- shareAd(e){const it=(NET.market.data||[]).find(x=>x.id===e.dataset.id);if(!it)return;const u=UNITS[it.unit]||UNITS.kg;
-  shareText(`${prodName(it)} বিক্রি হবে: ${fmt(Number(it.quantity)||0)} ${u[0]}, ${pos(it.price)?'৳'+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}\n📍 ${it.location}\n📞 ${it.sellerName}: ${it.phone}\n\nআরও বিজ্ঞাপন: https://fosholnexa.com/?tab=market`)},
+ shareAd(e){const it=[...(NET.market.data||[]),...(NET.wanted.data||[])].find(x=>x.id===e.dataset.id);if(!it)return;const u=UNITS[it.unit]||UNITS.kg;
+  shareText(`${prodName(it)} ${it.kind==='buy'?'কিনতে চাই':'বিক্রি হবে'}: ${fmt(Number(it.quantity)||0)} ${u[0]}, ${pos(it.price)?'৳'+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'}\n📍 ${it.location}\n📞 ${it.sellerName}: ${it.phone}\n\nআরও বিজ্ঞাপন: https://fosholnexa.com/?tab=market`)},
  openPic(e){pic=e.dataset.src;paintPic()},
  closePic(){pic='';paintPic()},
  postAd,
