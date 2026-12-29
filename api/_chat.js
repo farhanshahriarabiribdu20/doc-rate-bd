@@ -133,7 +133,7 @@ const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.na
 // "ঠিক আছে / ভুল": other people check an answer. One vote per phone per answer (it can be changed or taken back). A vote
 // also writes a tiny "vote" row into the same time-ordered list, so phones that only ask for newer rows see the new totals.
 const voteHits = new Map();
-const voteTooMany = (k) => { const now = Date.now(); const a = (voteHits.get(k) || []).filter((t) => now - t < 60000); a.push(now); voteHits.set(k, a); if (voteHits.size > 3000) voteHits.clear(); return a.length > 20; };
+const voteTooMany = (k, max = 20) => { const now = Date.now(); const a = (voteHits.get(k) || []).filter((t) => now - t < 60000); a.push(now); voteHits.set(k, a); if (voteHits.size > 3000) voteHits.clear(); return a.length > max; };
 async function vote(req, res, body) {
   const id = String(body.id || ''); const v = Number(body.v);
   const devRaw = str(body.dev, 40);
@@ -141,7 +141,7 @@ async function vote(req, res, body) {
   const dev = hash(devRaw); const ip = ipHash(ipOf(req));
   const b = await bans();
   if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মতামত দিতে পারবেন না' });
-  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন, অনেক মতামত দেওয়া হয়ে গেছে' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন, অনেক মতামত দেওয়া হয়ে গেছে' });
   const key = `${PREFIX}${id}`;
   const msg = await getDoc(key);
   if (!msg || typeof msg.text !== 'string' || msg.t === 'vote') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
@@ -164,7 +164,7 @@ async function react(req, res, body) {
   const dev = hash(devRaw); const ip = ipHash(ipOf(req));
   const b = await bans();
   if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন এটা করতে পারবেন না' });
-  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
   const key = `${PREFIX}${id}`;
   const msg = await getDoc(key);
   if (!msg || typeof msg.text !== 'string' || msg.t === 'vote' || msg.t === 'react') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
@@ -182,7 +182,7 @@ async function delOwn(req, res, body) {
   const devRaw = str(body.dev, 40);
   if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'মোছা যায়নি' });
   const dev = hash(devRaw); const ip = ipHash(ipOf(req));
-  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
   const key = `${PREFIX}${id}`;
   const msg = await getDoc(key);
   if (!msg || typeof msg.text !== 'string' || msg.t === 'vote' || msg.t === 'react' || msg.t === 'del') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
@@ -204,7 +204,7 @@ async function editOwn(req, res, body) {
   const dev = hash(devRaw); const ip = ipHash(ipOf(req));
   const b = await bans();
   if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন এটা করতে পারবেন না' });
-  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
   const key = `${PREFIX}${id}`;
   const msg = await getDoc(key);
   if (!msg || typeof msg.text !== 'string' || msg.t === 'vote' || msg.t === 'react' || msg.t === 'del' || msg.t === 'edit') return res.status(404).json({ success: false, error: 'মেসেজটি আর নেই' });
@@ -222,7 +222,7 @@ async function closeQ(req, res, body) {
   const id = String(body.id || ''); const devRaw = str(body.dev, 40);
   if (!/^m-\d{13}-[a-f0-9]{6}$/.test(id) || !/^[a-z0-9]{16,40}$/.test(devRaw)) return res.status(400).json({ success: false, error: 'এখন হলো না' });
   const dev = hash(devRaw);
-  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ipHash(ipOf(req))}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ipHash(ipOf(req))}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
   const key = `${PREFIX}${id}`;
   const msg = await getDoc(key);
   if (!msg || typeof msg.text !== 'string' || !msg.q) return res.status(404).json({ success: false, error: 'প্রশ্নটি আর নেই' });
@@ -244,7 +244,7 @@ async function seenMark(req, res, body) {
   const dev = hash(devRaw); const ip = ipHash(ipOf(req));
   const b = await bans();
   if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(200).json({ success: true });
-  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`, 200)) return res.status(429).json({ success: false });
   let n = str(body.name, 30);
   if (RESERVED_NAME.test(n) || LINK_RE.test(n)) n = '';
   await putDoc(`${SEEN_PREFIX}${dev}.json`, { id, n, t: Date.now() });
@@ -368,8 +368,9 @@ export default async function chatHandler(req, res) {
       const cid = /^[a-f0-9]{16}$/.test(String(body.cid || '')) ? String(body.cid) : '';
       const again = cid && recent.find((r) => r.data?.cid === cid && r.data.dev === dev);
       if (again) return res.status(200).json({ success: true, id: idOf(again.path), who: dev });
-      const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
-      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
+      const mine = recent.filter((r) => r.data && r.data.dev === dev);
+      const net = recent.filter((r) => r.data && r.data.ip === ip); // whole network: far looser, many phones share one address
+      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 4 || net.filter((r) => now - tsOf(r.path) < 60000).length >= 20) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক মেসেজ হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 15) return res.status(429).json({ success: false, error: 'অনেক মেসেজ হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
       if (text && mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই মেসেজ আপনি একটু আগেই পাঠিয়েছেন' });
       if (img && mine.filter((r) => r.data.img && now - tsOf(r.path) < 864e5).length >= 10) return res.status(429).json({ success: false, error: 'আজ অনেক ছবি দেওয়া হয়ে গেছে, কাল আবার দিন' });

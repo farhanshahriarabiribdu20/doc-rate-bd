@@ -102,7 +102,7 @@ async function rowsFrom(id) {
 }
 
 const voteHits = new Map();
-const voteTooMany = (k) => { const now = Date.now(); const a = (voteHits.get(k) || []).filter((t) => now - t < 60000); a.push(now); voteHits.set(k, a); if (voteHits.size > 3000) voteHits.clear(); return a.length > 20; };
+const voteTooMany = (k, max = 20) => { const now = Date.now(); const a = (voteHits.get(k) || []).filter((t) => now - t < 60000); a.push(now); voteHits.set(k, a); if (voteHits.size > 3000) voteHits.clear(); return a.length > max; };
 async function vote(req, res, body) {
   const id = String(body.id || ''); const v = Number(body.v);
   const devRaw = clean(body.dev, 40);
@@ -110,7 +110,7 @@ async function vote(req, res, body) {
   const dev = hash(devRaw); const ip = ipHash(ipOf(req));
   const b = await bans();
   if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন মতামত দিতে পারবেন না' });
-  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন, অনেক মতামত দেওয়া হয়ে গেছে' });
+  if (voteTooMany(`d${dev}`) || voteTooMany(`i${ip}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন, অনেক মতামত দেওয়া হয়ে গেছে' });
   const key = `${PREFIX}${id}`;
   const row = await getDoc(key);
   if (!row || typeof row.text !== 'string' || tsOf(key) < Date.now() - KEEP_DAYS * 864e5) return res.status(404).json({ success: false, error: 'লেখাটি আর নেই' });
@@ -135,7 +135,7 @@ async function social(req, res, body) {
   const dev = hash(devRaw); const ip = ipHash(ipOf(req));
   const b = await bans();
   if (b.devs.includes(dev) || b.ips.includes(ip)) return res.status(403).json({ success: false, error: 'আপনি এখন এটা করতে পারবেন না' });
-  if (voteTooMany(`s${dev}`) || voteTooMany(`s${ip}`)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
+  if (voteTooMany(`s${dev}`) || voteTooMany(`s${ip}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
   if (body.action === 'view') {
     const ids = (Array.isArray(body.ids) ? body.ids : []).filter((i) => ID_RE.test(String(i))).slice(0, 8);
     for (const id of ids) {
@@ -228,8 +228,9 @@ export default async function communityHandler(req, res) {
       if (img?.error) return res.status(400).json({ success: false, error: img.error });
       const now = Date.now();
       const recent = await readDocsRange(PREFIX, { limit: 200 });
-      const mine = recent.filter((r) => r.data && (r.data.dev === dev || r.data.ip === ip));
-      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 3) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক লেখা হয়ে গেছে' });
+      const mine = recent.filter((r) => r.data && r.data.dev === dev);
+      const net = recent.filter((r) => r.data && r.data.ip === ip); // whole network: far looser, many phones share one address
+      if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 3 || net.filter((r) => now - tsOf(r.path) < 60000).length >= 15) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক লেখা হয়ে গেছে' });
       if (mine.filter((r) => now - tsOf(r.path) < 600000).length >= 12) return res.status(429).json({ success: false, error: 'অনেক লেখা হয়ে গেছে, কিছুক্ষণ পরে লিখুন' });
       if (img && mine.filter((r) => r.data.img && now - tsOf(r.path) < 864e5).length >= 10) return res.status(429).json({ success: false, error: 'আজ অনেক ছবি দেওয়া হয়ে গেছে, কাল আবার দিন' });
       if (mine.some((r) => r.data.text === text && now - tsOf(r.path) < 300000)) return res.status(400).json({ success: false, error: 'এই লেখা আপনি একটু আগেই পাঠিয়েছেন' });

@@ -40,7 +40,7 @@ async function callback(req, res) {
   const { code, state, error } = req.query || {};
   if (!googleReady()) return page(res, false, 'Google লগইন এখন চালু নেই');
   if (error || !V_RE.test(String(state || '')) || typeof code !== 'string' || code.length > 2000) return page(res, false, 'Google লগইন হয়নি');
-  if (tooMany(`c${ipOf(req)}`, 40)) return page(res, false, 'অনেকবার চেষ্টা হয়েছে, একটু পরে করুন');
+  if (tooMany(`c${ipOf(req)}`, 300)) return page(res, false, 'অনেকবার চেষ্টা হয়েছে, একটু পরে করুন');
   try {
     const { id: cid, secret } = cfg();
     const r = await fetch(process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token', {
@@ -67,7 +67,7 @@ async function callback(req, res) {
 // APK 24+: Google's own account sheet inside the app (Credential Manager) hands the phone an id_token for our web client id.
 // It did not come from our own token exchange, so Google's tokeninfo endpoint checks the signature and expiry for us.
 async function nativeLogin(body, ip, res) {
-  if (tooMany(`n${ip}`, 30)) return res.status(429).json({ success: false, error: 'too many' });
+  if (tooMany(`n${ip}`, 300)) return res.status(429).json({ success: false, error: 'too many' });
   const tok = String(body.token || '');
   if (tok.length < 100 || tok.length > 4000 || tok.split('.').length !== 3) return res.status(400).json({ success: false, error: 'bad data' });
   const cid = cfg().id;
@@ -97,13 +97,13 @@ export default async function handler(req, res) {
     if (!V_RE.test(String(body.v || ''))) return res.status(400).json({ success: false, error: 'bad data' });
     const state = sha(body.v).slice(0, 32);
     if (body.action === 'start') {
-      if (tooMany(`s${ip}`, 30)) return res.status(429).json({ success: false, error: 'too many' });
+      if (tooMany(`s${ip}`, 300)) return res.status(429).json({ success: false, error: 'too many' });
       const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
       u.search = new URLSearchParams({ client_id: cfg().id, redirect_uri: redirectUri(req), response_type: 'code', scope: 'openid email profile', state, prompt: 'select_account' }).toString();
       return res.status(200).json({ success: true, enabled: true, url: u.toString() });
     }
     if (body.action === 'poll') {
-      if (tooMany(`p${ip}`, 500)) return res.status(429).json({ success: false, error: 'too many' });
+      if (tooMany(`p${ip}`, 5000)) return res.status(429).json({ success: false, error: 'too many' });
       const d = await getDoc(`gl/${state}.json`);
       if (!d) return res.status(200).json({ success: true, enabled: true, pending: true });
       if (Date.now() - d.t > TTL) { await delDocs([`gl/${state}.json`]); return res.status(200).json({ success: true, enabled: true, pending: true }); }

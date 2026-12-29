@@ -159,7 +159,9 @@ export default async function handler(req, res) {
       const v = validate(body);
       if (v.error) return res.status(400).json({ success: false, error: v.error });
 
-      const hash = ipHash(req);
+      const pi = await senderId(body.gid, body.gauth);
+      // a logged-in sender is counted by the profile, not by the address (phones of one mobile network share it)
+      const hash = pi ? createHash('sha256').update(`fn-rs:${pi}`).digest('hex').slice(0, 8) : ipHash(req);
       const gate = await allow('submission');
       if (!gate.ok) return res.status(429).json({ success: false, code: 'BUDGET', error: gate.error });
 
@@ -174,7 +176,6 @@ export default async function handler(req, res) {
       if (typo) return res.status(400).json({ success: false, code: 'FAR', error: typo });
 
       const trusted = v.kind === 'ready' ? await trustedFor(body.gid, body.gauth, v.targetId) : null;
-      const pi = await senderId(body.gid, body.gauth);
       const entry = {
         id: `rs-${hash}-${Date.now()}-${randomBytes(3).toString('hex')}`,
         kind: v.kind,

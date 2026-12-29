@@ -189,7 +189,9 @@ async function reportsHandler(req, res, districts) {
   }
   if (!Object.keys(f).length) return res.status(400).json({ success: false, error: 'অন্তত একটি রেট লিখুন।' });
   const today = dhakaDay();
-  const h = clientHash(req);
+  // a logged-in sender is counted by the profile: many phones of one mobile network share one address, and the next farmer's rate replaced the earlier one's
+  const who = await senderId(body.gid, body.gauth);
+  const h = who ? createHash('sha256').update(`fn-rp:${who}`).digest('hex').slice(0, 10) : clientHash(req);
   if (ipDay.date !== today) { ipDay.date = today; ipDay.n = new Map(); }
   const used = ipDay.n.get(h) || 0;
   if (used >= REPORT_IP_DAILY) return res.status(429).json({ success: false, error: 'আজকের জন্য আর রেট পাঠানো যাবে না। কাল আবার চেষ্টা করুন।' });
@@ -211,7 +213,7 @@ async function reportsHandler(req, res, districts) {
   const firstToday = Object.keys(f).some((k) => prev?.f?.[k] === undefined);
   // the same person sending another bird keeps the earlier ones; the same field is replaced (one voice per person)
   const list = (d[district] || []).filter((r) => r.h !== h);
-  const i = (await senderId(body.gid, body.gauth)) || prev?.i || '';
+  const i = who || prev?.i || '';
   list.push({ f: { ...(prev?.f || {}), ...f }, t: Date.now(), h, n: name || prev?.n || '', ...(await isAdminPhone(body.gid, body.gauth) ? { a: 1 } : {}), ...(i ? { i } : {}) });
   d[district] = list.slice(-REPORT_KEEP);
   await writeFresh(REPORTS_PATH, { date: today, d }, stored?.v);

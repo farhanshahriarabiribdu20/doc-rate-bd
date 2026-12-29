@@ -82,7 +82,7 @@ LOAD.contact=()=>need('site');
 Object.assign(CHANGE,{fbk(el){feedback.kind=el.value}});
 Object.assign(INPUT,{fbt(el){feedback.text=el.value},fbn(el){feedback.name=el.value},fbp(el){feedback.phone=el.value}});
 Object.assign(A,{
- shareApp(){shareText('খামারিদের জন্য FosholNexa অ্যাপ: https://fosholnexa.com/app')},
+ shareApp(){shareText('🐔 খামারিদের জন্য ফ্রি অ্যাপ ফসল নেক্সা: আজকের বাজারদর, ব্যাচের হিসাব, রোগের লক্ষণ আর কেনা-বেচা এক জায়গায়।\n\nPlay Store থেকে নামান:\n'+PLAYLINK)},
  async sendFeedback(){if(feedback.sending)return;if(!feedback.text.trim())throw 'আপনার কথা লিখুন';fbCheck();feedback.sending=true;const btn=$('#go');btn.disabled=true;
   const r=await postJSON('/api/feedback',{category:feedback.kind,name:feedback.name.trim(),phone:feedback.phone.trim(),feedback:feedback.text.trim(),website:$('#hp')?.value||''});
   feedback.sending=false;if(btn.isConnected)btn.disabled=false;

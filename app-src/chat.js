@@ -71,8 +71,8 @@ const chatHue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;
 const RX=['👍','❤','😂','😮','🙏'];
 const myRx=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_rx')||'{}')||{}}catch(e){return{}}};
 // phone numbers inside a message can be tapped to call (links stay refused by the server)
-function chatText(t){const bnD='০১২৩৪৫৬৭৮৯',e=String(t).replace(/[০-৯]/g,c=>bnD.indexOf(c)),re=/(?<!\d)(?:\+?88)?(01[3-9]\d{8})(?!\d)/g;let out='',i=0,m;
- while((m=re.exec(e))){out+=esc(String(t).slice(i,m.index))+`<a class="tel" href="tel:${m[1]}" data-nolink="1">${esc(String(t).slice(m.index,m.index+m[0].length))}</a>`;i=m.index+m[0].length}
+function chatText(t){const bnD='০১২৩৪৫৬৭৮৯',e=String(t).replace(/[০-৯]/g,c=>bnD.indexOf(c)),re=/(?:\+?88)?(01[3-9]\d{8})(?!\d)/g;let out='',i=0,m; // no look-behind: iPhones before iOS 16.4 cannot read it and the whole page stayed empty
+ while((m=re.exec(e))){if(m.index&&/\d/.test(e[m.index-1])){re.lastIndex=m.index+1;continue}out+=esc(String(t).slice(i,m.index))+`<a class="tel" href="tel:${m[1]}" data-nolink="1">${esc(String(t).slice(m.index,m.index+m[0].length))}</a>`;i=m.index+m[0].length}
  return out+esc(String(t).slice(i))}
 function rxBar(m){const c=CHAT.rxT[m.id]||m.rx||{},mine=myRx()[m.id]||'',ks=RX.filter(k=>c[k]);return ks.length?`<div class="rxs">${ks.map(k=>`<button class="rx ${mine===k?'on':''}" data-act="chatReact" data-id="${m.id}" data-e="${k}">${k} ${bn(c[k])}</button>`).join('')}</div>`:''}
 const CI={plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
