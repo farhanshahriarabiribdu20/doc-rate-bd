@@ -13,10 +13,10 @@ import { sendToAll } from './_push.js';
 
 const PATH = 'activity-note.json'; // { last:{kind: ms}, wait:{kind: held back}, day, n }
 const MIN = 60000;
-const GAP = { comm: 180 * MIN, wanted: 120 * MIN, sell: 180 * MIN, ready: 240 * MIN, doc: 240 * MIN, dir: 1440 * MIN };
+const GAP = { comm: 180 * MIN, wanted: 120 * MIN, sell: 180 * MIN, chick: 120 * MIN, ready: 240 * MIN, doc: 240 * MIN, dir: 1440 * MIN };
 const ANY_GAP = 60 * MIN;
 const DAY_MAX = 6;
-const URLS = { comm: '/app#comm', wanted: '/app#wanted', ready: '/?tab=ready', doc: '/?tab=doc', dir: '/app#dir' };
+const URLS = { comm: '/app#comm', wanted: '/app#wanted', chicks: '/app#chicks', chick: '/app#chicks', ready: '/?tab=ready', doc: '/?tab=doc', dir: '/app#dir' };
 const clip = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const bn = (n) => Number(n).toLocaleString('bn-BD');
 const topicOf = (mark) => (/^[a-f0-9]{8}$/.test(mark || '') ? `u-${mark}` : '');
@@ -49,7 +49,7 @@ export async function notifyNew(kind, { title, body, dev = '' }) {
   await putDoc(PATH, { last: { ...last, [kind]: now }, wait: { ...wait, [kind]: 0 }, day, n: n + 1 });
   const text = clip(body, 120) + (more ? ` · আরও ${bn(more)}টি নতুন` : '');
   await Promise.all([
-    sendFcm(kind === 'sell' ? 'market' : 'news', { title, body: text, id: `act-${kind}`, open: kind }, topicOf(dev), { key: 'act' }), // same id: a newer one replaces the older on the phone
+    sendFcm(kind === 'sell' ? 'market' : 'news', { title, body: text, id: `act-${kind}`, open: kind === 'chick' ? 'chicks' : kind }, topicOf(dev), { key: 'act' }), // same id: a newer one replaces the older on the phone
     kind === 'sell' ? null : sendToAll({ kind: kind === 'ready' || kind === 'doc' ? kind : 'news', title, body: text, url: URLS[kind], tag: `fn-act-${kind}`, budgetMs: 4000, only: (s) => !dev || s.d !== dev })
   ]);
   return { ok: true };
@@ -66,4 +66,4 @@ export async function notifyOne(mark, { title, body, open, id }) {
   ]);
 }
 
-export const notifyProfile = (pid) => sendFcm(`u-${pid}`, { title: '✉️ আপনার কাছে নতুন বার্তা এসেছে', body: 'কে লিখেছেন দেখতে চাপ দিন', id: 'dm', open: 'inbox' }, '', { ttl: PERSONAL_TTL });
+export const notifyProfile = (pid, note = { title: '✉️ আপনার কাছে নতুন বার্তা এসেছে', body: 'কে লিখেছেন দেখতে চাপ দিন', id: 'dm', open: 'inbox' }) => sendFcm(`u-${pid}`, note, '', { ttl: PERSONAL_TTL });

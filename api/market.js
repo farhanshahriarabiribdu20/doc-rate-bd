@@ -3,7 +3,8 @@ import { putImage, delImages, isSupabase, getDoc } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
-import { pubId } from './_dirlib.js';
+import { pubId, senderId } from './_dirlib.js';
+import { dropPicture } from './_piccom.js';
 import { later, notifyNew } from './_activity.js';
 import { devHash } from './_push.js';
 import { DISTRICTS } from '../src/data/districts.js';
@@ -28,6 +29,10 @@ import { DISTRICTS } from '../src/data/districts.js';
 const LISTINGS_PATH = 'market/listings.json';
 const USER_PREFIX = 'market/u/';
 const LISTING_TTL_MS = 30 * 24 * 3600 * 1000;
+// chick ads from the app's own form (`cb` = breed): a week, one per breed and seller a day, only with a login
+const CHICK_TTL_MS = 7 * 24 * 3600 * 1000;
+const CHICKS = { broiler: 'ব্রয়লার', color: 'কালার বার্ড', sonali: 'সোনালী', layer: 'লেয়ার', cock: 'কক', fayoumi: 'ফাওমি', desi: 'দেশি', duck: 'হাঁস', quail: 'কোয়েল', other: 'অন্যান্য' };
+const ttlOf = (it) => (it.cb ? CHICK_TTL_MS : LISTING_TTL_MS);
 const KEEP_MS = 30 * 24 * 3600 * 1000; // old listings are dropped after this
 const MAX_ACTIVE_PER_SELLER = 5; // per phone number
 const MAX_ACTIVE_PER_IP = 60; // one address = a whole mobile network, only against floods
@@ -167,7 +172,7 @@ const googleSeller = async (body, phone) => {
 
 const publicItem = (it) => ({
   id: it.id, kind: it.kind === 'buy' ? 'buy' : 'sell', sellerName: it.sellerName, phone: it.phone, product: it.product, customName: it.customName || '', age: it.age || 0, ageUnit: it.ageUnit || 'day', quantity: it.quantity, unit: it.unit,
-  price: it.price, location: it.location, district: it.district || '', details: it.details, imgs: it.imgs || [], createdAt: it.createdAt, expiresAt: it.expiresAt, gv: it.gv ? 1 : 0, ...(it.pi ? { pid: it.pi } : {})
+  price: it.price, location: it.location, district: it.district || '', details: it.details, imgs: it.imgs || [], ...(it.cb ? { cb: it.cb, cc: it.cc || '', cd: it.cd || '' } : {}), createdAt: it.createdAt, expiresAt: it.expiresAt, gv: it.gv ? 1 : 0, ...(it.pi ? { pid: it.pi } : {})
 });
 
 // Seller trust info shown next to a listing: admin-granted "verified" tick and buyers' star rating.
@@ -196,13 +201,17 @@ function validateListing(body) {
   if (location.length < 2) return { error: 'এলাকা/ঠিকানা লিখুন' };
   const district = DISTRICTS.includes(body.district) ? body.district : '';
   if (!district) return { error: 'জেলা বাছাই করুন' };
-  const customName = product === 'other' ? str(body.customName, 40) : '';
+  const cb = product === 'doc' && body.kind !== 'buy' && Object.hasOwn(CHICKS, String(body.cb || '')) ? body.cb : '';
+  const cc = cb ? str(body.cc, 30) : '';
+  const cd = cb && /^20\d\d-\d\d-\d\d$/.test(String(body.cd || '')) ? body.cd : '';
+  // the name every other list (website, older layouts) shows
+  const customName = cb ? `${cb === 'other' ? '' : `${CHICKS[cb]} `}বাচ্চা${cc ? ` · ${cc}` : ''}` : product === 'other' ? str(body.customName, 40) : '';
   const ageNum = body.age === '' || body.age === null || body.age === undefined ? 0 : Math.round(Number(body.age));
   if (!Number.isFinite(ageNum) || ageNum < 0 || ageNum > 3650) return { error: 'বয়স সঠিক দিন' };
   const ageUnit = ['day', 'week', 'month'].includes(body.ageUnit) ? body.ageUnit : 'day';
   const details = strMulti(body.details, 300);
   const kind = body.kind === 'buy' ? 'buy' : 'sell';
-  return { value: { kind, product, customName, age: ageNum, ageUnit, unit, quantity, price, location, district, details } };
+  return { value: { kind, product, customName, age: ageNum, ageUnit, unit, quantity, price, location, district, details, ...(cb ? { cb, cc, cd } : {}) } };
 }
 
 // ---------- posting (no account) ----------
@@ -223,6 +232,9 @@ async function postListing(body, req, res) {
   const phone = phoneMatch[1];
   const parsed = validateListing(body);
   if (parsed.error) return res.status(400).json({ success: false, error: parsed.error });
+  const chick = !!parsed.value.cb;
+  const who = chick ? await senderId(body.gid, body.gauth) : '';
+  if (chick && !who) return res.status(401).json({ success: false, error: 'বাচ্চার পোস্ট দিতে আগে Google দিয়ে লগইন করুন' });
   const pics = decodeImages(body.images);
   if (pics.error) return res.status(400).json({ success: false, error: pics.error });
   // a selling ad needs a picture (owner, 8 Dec 2026); 'wanted' ads have none
@@ -255,9 +267,10 @@ async function postListing(body, req, res) {
     if (activeOf((it) => it.userId === userId) >= MAX_ACTIVE_PER_SELLER) return { error: `এই নম্বরে একসাথে সর্বোচ্চ ${MAX_ACTIVE_PER_SELLER}টি বিজ্ঞাপন চালু রাখা যায়। আগেরটি বিক্রি/মুছে নতুন দিন`, status: 400 };
     if (activeOf((it) => it.ih === ih) >= MAX_ACTIVE_PER_IP) return { error: 'আপনার ডিভাইস থেকে অনেক বিজ্ঞাপন চালু আছে। আগেরগুলো বিক্রি/মুছে নতুন দিন', status: 429 };
     if (store.items.filter((it) => it.ih === ih && now - it.createdAt < 24 * 3600 * 1000).length >= MAX_POSTS_PER_IP_DAY) return { error: 'আজকের জন্য বিজ্ঞাপন দেওয়ার সীমা শেষ, কাল আবার চেষ্টা করুন', status: 429 };
+    if (chick && store.items.some((it) => it.cb === parsed.value.cb && (it.pr === who || it.userId === userId) && isActive(it) && now - it.createdAt < 24 * 3600 * 1000)) return { error: `আজ ${CHICKS[parsed.value.cb]} বাচ্চার একটা পোস্ট দেওয়া আছে। ওটা মুছে নতুন দিন, বা কাল আবার দিন`, status: 429 };
     const status = 'live';
     store.items.unshift({
-      id, userId, sellerName: name, phone, ...parsed.value, imgs, status, ih, ...(gv ? { gv: true, pi: gv } : {}), mk: hashKey(editKey), createdAt: now, expiresAt: now + LISTING_TTL_MS
+      id, userId, sellerName: name, phone, ...parsed.value, imgs, status, ih, ...(gv ? { gv: true, pi: gv } : {}), ...(who ? { pr: who, pi: who } : {}), mk: hashKey(editKey), createdAt: now, expiresAt: now + ttlOf(parsed.value)
     });
     dropped = prune(store, now);
     return { status };
@@ -268,7 +281,10 @@ async function postListing(body, req, res) {
     return res.status(outcome.status || 400).json({ success: false, error: outcome.error });
   }
   // Android app: a new ad is told to everybody under the shared limits of _activity.js (never at night, never to the seller's own phone)
-  if (outcome.status === 'live') {
+  if (outcome.status === 'live' && chick) {
+    const v = parsed.value;
+    await later(req, () => notifyNew('chick', { title: `🐥 ${CHICKS[v.cb]} বাচ্চা বিক্রি হবে`, body: [`${v.quantity.toLocaleString('bn-BD')} পিস`, v.price ? `৳${v.price.toLocaleString('bn-BD')}` : '', v.district].filter(Boolean).join(' · '), dev: /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '' }));
+  } else if (outcome.status === 'live') {
     await later(req, () => notifyNew('sell', { title: parsed.value.kind === 'buy' ? '🛒 কেউ কিনতে চায়' : '🛒 কেনা-বেচায় নতুন বিজ্ঞাপন', body: [AD_LABEL[parsed.value?.product] || '', str(body.district, 30)].filter(Boolean).join(' · ') || 'নতুন বিজ্ঞাপন এসেছে', dev: /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '' }));
   }
   return res.status(200).json({ success: true, id, editKey, status: outcome.status });
@@ -328,17 +344,18 @@ async function updateAction(body, res) {
     else if (op === 'sold') it.status = 'sold';
     else if (op === 'renew') {
       if (it.status === 'sold' || it.status === 'hidden') return { error: 'এই বিজ্ঞাপন নবায়ন করা যাবে না', status: 400 };
-      it.expiresAt = now + LISTING_TTL_MS;
+      it.expiresAt = now + ttlOf(it);
     }
     return {};
   }, (check) => {
     const it = check.items.find((x) => x.id === id);
     if (op === 'delete') return !it;
     if (op === 'sold') return !it || it.status === 'sold';
-    return !it || it.expiresAt >= now + LISTING_TTL_MS - 1000;
+    return !it || it.expiresAt >= now + ttlOf(it) - 1000;
   }, 'adedit');
   if (outcome.error) return res.status(outcome.status || 400).json({ success: false, error: outcome.error });
   if (removedImgs.length) await dropImages(removedImgs);
+  if (op === 'delete') await dropPicture(id); // its comments (never throws)
   return res.status(200).json({ success: true });
 }
 
@@ -366,6 +383,8 @@ async function adminAction(body, res) {
       if (sellerName.length < 2) return { error: 'বিক্রেতার নাম দিন', status: 400 };
       const parsed = validateListing({ ...f, district: DISTRICTS.includes(f.district) ? f.district : it.district });
       if (parsed.error) return { error: parsed.error, status: 400 };
+      if (it.cb && parsed.value.product === 'doc') delete parsed.value.customName; // the admin form does not know the breed
+      else if (it.cb) { delete it.cb; delete it.cc; delete it.cd; }
       Object.assign(it, parsed.value, { sellerName });
       return {};
     }
@@ -416,6 +435,7 @@ async function adminAction(body, res) {
   }, 'admin');
   if (outcome.error) return res.status(outcome.status || 400).json({ success: false, error: outcome.error });
   if (removedImgs.length) await dropImages(removedImgs);
+  if (op === 'delete') await dropPicture(id); // its comments (never throws)
   const s = outcome.store;
   return res.status(200).json({ success: true, items: s.items.map((it) => adminItem(it, now, s)), banned: s.banned, requireApproval: s.settings.requireApproval });
 }

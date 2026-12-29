@@ -14,7 +14,7 @@ const cmText=s=>esc(s).replace(/\n/g,'<br>');
 const cmHomeCard=()=>`<button class="card task cmslim" data-go="comm"><span class="cmi">👥</span><span class="cmtx"><b>ফসল নেক্সা পরিবার</b><small>এখানে আপনার অভিজ্ঞতা, পোস্ট এবং বিভিন্ন কিছু শেয়ার করতে পারেন ফেসবুকের মতো।</small></span><b>›</b></button>`;
 // ---- Facebook-style feed (owner, 11 Dec 2026) ----
 const CM_TAG={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার',admin:'অ্যাডমিন'};
-const CM_FLT=[['all','সব পোস্ট'],['q','প্রশ্ন'],['d','আলোচনা'],['img','ছবি'],['b','ব্যাচ রিপোর্ট'],['saved','সংরক্ষিত']];
+const CM_FLT=[['all','সব পোস্ট'],['chick','বাচ্চা বিক্রি'],['q','প্রশ্ন'],['d','আলোচনা'],['img','ছবি'],['b','ব্যাচ রিপোর্ট'],['saved','সংরক্ষিত']];
 const CMI={like:'<svg viewBox="0 0 24 24"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0l4-8a2 2 0 0 1 2 2v4h5.2a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 16.9 20H7"/></svg>',
  cmt:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',eye:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  share:'<svg viewBox="0 0 24 24"><path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 1-7 4-12 11-12z"/></svg>',save:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
@@ -46,7 +46,7 @@ function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!
  <div class="cmbtns"><button class="btn gold" data-act="cmSend" id="cmsend">${CM.sending?'পাঠানো হচ্ছে…':re?'উত্তর পাঠান':'পোস্ট করুন'}</button><button class="small" data-act="cmCancel">বাতিল</button></div>${hp}</div>`}
 function cmTopBox(){if(!CM.enabled)return '';if(CM.compose&&!CM.re)return cmComposer('');
  return `<div class="card cmstart"><div class="cmsr">${cmAv(cmMe()||'?').replace('</span>',(!avOffNow()&&gpic(PF.local)?avImg(gpic(PF.local)):'')+'</span>')}<button class="cmfake" data-act="cmNew">আপনার মনে কী আছে? লিখুন…</button></div>
- <div class="cmqk"><button data-act="cmNewPhoto"><i class="g">${CMI.img}</i>ছবি পোস্ট</button><button data-act="cmNewQ"><i class="o">${CMI.q}</i>প্রশ্ন করুন</button><button data-act="cmNewB"><i class="b">${CMI.chart}</i>ব্যাচ রিপোর্ট</button></div></div>`}
+ <div class="cmqk"><button data-act="cmNewPhoto"><i class="g">${CMI.img}</i>ছবি পোস্ট</button><button data-act="cmNewQ"><i class="o">${CMI.q}</i>প্রশ্ন করুন</button><button data-act="cmNewB"><i class="b">${CMI.chart}</i>ব্যাচ রিপোর্ট</button><button class="cmqc" data-act="chNew"><img src="${IMG.chick}" alt="">বাচ্চা বিক্রি</button></div></div>`}
 function cmVoteBar(m){const mine=cmMine(m),mv=cmVotes()[m.id]||0;
  const badge=m.up>=3&&m.up>=2*m.down?'<em class="newb ok">বেশি জন ঠিক বলেছেন</em>':m.down>=3&&m.down>m.up?'<em class="newb bad">সন্দেহজনক, যাচাই করে নিন</em>':'';
  if(mine)return `<div class="votes"><small>${bn(m.up)} জন ঠিক · ${bn(m.down)} জন ভুল বলেছেন</small>${badge}</div>`;
@@ -81,9 +81,13 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CM.enabled)return fill('#cmlist','<div class="card">খামারি আড্ডা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(CM.flt==='saved'){const sv=cmSaved();return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
- fill('#cmlist',(posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
- cmWatch()}
-PART.comm=cmPaint;
+ if(CM.flt==='chick'){fill('#cmlist',chFeed());return pcLoad()}
+ // the newest chick ads stand between the posts, in time order (max 5, so they never crowd out the talk)
+ const ads=CM.flt==='all'&&!q?chAds().slice(0,5):[],mix=[...posts.map(p=>[p.t,()=>cmPost(p,reps.get(p.id)||[])]),...ads.map(x=>[x.createdAt,()=>chCard(x)])].sort((a,b)=>b[0]-a[0]);
+ fill('#cmlist',(mix.length?mix.map(x=>x[1]()).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
+ cmWatch();if(ads.length)pcLoad()}
+// a background read must not repaint the box somebody is writing in
+PART.comm=()=>{if(document.activeElement&&document.activeElement.id==='cmtext')return;cmPaint()};
 // view counting: a post counts once per device when it is mostly on screen; sent in one small batch
 let cmIO=null,cmQ=[],cmT=0;
 function cmWatch(){if(!('IntersectionObserver'in window)||view!=='comm')return;if(cmIO)cmIO.disconnect();const done=cmGet('fn_cm_viewed',{});
@@ -102,7 +106,7 @@ const cmRows=l=>arr(l).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),na
 async function cmOlder(){if(CM.older||!CM.next)return;CM.older=true;cmPaint();const from=CM.next;
  try{const {r,j}=await request(CM_URL+'&before='+from,{},12000);if(!r.ok||!j||!j.success)throw 0;if(from===CM.next){const have=new Set(CM.items.map(m=>m.id));CM.items=[...cmRows(j.items).filter(m=>!have.has(m.id)),...CM.items];CM.next=CM_ID.test(j.next||'')?j.next:''}}
  catch(e){toast('আগের পোস্ট আনা যায়নি, আবার চাপুন')}finally{CM.older=false;if(view==='comm')cmPaint()}}
-LOAD.comm=()=>{CM.items=[];CM.next='';CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad()};
+LOAD.comm=()=>{CM.items=[];CM.next='';CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad();need('market',{quiet:true})};
 Object.assign(INPUT,{cmname(el){CM.name=el.value},cmtext(el){CM.text=el.value},cmtopic(el){CM.topic=CM_LAB[el.value]?el.value:'other'},cmq(el){CM.q=el.value;clearTimeout(cmQT);cmQT=setTimeout(()=>{cmPaint();const i=$('#cmq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
 let cmQT=0;
 Object.assign(CHANGE,{async cmphoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;

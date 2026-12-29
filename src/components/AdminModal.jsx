@@ -1135,7 +1135,8 @@ function AdminModalContent({
             )}
 
             {activeTab === 'market' && (
-              <MarketAdminPanel data={market} loading={marketLoading} error={marketError} onReload={loadMarket} onAction={handleMarketAction} />
+              <><MarketAdminPanel data={market} loading={marketLoading} error={marketError} onReload={loadMarket} onAction={handleMarketAction} />
+              <PicCommentsCard adminKey={adminKey} ads images={(market?.items || []).map((i) => ({ id: i.id, caption: i.customName || i.sellerName }))} /></>
             )}
 
             {activeTab === 'analytics' && <AnalyticsPanel adminKey={adminKey} rates={rates} />}
