@@ -528,6 +528,15 @@ export async function saveAppNote(key, note) {
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Videos shown in the app. action: undefined = list, {action:'set', id, c?, h?}, {action:'add', url, title?}. */
+export async function videosAdmin(key, body) {
+  try {
+    const res = await fetch(`/api/gallery?vids=1&admin=1&t=${Date.now()}`, body ? { method: 'POST', headers: adminHeaders(key), body: JSON.stringify(body) } : { headers: adminHeaders(key), cache: 'no-store' });
+    const d = await json(res);
+    return { ok: res.ok && d?.success === true, videos: Array.isArray(d?.videos) ? d.videos : null, code: d?.code || '', error: d?.error || '' };
+  } catch { return { ok: false, videos: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Today's ready-bird / egg country price typed by the admin: { r, p, d, t } or null. */
 export async function fetchReadyQuick() {
   try {
