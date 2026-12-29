@@ -47,7 +47,7 @@ function EditForm({ it, onSave, onCancel }) {
           </select>
         </div>
         {f.product === 'other' && <div><label className={lbl}>পণ্যের নাম</label><input className={fld} value={f.customName} onChange={set('customName')} maxLength={40} /></div>}
-        {!it.bs && <div><label className={lbl}>পরিমাণ</label><input type="number" min="1" step="any" className={fld} value={f.quantity} onChange={set('quantity')} /></div>}
+        {!it.bs && !it.ez && <div><label className={lbl}>পরিমাণ</label><input type="number" min="1" step="any" className={fld} value={f.quantity} onChange={set('quantity')} /></div>}
         <div>
           <label className={lbl}>একক</label>
           <select className={fld} value={f.unit} onChange={set('unit')}>{UNIT_OPTIONS.map((u) => <option key={u.key} value={u.key}>{u.bn}</option>)}</select>
@@ -57,7 +57,7 @@ function EditForm({ it, onSave, onCancel }) {
           <label className={lbl}>বয়সের একক</label>
           <select className={fld} value={f.ageUnit} onChange={set('ageUnit')}>{AGE_UNITS.map((u) => <option key={u.key} value={u.key}>{u.bn}</option>)}</select>
         </div>
-        {!it.bs && <div className="col-span-2"><label className={lbl}>দাম (৳) — ফাঁকা বা ০ হলে "দর আলোচনা সাপেক্ষে"</label><input type="number" min="0" step="any" className={fld} value={f.price} onChange={set('price')} /></div>}
+        {!it.bs && !it.ez && <div className="col-span-2"><label className={lbl}>দাম (৳) — ফাঁকা বা ০ হলে "দর আলোচনা সাপেক্ষে"</label><input type="number" min="0" step="any" className={fld} value={f.price} onChange={set('price')} /></div>}
         <div>
           <label className={lbl}>জেলা</label>
           <select className={fld} value={f.district} onChange={set('district')}>
@@ -111,9 +111,9 @@ export default function MarketAdminPanel({ data, loading, error, onReload, onAct
             <div key={it.id} className={`border rounded-2xl p-3 space-y-2 ${it.status === 'pending' ? 'border-amber-300 bg-amber-50/60' : 'border-slate-200'}`}>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-black text-slate-900">{prod.emoji} {prod.bn} — {bnNum(it.quantity)} {UNIT_BN[it.unit]?.bn}{it.age > 0 ? ` · বয়স ${bnNum(it.age)} ${ageUnitBn(it.ageUnit)}` : ''}</p>
+                  <p className="font-black text-slate-900">{prod.emoji} {prod.bn}{it.ez ? ' (সহজ পোস্ট)' : ` — ${bnNum(it.quantity)} ${UNIT_BN[it.unit]?.bn || ''}`}{it.age > 0 ? ` · বয়স ${bnNum(it.age)} ${ageUnitBn(it.ageUnit)}` : ''}</p>
                   <p className="text-xs text-slate-600">
-                    {it.price > 0 ? `৳${bnNum(it.price)} ${UNIT_BN[it.unit]?.per}` : 'দর আলোচনা সাপেক্ষে'} · {it.location}
+                    {it.ez ? '' : it.price > 0 ? `৳${bnNum(it.price)} ${UNIT_BN[it.unit]?.per}` : 'দর আলোচনা সাপেক্ষে'} · {it.location}
                   </p>
                   {breedLines(it).map((l) => <p key={l} className="text-xs text-slate-600">• {l}</p>)}
                   {it.details && <p className="text-xs text-slate-600 mt-1 whitespace-pre-line break-words">{it.details}</p>}

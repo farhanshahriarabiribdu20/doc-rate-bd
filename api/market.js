@@ -35,7 +35,8 @@ const CHICKS = { broiler: 'ব্রয়লার', color: 'কালার �
 const MAX_CHICK_IMAGES = 5;
 // one post can offer several breeds: `bs` [{b breed, q pieces, p price (0 = ask), c company}] (only stored for 2+; cb/quantity/price then hold the first breed, the total and the lowest price)
 const chickName = (keys) => `${keys.slice(0, 3).map((k) => CHICKS[k]).join(', ')}${keys.length > 3 ? ` ও আরও ${(keys.length - 3).toLocaleString('bn-BD')} জাতের` : ''}`;
-const breedsOf = (it) => (Array.isArray(it.bs) ? it.bs.map((x) => x.b) : it.cb ? [it.cb] : []);
+// `ez` = the easy post: only a text and pictures; `tg` = the breeds found in the text or tapped (may be empty), no pieces or price
+const breedsOf = (it) => (it.ez ? (it.tg?.length ? it.tg : ['other']) : Array.isArray(it.bs) ? it.bs.map((x) => x.b) : it.cb ? [it.cb] : []);
 function readBreeds(raw) {
   const out = [];
   for (const r of raw.slice(0, 10)) {
@@ -188,7 +189,7 @@ const googleSeller = async (body, phone) => {
 
 const publicItem = (it) => ({
   id: it.id, kind: it.kind === 'buy' ? 'buy' : 'sell', sellerName: it.sellerName, phone: it.phone, product: it.product, customName: it.customName || '', age: it.age || 0, ageUnit: it.ageUnit || 'day', quantity: it.quantity, unit: it.unit,
-  price: it.price, location: it.location, district: it.district || '', details: it.details, imgs: it.imgs || [], ...(it.cb ? { cb: it.cb, cc: it.cc || '', cd: it.cd || '', ...(Array.isArray(it.bs) ? { bs: it.bs } : {}) } : {}), createdAt: it.createdAt, expiresAt: it.expiresAt, gv: it.gv ? 1 : 0, ...(it.pi ? { pid: it.pi } : {})
+  price: it.price, location: it.location, district: it.district || '', details: it.details, imgs: it.imgs || [], ...(it.cb ? { cb: it.cb, cc: it.cc || '', cd: it.cd || '', ...(Array.isArray(it.bs) ? { bs: it.bs } : {}), ...(it.ez ? { ez: 1, tg: it.tg || [] } : {}) } : {}), createdAt: it.createdAt, expiresAt: it.expiresAt, gv: it.gv ? 1 : 0, ...(it.pi ? { pid: it.pi } : {})
 });
 
 // Seller trust info shown next to a listing: admin-granted "verified" tick and buyers' star rating.
@@ -203,7 +204,18 @@ const mineItem = (it, now) => ({
 
 const adminItem = (it, now, store) => ({ ...mineItem(it, now), userId: it.userId, hiddenReason: hiddenReason(it, now, store), ...(store ? trustOf(store, it.userId) : {}) });
 
+function validateEasy(input) {
+  const details = strMulti(input.details, 500);
+  if (details.length < 5) return { error: 'কী বাচ্চা, কত পিস, কত দাম তা লিখুন' };
+  if (/https?:\/\/|www\./i.test(details)) return { error: 'লেখায় লিংক দেওয়া যাবে না' };
+  const district = DISTRICTS.includes(input.district) ? input.district : '';
+  if (!district) return { error: 'জেলা বাছাই করুন' };
+  const tg = [...new Set(Array.isArray(input.tg) ? input.tg : [])].filter((b) => typeof b === 'string' && b !== 'other' && Object.hasOwn(CHICKS, b)).slice(0, 9);
+  return { value: { kind: 'sell', product: 'doc', customName: tg.length ? `${chickName(tg)} বাচ্চা` : 'বাচ্চা', age: 0, ageUnit: 'day', unit: 'pcs', quantity: 0, price: 0, location: str(input.location, 80), district, details, cb: tg[0] || 'other', cc: '', cd: '', ez: 1, tg } };
+}
+
 function validateListing(input) {
+  if (input.ez && input.product === 'doc' && input.kind !== 'buy') return validateEasy(input);
   let body = input;
   let bs = null;
   if (input.product === 'doc' && input.kind !== 'buy' && Array.isArray(input.bs) && input.bs.length) {
@@ -235,7 +247,7 @@ function validateListing(input) {
   const ageNum = body.age === '' || body.age === null || body.age === undefined ? 0 : Math.round(Number(body.age));
   if (!Number.isFinite(ageNum) || ageNum < 0 || ageNum > 3650) return { error: 'বয়স সঠিক দিন' };
   const ageUnit = ['day', 'week', 'month'].includes(body.ageUnit) ? body.ageUnit : 'day';
-  const details = strMulti(body.details, 300);
+  const details = strMulti(body.details, cb ? 500 : 300);
   const kind = body.kind === 'buy' ? 'buy' : 'sell';
   return { value: { kind, product, customName, age: ageNum, ageUnit, unit, quantity, price, location, district, details, ...(cb ? { cb, cc, cd, ...(bs ? { bs } : {}) } : {}) } };
 }
@@ -294,7 +306,7 @@ async function postListing(body, req, res) {
     if (activeOf((it) => it.ih === ih) >= MAX_ACTIVE_PER_IP) return { error: 'আপনার ডিভাইস থেকে অনেক বিজ্ঞাপন চালু আছে। আগেরগুলো বিক্রি/মুছে নতুন দিন', status: 429 };
     if (store.items.filter((it) => it.ih === ih && now - it.createdAt < 24 * 3600 * 1000).length >= MAX_POSTS_PER_IP_DAY) return { error: 'আজকের জন্য বিজ্ঞাপন দেওয়ার সীমা শেষ, কাল আবার চেষ্টা করুন', status: 429 };
     const dup = chick && breedsOf(parsed.value).find((b) => store.items.some((it) => breedsOf(it).includes(b) && (it.pr === who || it.userId === userId) && isActive(it) && now - it.createdAt < 24 * 3600 * 1000));
-    if (dup) return { error: `আজ ${CHICKS[dup]} বাচ্চার একটা পোস্ট দেওয়া আছে। ওটা মুছে নতুন দিন, বা কাল আবার দিন`, status: 429 };
+    if (dup) return { error: `আজ ${dup === 'other' ? '' : `${CHICKS[dup]} `}বাচ্চার একটা পোস্ট দেওয়া আছে। ওটা মুছে নতুন দিন, বা কাল আবার দিন`, status: 429 };
     const status = 'live';
     store.items.unshift({
       id, userId, sellerName: name, phone, ...parsed.value, imgs, status, ih, ...(gv ? { gv: true, pi: gv } : {}), ...(who ? { pr: who, pi: who } : {}), mk: hashKey(editKey), createdAt: now, expiresAt: now + ttlOf(parsed.value)
@@ -310,7 +322,7 @@ async function postListing(body, req, res) {
   // Android app: a new ad is told to everybody under the shared limits of _activity.js (never at night, never to the seller's own phone)
   if (outcome.status === 'live' && chick) {
     const v = parsed.value;
-    await later(req, () => notifyNew('chick', { title: `🐥 ${chickName(breedsOf(v))} বাচ্চা বিক্রি হবে`, body: [`${v.quantity.toLocaleString('bn-BD')} পিস`, v.price ? `৳${v.price.toLocaleString('bn-BD')}${v.bs ? ' থেকে' : ''}` : '', v.district].filter(Boolean).join(' · '), dev: /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '' }));
+    await later(req, () => notifyNew('chick', { title: `🐥 ${v.ez && !v.tg.length ? '' : `${chickName(breedsOf(v))} `}বাচ্চা বিক্রি হবে`, body: [v.ez ? '' : `${v.quantity.toLocaleString('bn-BD')} পিস`, v.price ? `৳${v.price.toLocaleString('bn-BD')}${v.bs ? ' থেকে' : ''}` : '', v.district].filter(Boolean).join(' · '), dev: /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '' }));
   } else if (outcome.status === 'live') {
     await later(req, () => notifyNew('sell', { title: parsed.value.kind === 'buy' ? '🛒 কেউ কিনতে চায়' : '🛒 কেনা-বেচায় নতুন বিজ্ঞাপন', body: [AD_LABEL[parsed.value?.product] || '', str(body.district, 30)].filter(Boolean).join(' · ') || 'নতুন বিজ্ঞাপন এসেছে', dev: /^[a-z0-9]{16,40}$/.test(body.dev || '') ? devHash(body.dev) : '' }));
   }
@@ -408,10 +420,10 @@ async function adminAction(body, res) {
       const f = body.fields || {};
       const sellerName = str(f.sellerName, 60);
       if (sellerName.length < 2) return { error: 'বিক্রেতার নাম দিন', status: 400 };
-      const parsed = validateListing({ ...f, district: DISTRICTS.includes(f.district) ? f.district : it.district });
+      const parsed = validateListing({ ...f, ez: it.ez, tg: it.tg, district: DISTRICTS.includes(f.district) ? f.district : it.district });
       if (parsed.error) return { error: parsed.error, status: 400 };
-      if (it.cb && parsed.value.product === 'doc') delete parsed.value.customName; // the admin form does not know the breed
-      else if (it.cb) { delete it.cb; delete it.cc; delete it.cd; delete it.bs; }
+      if (it.cb && !it.ez && parsed.value.product === 'doc') delete parsed.value.customName; // the admin form does not know the breed
+      else if (it.cb && !parsed.value.ez) { delete it.ez; delete it.tg; delete it.cb; delete it.cc; delete it.cd; delete it.bs; }
       if (it.bs) { delete parsed.value.quantity; delete parsed.value.price; delete parsed.value.unit; } // several breeds: the numbers belong to each breed
       Object.assign(it, parsed.value, { sellerName });
       return {};
