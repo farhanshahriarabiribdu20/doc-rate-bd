@@ -91,7 +91,7 @@ ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}$
 ${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
-<div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
+<div id="homeVid">${typeof vdHome==='function'?vdHome():''}</div><div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
 <div id="onlineBar">${onlineBar()}</div>
 ${typeof ptCard==='function'?ptCard():''}
 ${storageOk?'':'<p class="mut foot"><b>এখানে সেভ করা যাচ্ছে না।</b> <a href="#" data-go="backup">সেটিংস</a></p>'}</main>`};

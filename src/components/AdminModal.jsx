@@ -2,7 +2,7 @@ import { normalizeGrade } from '../data/grades';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X, Lock, ShieldCheck, Plus, Trash2, Download, Upload, RotateCcw, Check, Settings,
-  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3
+  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3, PlaySquare
 } from 'lucide-react';
 import WhatsAppPastePanel from './WhatsAppPastePanel';
 import VersionHistoryPanel from './VersionHistoryPanel';
@@ -15,6 +15,7 @@ import GalleryAdminPanel from './GalleryAdminPanel';
 import NotifyAdminPanel from './NotifyAdminPanel';
 import AdminTabs from './AdminTabs';
 import PicCommentsCard from './PicCommentsCard';
+import VideosAdminPanel from './VideosAdminPanel';
 import BooksAdminPanel from './BooksAdminPanel';
 import FeedAdminPanel from './FeedAdminPanel';
 import { fetchFeeds } from '../services/feed';
@@ -825,6 +826,7 @@ function AdminModalContent({
               { id: 'notify', icon: BellRing, t: 'নোটিফিকেশন পাঠান' },
               { id: 'gallery', icon: ImagePlus, t: 'রেট চার্ট ও ছবি' },
               { id: 'books', icon: BookOpen, t: 'বই' },
+              { id: 'videos', icon: PlaySquare, t: 'ভিডিও' },
               { id: 'market', icon: Store, t: 'বিক্রেতার বিজ্ঞাপন' },
               { id: 'feedprices', icon: Wheat, t: 'ফিডের দাম' },
               { id: 'analytics', icon: BarChart3, t: 'পরিসংখ্যান' },
@@ -1125,6 +1127,8 @@ function AdminModalContent({
                 <PicCommentsCard adminKey={adminKey} images={gallery.images} />
               </>
             )}
+
+            {activeTab === 'videos' && <VideosAdminPanel adminKey={adminKey} showToast={showToast} />}
 
             {activeTab === 'books' && (
               <BooksAdminPanel adminKey={adminKey} showToast={showToast} />

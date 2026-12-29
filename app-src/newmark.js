@@ -13,10 +13,11 @@ function nmNewest(k){const m=NET.mkt.data||{};let t=0;const up=(...x)=>{for(cons
  else if(k==='sell')up(m.latest,m.wanted);
  else if(k==='comm')up(m.comm);
  else if(k==='dir')up(m.dir);
+ else if(k==='vids')up(...vdAll().map(v=>v.d));
  else if(k==='chicks')up(...chAds().map(x=>x.createdAt));
  for(const u of APP_NEW)if(u.k===k&&Date.now()-Date.parse(u.t)<7*864e5)up(Date.parse(u.t));
  return t}
-const NM_K=['rates','books','sell','comm','dir','chicks','guide','tools'];
+const NM_K=['rates','books','sell','comm','dir','chicks','guide','tools','vids'];
 const nmIs=k=>{const t=nmNewest(k);return t>0&&t>nmSeen(k)};
 function nmMark(k){NM.seen[k]=Math.max(Date.now(),nmNewest(k));try{localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}catch(e){}}
 const nmHere=()=>{let v=view;for(let i=0;v&&i<4;i++){if(NM_K.includes(v))return v;v=PARENT[v]}return ''};
@@ -28,7 +29,7 @@ function paintNew(){if(document.body.classList.contains('gated'))return;const he
   if(!show){if(m)m.remove();return}if(!m){m=document.createElement('span');m.className='nmk';m.textContent='নতুন';(b.querySelector('.dr-tx')||b).appendChild(m)}})}
 document.addEventListener('click',e=>{if(e.target.closest('a.tile[href*="tools"],[data-act="openTools"]'))nmMark('tools')},true);
 {const prev=LOAD.home;LOAD.home=()=>{prev&&prev();need('books',{quiet:true});need('mkt',{quiet:true});need('feed',{quiet:true});need('market',{quiet:true})}}
-{const w=WATCH.home;WATCH.home=()=>[...w(),'mkt','books','market'];EVERY.mkt=120000;EVERY.books=600000}
+{const w=WATCH.home;WATCH.home=()=>[...w(),'mkt','books','market','vids'];EVERY.vids=1800000;EVERY.mkt=120000;EVERY.books=600000}
 {const prev=PART.home;PART.home=()=>{prev&&prev();paintNew()}}
 
 // ---------- a new chat message while the app is open on another screen (owner, 29 Dec 2026: it must reach everybody at once) ----------
