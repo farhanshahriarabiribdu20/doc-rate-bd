@@ -14,11 +14,12 @@ import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, listDocs, countDocs, readDocs, readDocsRange, delDocsBefore, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { devHash } from './_push.js';
+import { later, notifyProfile } from './_activity.js';
 import { OWN_BOOKS } from './_ownBooks.js';
 
 const PREFIX = 'piccom/';
 const KEEP_DAYS = 30;
-const PIC = '[gb]-[a-z0-9]{6,12}-[a-f0-9]{6}'; // g- = rate picture, b- = book
+const PIC = '(?:[gb]|ml)-[a-z0-9]{6,12}-[a-f0-9]{6}'; // g- = rate picture, b- = book, ml- = chick sale ad
 const ownBook = (id) => OWN_BOOKS.some((b) => b.id === id); // built into the app: no entry in the admin's list needed
 const PIC_RE = new RegExp(`^${PIC}$`);
 const ID_RE = new RegExp(`^c-(${PIC})-(\\d{13})-[a-f0-9]{6}$`);
@@ -57,7 +58,7 @@ export async function dropPicture(pic) {
 export async function purgePicComments() {
   if (!isSupabase()) return;
   const cut = `g-${(Date.now() - KEEP_DAYS * 864e5).toString(36)}`;
-  try { for (const k of ['c', 'l', 'v']) await delDocsBefore(`${PREFIX}${k}-g-`, `${PREFIX}${k}-${cut}`); } catch (err) { console.error('picture comments purge failed', err); }
+  try { for (const k of ['c', 'l', 'v']) { await delDocsBefore(`${PREFIX}${k}-g-`, `${PREFIX}${k}-${cut}`); await delDocsBefore(`${PREFIX}${k}-ml-`, `${PREFIX}${k}-ml-${cut.slice(2)}`); } } catch (err) { console.error('picture comments purge failed', err); }
 }
 
 export default async function picCommentHandler(req, res) {
@@ -74,7 +75,7 @@ export default async function picCommentHandler(req, res) {
       const ids = [...new Set(String(req.query?.ids || '').split(','))].filter((i) => PIC_RE.test(i)).slice(0, 4);
       const pics = {};
       await Promise.all(ids.map(async (pic) => {
-        const [lk, vw, rows] = await Promise.all([countDocs(`${PREFIX}l-${pic}-`), pic[0] === 'b' ? 0 : countDocs(`${PREFIX}v-${pic}-`), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
+        const [lk, vw, rows] = await Promise.all([countDocs(`${PREFIX}l-${pic}-`), pic[0] !== 'g' ? 0 : countDocs(`${PREFIX}v-${pic}-`), readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
         pics[pic] = { lk, vw, items: rowsOk(rows).filter((r) => !hidden(r.data)).map(pub) };
       }));
       res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=20');
@@ -107,9 +108,11 @@ export default async function picCommentHandler(req, res) {
 
       const pic = String(body.pic || '');
       const book = pic[0] === 'b';
-      const gone = book ? 'বইটি আর নেই' : 'ছবিটি আর নেই';
+      const ad = pic[0] === 'm';
+      const gone = book ? 'বইটি আর নেই' : ad ? 'পোস্টটি আর নেই' : 'ছবিটি আর নেই';
+      let owner = ''; // the seller's public id: he is told about a comment
       if (!PIC_RE.test(pic)) return bad(400, book ? 'বইটি পাওয়া যায়নি' : 'ছবিটি পাওয়া যায়নি');
-      const exists = async () => ownBook(pic) || (book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
+      const exists = async () => (ad ? ((await getDoc('market/listings.json'))?.items || []).some((i) => { if (i.id !== pic || i.status !== 'live' || !(i.expiresAt > Date.now())) return false; owner = i.pr || ''; return true; }) : false) || ownBook(pic) || (book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
 
       if (body.action === 'like') {
         const key = `${PREFIX}l-${pic}-${dev}.json`;
@@ -142,6 +145,7 @@ export default async function picCommentHandler(req, res) {
       const id = `c-${pic}-${String(now).padStart(13, '0')}-${randomBytes(3).toString('hex')}`;
       const pt = pf ? await tagOf(body.gid, pf.k) : '';
       await putDoc(keyOf(id), { name, text, dev, ip, ...(pt ? { pt } : {}), ...(pf ? { pid: pubId(body.gid) } : {}) });
+      if (owner && !(pf && pubId(body.gid) === owner)) await later(req, () => notifyProfile(owner, { title: '🐥 আপনার বাচ্চার পোস্টে কমেন্ট এসেছে', body: `${name}: ${text}`.replace(/\s+/g, ' ').slice(0, 120), id: `ad-${pic}`, open: 'chicks' }));
       return res.status(201).json({ success: true, id, t: now, who: dev });
     }
 

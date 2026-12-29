@@ -1116,6 +1116,17 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .book .cover img.bkcv[src^=data]{width:100%;height:100%;object-fit:cover}
 /* Play Store rating dialog (rateapp.js) */
 .rastars{display:flex;justify-content:center;gap:4px;margin:0 0 10px}.rastars img{width:36px;height:36px}.raLater{background:#fff;color:#4f5f54;border:1.5px solid #d5ddd7!important}
+/* chick sale (chicks.js) */
+.chhome{border:2px solid #f3c44a;display:flex;flex-direction:column;gap:8px}.chhome .cardhead b{display:flex;align-items:center;gap:8px;font-size:17px}.chhome .cardhead b img{width:28px;height:28px}
+.chrow{display:flex;align-items:center;gap:10px;width:100%;border:0;border-top:1px solid #eaf1ea;background:none;padding:8px 0 0;text-align:left;font-family:inherit}.chrow img{width:44px;height:44px;flex:none;object-fit:contain}.chrow img.ph{border-radius:10px;object-fit:cover}.chrow span{flex:1;min-width:0}.chrow b{display:block;font-size:14.5px}.chrow small{display:block;font-size:12.5px;color:#4f5f54;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chrow strong{font-size:16px;color:#0f5c2e;white-space:nowrap}
+.chbox{background:#fffaf0;border:1px solid #f3dfae;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.chtag{align-self:flex-start;background:#f3b71c;color:#3d2c00;font-size:12px;font-weight:700;border-radius:20px;padding:2px 10px}
+.chtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.chtop>img{width:44px;height:44px;flex:none}.chtop>div{flex:1 1 110px;min-width:0}.chtop b{display:block;font-size:16px;line-height:1.35}.chtop div small{display:block;font-size:13px;color:#4f5f54}.chtop strong{font-size:18px;color:#0f5c2e}.chtop strong small{font-size:12px;font-weight:500}
+.chinf{display:flex;flex-wrap:wrap;gap:6px}.chinf span{background:#fff;border:1px solid #ead9ab;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:600}
+.chpic{display:block;border:0;padding:0;margin:0 -14px;width:calc(100% + 28px);background:#f1f5f1}.chpic img{display:block;width:100%;max-height:360px;object-fit:cover}
+.chact{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chact .btn{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;margin:0;padding:0 6px;font-size:14.5px}.chact svg{width:18px;height:18px}.chsafe{margin:0;font-size:12.5px;color:#a61b1b;text-align:center}
+.chft{display:flex;gap:6px;align-items:center;border-top:1px solid #e6eee7;padding-top:4px}.chft .pcbar{border:0;margin:0;padding:0}.chft .pcslot{flex:2}.chft .pcslot:empty{display:none}.chsh{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:#3f5146;font:600 13.5px inherit;font-family:inherit;min-height:44px}.chsh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}.chsel button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #dfe7e1;background:#fff;border-radius:12px;padding:8px 4px;min-height:44px;font-family:inherit}.chsel img{width:32px;height:32px}.chsel b{font-size:12.5px;font-weight:600}.chsel button.on{border-color:#0f5223;background:#e7f5e9}
+.cmqk{grid-template-columns:repeat(2,1fr)}.cmqk img{width:24px;height:24px}.cmqk .cmqc{background:#fff6dc;border-color:#f3c44a}
 </style>
 </head>
 <body>
@@ -1208,7 +1219,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div></header><main><div id="noteBar"></div>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="nw">নতুন</em><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="nw">নতুন</em><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
@@ -1254,7 +1265,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const ls=gbSpeech();try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();ls.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
 V.backup=()=>head('সেটিংস','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen">${img('user')}<span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'Google দিয়ে লগইন করুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div>${typeof cbOld==='function'?cbOld():''}</main>`;
 const NAV=[['home','হোম','home'],['rchat','লাইভ চ্যাট','chat'],['rates','বাজার দর','tag'],['sell','কেনা-বেচা','shop'],['tools','টুলস','tools']];
-const PARENT={guide:'home',read:'books',readc:'read',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
+const PARENT={chicks:'home',chpost:'chicks',guide:'home',read:'books',readc:'read',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const IC_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const IC_BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/></svg>';
 const IC_BELL_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.700 3A6 6 0 0 1 18 8c0 2.700.4 4.700 1 6"/><path d="M17 17H3s3-2 3-9c0-.6.1-1.200.3-1.700"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/><path d="M3 3l18 18"/></svg>';
@@ -2441,8 +2452,8 @@ A.enableNotif=()=>{FNApp.enableNotif()};
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
 // screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
-function openNew(k){if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','inbox','dir','board'].includes(k))go(k);else return false;return true}
-addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(['comm','wanted','inbox','dir','board'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
+function openNew(k){if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','inbox','dir','board','chicks'].includes(k))go(k);else return false;return true}
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(['comm','wanted','inbox','dir','board','chicks'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
 function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='rchat')go('rchat');else if(k==='sell')go('sell');else if(k==='feed')go('feed');else openNew(k)}catch(e){console.error(e)}}
 setTimeout(openFromNote,500);
 window.fnNotifChanged=()=>{window.fnChatPaint&&fnChatPaint();openFromNote();syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
@@ -2586,7 +2597,7 @@ const docClean=a=>arr(a).slice(0,500).map(r=>({id:txt(r.id,64),company:txt(r.com
 const READY_KEYS=['broilerGrill','broilerMedium','broilerBig','colorBird','sonali','sonaliSuper','eggBrown','eggWhite','psCull'];
 const readyClean=a=>arr(a).slice(0,100).filter(r=>txt(r.regionBn||r.regionEn)).map(r=>({id:txt(r.id,64),regionEn:txt(r.regionEn,80),regionBn:txt(r.regionBn||r.regionEn,80),...Object.fromEntries(READY_KEYS.map(k=>[k,pos(r[k])]))}));
 // one market ad, with every field made the type the screens expect
-const adClean=i=>({id:i.id,pid:txt(i.pid,20),sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,40),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen','bag','mon','litre'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),kind:i.kind==='buy'?'buy':'sell',verified:i.verified===true,gv:i.gv===1||i.gv===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
+const adClean=i=>({id:i.id,pid:txt(i.pid,20),sellerName:txt(i.sellerName,60),phone:txt(i.phone,20),product:txt(i.product,20),customName:txt(i.customName,60),cb:txt(i.cb,10),cc:txt(i.cc,30),cd:day(i.cd),quantity:pos(i.quantity),unit:['kg','pcs','hali','dozen','bag','mon','litre'].includes(i.unit)?i.unit:'kg',age:pos(i.age),ageUnit:['day','week','month'].includes(i.ageUnit)?i.ageUnit:'day',price:pos(i.price),district:txt(i.district,40),location:txt(i.location,80),details:txt(i.details,300),imgs:Array.isArray(i.imgs)?i.imgs.filter(okUrl):[],createdAt:ts(i.createdAt),kind:i.kind==='buy'?'buy':'sell',verified:i.verified===true,gv:i.gv===1||i.gv===true,status:['live','sold','hidden','expired'].includes(i.status)?i.status:'live',rating:i.rating&&typeof i.rating==='object'?{avg:pos(i.rating.avg),count:pos(i.rating.count)}:null});
 const list=(j,k)=>{if(!Array.isArray(j[k]))throw 0;return arr(j[k])};
 // readers of the books that are built into the app (`soc` in bookread.js), whether or not the admin's list has them; kept on the phone like the list
 let BKOWN={};try{BKOWN=JSON.parse(localStorage.getItem('fn_app_bookown')||'{}')||{}}catch(e){}
@@ -3067,7 +3078,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n||'ভিজিটর','dgav',avKey({pid:x.r.i}))}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}${x.r.a?ADMB:''}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
  if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+readyPicture()),pcLoad();
- if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="chick">বাচ্চার রেট দিন</button>'+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
+ if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="chick">বাচ্চার রেট দিন</button>'+listrow('chicks','chick','বাচ্চা বিক্রি','ডিলারদের পোস্ট দেখুন')+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')
   :t==='ready'?pictures('ready')+readyView_()+trendView()
@@ -3637,7 +3648,7 @@ LOAD.post=()=>{openedAt=Date.now()};
 // phone photos are several MB: shrink them here so the upload is small (same limits as the website)
 function shrink(file,side,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),m=new Image();m.onload=()=>{const k=Math.min(1,side/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(m.width*k));c.height=Math.max(1,Math.round(m.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};m.onerror=()=>{URL.revokeObjectURL(u);no(new Error('image'))};m.src=u})}
 Object.assign(CHANGE,{
- draft(el){draft[el.dataset.k]=el.value;if(el.dataset.k==='product')$('#custom').hidden=el.value!=='other'},
+ draft(el){draft[el.dataset.k]=el.value;if(el.dataset.k==='product'){if(el.value==='doc'&&draft.kind!=='buy'){draft.product='broiler';return A.chNew()}$('#custom').hidden=el.value!=='other'}},
  async photo(el){const f=el.files&&el.files[0];el.value='';if(!f||!draft)return;
   try{let u=await shrink(f,1000,.75);if(u.length>540000)u=await shrink(f,800,.6);if(u.length>540000)return toast('ছবিটি অনেক বড়, অন্য ছবি দিন');draft.photo=u;fill('#preview',previewHtml())}catch(e){toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন')}}
 });
@@ -3677,16 +3688,16 @@ LOAD.myads=loadMine;
 PART.myads=()=>{const l=mine.items;
  fill('#dyn',(mine.state==='fail'?'<button class="rtdot" data-act="mineAgain" aria-label="আবার আনুন">↻ আবার আনুন</button>':'')
  +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${label}</button>`;
-  return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><small>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'} · ${esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew','আরও ৩০ দিন'):''}<button class="small" data-act="repost" data-id="${it.id}">আবার দিন</button>${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
+  return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</b><small>${pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]:'দর আলোচনা সাপেক্ষে'} · ${esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew',it.cb?'আরও ৭ দিন':'আরও ৩০ দিন'):''}<button class="small" data-act="repost" data-id="${it.id}">আবার দিন</button>${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
 let adBusy=false;
 Object.assign(A,{
  stab(e){sell.tab=e.dataset.id;sell.open='';document.querySelectorAll('[data-act=stab]').forEach(b=>b.classList.toggle('on',b===e));if(sell.tab==='buy'||sell.tab==='saved')need('wanted');const nb=$('#newbtn');if(nb){nb.dataset.id=sell.tab==='buy'?'buy':'sell';nb.textContent=sell.tab==='buy'?'+ আমি কিনতে চাই':'+ আমি বিক্রি করতে চাই'}const rt=$('[data-act=retry]');if(rt)rt.dataset.key=sell.tab==='buy'?'wanted':'market';sellList()},
  newAd(e){draft=blankDraft(e.dataset.id==='buy'?'buy':'sell');go('post')},
- repost(e){const it=(mine.items||[]).find(x=>x.id===e.dataset.id);if(!it)return;
+ repost(e){const it=(mine.items||[]).find(x=>x.id===e.dataset.id);if(!it)return;if(it.cb)return A.chNew(null,it);
   draft={...blankDraft(it.kind==='buy'?'buy':'sell'),name:it.sellerName||'',phone:phoneOk(String(it.phone||''))?String(it.phone):'',product:it.product,customName:it.customName||'',quantity:String(it.quantity||''),unit:it.unit,age:it.age?String(it.age):'',ageUnit:it.ageUnit,price:it.price?String(it.price):'',district:it.district||'',location:it.location||'',details:it.details||'',photo:''};
   go('post');toast('আগের বিজ্ঞাপনের তথ্য ভরা হয়েছে')},
  async reportAd(e){const id=e.dataset.id;if(adBusy)return;adBusy=true;const r=await postJSON('/api/market',{action:'report',id,dev:(()=>{try{return localStorage.getItem('fn_app_uid')||''}catch(x){return''}})()});adBusy=false;
-  if(!r.ok)return toast(r.error||'পাঠানো যায়নি');keep('fn_ad_reported',[id,...reported()].slice(0,100));toast('জানানোর জন্য ধন্যবাদ');sellList()},
+  if(!r.ok)return toast(r.error||'পাঠানো যায়নি');keep('fn_ad_reported',[id,...reported()].slice(0,100));toast('জানানোর জন্য ধন্যবাদ');redraw()},
  slayout(e){sellLayout=e.dataset.id;sell.open='';keep('fn_app_sell_layout2',sellLayout);document.querySelectorAll('[data-act=slayout]').forEach(b=>{const on=b===e;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});sellList()},
  adOpen(e){sell.open=e.dataset.id;sell.rate='';sellList()},
  sfilter(e){sell.filter=e.dataset.id;document.querySelectorAll('[data-act=sfilter]').forEach(b=>b.classList.toggle('on',b===e));sellList()},
@@ -3730,7 +3741,7 @@ Object.assign(A,{saveAd(e){const id=e.dataset.id,l=savedAds(),on=!l.includes(id)
  toast(on?'সেভ হয়েছে':'সেভ থেকে সরানো হয়েছে');if(sell.tab==='saved')sellList()}});
 
 // Home: the three newest ads (reads the same CDN-cached list the sell screen uses; no new request type, no writes)
-function homeAds(){const l=(NET.market.data||[]).slice().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,3);if(!l.length)return '';
+function homeAds(){const l=(NET.market.data||[]).filter(x=>x.product!=='doc').sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0)).slice(0,3);if(!l.length)return '';
  return `<div class="card"><div class="lrow cardhead"><span><b>সাম্প্রতিক বিজ্ঞাপন</b></span><button class="see" data-go="sell">সব দেখুন ›</button></div>${l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,p=prodOf(it);
   return `<button class="rrow" data-go="sell">${img(p[2])}<span>${esc(prodName(it))} · ${fmt(Number(it.quantity)||0)} ${u[0]}</span><small>${esc(it.district||it.location||'')}</small><b class="price">${pos(it.price)?'৳ '+fmt(Number(it.price)):'আলোচনা'}</b></button>`}).join('')}</div>`}
 {const l0=LOAD.home;LOAD.home=()=>{l0&&l0();need('market',{quiet:true})}}
@@ -4817,7 +4828,7 @@ const cmText=s=>esc(s).replace(/\n/g,'<br>');
 const cmHomeCard=()=>`<button class="card task cmslim" data-go="comm"><span class="cmi">👥</span><span class="cmtx"><b>ফসল নেক্সা পরিবার</b><small>এখানে আপনার অভিজ্ঞতা, পোস্ট এবং বিভিন্ন কিছু শেয়ার করতে পারেন ফেসবুকের মতো।</small></span><b>›</b></button>`;
 // ---- Facebook-style feed (owner, 11 Dec 2026) ----
 const CM_TAG={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার',admin:'অ্যাডমিন'};
-const CM_FLT=[['all','সব পোস্ট'],['q','প্রশ্ন'],['d','আলোচনা'],['img','ছবি'],['b','ব্যাচ রিপোর্ট'],['saved','সংরক্ষিত']];
+const CM_FLT=[['all','সব পোস্ট'],['chick','বাচ্চা বিক্রি'],['q','প্রশ্ন'],['d','আলোচনা'],['img','ছবি'],['b','ব্যাচ রিপোর্ট'],['saved','সংরক্ষিত']];
 const CMI={like:'<svg viewBox="0 0 24 24"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0l4-8a2 2 0 0 1 2 2v4h5.2a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 16.9 20H7"/></svg>',
  cmt:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',eye:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  share:'<svg viewBox="0 0 24 24"><path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 1-7 4-12 11-12z"/></svg>',save:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
@@ -4849,7 +4860,7 @@ function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!
  <div class="cmbtns"><button class="btn gold" data-act="cmSend" id="cmsend">${CM.sending?'পাঠানো হচ্ছে…':re?'উত্তর পাঠান':'পোস্ট করুন'}</button><button class="small" data-act="cmCancel">বাতিল</button></div>${hp}</div>`}
 function cmTopBox(){if(!CM.enabled)return '';if(CM.compose&&!CM.re)return cmComposer('');
  return `<div class="card cmstart"><div class="cmsr">${cmAv(cmMe()||'?').replace('</span>',(!avOffNow()&&gpic(PF.local)?avImg(gpic(PF.local)):'')+'</span>')}<button class="cmfake" data-act="cmNew">আপনার মনে কী আছে? লিখুন…</button></div>
- <div class="cmqk"><button data-act="cmNewPhoto"><i class="g">${CMI.img}</i>ছবি পোস্ট</button><button data-act="cmNewQ"><i class="o">${CMI.q}</i>প্রশ্ন করুন</button><button data-act="cmNewB"><i class="b">${CMI.chart}</i>ব্যাচ রিপোর্ট</button></div></div>`}
+ <div class="cmqk"><button data-act="cmNewPhoto"><i class="g">${CMI.img}</i>ছবি পোস্ট</button><button data-act="cmNewQ"><i class="o">${CMI.q}</i>প্রশ্ন করুন</button><button data-act="cmNewB"><i class="b">${CMI.chart}</i>ব্যাচ রিপোর্ট</button><button class="cmqc" data-act="chNew"><img src="${IMG.chick}" alt="">বাচ্চা বিক্রি</button></div></div>`}
 function cmVoteBar(m){const mine=cmMine(m),mv=cmVotes()[m.id]||0;
  const badge=m.up>=3&&m.up>=2*m.down?'<em class="newb ok">বেশি জন ঠিক বলেছেন</em>':m.down>=3&&m.down>m.up?'<em class="newb bad">সন্দেহজনক, যাচাই করে নিন</em>':'';
  if(mine)return `<div class="votes"><small>${bn(m.up)} জন ঠিক · ${bn(m.down)} জন ভুল বলেছেন</small>${badge}</div>`;
@@ -4884,9 +4895,13 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CM.enabled)return fill('#cmlist','<div class="card">খামারি আড্ডা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(CM.flt==='saved'){const sv=cmSaved();return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
- fill('#cmlist',(posts.length?posts.map(p=>cmPost(p,reps.get(p.id)||[])).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
- cmWatch()}
-PART.comm=cmPaint;
+ if(CM.flt==='chick'){fill('#cmlist',chFeed());return pcLoad()}
+ // the newest chick ads stand between the posts, in time order (max 5, so they never crowd out the talk)
+ const ads=CM.flt==='all'&&!q?chAds().slice(0,5):[],mix=[...posts.map(p=>[p.t,()=>cmPost(p,reps.get(p.id)||[])]),...ads.map(x=>[x.createdAt,()=>chCard(x)])].sort((a,b)=>b[0]-a[0]);
+ fill('#cmlist',(mix.length?mix.map(x=>x[1]()).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
+ cmWatch();if(ads.length)pcLoad()}
+// a background read must not repaint the box somebody is writing in
+PART.comm=()=>{if(document.activeElement&&document.activeElement.id==='cmtext')return;cmPaint()};
 // view counting: a post counts once per device when it is mostly on screen; sent in one small batch
 let cmIO=null,cmQ=[],cmT=0;
 function cmWatch(){if(!('IntersectionObserver'in window)||view!=='comm')return;if(cmIO)cmIO.disconnect();const done=cmGet('fn_cm_viewed',{});
@@ -4905,7 +4920,7 @@ const cmRows=l=>arr(l).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),na
 async function cmOlder(){if(CM.older||!CM.next)return;CM.older=true;cmPaint();const from=CM.next;
  try{const {r,j}=await request(CM_URL+'&before='+from,{},12000);if(!r.ok||!j||!j.success)throw 0;if(from===CM.next){const have=new Set(CM.items.map(m=>m.id));CM.items=[...cmRows(j.items).filter(m=>!have.has(m.id)),...CM.items];CM.next=CM_ID.test(j.next||'')?j.next:''}}
  catch(e){toast('আগের পোস্ট আনা যায়নি, আবার চাপুন')}finally{CM.older=false;if(view==='comm')cmPaint()}}
-LOAD.comm=()=>{CM.items=[];CM.next='';CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad()};
+LOAD.comm=()=>{CM.items=[];CM.next='';CM.state='idle';CM.enabled=true;CM.open='';CM.re='';CM.compose=false;CM.menu='';CM.bell=false;CM.find=false;CM.q='';cmLoad();need('market',{quiet:true})};
 Object.assign(INPUT,{cmname(el){CM.name=el.value},cmtext(el){CM.text=el.value},cmtopic(el){CM.topic=CM_LAB[el.value]?el.value:'other'},cmq(el){CM.q=el.value;clearTimeout(cmQT);cmQT=setTimeout(()=>{cmPaint();const i=$('#cmq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250)}});
 let cmQT=0;
 Object.assign(CHANGE,{async cmphoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;
@@ -4959,7 +4974,7 @@ Object.assign(A,{
 // /api/rate-submissions?pc=1 (Supabase only; the bar is hidden when it is off or cannot be read). Comments open in a sheet of their own (#pcSheet
 // on <body>), because the rate screen redraws itself every minute or two and would wipe what is being typed.
 const PC={pics:{},got:0,busy:false,on:false,bust:false,open:'',text:'',name:'',edit:false,sending:false};
-const PC_URL='/api/rate-submissions?pc=1',PC_ID=/^c-[gb]-[a-z0-9]{6,12}-[a-f0-9]{6}-\d{13}-[a-f0-9]{6}$/;
+const PC_URL='/api/rate-submissions?pc=1',PC_ID=/^c-(?:[gb]|ml)-[a-z0-9]{6,12}-[a-f0-9]{6}-\d{13}-[a-f0-9]{6}$/;
 const pcLikes=()=>cmGet('fn_pic_likes',{});
 const pcName=()=>pfChatName()||PC.name||(()=>{try{return localStorage.getItem('fn_chat_name')||''}catch(e){return ''}})();
 const pcWho=r=>{if(r.who)try{localStorage.setItem('fn_chat_who',r.who)}catch(e){}};
@@ -5183,6 +5198,76 @@ Object.assign(A,{
   const r=await postJSON(WT_URL,{action:'del',id,dev:cmDev()},12000);if(!r.ok)return toast(r.error||'মোছা যায়নি');
   WT.posts=WT.posts.filter(x=>x.id!==id);WT.reps.delete(id);WT.reps.forEach((l,k)=>WT.reps.set(k,l.filter(x=>x.id!==id)));wtRepaint();toast('মুছে গেছে')})},
  async wtReport(e){const id=e.dataset.id;WT.menu='';const r=await postJSON(WT_URL,{action:'report',id,dev:cmDev()},12000);toast(r.ok?'রিপোর্ট পাঠানো হয়েছে, ধন্যবাদ':(r.error||'পাঠানো যায়নি'));wtRepaint()}
+});
+
+// ---------- বাচ্চা বিক্রি (owner, 29 Dec 2026: chick sales must be in focus so that dealers and paikars stay active) ----------
+// The same ads as the marketplace (api/market.js, product `doc`), with breed `cb`, company `cc`, ready day `cd`. One post shows on Home, here, in খামারি আড্ডা and in
+// কেনা-বেচা. No list of its own and no new request: everything is read from NET.market. Comments = piccom.js with the ad's id (ml-…).
+const CHB=[['broiler','ব্রয়লার','chick_broiler'],['color','কালার বার্ড','chick_color'],['sonali','সোনালী','chick_sonali'],['layer','লেয়ার','chick_layer'],['cock','কক','chick_cock'],['fayoumi','ফাওমি','chick'],['desi','দেশি','chick'],['duck','হাঁস','duck'],['quail','কোয়েল','quail'],['other','অন্যান্য','chick']];
+const chB=it=>CHB.find(b=>b[0]===it.cb)||CHB[9],chName=it=>it.cb&&it.cb!=='other'?chB(it)[1]+' বাচ্চা':'বাচ্চা (DOC)';
+const CHF={b:'all',d:'',lim:20};
+const chAds=()=>(NET.market.data||[]).filter(x=>x.product==='doc').sort((a,b)=>b.createdAt-a.createdAt);
+const chWhen=d=>!d?'':d<=today()?'এখনই পাওয়া যাবে':longDay(d).replace(/ [০-৯]{4}$/,'')+' পাওয়া যাবে';
+const chPrice=it=>it.price?`৳ ${fmt(it.price)} <small>প্রতি পিস</small>`:'দর আলোচনা সাপেক্ষে';
+const chMsg=it=>`আসসালামু আলাইকুম, ফসল নেক্সা অ্যাপে আপনার ${chName(it)} বিক্রির পোস্ট দেখলাম। বিস্তারিত জানতে চাই।`;
+function chCard(it){const ph=phoneOk(it.phone)?it.phone:'',p=it.imgs[0],own=myAds().some(x=>x.id===it.id);
+ return `<article class="card wtp chpost"><div class="cmh">${cmAv(it.sellerName||'?','',it)}<div class="cmwho"><div class="cmnm"><b class="nm">${esc(it.sellerName)}</b>${it.verified?'<em class="cmtag">✔ যাচাইকৃত</em>':''}${it.gv?'<em class="cmtag">✓ Google</em>':''}</div><small>${cmAgo(it.createdAt)} • ${[it.location,it.district].filter(Boolean).map(esc).join(', ')}</small></div></div>
+ <div class="chbox"><span class="chtag">বাচ্চা বিক্রি</span><div class="chtop">${img(chB(it)[2])}<div><b>${chName(it)}${nb(it.createdAt)}</b>${it.cc?`<small>${esc(it.cc)}</small>`:''}</div><strong>${chPrice(it)}</strong></div><div class="chinf"><span>${fmt(it.quantity)} ${(UNITS[it.unit]||UNITS.pcs)[0]}</span>${it.cd?`<span>${chWhen(it.cd)}</span>`:''}</div>${it.details?`<p class="cmtx">${cmText(it.details)}</p>`:''}</div>
+ ${p?`<button class="chpic" data-act="openPic" data-src="${esc(p)}" aria-label="ছবি বড় করে দেখুন"><img src="${esc(p)}" alt="" loading="lazy"></button>`:''}
+ ${own?`<button class="btn line" data-act="adOp" data-op="sold" data-id="${it.id}">বিক্রি হয়ে গেছে</button>`:ph?`<div class="chact"><a class="btn gold" href="tel:${ph}">${svg('phone')} ফোন করুন</a><a class="btn line" href="https://wa.me/88${ph}?text=${encodeURIComponent(chMsg(it))}" target="_blank" rel="noopener">WhatsApp</a></div><p class="chsafe">বাচ্চা না দেখে অগ্রিম টাকা দেবেন না</p>`:''}
+ <div class="chft">${pcBar(it.id)}<button class="chsh" data-act="chShare" data-id="${it.id}">${CMI.share}<span>শেয়ার</span></button></div>${own||reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
+const chNone=t=>empty('chick',t,'<button class="btn gold" data-act="chNew">বাচ্চা বিক্রির পোস্ট দিন</button>');
+// the "বাচ্চা বিক্রি" filter of খামারি আড্ডা
+const chFeed=()=>{const l=chAds();return '<button class="btn gold" data-act="chNew">+ বাচ্চা বিক্রির পোস্ট দিন</button>'+(l.length?l.slice(0,20).map(chCard).join('')+(l.length>20?listrow('chicks','chick','সব বাচ্চার পোস্ট দেখুন'):''):status('market','পোস্ট')||'<div class="card">এখনো কোনো বাচ্চার পোস্ট নেই।</div>')};
+// Home: right under today's chick price
+function chHome(){const l=chAds().slice(0,3);
+ return `<div class="card chhome"><div class="lrow cardhead"><span><b>${img('chick')}বাচ্চা বিক্রি</b></span><button class="see" data-go="chicks">সব দেখুন ›</button></div>${l.map(it=>`<button class="chrow" data-go="chicks">${it.imgs[0]?`<img class="ph" src="${esc(it.imgs[0])}" alt="" loading="lazy">`:img(chB(it)[2])}<span><b>${chName(it)}${nb(it.createdAt)}</b><small>${[it.cc,fmt(it.quantity)+' '+(UNITS[it.unit]||UNITS.pcs)[0],it.district].filter(Boolean).map(esc).join(' · ')}</small></span><strong>${it.price?'৳'+fmt(it.price):'আলোচনা'}</strong></button>`).join('')}<button class="btn gold" data-act="chNew">+ বাচ্চা বিক্রির পোস্ট দিন</button></div>`}
+{const p0=PART.home;PART.home=()=>{p0();fill('#homeChick',chHome())}}
+
+V.chicks=()=>head('বাচ্চা বিক্রি','chick','home')+`<main><button class="btn gold addbtn" data-act="chNew">+ বাচ্চা বিক্রির পোস্ট দিন</button>
+<div class="grid2"><select data-change="chb" aria-label="কোন বাচ্চা"><option value="all">সব বাচ্চা</option>${CHB.map(b=>`<option value="${b[0]}" ${CHF.b===b[0]?'selected':''}>${b[1]}</option>`).join('')}</select><select data-change="chd" aria-label="জেলা">${districtOptions(CHF.d,'সব জেলা')}</select></div><div id="dyn" class="stack"></div><button class="btn line" data-go="myads">আমার পোস্ট</button></main>`;
+PART.chicks=()=>{const all=chAds(),l=all.filter(x=>(CHF.b==='all'||(x.cb||'other')===CHF.b)&&(!CHF.d||x.district===CHF.d));
+ fill('#dyn',l.length?l.slice(0,CHF.lim).map(chCard).join('')+(l.length>CHF.lim?`<button class="btn line" data-act="chMore">আরও দেখুন (${bn(l.length-CHF.lim)}টি)</button>`:''):status('market','পোস্ট')||(NET.market.data?chNone(all.length?'এই বাছাইয়ে কোনো পোস্ট নেই':'এখনো কোনো বাচ্চার পোস্ট নেই'):''));if(l.length)pcLoad()};
+LOAD.chicks=()=>{CHF.lim=20;need('market')};
+WATCH.chicks=()=>['market'];EVERY.market=120000;
+Object.assign(CHANGE,{chb(el){CHF.b=el.value;CHF.lim=20;PART.chicks()},chd(el){CHF.d=el.value;CHF.lim=20;PART.chicks()}});
+
+// ---------- the form ----------
+let CD=null,CDat=0;
+const chf=(k,l,x='')=>`<label for="c-${k}">${l}</label><input id="c-${k}" data-input="chf" data-k="${k}" value="${esc(CD[k]||'')}" ${x}>`;
+V.chpost=()=>{if(!CD)CD=chBlank();
+ return head('বাচ্চা বিক্রির পোস্ট','chick','chicks')+`<main><div class="card"><label style="margin:0">কোন বাচ্চা? *</label><div class="chsel">${CHB.map(b=>`<button class="${CD.cb===b[0]?'on':''}" data-act="chPick" data-id="${b[0]}" aria-pressed="${CD.cb===b[0]}">${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>
+ ${chf('cc','কোম্পানি বা হ্যাচারি','maxlength="30" placeholder="যেমন: কোম্পানির নাম"')}
+ <div class="grid2"><div>${chf('quantity','কত পিস? *','inputmode="numeric" maxlength="9"')}</div><div>${chf('price','প্রতি পিস দাম ৳','inputmode="decimal" maxlength="7" placeholder="ফাঁকা = আলোচনা"')}</div></div>
+ <div class="grid2"><div><label for="c-cd">কবে পাওয়া যাবে?</label><input id="c-cd" type="date" data-change="chf" data-k="cd" min="${today()}" value="${esc(CD.cd)}"></div><div><label for="c-district">জেলা *</label><select id="c-district" data-change="chf" data-k="district">${districtOptions(CD.district,'জেলা বেছে নিন')}</select></div></div>
+ ${chf('location','এলাকা বা দোকানের ঠিকানা *','maxlength="80" placeholder="যেমন: কালিয়াকৈর বাজার"')}${chf('phone','মোবাইল নম্বর *','type="tel" maxlength="20" placeholder="01XXXXXXXXX"')}
+ <label for="c-details">আর কিছু বলার থাকলে</label><textarea id="c-details" class="plain" data-input="chf" data-k="details" maxlength="300">${esc(CD.details)}</textarea>
+ <input id="chphoto" class="phin" type="file" accept="image/*" data-change="chphoto"><label class="photobtn" for="chphoto">${svg('camera')} ছবি তুলুন বা বাছুন *</label><div id="chprev">${chPrev()}</div>${hp}</div>
+ <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="chSend" id="go">পোস্ট করুন</button></main>`};
+const chPrev=()=>CD&&CD.photo?`<div class="preview"><img src="${esc(CD.photo)}" alt="বাছাই করা ছবি"><button class="small" data-act="chDrop">ছবি সরান</button></div>`:'';
+const chBlank=()=>{const p=pfOf(),o=store('fn_seller_profile',{});return {cb:'',cc:p.type==='dealer'||p.type==='company'?p.cn||'':'',quantity:'',price:'',cd:today(),district:p.dt||myDistrict()||'',location:o.loc||'',phone:/^01[3-9]\d{8}$/.test(p.ph||'')?p.ph:o.phone||'',details:'',photo:''}};
+LOAD.chpost=()=>{CDat=Date.now()};
+Object.assign(INPUT,{chf(el){if(CD)CD[el.dataset.k]=el.value}});
+Object.assign(CHANGE,{chf(el){if(CD)CD[el.dataset.k]=el.value},async chphoto(el){const f=el.files&&el.files[0];el.value='';if(!f||!CD)return;
+ try{let u=await shrink(f,1000,.75);if(u.length>540000)u=await shrink(f,800,.6);if(u.length>540000)return toast('ছবিটি অনেক বড়, অন্য ছবি দিন');CD.photo=u;fill('#chprev',chPrev())}catch(e){toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন')}}});
+Object.assign(A,{
+ chNew(e,it){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন'),A.pfOpen();
+  if(it)CD={...chBlank(),cb:it.cb,cc:it.cc,quantity:String(it.quantity||''),price:it.price?String(it.price):'',district:it.district,location:it.location,phone:it.phone,details:it.details};
+  go('chpost')},
+ chPick(e){CD.cb=e.dataset.id;document.querySelectorAll('.chsel button').forEach(b=>{const on=b===e;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})},
+ chDrop(){CD.photo='';fill('#chprev','')},chMore(){CHF.lim+=20;PART.chicks()},
+ chShare(e){const it=chAds().find(x=>x.id===e.dataset.id);if(!it)return;fnShareText(`🐥 ${chName(it)} বিক্রি হবে${it.cc?' ('+it.cc+')':''}\n${fmt(it.quantity)} পিস, ${it.price?'৳'+fmt(it.price)+' প্রতি পিস':'দর আলোচনা সাপেক্ষে'}${it.cd?'\n🗓 '+chWhen(it.cd):''}\n📍 ${[it.location,it.district].filter(Boolean).join(', ')}\n📞 ${it.sellerName}: ${it.phone}\n\nআরও বাচ্চার খবর ফসল নেক্সা অ্যাপে:\n${PLAYLINK}`)},
+ async chSend(){if(posting)return;const d=CD,a=dmAuth();if(!a)throw 'আগে প্রোফাইলে লগইন করুন';
+  if(!d.cb)throw 'কোন বাচ্চা তা বেছে নিন';const q=Number(en(d.quantity));if(!(q>=1&&Number.isInteger(q)))throw 'কত পিস বাচ্চা তা লিখুন';
+  const price=en(d.price);if(price&&!(Number(price)>0&&Number(price)<=1000))throw 'প্রতি পিস দাম ঠিক করে লিখুন';
+  if(d.cd&&!isDate(d.cd))throw 'তারিখটি ঠিক নেই';if(!d.district)throw 'জেলা বেছে নিন';if(d.location.trim().length<2)throw 'এলাকা বা ঠিকানা লিখুন';
+  const phone=en(d.phone).replace(/[\s-]/g,'').replace(/^\+?88/,'');if(!/^01[3-9]\d{8}$/.test(phone))throw 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)';if(!d.photo)throw 'বাচ্চার একটা ছবি দিন';
+  posting=true;const b=$('#go');b.disabled=true;b.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
+  const r=await postJSON('/api/market',{action:'post',kind:'sell',name:pfOf().name||'',phone,product:'doc',cb:d.cb,cc:d.cc.trim(),cd:d.cd,quantity:q,unit:'pcs',age:'',ageUnit:'day',price,district:d.district,location:d.location.trim(),details:d.details,images:[d.photo],dev:chatDev(),website:$('#hp')?.value||'',formMs:Date.now()-CDat,gid:a.id,gauth:a.auth},60000);
+  posting=false;
+  if(r.ok){if(r.id&&r.editKey)keep('fn_my_ads',[{id:r.id,key:r.editKey},...myAds()].slice(0,20));keep('fn_seller_profile',{...store('fn_seller_profile',{}),phone,loc:d.location.trim()});CD=null;CHF.b='all';CHF.d='';
+   await need('market',{fresh:true});if(view==='chpost')navBack()||go('chicks');toast('পোস্ট হয়ে গেছে, ৭ দিন থাকবে');return}
+  const m=r.error||'উত্তর পাওয়া যায়নি। পোস্ট চলে গিয়ে থাকতে পারে, আবার দেওয়ার আগে তালিকা দেখুন।';if(view==='chpost'&&b.isConnected){b.disabled=false;b.textContent='পোস্ট করুন';showError(m)}else toast(m)}
 });
 
 // ---------- ডিলার ও পাইকার তালিকা (জেলা অনুযায়ী) ----------
@@ -5718,6 +5803,7 @@ const DR_ITEMS=[
  ['drumstick','#fdf0d9','রেডি মুরগির দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
  ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer','vet'],1],
+ ['chick','#fff3cf','বাচ্চা বিক্রি',{go:'chicks'},DR_ALL,2],
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
  ['book','#e1effa','খামার পরিচালনা গাইড',{go:'guide'},DR_ALL,1],
  ['books','#f3ecdf','বই',{go:'books'},DR_ALL,3],
