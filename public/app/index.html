@@ -1126,7 +1126,7 @@ body.pcopen{overflow:hidden}body.pcopen #toast{z-index:10002}.pcline textarea,.p
 .chact{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chact .btn{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;margin:0;padding:0 6px;font-size:14.5px}.chact svg{width:18px;height:18px}.chsafe{margin:0;font-size:12.5px;color:#a61b1b;text-align:center}
 .chft{display:flex;gap:6px;align-items:center;border-top:1px solid #e6eee7;padding-top:4px}.chft .pcbar{border:0;margin:0;padding:0}.chft .pcslot{flex:2}.chft .pcslot:empty{display:none}.chsh{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:none;color:#3f5146;font:600 13.5px inherit;font-family:inherit;min-height:44px}.chsh svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .chsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}.chsel button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #dfe7e1;background:#fff;border-radius:12px;padding:8px 4px;min-height:44px;font-family:inherit}.chsel img{width:32px;height:32px}.chsel b{font-size:12.5px;font-weight:600}.chsel button.on{border-color:#0f5223;background:#e7f5e9}
-.cmqk{grid-template-columns:repeat(2,1fr)}.cmqk img{width:24px;height:24px}.cmqk .cmqc{background:#fff6dc;border-color:#f3c44a}
+
 .chline{border:1px solid #dfe7e1;border-radius:14px;padding:12px;margin-top:10px;background:#f8fbf8}.chline>b{display:flex;align-items:center;gap:8px;font-size:15.5px}.chline>b img{width:28px;height:28px}
 .chlines{display:flex;flex-direction:column}.chlines>div{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #f0e2bd}.chlines>div:first-child{border-top:0}.chlines img{width:32px;height:32px;flex:none}.chlines span{flex:1;min-width:0}.chlines b{display:block;font-size:14.5px}.chlines small{display:block;font-size:12.5px;color:#4f5f54}.chlines strong{font-size:16px;color:#0f5c2e;white-space:nowrap}
 .chrow strong small{font-size:12px;font-weight:500;margin-left:3px;display:inline}
@@ -4904,7 +4904,7 @@ const cmText=s=>esc(s).replace(/\n/g,'<br>');
 const cmHomeCard=()=>`<button class="card task cmslim" data-go="comm"><span class="cmi">👥</span><span class="cmtx"><b>ফসল নেক্সা পরিবার</b><small>এখানে আপনার অভিজ্ঞতা, পোস্ট এবং বিভিন্ন কিছু শেয়ার করতে পারেন ফেসবুকের মতো।</small></span><b>›</b></button>`;
 // ---- Facebook-style feed (owner, 11 Dec 2026) ----
 const CM_TAG={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার',admin:'অ্যাডমিন'};
-const CM_FLT=[['all','সব পোস্ট'],['chick','বাচ্চা বিক্রি'],['q','প্রশ্ন'],['d','আলোচনা'],['img','ছবি'],['b','ব্যাচ রিপোর্ট'],['saved','সংরক্ষিত']];
+const CM_FLT=[['all','সব পোস্ট'],['q','প্রশ্ন'],['d','আলোচনা'],['img','ছবি'],['b','ব্যাচ রিপোর্ট'],['saved','সংরক্ষিত']];
 const CMI={like:'<svg viewBox="0 0 24 24"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0l4-8a2 2 0 0 1 2 2v4h5.2a2 2 0 0 1 2 2.4l-1.3 6A2 2 0 0 1 16.9 20H7"/></svg>',
  cmt:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',eye:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  share:'<svg viewBox="0 0 24 24"><path d="M14 4l7 7-7 7v-4c-6 0-9 2-11 6 1-7 4-12 11-12z"/></svg>',save:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
@@ -4936,7 +4936,7 @@ function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!
  <div class="cmbtns"><button class="btn gold" data-act="cmSend" id="cmsend">${CM.sending?'পাঠানো হচ্ছে…':re?'উত্তর পাঠান':'পোস্ট করুন'}</button><button class="small" data-act="cmCancel">বাতিল</button></div>${hp}</div>`}
 function cmTopBox(){if(!CM.enabled)return '';if(CM.compose&&!CM.re)return cmComposer('');
  return `<div class="card cmstart"><div class="cmsr">${cmAv(cmMe()||'?').replace('</span>',(!avOffNow()&&gpic(PF.local)?avImg(gpic(PF.local)):'')+'</span>')}<button class="cmfake" data-act="cmNew">আপনার মনে কী আছে? লিখুন…</button></div>
- <div class="cmqk"><button data-act="cmNewPhoto"><i class="g">${CMI.img}</i>ছবি পোস্ট</button><button data-act="cmNewQ"><i class="o">${CMI.q}</i>প্রশ্ন করুন</button><button data-act="cmNewB"><i class="b">${CMI.chart}</i>ব্যাচ রিপোর্ট</button><button class="cmqc" data-act="chNew"><img src="${IMG.chick}" alt="">বাচ্চা বিক্রি</button></div></div>`}
+ <div class="cmqk"><button data-act="cmNewPhoto"><i class="g">${CMI.img}</i>ছবি পোস্ট</button><button data-act="cmNewQ"><i class="o">${CMI.q}</i>প্রশ্ন করুন</button><button data-act="cmNewB"><i class="b">${CMI.chart}</i>ব্যাচ রিপোর্ট</button></div></div>`}
 function cmVoteBar(m){const mine=cmMine(m),mv=cmVotes()[m.id]||0;
  const badge=m.up>=3&&m.up>=2*m.down?'<em class="newb ok">বেশি জন ঠিক বলেছেন</em>':m.down>=3&&m.down>m.up?'<em class="newb bad">সন্দেহজনক, যাচাই করে নিন</em>':'';
  if(mine)return `<div class="votes"><small>${bn(m.up)} জন ঠিক · ${bn(m.down)} জন ভুল বলেছেন</small>${badge}</div>`;
@@ -4971,7 +4971,6 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CM.enabled)return fill('#cmlist','<div class="card">খামারি আড্ডা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(CM.flt==='saved'){const sv=cmSaved();return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
- if(CM.flt==='chick'){fill('#cmlist',chFeed());return pcLoad()}
  // the newest chick ads stand between the posts, in time order (max 5, so they never crowd out the talk)
  const ads=CM.flt==='all'&&!q?chAds().slice(0,5):[],mix=[...posts.map(p=>[p.t,()=>cmPost(p,reps.get(p.id)||[])]),...ads.map(x=>[x.createdAt,()=>chCard(x)])].sort((a,b)=>b[0]-a[0]);
  fill('#cmlist',(mix.length?mix.map(x=>x[1]()).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
@@ -5361,8 +5360,6 @@ function chCard(it){const ph=phoneOk(it.phone)?it.phone:'',own=myAds().some(x=>x
  ${own?`<button class="btn line" data-act="adOp" data-op="sold" data-id="${it.id}">বিক্রি হয়ে গেছে</button>`:ph?`<div class="chact"><a class="btn gold" href="tel:${ph}">${svg('phone')} ফোন করুন</a><a class="btn line" href="https://wa.me/88${ph}?text=${encodeURIComponent(chMsg(it))}" target="_blank" rel="noopener">WhatsApp</a></div><p class="chsafe">বাচ্চা না দেখে অগ্রিম টাকা দেবেন না</p>`:''}
  <div class="chft">${pcBar(it.id)}<button class="chsh" data-act="chShare" data-id="${it.id}" >${CMI.share}<span>শেয়ার</span></button></div>${own||reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
 const chNone=t=>empty('chick',t,'<button class="btn gold" data-act="chNew">বাচ্চা বিক্রির পোস্ট দিন</button>');
-// the "বাচ্চা বিক্রি" filter of খামারি আড্ডা
-const chFeed=()=>{const l=chAds();return '<button class="btn gold" data-act="chNew">+ বাচ্চা বিক্রির পোস্ট দিন</button>'+(l.length?l.slice(0,20).map(chCard).join('')+(l.length>20?listrow('chicks','chick','সব বাচ্চার পোস্ট দেখুন'):''):status('market','পোস্ট')||'<div class="card">এখনো কোনো বাচ্চার পোস্ট নেই।</div>')};
 // Home: right under today's chick price
 function chHome(){const l=chAds().slice(0,3);
  return `<div class="card chhome"><div class="lrow cardhead"><span><b>${img('chick')}বাচ্চা বিক্রি</b></span><button class="see" data-go="chicks">সব দেখুন ›</button></div>${l.map(it=>`<button class="chrow" data-go="chicks">${it.imgs[0]?`<img class="ph" src="${esc(it.imgs[0])}" alt="" loading="lazy">`:img(chB(it)[2])}<span><b>${chName(it)}${nb(it.createdAt)}</b><small>${(it.ez?[it.district,it.details]:[it.cc,fmt(it.quantity)+' '+(UNITS[it.unit]||UNITS.pcs)[0],it.district]).filter(Boolean).map(esc).join(' · ')}</small></span>${it.ez?'':`<strong>${it.price?'৳'+fmt(it.price)+(it.bs?'<small>থেকে</small>':''):'আলোচনা'}</strong>`}</button>`).join('')}<button class="btn gold" data-act="chNew">+ বাচ্চা বিক্রির পোস্ট দিন</button></div>`}
