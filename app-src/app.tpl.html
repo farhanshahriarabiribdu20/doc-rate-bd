@@ -1173,6 +1173,8 @@ button.qzb:active{background:#eef6f0;border-color:#1b7a2f}button.qzb:disabled{op
 /* chat: today's rates in their own line above the filters (they were squeezed into one row) */
 main.chatmain #ctabs:not(:empty){flex-direction:column;align-items:stretch;gap:6px;overflow:visible}main.chatmain #ctabs .crw{padding:0;min-width:0;align-items:center}main.chatmain #ctabs>.chip{align-self:flex-start}
 .rstrip .rs{flex-direction:row;align-items:baseline;gap:7px;min-width:0;padding:4px 12px;border-radius:99px;white-space:nowrap}.rstrip .rs span{font-size:13px}.rstrip .rs b{font-size:17px}.rstrip .rs small{font-size:12px}
+/* chat box grows with a long / pasted message */
+main.chatmain .cpill .chatin{max-height:none;line-height:1.45;overscroll-behavior:contain}
 </style>
 </head>
 <body>
