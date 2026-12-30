@@ -25,12 +25,12 @@ const safetyNote='বিজ্ঞাপন বিক্রেতারা নি
 
 V.sell=()=>head('কেনা-বেচা','market','home')+`<main>
 <button class="btn gold addbtn" id="newbtn" data-act="newAd" data-id="${sell.tab==='buy'?'buy':'sell'}">${sell.tab==='buy'?'+ আমি কিনতে চাই':'+ আমি বিক্রি করতে চাই'}</button>
-<div class="grid3">${[['sell','বিক্রি হবে'],['buy','কিনতে চাই'],['saved',savedLabel()]].map(t=>`<button class="small ${sell.tab===t[0]?'on':''}" data-act="stab" data-id="${t[0]}">${t[1]}</button>`).join('')}</div>
+<div id="inTop"></div><div class="grid3">${[['sell','বিক্রি হবে'],['buy','কিনতে চাই'],['saved',savedLabel()]].map(t=>`<button class="small ${sell.tab===t[0]?'on':''}" data-act="stab" data-id="${t[0]}">${t[1]}</button>`).join('')}</div>
 <div class="grid2"><select data-change="sprod" aria-label="কী ধরনের পণ্য">${[['all','সব ধরনের পণ্য'],...PRODUCTS].map(p=>`<option value="${p[0]}" ${sell.filter===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select><select id="sdist" data-change="sdist" aria-label="জেলা">${districtOptions(sell.district,'সব জেলা')}</select></div>
 <div class="grid2"><input data-input="sq" value="${esc(sell.q)}" placeholder="এলাকা বা বিক্রেতা" aria-label="খুঁজুন"><select data-change="ssort" aria-label="সাজান">${SORTS.map(o=>`<option value="${o[0]}" ${sell.sort===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
 <div class="laybar" ${sell.tab==='buy'?'hidden':''} role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${LAYOUTS.map(l=>`<button class="small ${sellLayout===l[0]?'on':''}" data-act="slayout" data-id="${l[0]}" aria-pressed="${sellLayout===l[0]}">${l[1]}</button>`).join('')}</div>
 <div id="dyn" class="stack"></div>
-<div class="grid2"><button class="btn line" data-go="myads">আমার বিজ্ঞাপন</button><button class="btn line" data-act="${sell.tab==='buy'?'wtRetry':'retry'}" data-key="${sell.tab==='buy'?'wanted':'market'}">আবার আনুন</button></div>
+<div class="grid2"><button class="btn line" data-go="myads">আমার বিজ্ঞাপন</button><button class="btn line" data-go="ints">আমার আগ্রহ</button></div><div class="grid2 one1"><button class="btn line" data-act="${sell.tab==='buy'?'wtRetry':'retry'}" data-key="${sell.tab==='buy'?'wanted':'market'}">আবার আনুন</button></div>
 <p class="mut">${safetyNote}</p></main>`;
 function adCard(it){
  const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),r=it.rating,rated=store('fn_rated_listings',{})[it.id];
@@ -40,7 +40,7 @@ ${ref?`<p class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)}
 ${chLines(it)}
 ${it.details?`<p class="details">${esc(it.details)}</p>`:''}
 <p class="seller">${nameOf(it)}: <b>${esc(it.sellerName)}</b>${it.verified?' <em class="ok">✔ যাচাইকৃত</em>':''}${it.gv?' <em class="ok">✓ Google যাচাইকৃত</em>':''}<br>${r&&pos(r.count)?'<small>★ '+fmt(Number(r.avg))+' ('+fmt(Number(r.count))+' জন)</small>':''} ${rated?'<small>· আপনি রেটিং দিয়েছেন</small>':sell.rate===it.id?`<span class="stars">${[1,2,3,4,5].map(n=>`<button data-act="rateAd" data-id="${it.id}" data-n="${n}" aria-label="${n} স্টার">★<i>${bn(n)}</i></button>`).join('')}</span>`:`<button class="see" data-act="rateOpen" data-id="${it.id}">রেটিং দিন</button>`}</p>
-${phoneOk(phone)?`<a class="btn link call" href="tel:${phone}">${svg('phone')} ${buy?'ফোন করে জানান':'ফোন করে দরদাম করুন'}</a><div class="grid2"><a class="small link" href="https://wa.me/88${phone}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="small" data-act="shareAd" data-id="${it.id}">শেয়ার</button></div>`:''}${reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
+${phoneOk(phone)?`<a class="btn link call" href="tel:${phone}">${svg('phone')} ${buy?'ফোন করে জানান':'ফোন করে দরদাম করুন'}</a><div class="grid2"><a class="small link" href="https://wa.me/88${phone}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="small" data-act="shareAd" data-id="${it.id}">শেয়ার</button></div>`:''}${pcBar(it.id)}${reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
 // Facebook-style post for an ad (owner, 12 Dec 2026): poster header, tag chip, product box, big picture, call / WhatsApp / share
 function adPost(it){
  const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),imgs=(Array.isArray(it.imgs)?it.imgs:[]).filter(okUrl),buy=it.kind==='buy',ref=!buy&&pos(it.price)?refPrice(it):0;
@@ -49,6 +49,7 @@ function adPost(it){
  <div class="wtbox"><span class="wtchip ${buy?'':'sellc'}">${buy?'কিনতে চাই':'বিক্রি হবে'}</span>${nb(Number(it.createdAt))}<b class="wttl">${esc(prodName(it))}${it.ez?'':` · ${fmt(Number(it.quantity)||0)} ${u[0]}`}</b><strong class="wtpr">${it.ez?'':pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]+(it.bs?' থেকে':''):'দর আলোচনা সাপেক্ষে'}</strong>${ref?`<small class="mut">আজকের বাজার গড় ~৳ ${fmt(ref)} প্রতি কেজি</small>`:''}${chLines(it)}${it.details?`<p class="cmtx">${esc(it.details)}</p>`:''}</div>
  ${chPics(imgs,'adwide adpic1')}
  ${phoneOk(phone)?`<div class="wtacts"><a class="btn gold wtbtn call" href="tel:${phone}">${svg('phone')} ফোন করুন</a><a class="small link" href="https://wa.me/88${phone}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a><button class="small" data-act="shareAd" data-id="${it.id}">শেয়ার</button></div>`:''}
+ ${pcBar(it.id)}
  ${reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
 // the two small layouts show the essentials; tapping an ad opens the full card in place
 function miniAd(it){const p=prodOf(it),u=UNITS[it.unit]||UNITS.kg,phone=String(it.phone||''),pic1=(Array.isArray(it.imgs)?it.imgs:[]).find(okUrl);
@@ -68,9 +69,9 @@ function sellList(){if(sell.tab==='buy'&&typeof wtList==='function')return wtLis
  let shown=(all||[]).filter(i=>(sell.filter==='all'||i.product===sell.filter)&&(!sell.district||i.district===sell.district)&&(!q||`${i.location} ${i.sellerName} ${i.details}`.toLowerCase().includes(q)));
  const my=myDistrict(),cmp={new:(a,b)=>b.createdAt-a.createdAt,dist:(a,b)=>(b.district===my)-(a.district===my)||b.createdAt-a.createdAt,low:(a,b)=>(pos(a.price)?a.price:1e9)-(pos(b.price)?b.price:1e9)||b.createdAt-a.createdAt,qty:(a,b)=>b.quantity-a.quantity};
  shown=shown.slice().sort(cmp[sell.sort]||cmp.new);
- fill('#dyn',status(saved?'market':key,'বিজ্ঞাপন')+(adsHtml(shown)||(all&&NET[key].state!=='loading'?empty(saved?'market':'cart',all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':saved?'কোনো বিজ্ঞাপন সেভ করা নেই। কার্ডের ❤ চাপলে এখানে জমবে।':sell.tab==='buy'?'এখনো কেউ কিনতে চান বলে জানাননি।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'):'')))}
+ fill('#dyn',status(saved?'market':key,'বিজ্ঞাপন')+(adsHtml(shown)||(all&&NET[key].state!=='loading'?empty(saved?'market':'cart',all.length?'এই বাছাইয়ে কোনো বিজ্ঞাপন নেই।':saved?'কোনো বিজ্ঞাপন সেভ করা নেই। কার্ডের ❤ চাপলে এখানে জমবে।':sell.tab==='buy'?'এখনো কেউ কিনতে চান বলে জানাননি।':'এখনো কোনো বিজ্ঞাপন নেই। প্রথম বিজ্ঞাপনটি আপনি দিন।'):'')));pcLoad()}
 PART.sell=sellList;
-LOAD.sell=()=>{need('market');if(sell.tab==='buy'||sell.tab==='saved')need('wanted');if(!NET.site.data)need('site',{quiet:true})};
+LOAD.sell=()=>{if(Object.keys(inMap()).length)inLoad();inTop();need('market');if(sell.tab==='buy'||sell.tab==='saved')need('wanted');if(!NET.site.data)need('site',{quiet:true})};
 Object.assign(CHANGE,{sprod(el){sell.filter=el.value;sellList()},sdist(el){sell.district=el.value;sellList()},ssort(el){sell.sort=el.value;sellList()}});
 Object.assign(INPUT,{sq(el){sell.q=el.value;sellList()}});
 
@@ -137,7 +138,7 @@ LOAD.myads=loadMine;
 PART.myads=()=>{const l=mine.items;
  fill('#dyn',(mine.state==='fail'?'<button class="rtdot" data-act="mineAgain" aria-label="আবার আনুন">↻ আবার আনুন</button>':'')
  +(l?l.map(it=>{const u=UNITS[it.unit]||UNITS.kg,act=(op,label)=>`<button class="small ${op==='delete'?'danger':''}" data-act="adOp" data-id="${it.id}" data-op="${op}">${label}</button>`;
-  return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))}${it.ez?'':` · ${fmt(Number(it.quantity)||0)} ${u[0]}`}</b><small>${it.ez?esc(it.details.slice(0,60)):(pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]+(it.bs?' থেকে':''):'দর আলোচনা সাপেক্ষে')+' · '+esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew',it.cb?'আরও ৭ দিন':'আরও ৩০ দিন'):''}<button class="small" data-act="repost" data-id="${it.id}">আবার দিন</button>${act('delete','মুছুন')}</div></div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''))};
+  return `<div class="card"><div class="lrow">${img(prodOf(it)[2])}<span><b>${esc(prodName(it))}${it.ez?'':` · ${fmt(Number(it.quantity)||0)} ${u[0]}`}</b><small>${it.ez?esc(it.details.slice(0,60)):(pos(it.price)?'৳ '+fmt(Number(it.price))+' '+u[1]+(it.bs?' থেকে':''):'দর আলোচনা সাপেক্ষে')+' · '+esc(it.location)}</small><small><b>${ADSTATE[it.status]||ADSTATE.live}</b></small></span></div><div class="chips">${it.status!=='sold'&&it.status!=='hidden'?act('sold','বিক্রি হয়ে গেছে'):''}${it.status==='live'||it.status==='expired'?act('renew',it.cb?'আরও ৭ দিন':'আরও ৩০ দিন'):''}<button class="small" data-act="repost" data-id="${it.id}">আবার দিন</button>${act('delete','মুছুন')}</div>${it.status==='live'?pcBar(it.id):''}</div>`}).join('')||(mine.state==='ok'?'<div class="card">এই ফোন থেকে কোনো বিজ্ঞাপন দেওয়া হয়নি।</div>':''):''));pcLoad()};
 let adBusy=false;
 Object.assign(A,{
  stab(e){sell.tab=e.dataset.id;sell.open='';document.querySelectorAll('[data-act=stab]').forEach(b=>b.classList.toggle('on',b===e));if(sell.tab==='buy'||sell.tab==='saved')need('wanted');const nb=$('#newbtn');if(nb){nb.dataset.id=sell.tab==='buy'?'buy':'sell';nb.textContent=sell.tab==='buy'?'+ আমি কিনতে চাই':'+ আমি বিক্রি করতে চাই'}const rt=$('[data-act=retry]');if(rt)rt.dataset.key=sell.tab==='buy'?'wanted':'market';sellList()},

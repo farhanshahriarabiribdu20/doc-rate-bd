@@ -11,11 +11,11 @@ export default function PicCommentsCard({ adminKey, images, book = false, ads = 
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setBusy(true);
-    const r = await fetchPicComments(adminKey);
+    const r = await fetchPicComments(adminKey, ads ? 'ads' : book ? 'books' : 'pics');
     if (r) setData(r);
     setFailed(!r);
     setBusy(false);
-  }, [adminKey]);
+  }, [adminKey, ads, book]);
   useEffect(() => { load(); }, [load]);
 
   const remove = async (ids) => { setBusy(true); if (await deletePicComments(adminKey, ids)) await load(); else setFailed(true); setBusy(false); };
@@ -30,7 +30,7 @@ export default function PicCommentsCard({ adminKey, images, book = false, ads = 
   return (
     <section className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 sm:p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-black text-slate-900"><MessageCircle className="w-5 h-5 text-emerald-700" /> {ads ? 'বাচ্চার পোস্টের কমেন্ট' : book ? 'বইয়ের কমেন্ট' : 'ছবির কমেন্ট'}</div>
+        <div className="flex items-center gap-2 font-black text-slate-900"><MessageCircle className="w-5 h-5 text-emerald-700" /> {ads ? 'কেনা-বেচার কমেন্ট' : book ? 'বইয়ের কমেন্ট' : 'ছবির কমেন্ট'}</div>
         <button onClick={load} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 cursor-pointer">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} রিফ্রেশ
         </button>

@@ -4,7 +4,7 @@ import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { allow } from './_budget.js';
 import { pubId, senderId } from './_dirlib.js';
-import { dropPicture } from './_piccom.js';
+import { askNumber, dropPicture, interestedIn } from './_piccom.js';
 import { later, notifyNew } from './_activity.js';
 import { devHash } from './_push.js';
 import { DISTRICTS } from '../src/data/districts.js';
@@ -271,7 +271,7 @@ async function postListing(body, req, res) {
   const parsed = validateListing(body);
   if (parsed.error) return res.status(400).json({ success: false, error: parsed.error });
   const chick = !!parsed.value.cb;
-  const who = chick ? await senderId(body.gid, body.gauth) : '';
+  const who = body.gid && body.gauth ? await senderId(body.gid, body.gauth) : ''; // the seller's public id: he is told about comments and interest
   if (chick && !who) return res.status(401).json({ success: false, error: 'বাচ্চার পোস্ট দিতে আগে Google দিয়ে লগইন করুন' });
   const pics = decodeImages(body.images, chick ? MAX_CHICK_IMAGES : MAX_IMAGES);
   if (pics.error) return res.status(400).json({ success: false, error: pics.error });
@@ -309,7 +309,7 @@ async function postListing(body, req, res) {
     if (dup) return { error: `আজ ${dup === 'other' ? '' : `${CHICKS[dup]} `}বাচ্চার একটা পোস্ট দেওয়া আছে। ওটা মুছে নতুন দিন, বা কাল আবার দিন`, status: 429 };
     const status = 'live';
     store.items.unshift({
-      id, userId, sellerName: name, phone, ...parsed.value, imgs, status, ih, ...(gv ? { gv: true, pi: gv } : {}), ...(who ? { pr: who, pi: who } : {}), mk: hashKey(editKey), createdAt: now, expiresAt: now + ttlOf(parsed.value)
+      id, userId, sellerName: name, phone, ...parsed.value, imgs, status, ih, ...(gv ? { gv: true, pi: gv } : {}), ...(who ? { pr: who, ...(chick ? { pi: who } : {}) } : {}), mk: hashKey(editKey), createdAt: now, expiresAt: now + ttlOf(parsed.value)
     });
     dropped = prune(store, now);
     return { status };
@@ -364,6 +364,16 @@ async function mineAction(body, res) {
     if (it && keyOk(it, r.key)) items.push(mineItem(it, now));
   }
   return res.status(200).json({ success: true, items, requireApproval: store.settings.requireApproval });
+}
+
+/** Who tapped "আগ্রহী" on an ad: names only for the phone that posted it (it holds the ad's secret key). */
+async function interestedAction(body, req, res) {
+  const it = (await readStore()).items.find((x) => x.id === str(body.id, 40));
+  if (!it || !keyOk(it, body.key)) return res.status(404).json({ success: false, error: 'বিজ্ঞাপনটি পাওয়া যায়নি' });
+  if (body.ask) { // "নম্বর চান"
+    if (!(await askNumber(req, it, String(body.ask)))) return res.status(404).json({ success: false, error: 'তিনি আর আগ্রহী নন' });
+  }
+  return res.status(200).json({ success: true, items: await interestedIn(it.id) });
 }
 
 async function updateAction(body, res) {
@@ -559,6 +569,7 @@ export default async function handler(req, res) {
 
     if (action === 'post') return await postListing(body, req, res);
     if (action === 'mine') return await mineAction(body, res);
+    if (action === 'interested') return await interestedAction(body, req, res);
     if (action === 'update') return await updateAction(body, res);
     if (action === 'report') return await reportAd(body, req, res);
     if (action === 'rate') return await rateSeller(body, req, res);

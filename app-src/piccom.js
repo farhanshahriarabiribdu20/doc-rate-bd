@@ -7,27 +7,35 @@ const pcLikes=()=>cmGet('fn_pic_likes',{});
 const pcName=()=>pfChatName()||PC.name||(()=>{try{return localStorage.getItem('fn_chat_name')||''}catch(e){return ''}})();
 const pcWho=r=>{if(r.who)try{localStorage.setItem('fn_chat_who',r.who)}catch(e){}};
 // the picture of a like / comment bar: a rate picture, or a book (b-…, booksoc.js)
-function pcBarIn(id){if(id[0]==='b')return bkBarIn(id);const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
+function pcBarIn(id){if(id[0]==='b')return bkBarIn(id);if(id[0]==='m')return inBar(id);const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
  return `${p.vw?`<div class="pcvw">${CMI.eye}<span>${bn(p.vw)} জন দেখেছেন</span></div>`:''}<div class="pcbar"><button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}">${CMI.like}<span>লাইক${p.lk?' '+bn(p.lk):''}</span></button><button data-act="pcOpen" data-id="${id}">${CMI.cmt}<span>কমেন্ট${n?' '+bn(n):''}</span></button></div>`}
 const pcBar=id=>`<div class="pcslot" data-pcs="${id}">${pcBarIn(id)}</div>`;
 const pcBars=()=>document.querySelectorAll('.pcslot').forEach(e=>{e.innerHTML=pcBarIn(e.dataset.pcs)});
-async function pcLoad(force){const ids=[...new Set([...document.querySelectorAll('.pcslot')].map(e=>e.dataset.pcs))].slice(0,20);
+// many ads: only those near the screen are asked for, the rest while scrolling
+const pcNear=()=>{const l=[...document.querySelectorAll('.pcslot')],m=l.length>8?l.filter(e=>{const c=(e.closest('article,.card')||e).getBoundingClientRect();return c.bottom>-300&&c.top<innerHeight+900}):l;return [...new Set(m.map(e=>e.dataset.pcs))].slice(0,20)};
+let pcSc=0;addEventListener('scroll',()=>{if(pcSc)return;pcSc=setTimeout(()=>{pcSc=0;if(document.querySelector('.pcslot')&&pcNear().some(i=>!PC.pics[i]))pcLoad()},250)},{passive:true});
+async function pcLoad(force){const ids=pcNear();
  if(ids.length&&PC.on)pcWatch(); // the screen was just redrawn: watch the new elements
- if(!ids.length||PC.busy||(!force&&Date.now()-PC.got<45000&&ids.every(i=>PC.pics[i])))return;PC.busy=true;
+ if(!ids.length||PC.busy||(!force&&Date.now()-PC.got<45000&&ids.every(i=>PC.pics[i])))return;PC.busy=true;let more=false;
  const act=PC.act;
  const n=PC.bust?'&n='+Date.now():'',view0=view;ids.sort();
- try{for(let q=0;q<ids.length;q+=4){const part=ids.slice(q,q+4); // the server answers for 4 at a time
+ try{for(let q=0;q<ids.length;q+=8){const part=ids.slice(q,q+8); // the server answers for 8 at a time
   const {r,j}=await request(PC_URL+'&ids='+part.join(',')+n,{},12000);if(!r.ok||!j||!j.success)throw 0;
   if(act!==PC.act)return; // a like or comment was made meanwhile: this answer is older than what the screen shows
   PC.bust=false;PC.on=j.enabled!==false;PC.got=Date.now();
-  for(const i of part){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pid:txt(m.pid,20),pt:CM_TAG[m.pt]?m.pt:''}))}}
+  for(const i of part){const p=obj(obj(j.pics)[i]);PC.pics[i]={lk:pos(p.lk),vw:pos(p.vw),it:pos(p.it),items:arr(p.items).filter(m=>PC_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),who:txt(m.who,8),pid:txt(m.pid,20),pt:CM_TAG[m.pt]?m.pt:''}))}}
   if(view!==view0)break}
-  pcBars();pcList();pcWatch()}catch(e){}finally{PC.busy=false}}
+  pcBars();pcList();pcWatch();more=PC.on&&pcNear().some(i=>!PC.pics[i])}catch(e){}finally{PC.busy=false}if(more)pcLoad()}
 // "N জন দেখেছেন": a phone counts once per picture, when at least a third of the picture was on screen for a second
 let pcIO=null;const pcVT={};
 function pcWatch(){if(!('IntersectionObserver'in window))return;if(pcIO)pcIO.disconnect();const done=cmGet('fn_pic_seen',{});
- pcIO=new IntersectionObserver(es=>es.forEach(e=>{const s=e.target.querySelector('.pcslot'),id=s&&s.dataset.pcs;if(!id)return;clearTimeout(pcVT[id]);if(e.isIntersecting)pcVT[id]=setTimeout(()=>pcView(id),1000)}),{threshold:.33});
- document.querySelectorAll('.pcslot').forEach(s=>{const c=s.closest('.shot');if(c&&!done[s.dataset.pcs])pcIO.observe(c)})}
+ pcIO=new IntersectionObserver(es=>es.forEach(e=>{const s=e.target.querySelector('.pcslot'),id=s&&s.dataset.pcs;if(!id)return;clearTimeout(pcVT[id]);if(e.isIntersecting)pcVT[id]=setTimeout(()=>id[0]==='m'?pcAdSeen(id):pcView(id),1000)}),{threshold:.33});
+ document.querySelectorAll('.pcslot').forEach(s=>{const c=s.dataset.pcs[0]==='m'?s.closest('article'):s.closest('.shot');if(c&&!done[s.dataset.pcs])pcIO.observe(c)})}
+// ads: collected for a few seconds and sent together (one request for all that were seen); your own ad does not count
+const PCQ=new Set();let pcQT=0;
+function pcAdSeen(id){if(document.hidden||PCQ.has(id)||cmGet('fn_ad_seen',{})[id]||inOwn(id))return;PCQ.add(id);clearTimeout(pcQT);pcQT=setTimeout(pcSeenGo,PCQ.size>=10?0:4000)}
+async function pcSeenGo(){const l=[...PCQ].slice(0,10);if(!l.length||PC.vs)return;PC.vs=1;const r=await postJSON(PC_URL,{action:'views',pics:l,dev:cmDev()},12000);PC.vs=0;l.forEach(i=>PCQ.delete(i));if(!r.ok)return;
+ const d=cmGet('fn_ad_seen',{});for(const i of l){d[i]=1;if(PC.pics[i])PC.pics[i].vw++}const k=Object.keys(d);if(k.length>400)k.slice(0,k.length-400).forEach(x=>delete d[x]);cmSet('fn_ad_seen',d);pcBars();if(PCQ.size)pcQT=setTimeout(pcSeenGo,1500)}
 async function pcView(id){if(cmGet('fn_pic_seen',{})[id]||PC['v'+id]||document.hidden)return;PC['v'+id]=1;
  const r=await postJSON(PC_URL,{action:'view',pic:id,dev:cmDev()},12000);PC['v'+id]=0;if(!r.ok)return;
  const d=cmGet('fn_pic_seen',{});d[id]=1;const k=Object.keys(d);if(k.length>100)k.slice(0,k.length-100).forEach(x=>delete d[x]);cmSet('fn_pic_seen',d);
