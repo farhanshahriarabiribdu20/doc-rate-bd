@@ -11,6 +11,8 @@ const pfChatName=()=>{try{const n=String((JSON.parse(localStorage.getItem('fn_pf
 // "📊 দর দিন": kind, label, unit
 const RCK=[['broiler','ব্রয়লার','kg'],['sonali','সোনালি','kg'],['color','কালার','kg'],['layer','লাল লেয়ার','kg'],['egg','ডিম','hali'],['docb','ব্রয়লার বাচ্চা','pc'],['docs','সোনালি বাচ্চা','pc'],['docl','লেয়ার বাচ্চা','pc']];
 const RCL=Object.fromEntries(RCK.map(k=>[k[0],k])),RCU={kg:'কেজি',pc:'পিস',hali:'হালি'};
+// what a price can really be (typing mistakes: 1200 for 120); same numbers as RC_RANGE in api/_chat.js
+const RCR={broiler:[60,400],sonali:[100,600],color:[80,600],layer:[80,600],egg:[16,100],docb:[3,200],docs:[3,200],docl:[3,200]},rcSane=c=>{const r=RCR[c.k];return !!r&&c.p>=r[0]&&c.p<=r[1]};
 const rcText=r=>`📊 ${r.d} · ${RCL[r.k][1]} ${bn(r.p)} টাকা/${RCU[RCL[r.k][2]]}`;
 const QUICK=['📈 বাড়বে','📉 কমবে','➖ একই থাকবে'];
 const repliesTo=id=>CHAT.items.filter(m=>m.re===id);
@@ -30,7 +32,7 @@ function fltOk(m){const f=CHAT.flt;return f==='q'?m.q:f==='open'?isOpenQ(m):true
 const PTL={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার',admin:'অ্যাডমিন'};
 // today's rates from the rate cards people sent in the chat: the latest card of each person per kind, shown as the middle value
 function chatRates(){const today=chatDayKey(Date.now()),by={};
- for(const m of CHAT.items){if(!m.rc||!RCL[m.rc.k]||chatDayKey(m.t)!==today)continue;const o=by[m.rc.k]||(by[m.rc.k]={});o[m.who||m.name]=m.rc.p}
+ for(const m of CHAT.items){if(!m.rc||!RCL[m.rc.k]||!rcSane(m.rc)||chatDayKey(m.t)!==today)continue;const o=by[m.rc.k]||(by[m.rc.k]={});o[m.who||m.name]=m.rc.p}
  return RCK.filter(k=>by[k[0]]).map(k=>{const v=Object.values(by[k[0]]).sort((a,b)=>a-b),n=v.length,med=n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2;return {k:k[0],name:k[1],unit:RCU[k[2]],med:Math.round(med*10)/10,lo:v[0],hi:v[n-1],n}})}
 function chatBars(){if(CHAT.thread)return `<button class="chip on" data-act="chatThreadX">← সব মেসেজ</button>`;
  const rs=chatRates(),open=CHAT.items.filter(isOpenQ).length;
@@ -243,7 +245,7 @@ Object.assign(A,{
   await chatAfter()},
  chatRc(){CHAT.rcOpen=!CHAT.rcOpen;CHAT.q=false;fill('#cform',chatForm())},
  async chatRcSend(){if(CHAT.sending)return;const r=CHAT.rc,p=Math.round(Number(en(r.p))*100)/100;
-  if(!DISTRICTS.includes(r.d))throw 'জেলা বাছুন';if(!(p>=1&&p<=5000))throw 'দাম লিখুন';
+  if(!DISTRICTS.includes(r.d))throw 'জেলা বাছুন';if(!(p>0))throw 'দাম লিখুন';if(!rcSane({k:r.k,p}))throw `${RCL[r.k][1]}: ${bn(RCR[r.k][0])} থেকে ${bn(RCR[r.k][1])} টাকার মধ্যে দাম লিখুন (প্রতি ${RCU[RCL[r.k][2]]})`;
   const rc={k:r.k,p,d:r.d};if(!await chatPost({text:rcText(rc),rc,c:'rate',q:false,re:''}))return;
   CHAT.rc.p='';CHAT.rcOpen=false;CHAT.more=false;await chatAfter()},
  async chatQuick(e){if(CHAT.sending)return;const id=e.dataset.id,t=QUICK[Number(e.dataset.i)]||QUICK[0];

@@ -96,11 +96,13 @@ const REACTS = ['👍', '❤', '😂', '😮', '🙏'];
 const rxCount = (r) => { const o = {}; for (const v of Object.values(r && typeof r === 'object' ? r : {})) if (REACTS.includes(v)) o[v] = (o[v] || 0) + 1; return o; };
 // "📊 দর দিন": a structured rate card {k, p, d}; the text is written by the app too, so it reads fine anywhere
 const RC_KINDS = ['broiler', 'sonali', 'color', 'layer', 'egg', 'docb', 'docs', 'docl'];
+const RC_RANGE = { broiler: [60, 400], sonali: [100, 600], color: [80, 600], layer: [80, 600], egg: [16, 100], docb: [3, 200], docs: [3, 200], docl: [3, 200] }; // same numbers as RCR in app-src/chat.js
+const rcWrong = (v) => { const r = v && typeof v === 'object' ? RC_RANGE[String(v.k || '')] : null; const p = Number(v?.p); return !!r && !(p >= r[0] && p <= r[1]); };
 function rcOf(v) {
   if (!v || typeof v !== 'object') return null;
   const k = String(v.k || ''), p = Math.round(Number(v.p) * 100) / 100;
   const d = String(v.d || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
-  if (!RC_KINDS.includes(k) || !(p >= 1 && p <= 5000) || !d) return null;
+  if (!RC_KINDS.includes(k) || rcWrong(v) || !d) return null;
   return { k, p, d };
 }
 const pub = (row) => ({ id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, q: !!row.data.q, re: row.data.re || '', who: row.data.dev || '', mod: !!row.data.mod, ...(row.data.ed ? { ed: true } : {}), ...(row.data.dn ? { dn: 1 } : {}), ph: row.data.ph || '', dt: row.data.dt || '', img: row.data.img || '', ...(row.data.rc ? { rc: row.data.rc } : {}), rx: rxCount(row.data.reacts), c: topicOf(row.data.c), ...(row.data.pt ? { pt: row.data.pt } : {}), ...(row.data.pid ? { pid: row.data.pid } : {}), ...tally(row.data.voters) });
@@ -327,6 +329,7 @@ export default async function chatHandler(req, res) {
       }
       if (body.website) return res.status(200).json({ success: true }); // honeypot
       const text = str(body.text, MAX_TEXT);
+      if (rcWrong(body.rc)) return res.status(400).json({ success: false, error: 'দামটা ঠিক মনে হচ্ছে না, আবার দেখে লিখুন' });
       const name = str(body.name, 30);
       const img = body.img ? decodeImage(body.img) : null;
       if (img?.error) return res.status(400).json({ success: false, error: img.error });
