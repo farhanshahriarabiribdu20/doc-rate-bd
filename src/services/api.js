@@ -610,9 +610,9 @@ export async function communityAdminAction(key, { ids, action, dev, ip }) {
 }
 
 /** Admin: comments under the app's rate pictures (api/_piccom.js). null when they cannot be read. */
-export async function fetchPicComments(key) {
+export async function fetchPicComments(key, of = '') {
   try {
-    const res = await fetch('/api/rate-submissions?pc=1&admin=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const res = await fetch(`/api/rate-submissions?pc=1&admin=1${of ? `&of=${of}` : ''}`, { headers: { 'x-admin-key': key }, cache: 'no-store' });
     const body = await json(res);
     return res.ok && body?.success ? body : null;
   } catch { return null; }

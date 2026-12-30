@@ -46,6 +46,7 @@ const FD_PAGES=[
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
  fdPage('market','কেনা-বেচা','sell',null,'বিক্রি কেনা বিজ্ঞাপন মার্কেট বাজার market মুরগি ডিম'),
  fdPage('chick','বাচ্চা বিক্রি','chicks',null,'বাচ্চার পোস্ট কেনা'),
+ fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
  fdPage('handshake','ডিলার ও পাইকারের তালিকা','dir',null,'ব্যবসায়ী নম্বর যোগাযোগ'),
  fdPage('users','খামারি আড্ডা','comm',null,'পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
@@ -163,5 +164,5 @@ PART.one=()=>{const [t,x]=fdOne(),ch=t==='a'&&x&&x.product==='doc'&&x.kind!=='bu
  if(t==='d'&&!DIR.items.some(y=>y.id===x.id))DIR.items=[...DIR.items,x]; // "মেসেজ" looks there
  fill('#fdone',t==='r'?`<div class="card"><small>${x.alt}</small>${x.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}<p><b>লক্ষণ:</b> ${Object.keys(x.sx).map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</p>${disBody(x)}</div><button class="btn" data-go="health">লক্ষণ মিলিয়ে দেখুন</button><div class="card warn dis-note">${DIS.DISCLAIMER}</div>`
   :t==='d'?dirCard(x)+listrow('dir','handshake','সব ডিলার ও পাইকার দেখুন'):(ch?chCard(x):adPost(x))+(ch?listrow('chicks','chick','সব বাচ্চার পোস্ট দেখুন'):listrow('sell','market','সব বিজ্ঞাপন দেখুন')));
- if(ch)pcLoad()};
+ if(t==='a')pcLoad()};
 PARENT.find='home';PARENT.one='home';
