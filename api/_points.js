@@ -9,7 +9,7 @@ import { authProfile, pubId, clean } from './_dirlib.js';
 import { googleAdmins } from './_adminGoogle.js';
 import { parseBody } from './_lib.js';
 
-export const POINTS = { rate: 5, rc: 5, answer: 3, post: 2, msg: 1, quiz: 2 };
+export const POINTS = { rate: 5, rc: 5, answer: 3, post: 2, msg: 1 };
 const DAY_CAP = 40;
 const PREFIX = 'pts/';
 const dhaka = () => new Date(Date.now() + 6 * 3600 * 1000);
