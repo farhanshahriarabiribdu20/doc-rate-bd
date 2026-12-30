@@ -5277,14 +5277,14 @@ function wtList(){
 // ---------- compose ----------
 const wdOpt=(l,sel)=>l.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 const wdField=(k,label,extra='')=>`<label for="w-${k}">${label}</label><input id="w-${k}" data-input="wd" data-k="${k}" value="${esc(WD[k]||'')}" ${extra}>`;
-V.wpost=()=>{WD=WD||wtBlank();return head('কিনতে চাই','tag','sell')+`<main><div class="card">
+V.wpost=()=>{WD=WD||wtBlank();return head(WD.ch?'বাচ্চার পোস্ট':'কিনতে চাই',WD.ch?'chick':'tag','sell')+`<main>${WD.ch?chSide(1):''}<div class="card">
  ${wtName()?'':wdField('name','আপনার নাম *','maxlength="30" autocomplete="name"')}
  <label for="w-product">কী কিনতে চান? *</label><select id="w-product" data-change="wd" data-k="product">${wdOpt(PRODUCTS.map(p=>[p[0],p[3]]),WD.product)}</select>
  <div id="wcustom" ${WD.product==='other'?'':'hidden'}>${wdField('customName','পণ্যের নাম','maxlength="40" placeholder="যেমন: কবুতর, কোয়েল"')}</div>
  <div class="grid2"><div>${wdField('quantity','পরিমাণ *','inputmode="decimal"')}</div><div><label for="w-unit">একক *</label><select id="w-unit" data-change="wd" data-k="unit">${wdOpt(Object.entries(UNITS).map(([k,u])=>[k,u[0]]),WD.unit)}</select></div></div>
  ${wdField('price','কত দামে কিনবেন ৳ (ফাঁকা = আলোচনা সাপেক্ষে)','inputmode="decimal"')}
  <label for="w-district">জেলা *</label><select id="w-district" data-change="wd" data-k="district">${districtOptions(WD.district,'জেলা বেছে নিন')}</select>
- <label for="w-details">কী লাগবে, বিস্তারিত লিখুন</label><textarea id="w-details" class="plain" data-input="wd" data-k="details" maxlength="300" placeholder="যেমন: ১.৮ কেজির মতো ওজন, কাল সকালে লাগবে">${esc(WD.details)}</textarea>
+ <label for="w-details">কী লাগবে, বিস্তারিত লিখুন</label><textarea id="w-details" class="plain" data-input="wd" data-k="details" maxlength="300" placeholder="${WD.ch?'যেমন: ব্রয়লার বাচ্চা, শুক্রবার লাগবে':'যেমন: ১.৮ কেজির মতো ওজন, কাল সকালে লাগবে'}">${esc(WD.details)}</textarea>
  <input id="wphoto" class="phin" type="file" accept="image/*" data-change="wphoto"><label class="photobtn" for="wphoto">${svg('camera')} ছবি দিন (ইচ্ছা হলে)</label><div id="wpreview">${wdPreview()}</div>${hp}</div>
  <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="wtPost" id="wgo">পোস্ট করুন</button></main>`};
 const wdPreview=()=>WD&&WD.photo?`<div class="preview"><img src="${esc(WD.photo)}" alt="বাছাই করা ছবি"><button class="small" data-act="wtDrop">ছবি সরান</button></div>`:'';
@@ -5359,13 +5359,13 @@ function chCard(it){const ph=phoneOk(it.phone)?it.phone:'',own=myAds().some(x=>x
  ${chPics(it.imgs,'chpic')}
  ${own?`<button class="btn line" data-act="adOp" data-op="sold" data-id="${it.id}">বিক্রি হয়ে গেছে</button>`:ph?`<div class="chact"><a class="btn gold" href="tel:${ph}">${svg('phone')} ফোন করুন</a><a class="btn line" href="https://wa.me/88${ph}?text=${encodeURIComponent(chMsg(it))}" target="_blank" rel="noopener">WhatsApp</a></div><p class="chsafe">বাচ্চা না দেখে অগ্রিম টাকা দেবেন না</p>`:''}
  <div class="chft">${pcBar(it.id)}<button class="chsh" data-act="chShare" data-id="${it.id}" >${CMI.share}<span>শেয়ার</span></button></div>${own||reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
-const chNone=t=>empty('chick',t,'<button class="btn gold" data-act="chNew">বাচ্চা বিক্রির পোস্ট দিন</button>');
+const chNone=t=>empty('chick',t,'<button class="btn gold" data-act="chNew">বাচ্চা কেনা এবং বেচার পোস্ট দিন</button>');
 // Home: right under today's chick price
 function chHome(){const l=chAds().slice(0,3);
- return `<div class="card chhome"><div class="lrow cardhead"><span><b>${img('chick')}বাচ্চা বিক্রি</b></span><button class="see" data-go="chicks">সব দেখুন ›</button></div>${l.map(it=>`<button class="chrow" data-go="chicks">${it.imgs[0]?`<img class="ph" src="${esc(it.imgs[0])}" alt="" loading="lazy">`:img(chB(it)[2])}<span><b>${chName(it)}${nb(it.createdAt)}</b><small>${(it.ez?[it.district,it.details]:[it.cc,fmt(it.quantity)+' '+(UNITS[it.unit]||UNITS.pcs)[0],it.district]).filter(Boolean).map(esc).join(' · ')}</small></span>${it.ez?'':`<strong>${it.price?'৳'+fmt(it.price)+(it.bs?'<small>থেকে</small>':''):'আলোচনা'}</strong>`}</button>`).join('')}<button class="btn gold" data-act="chNew">+ বাচ্চা বিক্রির পোস্ট দিন</button></div>`}
+ return `<div class="card chhome"><div class="lrow cardhead"><span><b>${img('chick')}বাচ্চা বিক্রি</b></span><button class="see" data-go="chicks">সব দেখুন ›</button></div>${l.map(it=>`<button class="chrow" data-go="chicks">${it.imgs[0]?`<img class="ph" src="${esc(it.imgs[0])}" alt="" loading="lazy">`:img(chB(it)[2])}<span><b>${chName(it)}${nb(it.createdAt)}</b><small>${(it.ez?[it.district,it.details]:[it.cc,fmt(it.quantity)+' '+(UNITS[it.unit]||UNITS.pcs)[0],it.district]).filter(Boolean).map(esc).join(' · ')}</small></span>${it.ez?'':`<strong>${it.price?'৳'+fmt(it.price)+(it.bs?'<small>থেকে</small>':''):'আলোচনা'}</strong>`}</button>`).join('')}<button class="btn gold" data-act="chNew">+ বাচ্চা কেনা এবং বেচার পোস্ট দিন</button></div>`}
 {const p0=PART.home;PART.home=()=>{p0();fill('#homeChick',chHome())}}
 
-V.chicks=()=>head('বাচ্চা বিক্রি','chick','home')+`<main><button class="btn gold addbtn" data-act="chNew">+ বাচ্চা বিক্রির পোস্ট দিন</button>
+V.chicks=()=>head('বাচ্চা বিক্রি','chick','home')+`<main><button class="btn gold addbtn" data-act="chNew">+ বাচ্চা কেনা এবং বেচার পোস্ট দিন</button>
 <div class="grid2"><select data-change="chb" aria-label="কোন বাচ্চা"><option value="all">সব বাচ্চা</option>${CHB.map(b=>`<option value="${b[0]}" ${CHF.b===b[0]?'selected':''}>${b[1]}</option>`).join('')}</select><select data-change="chd" aria-label="জেলা">${districtOptions(CHF.d,'সব জেলা')}</select></div><div id="dyn" class="stack"></div><button class="btn line" data-go="myads">আমার পোস্ট</button></main>`;
 PART.chicks=()=>{const all=chAds(),l=all.filter(x=>(CHF.b==='all'||chHas(x,CHF.b))&&(!CHF.d||x.district===CHF.d));
  fill('#dyn',l.length?l.slice(0,CHF.lim).map(chCard).join('')+(l.length>CHF.lim?`<button class="btn line" data-act="chMore">আরও দেখুন (${bn(l.length-CHF.lim)}টি)</button>`:''):status('market','পোস্ট')||(NET.market.data?chNone(all.length?'এই বাছাইয়ে কোনো পোস্ট নেই':'এখনো কোনো বাচ্চার পোস্ট নেই'):''));if(l.length)pcLoad()};
@@ -5377,6 +5377,8 @@ Object.assign(CHANGE,{chb(el){CHF.b=el.value;CHF.lim=20;PART.chicks()},chd(el){C
 let CD=null,CDat=0;
 const chf=(k,l,x='')=>`<label for="c-${k}">${l}</label><input id="c-${k}" data-input="chf" data-k="${k}" value="${esc(CD[k]||'')}" ${x}>`;
 // two ways to post: the easy one (text + pictures, owner 29 Dec 2026) opens first, the detailed one asks pieces and price per breed; text and pictures are shared
+// the button says "buy and sell" (owner, 30 Dec 2026): buying = the "কিনতে চাই" form (wanted.js) with chicks chosen
+const chSide=b=>`<div class="chmode" role="group" aria-label="বেচা না কেনা">${[[0,'বাচ্চা বেচব'],[1,'বাচ্চা কিনব']].map(x=>`<button class="${b===x[0]?'on':''}" data-act="chSide" data-id="${x[0]}" aria-pressed="${b===x[0]}">${x[1]}</button>`).join('')}</div>`;
 const chTabs=()=>`<div class="chmode" role="group" aria-label="পোস্টের ধরন">${[[1,'সহজ পোস্ট'],[0,'বিস্তারিত পোস্ট']].map(x=>`<button class="${CD.ez===x[0]?'on':''}" data-act="chMode" data-id="${x[0]}" aria-pressed="${CD.ez===x[0]}">${x[1]}</button>`).join('')}</div>`;
 // breeds named in the text (whole words, Bengali or English; কক্সবাজার is not a কক); a tap on a chip wins over it
 const CHW=[['broiler',/^(ব্রয়লা?র|ব্রয়লা|broiler)/],['color',/^(কালার|colou?r)/],['sonali',/^(সোনাল[িী]|sonali)/],['layer',/^(লেয়ার|layer)/],['cock',/^(কক(ের|টা|গুলো|গুলা)?|cock)$/],['fayoumi',/^(ফাও?উ?মি|ফায়ুমি|ফায়োমি|fa[yo]u?o?u?mi)/],['desi',/^(দেশ[িী]|des[h]?i)/],['duck',/^(হাঁস|হাস(ের)?$|duck)/],['quail',/^(কোয়েল|quail)/]].map(x=>[x[0],new RegExp(x[1].source.normalize('NFC'))]);
@@ -5388,7 +5390,7 @@ const chWho=()=>CD.wo||!chPhoneOk()||!CD.district?`<div class="grid2"><div>${chf
 const chPhoto=()=>`<input id="chphoto" class="phin" type="file" accept="image/*" multiple data-change="chphoto"><label class="photobtn" for="chphoto">${svg('camera')} <span id="chphl">${chPhl()}</span></label><div id="chprev">${chPrev()}</div>`;
 const chEasy=()=>`<div class="card"><textarea id="c-details" class="plain cheasy" data-input="chez" maxlength="500" aria-label="কী বিক্রি করবেন" placeholder="যেমন: কাজী ব্রয়লার ২০০০ পিস আছে, ৩৮ টাকা, আজই নিতে পারবেন">${esc(CD.details)}</textarea>${chPhoto()}<label>কোন বাচ্চা?</label><div class="chtgs" id="chtgs">${chChips()}</div>${chWho()}${hp}</div>`;
 V.chpost=()=>{if(!CD)CD=chBlank();
- return head('বাচ্চা বিক্রির পোস্ট','chick','chicks')+`<main>${chTabs()}${CD.ez?chEasy():`<div class="card"><label style="margin:0">কোন কোন বাচ্চা? *</label><div class="chsel">${CHB.map(b=>`<button class="${chRow(b[0])?'on':''}" data-act="chPick" data-id="${b[0]}" aria-pressed="${!!chRow(b[0])}">${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>
+ return head('বাচ্চার পোস্ট','chick','chicks')+`<main>${chSide(0)}${chTabs()}${CD.ez?chEasy():`<div class="card"><label style="margin:0">কোন কোন বাচ্চা? *</label><div class="chsel">${CHB.map(b=>`<button class="${chRow(b[0])?'on':''}" data-act="chPick" data-id="${b[0]}" aria-pressed="${!!chRow(b[0])}">${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>
  <div id="chrows">${chRows()}</div>
  <div class="grid2"><div><label for="c-cd">কবে পাওয়া যাবে?</label><input id="c-cd" type="date" data-change="chf" data-k="cd" min="${today()}" value="${esc(CD.cd)}"></div><div><label for="c-district">জেলা *</label><select id="c-district" data-change="chf" data-k="district">${districtOptions(CD.district,'জেলা বেছে নিন')}</select></div></div>
  ${chf('location','এলাকা বা দোকানের ঠিকানা *','maxlength="80" placeholder="যেমন: কালিয়াকৈর বাজার"')}${chf('phone','মোবাইল নম্বর *','type="tel" maxlength="20" placeholder="01XXXXXXXXX"')}
@@ -5414,6 +5416,7 @@ Object.assign(A,{
   if(it)CD={...chBlank(),ez:it.ez?1:0,tm:it.ez?Object.fromEntries([...chFind(it.details),...it.tg].map(b=>[b,it.tg.includes(b)])):{},rows:it.ez?[]:(it.bs||[{b:it.cb,q:it.quantity,p:it.price,c:it.cc}]).map(x=>({b:x.b,q:String(x.q||''),p:x.p?String(x.p):'',c:x.c||''})),district:it.district,location:it.location,phone:it.phone,details:it.details};
   go('chpost')},
  chPick(e){const b=e.dataset.id,r=CD.rows.find(x=>x.b===b);if(!r)CD.rows.push({b,q:'',p:'',c:CD.co});else if(r.off){CD.rows=[...CD.rows.filter(x=>x!==r),{...r,off:0}]}else r.off=1;const on=!!chRow(b);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);fill('#chrows',chRows())}, // a breed taken off keeps what was typed
+ chSide(e){const b=Number(e.dataset.id);if(b===(view==='wpost'?1:0))return;if(!b)return goDone('chpost');if(!WD||!WD.ch)WD={...wtBlank(),product:'doc',unit:'pcs',ch:1};goDone('wpost')}, // goDone: the two sides are one step for the back button
  chMode(e){const z=Number(e.dataset.id);if(CD.ez===z)return;if(!z&&!CD.rows.length)CD.rows=chTg().map(b=>({b,q:'',p:'',c:CD.co}));CD.ez=z;render()},
  chTap(e){const b=e.dataset.id;CD.tm[b]=!chTg().includes(b);fill('#chtgs',chChips())},chWhoOpen(){CD.wo=1;render()},
  chDrop(e){CD.photos.splice(Number(e.dataset.i),1);chPhPaint()},chMore(){CHF.lim+=20;PART.chicks()},
