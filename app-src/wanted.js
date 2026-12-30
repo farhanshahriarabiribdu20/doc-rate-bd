@@ -48,14 +48,14 @@ function wtList(){
 // ---------- compose ----------
 const wdOpt=(l,sel)=>l.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 const wdField=(k,label,extra='')=>`<label for="w-${k}">${label}</label><input id="w-${k}" data-input="wd" data-k="${k}" value="${esc(WD[k]||'')}" ${extra}>`;
-V.wpost=()=>{WD=WD||wtBlank();return head('কিনতে চাই','tag','sell')+`<main><div class="card">
+V.wpost=()=>{WD=WD||wtBlank();return head(WD.ch?'বাচ্চার পোস্ট':'কিনতে চাই',WD.ch?'chick':'tag','sell')+`<main>${WD.ch?chSide(1):''}<div class="card">
  ${wtName()?'':wdField('name','আপনার নাম *','maxlength="30" autocomplete="name"')}
  <label for="w-product">কী কিনতে চান? *</label><select id="w-product" data-change="wd" data-k="product">${wdOpt(PRODUCTS.map(p=>[p[0],p[3]]),WD.product)}</select>
  <div id="wcustom" ${WD.product==='other'?'':'hidden'}>${wdField('customName','পণ্যের নাম','maxlength="40" placeholder="যেমন: কবুতর, কোয়েল"')}</div>
  <div class="grid2"><div>${wdField('quantity','পরিমাণ *','inputmode="decimal"')}</div><div><label for="w-unit">একক *</label><select id="w-unit" data-change="wd" data-k="unit">${wdOpt(Object.entries(UNITS).map(([k,u])=>[k,u[0]]),WD.unit)}</select></div></div>
  ${wdField('price','কত দামে কিনবেন ৳ (ফাঁকা = আলোচনা সাপেক্ষে)','inputmode="decimal"')}
  <label for="w-district">জেলা *</label><select id="w-district" data-change="wd" data-k="district">${districtOptions(WD.district,'জেলা বেছে নিন')}</select>
- <label for="w-details">কী লাগবে, বিস্তারিত লিখুন</label><textarea id="w-details" class="plain" data-input="wd" data-k="details" maxlength="300" placeholder="যেমন: ১.৮ কেজির মতো ওজন, কাল সকালে লাগবে">${esc(WD.details)}</textarea>
+ <label for="w-details">কী লাগবে, বিস্তারিত লিখুন</label><textarea id="w-details" class="plain" data-input="wd" data-k="details" maxlength="300" placeholder="${WD.ch?'যেমন: ব্রয়লার বাচ্চা, শুক্রবার লাগবে':'যেমন: ১.৮ কেজির মতো ওজন, কাল সকালে লাগবে'}">${esc(WD.details)}</textarea>
  <input id="wphoto" class="phin" type="file" accept="image/*" data-change="wphoto"><label class="photobtn" for="wphoto">${svg('camera')} ছবি দিন (ইচ্ছা হলে)</label><div id="wpreview">${wdPreview()}</div>${hp}</div>
  <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="wtPost" id="wgo">পোস্ট করুন</button></main>`};
 const wdPreview=()=>WD&&WD.photo?`<div class="preview"><img src="${esc(WD.photo)}" alt="বাছাই করা ছবি"><button class="small" data-act="wtDrop">ছবি সরান</button></div>`:'';
