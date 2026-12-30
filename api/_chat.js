@@ -26,7 +26,7 @@ const TOPICS = ['rate', 'dis', 'feed', 'sell', 'other']; // রেট, রোগ
 const topicOf = (v) => (TOPICS.includes(v) ? v : 'rate'); // old messages have no topic: they are rate talk
 // nobody but the admin may look like the admin
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
-const MAX_TEXT = 300;
+const MAX_TEXT = 1000; // same as CMAX in app-src/chat.js
 const ID_RE = /^ratechat\/m-\d{13}-[a-f0-9]{6}$/;
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const hash = devHash; // the same one-way mark the push subscriptions carry
