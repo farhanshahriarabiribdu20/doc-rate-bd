@@ -25,8 +25,10 @@ import { OWN_BOOKS } from './_ownBooks.js';
 
 const PREFIX = 'piccom/';
 const KEEP_DAYS = 30;
-const PIC = '(?:[gb]|ml)-[a-z0-9]{6,12}-[a-f0-9]{6}'; // g- = rate picture, b- = book, ml- = sale / buy ad
+const PIC = '(?:[gbq]|ml)-[a-z0-9]{6,12}-[a-f0-9]{6}'; // g- = rate picture, b- = book, q- = question of the day (quizPic), ml- = sale / buy ad
 const ownBook = (id) => OWN_BOOKS.some((b) => b.id === id); // built into the app: no entry in the admin's list needed
+/** The like / comment id of a question of the day (api/_quiz.js): q + time36 + 4 hex -> q-<time36>-<hex>00. The app makes the same one (quiz.js). */
+export const quizPic = (id) => `q-${String(id).slice(1, -4)}-${String(id).slice(-4)}00`;
 const PIC_RE = new RegExp(`^${PIC}$`);
 const ID_RE = new RegExp(`^c-(${PIC})-(\\d{13})-[a-f0-9]{6}$`);
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
@@ -92,7 +94,7 @@ export async function purgePicComments() {
   if (!isSupabase()) return;
   const cut = (days) => (Date.now() - days * 864e5).toString(36);
   // ads can be renewed for another 30 days, so their rows stay longer (a deleted ad takes them along at once)
-  try { for (const k of KINDS) { await delDocsBefore(`${PREFIX}${k}-g-`, `${PREFIX}${k}-g-${cut(KEEP_DAYS)}`); await delDocsBefore(`${PREFIX}${k}-ml-`, `${PREFIX}${k}-ml-${cut(75)}`); } } catch (err) { console.error('picture comments purge failed', err); }
+  try { for (const k of KINDS) { await delDocsBefore(`${PREFIX}${k}-g-`, `${PREFIX}${k}-g-${cut(KEEP_DAYS)}`); await delDocsBefore(`${PREFIX}${k}-ml-`, `${PREFIX}${k}-ml-${cut(75)}`); await delDocsBefore(`${PREFIX}${k}-q-`, `${PREFIX}${k}-q-${cut(75)}`); } } catch (err) { console.error('picture comments purge failed', err); }
 }
 
 export default async function picCommentHandler(req, res) {
@@ -103,13 +105,13 @@ export default async function picCommentHandler(req, res) {
     if (req.method === 'GET') {
       if (req.query?.admin) {
         if (!(await requireAdmin(req, res))) return;
-        const rows = rowsOk(await readDocs(`${PREFIX}c-${{ ads: 'ml-', books: 'b-', pics: 'g-' }[req.query.of] || ''}`, 200));
+        const rows = rowsOk(await readDocs(`${PREFIX}c-${{ ads: 'ml-', books: 'b-', pics: 'g-', quiz: 'q-' }[req.query.of] || ''}`, 200));
         return res.status(200).json({ success: true, enabled: true, items: rows.map((r) => ({ ...pub(r), pic: partsOf(idOf(r.path)).pic, dev: r.data.dev, ip: r.data.ip, rp: Object.keys(r.data.rep || {}).length })).sort((a, b) => b.t - a.t) });
       }
       const ids = [...new Set(String(req.query?.ids || '').split(','))].filter((i) => PIC_RE.test(i)).slice(0, 8);
       const pics = {};
       await Promise.all(ids.map(async (pic) => {
-        const [lk, vw, it, rows] = await Promise.all([countDocs(`${PREFIX}l-${pic}-`), pic[0] === 'b' ? 0 : countDocs(`${PREFIX}v-${pic}-`), pic[0] === 'm' ? countDocs(`${PREFIX}i-${pic}-`) : 0, readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
+        const [lk, vw, it, rows] = await Promise.all([countDocs(`${PREFIX}l-${pic}-`), pic[0] === 'b' || pic[0] === 'q' ? 0 : countDocs(`${PREFIX}v-${pic}-`), pic[0] === 'm' ? countDocs(`${PREFIX}i-${pic}-`) : 0, readDocsRange(`${PREFIX}c-${pic}-`, { limit: 200 })]);
         pics[pic] = { lk, vw, ...(pic[0] === 'm' ? { it } : {}), items: rowsOk(rows).filter((r) => !hidden(r.data)).map(pub) };
       }));
       res.setHeader('Cache-Control', 'public, s-maxage=15, stale-while-revalidate=20');
@@ -167,11 +169,12 @@ export default async function picCommentHandler(req, res) {
       const pic = String(body.pic || '');
       const book = pic[0] === 'b';
       const ad = pic[0] === 'm';
-      const gone = book ? 'বইটি আর নেই' : ad ? 'পোস্টটি আর নেই' : 'ছবিটি আর নেই';
+      const quiz = pic[0] === 'q';
+      const gone = quiz ? 'প্রশ্নটি আর নেই' : book ? 'বইটি আর নেই' : ad ? 'পোস্টটি আর নেই' : 'ছবিটি আর নেই';
       let chick = false;
       let owner = ''; // the seller's public id: he is told about a comment
       if (!PIC_RE.test(pic)) return bad(400, book ? 'বইটি পাওয়া যায়নি' : 'ছবিটি পাওয়া যায়নি');
-      const exists = async () => (ad ? ((await getDoc('market/listings.json'))?.items || []).some((i) => { if (i.id !== pic || i.status !== 'live' || !(i.expiresAt > Date.now())) return false; owner = i.pr || i.pi || ''; chick = !!i.cb; return true; }) : false) || ownBook(pic) || (book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
+      const exists = async () => (ad ? ((await getDoc('market/listings.json'))?.items || []).some((i) => { if (i.id !== pic || i.status !== 'live' || !(i.expiresAt > Date.now())) return false; owner = i.pr || i.pi || ''; chick = !!i.cb; return true; }) : false) || ownBook(pic) || (quiz ? ((await getDoc('quiz.json'))?.items || []).map((i) => ({ id: quizPic(i.id) })) : book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
 
       if (body.action === 'like') {
         const key = `${PREFIX}l-${pic}-${dev}.json`;

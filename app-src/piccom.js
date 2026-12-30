@@ -2,12 +2,12 @@
 // /api/rate-submissions?pc=1 (Supabase only; the bar is hidden when it is off or cannot be read). Comments open in a sheet of their own (#pcSheet
 // on <body>), because the rate screen redraws itself every minute or two and would wipe what is being typed.
 const PC={pics:{},got:0,busy:false,on:false,bust:false,open:'',text:'',name:'',edit:false,sending:false};
-const PC_URL='/api/rate-submissions?pc=1',PC_ID=/^c-(?:[gb]|ml)-[a-z0-9]{6,12}-[a-f0-9]{6}-\d{13}-[a-f0-9]{6}$/;
+const PC_URL='/api/rate-submissions?pc=1',PC_ID=/^c-(?:[gbq]|ml)-[a-z0-9]{6,12}-[a-f0-9]{6}-\d{13}-[a-f0-9]{6}$/;
 const pcLikes=()=>cmGet('fn_pic_likes',{});
 const pcName=()=>pfChatName()||PC.name||(()=>{try{return localStorage.getItem('fn_chat_name')||''}catch(e){return ''}})();
 const pcWho=r=>{if(r.who)try{localStorage.setItem('fn_chat_who',r.who)}catch(e){}};
-// the picture of a like / comment bar: a rate picture, or a book (b-…, booksoc.js)
-function pcBarIn(id){if(id[0]==='b')return bkBarIn(id);if(id[0]==='m')return inBar(id);const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
+// the picture of a like / comment bar: a rate picture, a book (b-…, booksoc.js) or the question of the day (q-…, quiz.js)
+function pcBarIn(id){if(id[0]==='b')return bkBarIn(id);if(id[0]==='m')return inBar(id);if(id[0]==='q')return bkBarIn(id,qzShBtn);const p=PC.pics[id];if(!PC.on||!p)return '';const on=!!pcLikes()[id],n=p.items.length;
  return `${p.vw?`<div class="pcvw">${CMI.eye}<span>${bn(p.vw)} জন দেখেছেন</span></div>`:''}<div class="pcbar"><button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}">${CMI.like}<span>লাইক${p.lk?' '+bn(p.lk):''}</span></button><button data-act="pcOpen" data-id="${id}">${CMI.cmt}<span>কমেন্ট${n?' '+bn(n):''}</span></button></div>`}
 const pcBar=id=>`<div class="pcslot" data-pcs="${id}">${pcBarIn(id)}</div>`;
 const pcBars=()=>document.querySelectorAll('.pcslot').forEach(e=>{e.innerHTML=pcBarIn(e.dataset.pcs)});
