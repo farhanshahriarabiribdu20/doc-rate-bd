@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HelpCircle, Loader2, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
 import { quizAdmin } from '../services/api';
+import PicCommentsCard from './PicCommentsCard';
 
 const L = ['ক', 'খ', 'গ', 'ঘ'];
 const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
@@ -84,6 +85,7 @@ export default function QuizAdminPanel({ adminKey, showToast }) {
           </div>
         );
       })}
+      {items.length > 0 && <PicCommentsCard adminKey={adminKey} quiz images={items.map((x) => ({ id: `q-${x.id.slice(1, -4)}-${x.id.slice(-4)}00`, caption: x.q }))} />}
     </div>
   );
 }

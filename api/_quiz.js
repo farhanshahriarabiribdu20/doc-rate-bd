@@ -11,6 +11,7 @@ import { getDoc, putDoc, claimDoc, countDocs, listDocs, delDocs, isSupabase } fr
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { authProfileLite, pubId } from './_dirlib.js';
 import { devHash } from './_push.js';
+import { dropPicture, quizPic } from './_piccom.js';
 
 const PATH = 'quiz.json';
 const ANS = 'quizans/';
@@ -103,7 +104,7 @@ export async function quizHandler(req, res) {
   else return bad('unknown action');
   await putDoc(PATH, { items: doc.items, ...(doc.off ? { off: 1 } : {}) });
   prevCache = { id: '', at: 0, v: null };
-  if (b.action === 'del') { try { await delDocs(await listDocs(`${ANS}${old.id}-`)); } catch (err) { console.error('quiz answers delete failed', err); } }
+  if (b.action === 'del') { try { await delDocs(await listDocs(`${ANS}${old.id}-`)); } catch (err) { console.error('quiz answers delete failed', err); } await dropPicture(quizPic(old.id)); } // its likes and comments go too
   return res.status(200).json(await adminList(doc));
 }
 
