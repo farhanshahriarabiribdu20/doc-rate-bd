@@ -22,7 +22,7 @@ const TIMEOUT_MS = 8000;
 // the busy, short-lived documents (default prefixes below, overridable with SUPABASE2_PREFIXES) and the community pictures live there,
 // everything else stays in the first project. Without the two variables nothing changes.
 const hasTwo = () => !!env('SUPABASE2_URL') && !!env('SUPABASE2_SERVICE_KEY');
-const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/,books/,market/img/,dm/,wanted/,piccom/').split(',').map((x) => x.trim()).filter(Boolean);
+const routed = () => (env('SUPABASE2_PREFIXES') || 'ratechat/,community/,appuse/,books/,market/img/,dm/,wanted/,piccom/,quizans/').split(',').map((x) => x.trim()).filter(Boolean);
 const toB = (path) => hasTwo() && routed().some((x) => String(path || '').startsWith(x));
 const projOf = (path) => (toB(path)
   ? { base: env('SUPABASE2_URL').replace(/\/+$/, ''), key: env('SUPABASE2_SERVICE_KEY') }
@@ -124,10 +124,10 @@ export async function listDocs(prefix) {
 }
 
 /** How many documents have a path starting with `prefix` (Supabase counts them itself, no list is sent). THROWS when it cannot be read. */
-export async function countDocs(prefix) {
+export async function countDocs(prefix, eq = {}) { // eq: only rows whose top-level field has this value, e.g. { c: 2 }
   if (!isSupabase()) return 0;
   const { base, key } = projOf(prefix);
-  const r = await fetch(`${base}/rest/v1/docs?key=like.${likePrefix(prefix)}&select=key&limit=1`, { headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: 'count=exact' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const r = await fetch(`${base}/rest/v1/docs?key=like.${likePrefix(prefix)}${Object.entries(eq).map(([k, v]) => `&data->>${k}=eq.${enc(String(v))}`).join('')}&select=key&limit=1`, { headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: 'count=exact' }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   const m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
   if (!r.ok || !m) throw new Error(`Supabase count ${r.status}`);
   return Number(m[1]);
@@ -216,7 +216,7 @@ const EXCLUDED = /^(history|backups|meta|appuse|ratechat|community|cbk|pf|pfpic|
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {
-  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'pfpic/', 'gl/', 'community/', 'chatseen/', 'piccom/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
+  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'pfpic/', 'gl/', 'community/', 'chatseen/', 'piccom/', 'quizans/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
   const out = {};
   docs.forEach((d) => { out[d.path] = d.data; });
   return out;

@@ -537,6 +537,15 @@ export async function videosAdmin(key, body) {
   } catch { return { ok: false, videos: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** "আজকের প্রশ্ন" of the app: no body = list, {action:'save'|'now'|'del'|'off', ...} (api/_quiz.js). */
+export async function quizAdmin(key, body) {
+  try {
+    const res = await fetch(`/api/gallery?quiz=1&admin=1&t=${Date.now()}`, body ? { method: 'POST', headers: adminHeaders(key), body: JSON.stringify(body) } : { headers: adminHeaders(key), cache: 'no-store' });
+    const d = await json(res);
+    return { ok: res.ok && d?.success === true, data: Array.isArray(d?.items) ? d : null, error: d?.error || '' };
+  } catch { return { ok: false, data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Today's ready-bird / egg country price typed by the admin: { r, p, d, t } or null. */
 export async function fetchReadyQuick() {
   try {
