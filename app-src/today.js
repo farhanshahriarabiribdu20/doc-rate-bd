@@ -22,8 +22,7 @@ function tdVideo(b,d){const l=vdAll(),k=VAC_TYPE[b.bird],cold=tdCold(),sale=GB_E
  const c=d<=7?['chick','chick',...(cold?['winter']:[])]:d>=sale?['market','dis','market','grow']:['grow','dis',...(cold?['winter']:[]),'farm'];
  const s=l.filter(v=>v.c===c[d%c.length]);return s.length?s[Math.floor(d/c.length)%s.length]:null}
 function tdCard(){const bs=tdBatches();
- if(!bs.length){if(db.batches.length||(typeof drType==='function'&&!['','farmer'].includes(drType())))return '';
-  return `<div class="card tdcard tdask"><div class="lrow">${img('chick')}<span><b>আপনার মুরগির আজ কত দিন?</b><small>বয়স দিন, রোজ দেখুন কত খাবার, কত ওজন আর আজকের কাজ</small></span></div><button class="btn gold" data-go="new">মুরগির বয়স দিন</button></div>`}
+ if(!bs.length)return ''; // no batch: the question of the day (quiz.js) has this place
  const b=bs.find(x=>x.id===TD.id)||bs.find(x=>x.id===db.cur)||bs[0],k=VAC_TYPE[b.bird],d=tdDay(b),live=stats(b).live,l=tdTasks(b,d),done=tdDone(b,d),f=tdFacts(b,d,live),v=tdVideo(b,d),meat=!GP[k].after;
  let body='';
  if(d>GP[k].end){const a=tdAfter(k,d);body=a?`<h3>${esc(a[0])}</h3><ul class="tdl">${a[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="tdn">সাধারণত এ বয়সের আগেই বিক্রি হয়। আজ বিক্রি করলে লাভ কত, দেখে নিন।</p>'}

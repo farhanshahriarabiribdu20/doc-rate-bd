@@ -3,6 +3,7 @@ import { OWN_BOOKS } from './_ownBooks.js';
 import { putImage, delImages, signBookUpload, delBookFile } from './_store.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { videosHandler } from './_videos.js';
+import { quizHandler } from './_quiz.js';
 import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
 import { allow } from './_budget.js';
@@ -326,6 +327,7 @@ export default async function handler(req, res) {
     if (req.query?.chick) return await chickHandler(req, res);
     if (req.query?.rq) return await readyQuickHandler(req, res);
     if (req.query?.vids) return await videosHandler(req, res);
+    if (req.query?.quiz) return await quizHandler(req, res);
     if (req.query?.books) return await booksHandler(req, res);
     if (req.query?.push) return await pushHandler(req, res);
     if (req.query?.news) return await newsHandler(req, res);

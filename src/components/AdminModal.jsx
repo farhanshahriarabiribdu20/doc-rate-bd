@@ -2,7 +2,7 @@ import { normalizeGrade } from '../data/grades';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X, Lock, ShieldCheck, Plus, Trash2, Download, Upload, RotateCcw, Check, Settings,
-  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3, PlaySquare
+  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3, PlaySquare, HelpCircle
 } from 'lucide-react';
 import WhatsAppPastePanel from './WhatsAppPastePanel';
 import VersionHistoryPanel from './VersionHistoryPanel';
@@ -16,6 +16,7 @@ import NotifyAdminPanel from './NotifyAdminPanel';
 import AdminTabs from './AdminTabs';
 import PicCommentsCard from './PicCommentsCard';
 import VideosAdminPanel from './VideosAdminPanel';
+import QuizAdminPanel from './QuizAdminPanel';
 import BooksAdminPanel from './BooksAdminPanel';
 import FeedAdminPanel from './FeedAdminPanel';
 import { fetchFeeds } from '../services/feed';
@@ -824,6 +825,7 @@ function AdminModalContent({
               ...(SHOW_RATE_TABS ? [{ id: 'doc', icon: Bird, t: 'বাচ্চার দর (DOC)' }, { id: 'ready', icon: Egg, t: 'রেডি মুরগি ও ডিম' }] : []),
               { id: 'submissions', icon: Inbox, t: 'ইউজার রেট', n: subs.length },
               { id: 'notify', icon: BellRing, t: 'নোটিফিকেশন পাঠান' },
+              { id: 'quiz', icon: HelpCircle, t: 'আজকের প্রশ্ন' },
               { id: 'gallery', icon: ImagePlus, t: 'রেট চার্ট ও ছবি' },
               { id: 'books', icon: BookOpen, t: 'বই' },
               { id: 'videos', icon: PlaySquare, t: 'ভিডিও' },
@@ -1128,6 +1130,7 @@ function AdminModalContent({
               </>
             )}
 
+            {activeTab === 'quiz' && <QuizAdminPanel adminKey={adminKey} showToast={showToast} />}
             {activeTab === 'videos' && <VideosAdminPanel adminKey={adminKey} showToast={showToast} />}
 
             {activeTab === 'books' && (
