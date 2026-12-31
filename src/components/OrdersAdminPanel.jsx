@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, Check, Loader2, MapPin, Phone, RefreshCw, Trash2, Truck, X } from 'lucide-react';
+import { AlertTriangle, Ban, CalendarDays, Check, Loader2, MapPin, Phone, RefreshCw, Trash2, Truck, X } from 'lucide-react';
 import { ordersAdmin } from '../services/api';
 
 const BREED = { broiler: 'ব্রয়লার', layer: 'লেয়ার', sonali: 'সোনালী', color: 'কালার', classic: 'ক্লাসিক', hybrid: 'হাইব্রিড' }; // = ORDER_BREEDS in api/_orders.js
@@ -9,6 +9,8 @@ const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
 const day = (d) => new Date(`${d}T12:00:00+06:00`).toLocaleDateString('bn-BD', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
 const at = (t) => new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
 const btn = 'flex items-center justify-center gap-1.5 min-h-11 px-3 rounded-xl border border-slate-300 bg-white text-slate-700 disabled:opacity-50 font-black text-xs cursor-pointer whitespace-nowrap';
+const days = (t) => Math.floor((Date.now() - t) / 86400e3);
+const about = (o) => [o.h.done || o.h.no ? `ডেলিভারি নিয়েছেন ${bn(o.h.done)}টি` : 'আগে কোনো অর্ডার শেষ হয়নি', o.h.no ? `বাতিল ${bn(o.h.no)}টি` : '', o.pc ? (days(o.pc) ? `প্রোফাইল ${bn(days(o.pc))} দিনের পুরোনো` : 'আজকের নতুন প্রোফাইল') : ''].filter(Boolean).join(' · ');
 const wa = (p) => (p[0] === '+' ? p.slice(1) : `88${p}`);
 
 /** Admin section "বাচ্চার অর্ডার": chick orders from the app's Home (api/_orders.js). `onItems` keeps the red number of new orders right. */
@@ -61,6 +63,9 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
           <p className="flex items-center gap-2 text-sm font-bold text-slate-800"><CalendarDays className="w-4 h-4 shrink-0 text-emerald-700" /> {day(o.day)}</p>
           <p className="flex items-start gap-2 text-sm text-slate-700"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-emerald-700" /> <span className="break-words min-w-0">{[o.ad, o.dt].filter(Boolean).join(', ')}</span></p>
           {o.note && <p className="text-sm text-slate-700 bg-slate-50 rounded-lg p-2 break-words whitespace-pre-wrap">{o.note}</p>}
+          {o.fl.length > 0 && !o.bl && <p className="flex items-start gap-2 text-sm font-bold text-red-800 bg-red-50 border border-red-200 rounded-lg p-2"><AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> <span>যাচাই করুন: {o.fl.join(', ')}</span></p>}
+          {o.bl && <p className="flex items-center gap-2 text-sm font-bold text-slate-700 bg-slate-100 rounded-lg p-2"><Ban className="w-4 h-4 shrink-0" /> ব্লক করা</p>}
+          <p className="text-xs font-bold text-slate-600">{about(o)}</p>
           <p className="text-xs text-slate-500">অর্ডার দিয়েছেন {at(o.t)}</p>
           <div className="grid grid-cols-2 gap-2">
             <a href={`tel:${o.ph}`} className={btn}><Phone className="w-3.5 h-3.5" /> {o.ph}</a>
@@ -68,11 +73,21 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
             {o.st === 'new' && <button type="button" disabled={!!busy} onClick={() => act(o.id, { action: 'st', st: 'ok' }, '✅ অর্ডার নিশ্চিত হয়েছে')} className={`${btn} !bg-emerald-600 !text-white !border-emerald-600`}><Check className="w-3.5 h-3.5" /> নিশ্চিত করুন</button>}
             {o.st === 'ok' && <button type="button" disabled={!!busy} onClick={() => act(o.id, { action: 'st', st: 'done' }, '✅ ডেলিভারি হয়েছে')} className={`${btn} !bg-emerald-600 !text-white !border-emerald-600`}><Truck className="w-3.5 h-3.5" /> ডেলিভারি হয়েছে</button>}
             {(o.st === 'new' || o.st === 'ok') && <button type="button" disabled={!!busy} onClick={() => window.confirm('অর্ডারটি বাতিল করবেন?') && act(o.id, { action: 'st', st: 'no' }, 'অর্ডার বাতিল হয়েছে')} className={`${btn} !text-rose-700`}><X className="w-3.5 h-3.5" /> বাতিল</button>}
+            {o.st !== 'done' && !o.bl && <button type="button" disabled={!!busy} onClick={() => window.confirm(`${o.n}-কে ব্লক করবেন? এই প্রোফাইল ও নম্বর থেকে আর অর্ডার আসবে না, অপেক্ষায় থাকা অর্ডারও বাতিল হবে।`) && act(o.id, { action: 'ban' }, 'ব্লক করা হয়েছে')} className={`${btn} !text-rose-700`}><Ban className="w-3.5 h-3.5" /> ব্লক করুন</button>}
             {(o.st === 'done' || o.st === 'no') && <button type="button" disabled={!!busy} onClick={() => act(o.id, { action: 'st', st: 'new' }, 'আবার নতুন অর্ডারে গেছে')} className={btn}>আবার চালু করুন</button>}
             {(o.st === 'done' || o.st === 'no') && <button type="button" disabled={!!busy} onClick={() => window.confirm('অর্ডারটি একেবারে মুছে ফেলবেন? আর ফেরানো যাবে না।') && act(o.id, { action: 'del' }, 'মুছে গেছে')} className={`${btn} !text-rose-700`}><Trash2 className="w-3.5 h-3.5" /> মুছুন</button>}
           </div>
         </div>
       ))}
+      {data?.bans?.length > 0 && (
+        <details className="rounded-2xl border border-slate-200 bg-white p-3.5">
+          <summary className="text-sm font-black text-slate-800 cursor-pointer">ব্লক করা ক্রেতা ({bn(data.bans.length)})</summary>
+          {data.bans.map((x) => (
+            <div key={x.i} className="flex items-center justify-between gap-2 border-t border-slate-100 mt-2 pt-2"><span className="text-sm text-slate-800 break-words min-w-0">{x.n} <small className="text-slate-500">(নম্বরের শেষ {x.e})</small></span>
+              <button type="button" disabled={!!busy} onClick={() => act('', { action: 'unban', b: x.i }, 'ব্লক তুলে নেওয়া হয়েছে')} className={btn}>ব্লক তুলে নিন</button></div>
+          ))}
+        </details>
+      )}
     </div>
   );
 }
