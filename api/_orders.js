@@ -14,8 +14,7 @@ import { later, notifyProfile } from './_activity.js';
 const PRE = 'chickord/';
 export const ORDER_BREEDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', sonali: 'সোনালী', color: 'কালার', classic: 'ক্লাসিক', hybrid: 'হাইব্রিড' }; // = ORB in app-src/order.js and the admin panel
 const MIN_Q = 100; const MAX_Q = 500000; const MAX_DAYS = 90; const MAX_OPEN = 5;
-// against fake orders (owner, 31 Dec 2026): until the first delivery one open order of at most NEW_MAX pieces (= ORNEW in app-src/order.js)
-const NEW_MAX = 2000;
+// against fake orders (owner, 31 Dec 2026): until the first delivery one open order (no limit on its pieces)
 const BAN = 'chickord-ban.json'; // { list: [{ i: 16 of the public profile id, p: one-way mark of the number, n, e: last 2 digits, t }] }; the number itself is not kept
 const phMark = (ph) => createHash('sha256').update(`fn-ord-ph:${ph}`).digest('hex').slice(0, 24);
 const readBans = async () => { const d = await getDoc(BAN); return Array.isArray(d?.list) ? d.list : []; };
@@ -62,7 +61,6 @@ async function create(req, res, b) {
     const open = mine.filter((x) => x.day >= dhakaDay() && (x.st === 'new' || x.st === 'ok')).length;
     if (!mine.some((x) => x.st === 'done')) {
       if (open) return bad('আপনার একটি অর্ডার চলছে। প্রথম ডেলিভারি নেওয়ার পর একসাথে কয়েকটি অর্ডার দিতে পারবেন।', 429);
-      if (total({ items }) > NEW_MAX) return bad(`প্রথম অর্ডারে সর্বোচ্চ ${bn(NEW_MAX)} পিস নেওয়া যায়। বেশি লাগলে 01790220686 নম্বরে ফোন করুন।`);
     }
     if (open >= MAX_OPEN) return bad(`একসাথে সর্বোচ্চ ${bn(MAX_OPEN)}টি অর্ডার রাখা যায়। আগের একটি শেষ হলে আবার দিন।`, 429);
     const now = Date.now();
