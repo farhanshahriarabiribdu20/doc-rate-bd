@@ -2843,8 +2843,7 @@ const kindAvg=(rates,is)=>{const v=rates.filter(is).map(r=>pos(SITE.rateForRegio
 const CK=[['broiler','ব্রয়লার','chick_broiler'],['color','কালার','chick_color'],['sonali','সোনালী','chick_sonali'],['layer','লেয়ার','chick_layer'],['cock','কক','chick_cock']];
 // Home: today's chick (DOC) price per breed, typed by the admin. Hidden until a price exists and when the newest save is older than 3 days.
 function homeStrip(){const c=NET.chick&&NET.chick.data;if(!c||!c.t||Date.now()-c.t>3*864e5)return '';
- const rows=CK.filter(k=>c.r[k[0]]).map(k=>{const n=c.r[k[0]],o=c.p[k[0]],d=o?Math.round((n-o)*10)/10:0;
-  return `<div class="ckrow">${img(k[2])}<b>${k[1]}</b><span class="ckp">৳${fmt(n)}</span>${d?`<small class="${d>0?'up':'dn'}">${d>0?'▲':'▼'} ${bn(Math.abs(d))}</small>`:'<small></small>'}</div>`}).join('');
+ const rows=CK.filter(k=>c.r[k[0]]).map(k=>`<div class="ckrow">${img(k[2])}<b>${k[1]}</b><span class="ckp">৳${fmt(c.r[k[0]])}</span></div>`).join('');
  if(!rows)return '';
  const tm=new Date(c.t).toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Dhaka'});
  return `<div class="card ckcard"><div class="lrow cardhead"><span><b>আজকের বাচ্চার (DOC) দর</b><small>${tm}</small></span></div>${rows}</div>`}
