@@ -16,6 +16,7 @@ const DR_ITEMS=[
  ['drumstick','#fdf0d9','রেডি মুরগির দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
  ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer','vet'],1],
+ ['chick','#fff3cf','বাচ্চা অর্ডার দিন',{go:'order'},DR_ALL,2],
  ['chick','#fff3cf','বাচ্চা বিক্রি',{go:'chicks'},DR_ALL,2],
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
  ['cart','#fff3cf','আমার বিজ্ঞাপন',{go:'myads'},DR_ALL,2],

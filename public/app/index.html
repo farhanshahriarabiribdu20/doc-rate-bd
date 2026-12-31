@@ -1180,6 +1180,10 @@ main.chatmain #ctabs:not(:empty){flex-direction:column;align-items:stretch;gap:6
 .rstrip .rs{flex-direction:row;align-items:baseline;gap:7px;min-width:0;padding:4px 12px;border-radius:99px;white-space:nowrap}.rstrip .rs span{font-size:13px}.rstrip .rs b{font-size:17px}.rstrip .rs small{font-size:12px}
 /* chat box grows with a long / pasted message */
 main.chatmain .cpill .chatin{max-height:none;line-height:1.45;overscroll-behavior:contain}
+/* chick orders (order.js) */
+.chhome .chsel{margin:0}.orline{display:flex;align-items:center;gap:10px;border:1px solid #dfe7e1;border-radius:14px;background:#f8fbf8;padding:8px 10px;margin-top:8px}.orline>img{width:32px;height:32px;flex:none}.orline label{flex:1;min-width:0;margin:0}.orline label b{display:block;font-size:15px}.orline label small{display:block;font-size:12.5px;color:#4f5f54;font-weight:500}.orline input{width:118px;flex:none;margin:0;text-align:right}
+.ormin{margin:8px 0 0;font-size:13px;color:#4f5f54}#ormine:empty{display:none}#ormine{scroll-margin-top:110px}.orc{display:flex;flex-direction:column;gap:6px}.orst{margin-left:auto;font-style:normal;font-weight:700;font-size:12.5px;border-radius:20px;padding:4px 12px;background:#fff1cc;color:#5c4300;white-space:nowrap}.orst.ok{background:#dff3e4;color:#0f5223}.orst.no{background:#eceeec;color:#56635a}
+.orit{display:flex;align-items:center;gap:8px;font-size:15px}.orit img{width:26px;height:26px}.orit span{flex:1}.orc>small{font-size:13px;color:#4f5f54}.see.orx{align-self:flex-start;color:#b3261e;min-height:40px;padding-left:0}
 </style>
 </head>
 <body>
@@ -1276,7 +1280,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div>${fdBar()}</header><main><div id="noteBar"></div>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeToday"></div><div id="homeQuiz"></div><div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeToday"></div><div id="homeQuiz"></div><div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeOrder">${orHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeVid">${typeof vdHome==='function'?vdHome():''}</div><div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
@@ -1322,7 +1326,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const ls=gbSpeech();try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();ls.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
 V.backup=()=>head('সেটিংস','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen">${img('user')}<span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'Google দিয়ে লগইন করুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div>${typeof cbOld==='function'?cbOld():''}</main>`;
 const NAV=[['home','হোম','home'],['rchat','লাইভ চ্যাট','chat'],['rates','বাজার দর','tag'],['sell','কেনা-বেচা','shop'],['tools','টুলস','tools']];
-const PARENT={chicks:'home',chpost:'chicks',guide:'home',read:'books',readc:'read',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',ints:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
+const PARENT={order:'home',chicks:'home',chpost:'chicks',guide:'home',read:'books',readc:'read',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',dir:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',ints:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const IC_BIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
 const IC_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const IC_BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/></svg>';
@@ -2511,8 +2515,8 @@ A.enableNotif=()=>{FNApp.enableNotif()};
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
 // screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
-function openNew(k){if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','inbox','dir','board','chicks','myads','sell','ints'].includes(k)){if(k==='sell')sell.tab='sell';go(k)}else return false;return true}
-addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(['comm','wanted','inbox','dir','board','chicks','myads','sell','ints'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
+function openNew(k){if(k==='admorder'){if(!admOn())return false;go('profile');A.admOpen(null,'orders');return true}if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','inbox','dir','board','chicks','myads','sell','ints','order'].includes(k)){if(k==='sell')sell.tab='sell';go(k)}else return false;return true}
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(['comm','wanted','inbox','dir','board','chicks','myads','sell','ints','order'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
 function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='rchat')go('rchat');else if(k==='sell')go('sell');else if(k==='feed')go('feed');else openNew(k)}catch(e){console.error(e)}}
 setTimeout(openFromNote,500);
 window.fnNotifChanged=()=>{window.fnChatPaint&&fnChatPaint();openFromNote();syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
@@ -5364,7 +5368,7 @@ Object.assign(A,{
 });
 
 // ---------- বাচ্চা বিক্রি (owner, 29 Dec 2026: chick sales must be in focus so that dealers and paikars stay active) ----------
-// The same ads as the marketplace (api/market.js, product `doc`), with breed `cb`, company `cc`, ready day `cd`. One post shows on Home, here, in খামারি আড্ডা and in
+// The same ads as the marketplace (api/market.js, product `doc`), with breed `cb`, company `cc`, ready day `cd`. One post shows here (off Home since 31 Dec 2026: orders took its place, order.js), in খামারি আড্ডা and in
 // কেনা-বেচা. No list of its own and no new request: everything is read from NET.market. Comments = piccom.js with the ad's id (ml-…).
 const CHB=[['broiler','ব্রয়লার','chick_broiler'],['color','কালার বার্ড','chick_color'],['sonali','সোনালী','chick_sonali'],['layer','লেয়ার','chick_layer'],['cock','কক','chick_cock'],['fayoumi','ফাওমি','chick'],['desi','দেশি','chick'],['duck','হাঁস','duck'],['quail','কোয়েল','quail'],['other','অন্যান্য','chick']];
 const chB=it=>CHB.find(b=>b[0]===it.cb)||CHB[9],chOne=b=>(CHB.find(x=>x[0]===b)||CHB[9]),chList=l=>l.slice(0,3).map(b=>chOne(b)[1]).join(', ')+(l.length>3?` ও আরও ${bn(l.length-3)} জাতের`:'')+' বাচ্চা',chName=it=>it.ez?it.tg.length?chList(it.tg):'বাচ্চা':it.bs?chList(it.bs.map(x=>x.b)):it.cb&&it.cb!=='other'?chB(it)[1]+' বাচ্চা':'বাচ্চা (DOC)';
@@ -5385,11 +5389,6 @@ function chCard(it){const ph=phoneOk(it.phone)?it.phone:'',own=myAds().some(x=>x
  ${own?`<button class="btn line" data-act="adOp" data-op="sold" data-id="${it.id}">বিক্রি হয়ে গেছে</button>`:ph?`<div class="chact"><a class="btn gold" href="tel:${ph}">${svg('phone')} ফোন করুন</a><a class="btn line" href="https://wa.me/88${ph}?text=${encodeURIComponent(chMsg(it))}" target="_blank" rel="noopener">WhatsApp</a></div><p class="chsafe">বাচ্চা না দেখে অগ্রিম টাকা দেবেন না</p>`:''}
  <div class="chft">${pcBar(it.id)}<button class="chsh" data-act="chShare" data-id="${it.id}" >${CMI.share}<span>শেয়ার</span></button></div>${own||reported().includes(it.id)?'':`<button class="see" data-act="reportAd" data-id="${it.id}">সমস্যা আছে? জানান</button>`}</article>`}
 const chNone=t=>empty('chick',t,'<button class="btn gold" data-act="chNew">বাচ্চা কেনা এবং বেচার পোস্ট দিন</button>');
-// Home: right under today's chick price
-function chHome(){const l=chAds().slice(0,3);
- return `<div class="card chhome"><div class="lrow cardhead"><span><b>${img('chick')}বাচ্চা বিক্রি</b></span><button class="see" data-go="chicks">সব দেখুন ›</button></div>${l.map(it=>`<button class="chrow" data-go="chicks">${it.imgs[0]?`<img class="ph" src="${esc(it.imgs[0])}" alt="" loading="lazy">`:img(chB(it)[2])}<span><b>${chName(it)}${nb(it.createdAt)}</b><small>${(it.ez?[it.district,it.details]:[it.cc,fmt(it.quantity)+' '+(UNITS[it.unit]||UNITS.pcs)[0],it.district]).filter(Boolean).map(esc).join(' · ')}</small></span>${it.ez?'':`<strong>${it.price?'৳'+fmt(it.price)+(it.bs?'<small>থেকে</small>':''):'আলোচনা'}</strong>`}</button>`).join('')}<button class="btn gold" data-act="chNew">+ বাচ্চা কেনা এবং বেচার পোস্ট দিন</button></div>`}
-{const p0=PART.home;PART.home=()=>{p0();fill('#homeChick',chHome())}}
-
 V.chicks=()=>head('বাচ্চা বিক্রি','chick','home')+`<main><button class="btn gold addbtn" data-act="chNew">+ বাচ্চা কেনা এবং বেচার পোস্ট দিন</button>
 <div class="grid2"><select data-change="chb" aria-label="কোন বাচ্চা"><option value="all">সব বাচ্চা</option>${CHB.map(b=>`<option value="${b[0]}" ${CHF.b===b[0]?'selected':''}>${b[1]}</option>`).join('')}</select><select data-change="chd" aria-label="জেলা">${districtOptions(CHF.d,'সব জেলা')}</select></div><div id="dyn" class="stack"></div><button class="btn line" data-go="myads">আমার পোস্ট</button></main>`;
 PART.chicks=()=>{const all=chAds(),l=all.filter(x=>(CHF.b==='all'||chHas(x,CHF.b))&&(!CHF.d||x.district===CHF.d));
@@ -5459,6 +5458,48 @@ Object.assign(A,{
   if(r.ok){if(r.id&&r.editKey)keep('fn_my_ads',[{id:r.id,key:r.editKey},...myAds()].slice(0,20));keep('fn_seller_profile',{...store('fn_seller_profile',{}),phone,loc:d.location.trim()});CD=null;CHF.b='all';CHF.d='';
    await need('market',{fresh:true});if(view==='chpost')navBack()||goDone('chicks');toast('পোস্ট হয়ে গেছে, ৭ দিন থাকবে');return}
   const m=r.error||'উত্তর পাওয়া যায়নি। পোস্ট চলে গিয়ে থাকতে পারে, আবার দেওয়ার আগে তালিকা দেখুন।';if(view==='chpost'&&b.isConnected){b.disabled=false;b.textContent='পোস্ট করুন';showError(m)}else toast(m)}
+});
+
+// ---------- বাচ্চা অর্ডার দিন (owner, 31 Dec 2026: see today's chick price on Home, order right under it) ----------
+// Private orders to the owner (api/_orders.js): several breeds, pieces for each (at least 100), the day, address. The admin confirms in his panel. Login required.
+const ORB=[['broiler','ব্রয়লার','chick_broiler'],['layer','লেয়ার','chick_layer'],['sonali','সোনালী','chick_sonali'],['color','কালার','chick_color'],['classic','ক্লাসিক','chick_sonali'],['hybrid','হাইব্রিড','chick_sonali']],ORMIN=100;
+const OR={d:null,list:null,state:'idle',busy:false},orB=k=>ORB.find(b=>b[0]===k)||['','বাচ্চা','chick'];
+const ORST={new:['অপেক্ষায়',''],ok:['নিশ্চিত','ok'],done:['ডেলিভারি হয়েছে','ok'],no:['বাতিল','no']};
+const orDay=(n)=>dhakaDay(Date.now()+n*864e5);
+const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:myContact().dt||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
+const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="${on===orNo?'orHome':'orPick'}" data-id="${b[0]}" ${on===orNo?'':`aria-pressed="${on(b[0])}"`}>${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`,orNo=()=>false;
+const orHome=()=>`<div class="card chhome"><div class="lrow cardhead"><span><b>${img('chick')}বাচ্চা অর্ডার দিন</b></span><button class="see" data-act="orMine">আমার অর্ডার ›</button></div>${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button></div>`;
+const orRow=k=>OR.d.rows.find(r=>r.b===k&&!r.off);
+const orPrice=k=>{const c=NET.chick.data;return c&&c.d===dhakaDay()&&c.r[k]?`<small>আজকের দর ৳${fmt(c.r[k])}</small>`:''};
+const orRows=()=>OR.d.rows.filter(r=>!r.off).map(r=>{const b=orB(r.b);return `<div class="orline">${img(b[2])}<label for="o-${r.b}"><b>${b[1]}</b>${orPrice(r.b)}</label><input id="o-${r.b}" data-input="orq" data-b="${r.b}" inputmode="numeric" maxlength="9" value="${esc(r.q)}" placeholder="কত পিস?"></div>`}).join('');
+const orCard=o=>{const s=ORST[o.st]||ORST.new;return `<div class="card orc"><div class="lrow"><b>${longDay(o.day)}</b><em class="orst ${s[1]}">${s[0]}</em></div>${o.items.map(x=>`<div class="orit">${img(orB(x.b)[2])}<span>${orB(x.b)[1]}</span><b>${fmt(x.q)} পিস</b></div>`).join('')}<small>${esc([o.ad,o.dt].filter(Boolean).join(', '))}</small>${o.st==='new'?`<button class="see orx" data-act="orCancel" data-id="${o.id}">অর্ডার বাতিল করুন</button>`:''}</div>`};
+const orMine=()=>OR.list&&OR.list.length?`<h2>আমার অর্ডার</h2>${OR.list.slice(0,30).map(orCard).join('')}`:'';
+V.order=()=>{if(!OR.d)OR.d=orBlank();const d=OR.d;
+ return head('বাচ্চা অর্ডার','chick','home')+`<main><div class="card"><label style="margin:0">কোন কোন বাচ্চা নেবেন? *</label>${orPick(k=>!!orRow(k))}<div id="orrows">${orRows()}</div><p class="ormin">কমপক্ষে ${bn(ORMIN)} পিস</p>
+ <label for="o-day">কত তারিখে নেবেন? *</label><input id="o-day" type="date" data-change="orf" data-k="day" min="${orDay(1)}" max="${orDay(90)}" value="${esc(d.day)}">
+ <div class="grid2"><div><label for="o-dt">জেলা *</label><select id="o-dt" data-change="orf" data-k="dt">${districtOptions(d.dt,'জেলা বেছে নিন')}</select></div><div><label for="o-ph">মোবাইল নম্বর *</label><input id="o-ph" type="tel" maxlength="20" data-input="orf" data-k="ph" value="${esc(d.ph)}" placeholder="01XXXXXXXXX"></div></div>
+ <label for="o-ad">এলাকা বা খামারের ঠিকানা *</label><input id="o-ad" maxlength="100" data-input="orf" data-k="ad" value="${esc(d.ad)}" placeholder="থানা, বাজার বা গ্রাম">
+ <label for="o-note">আর কিছু বলার থাকলে</label><textarea id="o-note" class="plain" maxlength="300" data-input="orf" data-k="note">${esc(d.note)}</textarea></div>
+ <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="orSend" id="go">অর্ডার দিন</button><div id="ormine" class="stack">${orMine()}</div></main>`};
+const orPaint=()=>{if(view==='order')fill('#ormine',orMine())};
+async function orCall(b){const a=dmAuth();if(!a)return {ok:false,error:'আগে প্রোফাইলে লগইন করুন'};const r=await postJSON('/api/gallery?ord=1',{...b,gid:a.id,gauth:a.auth},20000);if(r.ok&&Array.isArray(r.items))OR.list=r.items.filter(o=>o&&Array.isArray(o.items)&&isDate(o.day));return r}
+LOAD.order=async()=>{need('chick');if(!dmAuth())return;await orCall({action:'mine'});orPaint()};
+Object.assign(INPUT,{orq(el){const r=OR.d&&orRow(el.dataset.b);if(r)r.q=el.value},orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
+Object.assign(CHANGE,{orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
+const orIn=()=>{if(dmAuth())return true;toast('আগে প্রোফাইলে লগইন করুন');A.pfOpen();return false};
+Object.assign(A,{
+ orHome(e){if(!orIn())return;const k=e.dataset.id;if(!OR.d)OR.d=orBlank();if(k&&!orRow(k)){OR.d.rows=OR.d.rows.filter(r=>r.b!==k);OR.d.rows.push({b:k,q:''})}go('order')},
+ orMine(){if(!orIn())return;go('order');const top=()=>{const m=$('#ormine');if(view!=='order'||!m)return;if(m.firstChild)m.scrollIntoView({block:'start'})};if(OR.list)top();else orCall({action:'mine'}).then(r=>{orPaint();if(r.ok&&!OR.list.length)toast('এখনো কোনো অর্ডার দেননি');top()})},
+ orPick(e){const k=e.dataset.id,r=OR.d.rows.find(x=>x.b===k);if(!r)OR.d.rows.push({b:k,q:''});else r.off=r.off?0:1;const on=!!orRow(k);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);fill('#orrows',orRows())}, // a breed taken off keeps its number
+ orCancel(e){const id=e.dataset.id;if(confirmKey!=='or'+id)return askYesNo('or'+id,{title:'অর্ডার বাতিল করবেন?',text:'এই অর্ডারটি আর পাঠানো হবে না।',yes:'বাতিল করুন',no:'না, থাকুন',danger:true},()=>A.orCancel(e));confirmKey=null;
+  orCall({action:'cancel',id}).then(r=>{orPaint();toast(r.ok?'অর্ডার বাতিল হয়েছে':r.error||'বাতিল হয়নি, আবার চেষ্টা করুন')})},
+ async orSend(){if(OR.busy)return;const d=OR.d;if(!orIn())return;const rows=d.rows.filter(r=>!r.off);if(!rows.length)throw 'কোন বাচ্চা নেবেন তা বেছে নিন';
+  const items=rows.map(r=>{const q=Number(en(r.q).replace(/[,\s]/g,''));if(!Number.isInteger(q)||q<ORMIN)throw `${orB(r.b)[1]}: কমপক্ষে ${bn(ORMIN)} পিস অর্ডার দিতে হবে`;if(q>500000)throw orB(r.b)[1]+': পরিমাণ ঠিক করে লিখুন';return {b:r.b,q}});
+  if(!isDate(d.day)||d.day<orDay(1)||d.day>orDay(90))throw 'কত তারিখে বাচ্চা নেবেন তা বেছে নিন';if(!d.dt)throw 'জেলা বেছে নিন';const ph=phAny(d.ph);if(!ph)throw 'সঠিক মোবাইল নম্বর দিন';if(d.ad.trim().length<2)throw 'এলাকা বা ঠিকানা লিখুন';
+  OR.busy=true;const b=$('#go');b.disabled=true;b.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
+  const r=await orCall({action:'new',cid:d.cid,items,day:d.day,ph,dt:d.dt,ad:d.ad,note:d.note});OR.busy=false;
+  if(r.ok){keep('fn_order_ad',d.ad.trim());OR.d=null;if(view==='order'){render();$('#ormine').scrollIntoView({block:'start'})}toast('অর্ডার পাওয়া গেছে, আমরা ফোন করব');return}
+  const m=r.error||'অর্ডার গেছে কি না বোঝা যায়নি। আবার চাপুন, একই অর্ডার দুবার হবে না।';if(view==='order'&&b.isConnected){b.disabled=false;b.textContent='অর্ডার দিন';showError(m)}else toast(m)}
 });
 
 // ---------- the channel's videos, by topic, played inside the app (owner, 29 Dec 2026) ----------
@@ -5714,6 +5755,7 @@ const FD_PAGES=[
  fdPage('books','বই','books',null,'পড়ুন পিডিএফ গাইড'),
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
  fdPage('market','কেনা-বেচা','sell',null,'বিক্রি কেনা বিজ্ঞাপন মার্কেট বাজার market মুরগি ডিম'),
+ fdPage('chick','বাচ্চা অর্ডার দিন','order',null,'বুকিং booking order কিনব নেব আমার অর্ডার ব্রয়লার সোনালী লেয়ার কালার ক্লাসিক হাইব্রিড'),
  fdPage('chick','বাচ্চা বিক্রি','chicks',null,'বাচ্চার পোস্ট কেনা'),
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
@@ -5878,9 +5920,9 @@ function admSet(on){const was=admOn();try{if(on&&PF.local)localStorage.setItem('
  if(!on)admDrop();if(was!==admOn()&&view==='profile'&&PF.mode==='menu'&&!PF.busy)render()}
 function admDrop(){clearTimeout(ADM.t);if(ADM.f){ADM.f.remove();ADM.f=null}document.body.classList.remove('admopen')}
 const admCard=()=>admOn()?`<button class="card admbtn" data-act="admOpen">${img('cog')}<b>অ্যাডমিন প্যানেল</b><span class="chev">›</span></button>`:'';
-A.admOpen=()=>{if(!admOn())return;clearTimeout(ADM.t);
- if(ADM.f){ADM.f.hidden=false;try{ADM.f.contentWindow.fnAdminOpen()}catch(e){admDrop();return A.admOpen()}}
- else{const f=document.createElement('iframe');f.id='admFrame';f.title='অ্যাডমিন প্যানেল';f.src='/fn-admin.html';document.body.appendChild(f);ADM.f=f}
+A.admOpen=(e,tab)=>{if(!admOn())return;clearTimeout(ADM.t);const h=tab==='orders'?'#orders'+Date.now():''; // a new number each time, or the frame would not notice
+ if(ADM.f){ADM.f.hidden=false;try{ADM.f.contentWindow.fnAdminOpen();if(h)ADM.f.contentWindow.location.hash=h}catch(x){admDrop();return A.admOpen(e,tab)}}
+ else{const f=document.createElement('iframe');f.id='admFrame';f.title='অ্যাডমিন প্যানেল';f.src='/fn-admin.html'+h;document.body.appendChild(f);ADM.f=f}
  document.body.classList.add('admopen')};
 // called by the panel's ✕ (App.jsx) and by the back button
 window.fnAdminClosed=()=>{if(!ADM.f)return;ADM.f.hidden=true;document.body.classList.remove('admopen');clearTimeout(ADM.t);ADM.t=setTimeout(admDrop,60000)};
@@ -6306,6 +6348,7 @@ const DR_ITEMS=[
  ['drumstick','#fdf0d9','রেডি মুরগির দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
  ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer','vet'],1],
+ ['chick','#fff3cf','বাচ্চা অর্ডার দিন',{go:'order'},DR_ALL,2],
  ['chick','#fff3cf','বাচ্চা বিক্রি',{go:'chicks'},DR_ALL,2],
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
  ['cart','#fff3cf','আমার বিজ্ঞাপন',{go:'myads'},DR_ALL,2],

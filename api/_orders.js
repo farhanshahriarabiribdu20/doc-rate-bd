@@ -1,0 +1,103 @@
+// "বাচ্চা অর্ডার দিন" of the app (owner, 31 Dec 2026): /api/gallery?ord=1 (no new function, Supabase only, Vercel Blob is never used).
+// Orders are PRIVATE: only the person who ordered (profile token) and the admin ever read them, there is no public GET.
+//   POST {action:'new', gid, gauth, cid, items:[{b,q}], day, ph, dt, ad, note} | {action:'mine', gid, gauth} | {action:'cancel', gid, gauth, id}
+//   GET  (admin) &admin=1 -> { items, today }     POST (admin) &admin=1 {action:'st', id, st:'new'|'ok'|'done'|'no'} | {action:'del', id}
+// One row per order chickord/<16 of the public profile id>/o-<cid>.json {items,day,n,ph,dt,ad,note,st,t,u}; `cid` comes from the phone, so a repeated send is the same order.
+import { getDoc, putDoc, claimDoc, readDocs, delDocs, isSupabase } from './_store.js';
+import { noStore, parseBody, requireAdmin } from './_lib.js';
+import { authProfileLite, pubId, clean, dtOf } from './_dirlib.js';
+import { phoneAny } from './_phone.js';
+import { googleAdmins } from './_adminGoogle.js';
+import { later, notifyProfile } from './_activity.js';
+
+const PRE = 'chickord/';
+export const ORDER_BREEDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', sonali: 'সোনালী', color: 'কালার', classic: 'ক্লাসিক', hybrid: 'হাইব্রিড' }; // = ORB in app-src/order.js and the admin panel
+const MIN_Q = 100; const MAX_Q = 500000; const MAX_DAYS = 90; const MAX_OPEN = 5;
+const STATES = ['new', 'ok', 'done', 'no'];
+const bn = (n) => Number(n).toLocaleString('bn-BD');
+const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
+const dayText = (d) => new Date(`${d}T12:00:00+06:00`).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
+const isDay = (d) => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
+const own = (gid) => pubId(gid).slice(2);
+const idOf = (path) => path.slice(PRE.length, -5).replace('/o-', '-');
+const pathOf = (id) => { const m = /^([a-f0-9]{16})-([a-f0-9]{16})$/.exec(String(id || '')); return m ? `${PRE}${m[1]}/o-${m[2]}.json` : ''; };
+const lines = (items) => items.map((x) => `${ORDER_BREEDS[x.b]} ${bn(x.q)} পিস`).join(', ');
+const row = (r) => { const { items, day, n, ph, dt, ad, note, st, t } = r.data; return { id: idOf(r.path), items, day, n, ph, dt, ad, note, st, t }; };
+const byNew = (a, b) => b.t - a.t;
+const mineOf = async (gid) => (await readDocs(`${PRE}${own(gid)}/`, 100)).filter((r) => r.data).map(row).sort(byNew);
+
+async function tellAdmin(o) {
+  const body = `${o.n} (${o.dt}): ${lines(o.items)}, ${dayText(o.day)}`;
+  const jobs = (await googleAdmins().catch(() => [])).map((a) => notifyProfile(pubId(a.id), { title: '🐥 নতুন বাচ্চার অর্ডার', body, id: 'order', open: 'admorder' }));
+  const token = process.env.TELEGRAM_BOT_TOKEN; const chat = process.env.TELEGRAM_ADMIN_CHAT_ID; // the owner's own chat, never the public channel
+  if (token && chat) jobs.push(fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: `🐥 নতুন বাচ্চার অর্ডার\n${body}\n📞 ${o.ph}\n📍 ${o.ad}, ${o.dt}`, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }));
+  await Promise.allSettled(jobs);
+}
+
+async function create(req, res, b) {
+  const bad = (error, code = 400) => res.status(code).json({ success: false, error });
+  if (!/^[a-f0-9]{16}$/.test(b.cid || '')) return bad('আবার চেষ্টা করুন');
+  const items = (Array.isArray(b.items) ? b.items : []).map((x) => ({ b: String(x?.b || ''), q: Number(x?.q) }));
+  if (!items.length || items.some((x) => !Object.hasOwn(ORDER_BREEDS, x.b)) || new Set(items.map((x) => x.b)).size !== items.length) return bad('কোন বাচ্চা নেবেন তা বেছে নিন');
+  const few = items.find((x) => !Number.isInteger(x.q) || x.q < MIN_Q || x.q > MAX_Q);
+  if (few) return bad(few.q > MAX_Q ? `${ORDER_BREEDS[few.b]}: পরিমাণ ঠিক করে লিখুন` : `${ORDER_BREEDS[few.b]}: কমপক্ষে ${bn(MIN_Q)} পিস অর্ডার দিতে হবে`);
+  if (!isDay(b.day) || b.day <= dhakaDay() || b.day > dhakaDay(Date.now() + MAX_DAYS * 86400e3)) return bad('কত তারিখে বাচ্চা নেবেন তা বেছে নিন');
+  const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
+  const dt = dtOf(b.dt); if (!dt) return bad('জেলা বেছে নিন');
+  const ad = clean(b.ad, 100); if (ad.length < 2) return bad('এলাকা বা ঠিকানা লিখুন');
+  const pf = await authProfileLite(b.gid, b.gauth);
+  const path = `${PRE}${own(b.gid)}/o-${b.cid}.json`;
+  const mine = await mineOf(b.gid);
+  if (!mine.some((x) => x.id === idOf(path))) {
+    if (mine.filter((x) => x.day >= dhakaDay() && (x.st === 'new' || x.st === 'ok')).length >= MAX_OPEN) return bad(`একসাথে সর্বোচ্চ ${bn(MAX_OPEN)}টি অর্ডার রাখা যায়। আগের একটি শেষ হলে আবার দিন।`, 429);
+    const now = Date.now();
+    const o = { items, day: b.day, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now };
+    if (await claimDoc(path, o)) { mine.unshift(row({ path, data: o })); await later(req, () => tellAdmin(o)); }
+  }
+  return res.status(200).json({ success: true, items: mine });
+}
+
+const adminList = async () => ({ success: true, enabled: true, today: dhakaDay(), items: (await readDocs(PRE, 2000)).filter((r) => r.data).map(row).sort(byNew) });
+
+export async function ordersHandler(req, res) {
+  noStore(res);
+  if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, items: [] });
+  const b = req.method === 'POST' ? parseBody(req) || {} : {};
+  if (req.query?.admin) {
+    if (!(await requireAdmin(req, res))) return undefined;
+    if (req.method === 'POST') {
+      const path = pathOf(b.id); const o = path ? await getDoc(path) : null;
+      if (!o) return res.status(404).json({ success: false, error: 'অর্ডারটি পাওয়া যায়নি' });
+      if (b.action === 'del') await delDocs([path]);
+      else if (b.action === 'st' && STATES.includes(b.st)) {
+        if (o.st !== b.st) {
+          await putDoc(path, { ...o, st: b.st, u: Date.now() });
+          const t = { ok: '✅ আপনার বাচ্চার অর্ডার নিশ্চিত হয়েছে', no: 'আপনার বাচ্চার অর্ডার বাতিল হয়েছে' }[b.st];
+          if (t) await later(req, () => notifyProfile(`p-${b.id.slice(0, 16)}`, { title: t, body: `${lines(o.items)}, ${dayText(o.day)}`, id: 'order', open: 'order' }));
+        }
+      } else return res.status(400).json({ success: false, error: 'unknown action' });
+    } else if (req.method !== 'GET') return res.status(405).json({ success: false, error: 'Method not allowed' });
+    return res.status(200).json(await adminList());
+  }
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (!(await authProfileLite(b.gid, b.gauth))) return res.status(401).json({ success: false, code: 'LOGIN', error: 'আগে প্রোফাইলে লগইন করুন' });
+  if (b.action === 'new') return create(req, res, b);
+  if (b.action === 'cancel') {
+    const path = pathOf(b.id);
+    const o = path && b.id.startsWith(own(b.gid)) ? await getDoc(path) : null;
+    if (!o) return res.status(404).json({ success: false, error: 'অর্ডারটি পাওয়া যায়নি' });
+    if (o.st === 'ok' || o.st === 'done') return res.status(409).json({ success: false, error: 'অর্ডার নিশ্চিত হয়ে গেছে। বাতিল করতে ফোন করুন।' });
+    if (o.st === 'new') await putDoc(path, { ...o, st: 'no', u: Date.now() });
+  } else if (b.action !== 'mine') return res.status(400).json({ success: false, error: 'unknown action' });
+  return res.status(200).json({ success: true, enabled: true, items: await mineOf(b.gid) });
+}
+
+/** The account was deleted: its orders (name, number, address) go too. Never throws. */
+export async function dropOrders(profileId) {
+  try { const l = await readDocs(`${PRE}${own(profileId)}/`, 500); if (l.length) await delDocs(l.map((r) => r.path)); } catch (err) { console.error('orders delete failed', err); }
+}
+/** Daily: orders whose day is more than 180 days ago. Never throws. */
+export async function purgeOrders() {
+  if (!isSupabase()) return;
+  try { const end = dhakaDay(Date.now() - 180 * 86400e3); const l = (await readDocs(PRE, 5000)).filter((r) => r.data?.day < end); if (l.length) await delDocs(l.slice(0, 200).map((r) => r.path)); } catch (err) { console.error('orders clean-up failed', err); }
+}

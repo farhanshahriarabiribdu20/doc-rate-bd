@@ -546,6 +546,15 @@ export async function quizAdmin(key, body) {
   } catch { return { ok: false, data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Chick orders of the app: no body = list, {action:'st'|'del', id, st} (api/_orders.js). */
+export async function ordersAdmin(key, body) {
+  try {
+    const res = await fetch(`/api/gallery?ord=1&admin=1&t=${Date.now()}`, body ? { method: 'POST', headers: adminHeaders(key), body: JSON.stringify(body) } : { headers: adminHeaders(key), cache: 'no-store' });
+    const d = await json(res);
+    return { data: res.ok && d?.success === true && Array.isArray(d.items) ? d : null, error: d?.error || '' };
+  } catch { return { data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Today's ready-bird / egg country price typed by the admin: { r, p, d, t } or null. */
 export async function fetchReadyQuick() {
   try {
