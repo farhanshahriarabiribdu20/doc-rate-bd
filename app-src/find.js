@@ -45,6 +45,7 @@ const FD_PAGES=[
  fdPage('books','বই','books',null,'পড়ুন পিডিএফ গাইড'),
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
  fdPage('market','কেনা-বেচা','sell',null,'বিক্রি কেনা বিজ্ঞাপন মার্কেট বাজার market মুরগি ডিম'),
+ fdPage('chick','বাচ্চা অর্ডার দিন','order',null,'বুকিং booking order কিনব নেব আমার অর্ডার ব্রয়লার সোনালী লেয়ার কালার ক্লাসিক হাইব্রিড'),
  fdPage('chick','বাচ্চা বিক্রি','chicks',null,'বাচ্চার পোস্ট কেনা'),
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),

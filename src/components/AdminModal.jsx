@@ -2,7 +2,7 @@ import { normalizeGrade } from '../data/grades';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X, Lock, ShieldCheck, Plus, Trash2, Download, Upload, RotateCcw, Check, Settings,
-  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3, PlaySquare, HelpCircle
+  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3, PlaySquare, HelpCircle, ShoppingCart
 } from 'lucide-react';
 import WhatsAppPastePanel from './WhatsAppPastePanel';
 import VersionHistoryPanel from './VersionHistoryPanel';
@@ -17,6 +17,8 @@ import AdminTabs from './AdminTabs';
 import PicCommentsCard from './PicCommentsCard';
 import VideosAdminPanel from './VideosAdminPanel';
 import QuizAdminPanel from './QuizAdminPanel';
+import OrdersAdminPanel from './OrdersAdminPanel';
+import { ordersAdmin } from '../services/api';
 import BooksAdminPanel from './BooksAdminPanel';
 import FeedAdminPanel from './FeedAdminPanel';
 import { fetchFeeds } from '../services/feed';
@@ -114,7 +116,11 @@ function AdminModalContent({
   const [code, setCode] = useState('');
   const [needCode, setNeedCode] = useState(false);
 
-  const [activeTab, setActiveTab] = useState(HOME_TAB); // 'doc' | 'ready' | 'submissions' | 'feedback' | 'settings'
+  const [newOrders, setNewOrders] = useState(0);
+  const countOrders = (items) => setNewOrders(items.filter((o) => o.st === 'new').length);
+  // the app opens the orders directly from a notification: /fn-admin.html#orders (app-src/admin.js)
+  const wantsOrders = () => appMode && window.location.hash.startsWith('#orders');
+  const [activeTab, setActiveTab] = useState(() => (wantsOrders() ? 'orders' : HOME_TAB)); // 'doc' | 'ready' | 'submissions' | 'feedback' | 'settings'
   const [toast, setToast] = useState({ msg: '', type: 'ok' });
   const [publishing, setPublishing] = useState(false);
 
@@ -224,6 +230,13 @@ function AdminModalContent({
     else setSubsError('সার্ভার থেকে নতুন তালিকা আনা যায়নি (নেট বা সার্ভারের সাময়িক সমস্যা)। একটু পরে "রিফ্রেশ" চাপুন।');
     setSubsLoading(false);
   }, [adminKey, logout, showToast]);
+
+  useEffect(() => { if (adminKey) ordersAdmin(adminKey).then((r) => r.data && countOrders(r.data.items)); }, [adminKey]);
+  useEffect(() => {
+    const f = () => { if (wantsOrders()) setActiveTab('orders'); };
+    window.addEventListener('hashchange', f);
+    return () => window.removeEventListener('hashchange', f);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // loaded right after login (for the badge) and again whenever the tab is opened
   const onSubsTab = activeTab === 'submissions';
@@ -824,6 +837,7 @@ function AdminModalContent({
             <AdminTabs tabs={[
               ...(SHOW_RATE_TABS ? [{ id: 'doc', icon: Bird, t: 'বাচ্চার দর (DOC)' }, { id: 'ready', icon: Egg, t: 'রেডি মুরগি ও ডিম' }] : []),
               { id: 'submissions', icon: Inbox, t: 'ইউজার রেট', n: subs.length },
+              { id: 'orders', icon: ShoppingCart, t: 'বাচ্চার অর্ডার', n: newOrders },
               { id: 'notify', icon: BellRing, t: 'নোটিফিকেশন পাঠান' },
               { id: 'quiz', icon: HelpCircle, t: 'আজকের প্রশ্ন' },
               { id: 'gallery', icon: ImagePlus, t: 'রেট চার্ট ও ছবি' },
@@ -1130,6 +1144,7 @@ function AdminModalContent({
               </>
             )}
 
+            {activeTab === 'orders' && <OrdersAdminPanel adminKey={adminKey} showToast={showToast} onItems={countOrders} />}
             {activeTab === 'quiz' && <QuizAdminPanel adminKey={adminKey} showToast={showToast} />}
             {activeTab === 'videos' && <VideosAdminPanel adminKey={adminKey} showToast={showToast} />}
 
