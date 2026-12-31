@@ -6,7 +6,7 @@ const ORST={new:['অপেক্ষায়',''],ok:['নিশ্চিত','
 const orDay=(n)=>dhakaDay(Date.now()+n*864e5);
 const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:myContact().dt||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
 const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="${on===orNo?'orHome':'orPick'}" data-id="${b[0]}" ${on===orNo?'':`aria-pressed="${on(b[0])}"`}>${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`,orNo=()=>false;
-const orHome=()=>`<div class="card chhome"><div class="lrow cardhead"><span><b>${img('chick')}বাচ্চা অর্ডার দিন</b></span><button class="see" data-act="orMine">আমার অর্ডার ›</button></div>${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button></div>`;
+const orHome=()=>`${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button>`; // the first tab of the Home card, chHome() in chicks.js
 const orRow=k=>OR.d.rows.find(r=>r.b===k&&!r.off);
 const orPrice=k=>{const c=NET.chick.data;return c&&c.d===dhakaDay()&&c.r[k]?`<small>আজকের দর ৳${fmt(c.r[k])}</small>`:''};
 const orRows=()=>OR.d.rows.filter(r=>!r.off).map(r=>{const b=orB(r.b);return `<div class="orline">${img(b[2])}<label for="o-${r.b}"><b>${b[1]}</b>${orPrice(r.b)}</label><input id="o-${r.b}" data-input="orq" data-b="${r.b}" inputmode="numeric" maxlength="9" value="${esc(r.q)}" placeholder="কত পিস?"></div>`}).join('');
