@@ -1184,6 +1184,7 @@ main.chatmain .cpill .chatin{max-height:none;line-height:1.45;overscroll-behavio
 .chhome .chsel{margin:0}.orline{display:flex;align-items:center;gap:10px;border:1px solid #dfe7e1;border-radius:14px;background:#f8fbf8;padding:8px 10px;margin-top:8px}.orline>img{width:32px;height:32px;flex:none}.orline label{flex:1;min-width:0;margin:0}.orline label b{display:block;font-size:15px}.orline label small{display:block;font-size:12.5px;color:#4f5f54;font-weight:500}.orline input{width:118px;flex:none;margin:0;text-align:right}
 .ormin{margin:8px 0 0;font-size:13px;color:#4f5f54}#ormine:empty{display:none}#ormine{scroll-margin-top:110px}.orc{display:flex;flex-direction:column;gap:6px}.orst{margin-left:auto;font-style:normal;font-weight:700;font-size:12.5px;border-radius:20px;padding:4px 12px;background:#fff1cc;color:#5c4300;white-space:nowrap}.orst.ok{background:#dff3e4;color:#0f5223}.orst.no{background:#eceeec;color:#56635a}
 .orit{display:flex;align-items:center;gap:8px;font-size:15px}.orit img{width:26px;height:26px}.orit span{flex:1}.orc>small{font-size:13px;color:#4f5f54}.see.orx{align-self:flex-start;color:#b3261e;min-height:40px;padding-left:0}
+.ornote{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#fff6dc;border:1px solid #f0d58a;color:#4d3a00;font-size:14px;font-weight:600;line-height:1.5}
 </style>
 </head>
 <body>
@@ -5476,7 +5477,7 @@ const orCard=o=>{const s=ORST[o.st]||ORST.new;return `<div class="card orc"><div
 const orMine=()=>OR.list&&OR.list.length?`<h2>আমার অর্ডার</h2>${OR.list.slice(0,30).map(orCard).join('')}`:'';
 const orMin=()=>`প্রতি জাত কমপক্ষে ${bn(ORMIN)} পিস${orFirst()?`, প্রথম অর্ডারে মোট সর্বোচ্চ ${fmt(ORNEW)} পিস`:''}`;
 V.order=()=>{if(!OR.d)OR.d=orBlank();const d=OR.d;
- return head('বাচ্চা অর্ডার','chick','home')+`<main><div class="card"><label style="margin:0">কোন কোন বাচ্চা নেবেন? *</label>${orPick(k=>!!orRow(k))}<div id="orrows">${orRows()}</div><p class="ormin" id="ormin">${orMin()}</p>
+ return head('বাচ্চা অর্ডার','chick','home')+`<main><div class="card"><label style="margin:0">কোন কোন বাচ্চা নেবেন? *</label>${orPick(k=>!!orRow(k))}<div id="orrows">${orRows()}</div><p class="ormin" id="ormin">${orMin()}</p><p class="ornote">নোট: যেদিন বাচ্চা নেবেন, সেই দিনের দর অনুযায়ী দাম ঠিক হবে।</p>
  <label for="o-day">কত তারিখে নেবেন? *</label><input id="o-day" type="date" data-change="orf" data-k="day" min="${orDay(1)}" max="${orDay(90)}" value="${esc(d.day)}">
  <div class="grid2"><div><label for="o-dt">জেলা *</label><select id="o-dt" data-change="orf" data-k="dt">${districtOptions(d.dt,'জেলা বেছে নিন')}</select></div><div><label for="o-ph">মোবাইল নম্বর *</label><input id="o-ph" type="tel" maxlength="20" data-input="orf" data-k="ph" value="${esc(d.ph)}" placeholder="01XXXXXXXXX"></div></div>
  <label for="o-ad">এলাকা বা খামারের ঠিকানা *</label><input id="o-ad" maxlength="100" data-input="orf" data-k="ad" value="${esc(d.ad)}" placeholder="থানা, বাজার বা গ্রাম">
