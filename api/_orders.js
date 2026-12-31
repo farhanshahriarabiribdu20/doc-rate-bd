@@ -1,9 +1,10 @@
 // "বাচ্চা অর্ডার দিন" of the app (owner, 31 Dec 2026): /api/gallery?ord=1 (no new function, Supabase only, Vercel Blob is never used).
 // Orders are PRIVATE: only the person who ordered (profile token) and the admin ever read them, there is no public GET.
 //   POST {action:'new', gid, gauth, cid, items:[{b,q}], day, ph, dt, ad, note} | {action:'mine', gid, gauth} | {action:'cancel', gid, gauth, id}
-//   GET  (admin) &admin=1 -> { items, today }     POST (admin) &admin=1 {action:'st', id, st:'new'|'ok'|'done'|'no'} | {action:'del', id}
+//   GET  (admin) &admin=1 -> { items, today }     POST (admin) &admin=1 {action:'st', id, st:'new'|'ok'|'done'|'no'} | {action:'del', id} | {action:'ban', id} | {action:'unban', b}
 // One row per order chickord/<16 of the public profile id>/o-<cid>.json {items,day,n,ph,dt,ad,note,st,t,u}; `cid` comes from the phone, so a repeated send is the same order.
-import { getDoc, putDoc, claimDoc, readDocs, delDocs, isSupabase } from './_store.js';
+import { createHash } from 'node:crypto';
+import { getDoc, getDocFields, putDoc, claimDoc, readDocs, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { authProfileLite, pubId, clean, dtOf } from './_dirlib.js';
 import { phoneAny } from './_phone.js';
@@ -13,6 +14,14 @@ import { later, notifyProfile } from './_activity.js';
 const PRE = 'chickord/';
 export const ORDER_BREEDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', sonali: 'সোনালী', color: 'কালার', classic: 'ক্লাসিক', hybrid: 'হাইব্রিড' }; // = ORB in app-src/order.js and the admin panel
 const MIN_Q = 100; const MAX_Q = 500000; const MAX_DAYS = 90; const MAX_OPEN = 5;
+// against fake orders (owner, 31 Dec 2026): until the first delivery one open order of at most NEW_MAX pieces (= ORNEW in app-src/order.js)
+const NEW_MAX = 2000;
+const BAN = 'chickord-ban.json'; // { list: [{ i: 16 of the public profile id, p: one-way mark of the number, n, e: last 2 digits, t }] }; the number itself is not kept
+const phMark = (ph) => createHash('sha256').update(`fn-ord-ph:${ph}`).digest('hex').slice(0, 24);
+const readBans = async () => { const d = await getDoc(BAN); return Array.isArray(d?.list) ? d.list : []; };
+// the number alone blocks only people who never took a delivery: somebody may have typed a real customer's number into a fake order
+const isBanned = (bans, i, ph, served) => bans.some((x) => x.i === i || (!served && x.p === phMark(ph)));
+const total = (o) => o.items.reduce((s, x) => s + x.q, 0);
 const STATES = ['new', 'ok', 'done', 'no'];
 const bn = (n) => Number(n).toLocaleString('bn-BD');
 const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
@@ -45,19 +54,44 @@ async function create(req, res, b) {
   const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
   const dt = dtOf(b.dt); if (!dt) return bad('জেলা বেছে নিন');
   const ad = clean(b.ad, 100); if (ad.length < 2) return bad('এলাকা বা ঠিকানা লিখুন');
-  const pf = await authProfileLite(b.gid, b.gauth);
-  const path = `${PRE}${own(b.gid)}/o-${b.cid}.json`;
+  const [pf, age, bans] = await Promise.all([authProfileLite(b.gid, b.gauth), getDocFields(`pf/${b.gid}.json`, ['c']), readBans()]);
   const mine = await mineOf(b.gid);
+  if (isBanned(bans, own(b.gid), ph, mine.some((x) => x.st === 'done'))) return bad('আপনার অর্ডার নেওয়া যাচ্ছে না। দরকার হলে 01790220686 নম্বরে ফোন করুন।', 403);
+  const path = `${PRE}${own(b.gid)}/o-${b.cid}.json`;
   if (!mine.some((x) => x.id === idOf(path))) {
-    if (mine.filter((x) => x.day >= dhakaDay() && (x.st === 'new' || x.st === 'ok')).length >= MAX_OPEN) return bad(`একসাথে সর্বোচ্চ ${bn(MAX_OPEN)}টি অর্ডার রাখা যায়। আগের একটি শেষ হলে আবার দিন।`, 429);
+    const open = mine.filter((x) => x.day >= dhakaDay() && (x.st === 'new' || x.st === 'ok')).length;
+    if (!mine.some((x) => x.st === 'done')) {
+      if (open) return bad('আপনার একটি অর্ডার চলছে। প্রথম ডেলিভারি নেওয়ার পর একসাথে কয়েকটি অর্ডার দিতে পারবেন।', 429);
+      if (total({ items }) > NEW_MAX) return bad(`প্রথম অর্ডারে সর্বোচ্চ ${bn(NEW_MAX)} পিস নেওয়া যায়। বেশি লাগলে 01790220686 নম্বরে ফোন করুন।`);
+    }
+    if (open >= MAX_OPEN) return bad(`একসাথে সর্বোচ্চ ${bn(MAX_OPEN)}টি অর্ডার রাখা যায়। আগের একটি শেষ হলে আবার দিন।`, 429);
     const now = Date.now();
-    const o = { items, day: b.day, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now };
+    const o = { items, day: b.day, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now, pc: Number(age?.c) || 0 };
     if (await claimDoc(path, o)) { mine.unshift(row({ path, data: o })); await later(req, () => tellAdmin(o)); }
   }
   return res.status(200).json({ success: true, items: mine });
 }
 
-const adminList = async () => ({ success: true, enabled: true, today: dhakaDay(), items: (await readDocs(PRE, 2000)).filter((r) => r.data).map(row).sort(byNew) });
+/** Every order with what is known about the buyer: `h` {done, no, max pieces delivered}, `pc` = profile made at, `fl` = reasons to look twice, `bl` = blocked. */
+async function adminList() {
+  const [rows, bans] = await Promise.all([readDocs(PRE, 2000), readBans()]);
+  const list = rows.filter((r) => r.data).map((r) => ({ ...row(r), pc: Number(r.data.pc) || 0 }));
+  const who = {}; const phones = {};
+  for (const o of list) {
+    const i = o.id.slice(0, 16); const w = (who[i] ||= { done: 0, no: 0, max: 0 });
+    if (o.st === 'done') { w.done += 1; w.max = Math.max(w.max, total(o)); } else if (o.st === 'no') w.no += 1;
+    (phones[o.ph] ||= new Set()).add(i);
+  }
+  const items = list.map((o) => {
+    const i = o.id.slice(0, 16); const h = who[i]; const fl = [];
+    if (phones[o.ph].size > 1) fl.push(`একই নম্বর ${bn(phones[o.ph].size)}টি প্রোফাইলে`);
+    if (h.no >= 2 && h.no > h.done) fl.push(`আগে ${bn(h.no)}টি অর্ডার বাতিল`);
+    if (o.st !== 'done' && h.max && total(o) > h.max * 3) fl.push('আগের চেয়ে অনেক বেশি পরিমাণ');
+    if (o.pc && o.t - o.pc < 86400e3) fl.push('প্রোফাইল খোলার দিনই অর্ডার');
+    return { ...o, h, fl, bl: isBanned(bans, i, o.ph, h.done > 0) };
+  });
+  return { success: true, enabled: true, today: dhakaDay(), items: items.sort(byNew), bans: bans.map(({ i, n, e, t }) => ({ i, n, e, t })) };
+}
 
 export async function ordersHandler(req, res) {
   noStore(res);
@@ -65,10 +99,20 @@ export async function ordersHandler(req, res) {
   const b = req.method === 'POST' ? parseBody(req) || {} : {};
   if (req.query?.admin) {
     if (!(await requireAdmin(req, res))) return undefined;
+    if (req.method === 'POST' && b.action === 'unban') {
+      const list = await readBans();
+      await putDoc(BAN, { list: list.filter((x) => x.i !== b.b) });
+      return res.status(200).json(await adminList());
+    }
     if (req.method === 'POST') {
       const path = pathOf(b.id); const o = path ? await getDoc(path) : null;
       if (!o) return res.status(404).json({ success: false, error: 'অর্ডারটি পাওয়া যায়নি' });
-      if (b.action === 'del') await delDocs([path]);
+      if (b.action === 'ban') {
+        const i = b.id.slice(0, 16);
+        const list = (await readBans()).filter((x) => x.i !== i);
+        await putDoc(BAN, { list: [{ i, p: phMark(o.ph), n: o.n, e: o.ph.slice(-2), t: Date.now() }, ...list].slice(0, 500) });
+        for (const r of await readDocs(`${PRE}${i}/`, 100)) if (r.data?.st === 'new') await putDoc(r.path, { ...r.data, st: 'no', u: Date.now() }); // what still waits is cancelled, without a notification
+      } else if (b.action === 'del') await delDocs([path]);
       else if (b.action === 'st' && STATES.includes(b.st)) {
         if (o.st !== b.st) {
           await putDoc(path, { ...o, st: b.st, u: Date.now() });
