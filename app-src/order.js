@@ -14,7 +14,7 @@ const orCard=o=>{const s=ORST[o.st]||ORST.new;return `<div class="card orc"><div
 const orMine=()=>OR.list&&OR.list.length?`<h2>আমার অর্ডার</h2>${OR.list.slice(0,30).map(orCard).join('')}`:'';
 const orMin=()=>`প্রতি জাত কমপক্ষে ${bn(ORMIN)} পিস${orFirst()?`, প্রথম অর্ডারে মোট সর্বোচ্চ ${fmt(ORNEW)} পিস`:''}`;
 V.order=()=>{if(!OR.d)OR.d=orBlank();const d=OR.d;
- return head('বাচ্চা অর্ডার','chick','home')+`<main><div class="card"><label style="margin:0">কোন কোন বাচ্চা নেবেন? *</label>${orPick(k=>!!orRow(k))}<div id="orrows">${orRows()}</div><p class="ormin" id="ormin">${orMin()}</p>
+ return head('বাচ্চা অর্ডার','chick','home')+`<main><div class="card"><label style="margin:0">কোন কোন বাচ্চা নেবেন? *</label>${orPick(k=>!!orRow(k))}<div id="orrows">${orRows()}</div><p class="ormin" id="ormin">${orMin()}</p><p class="ornote">নোট: যেদিন বাচ্চা নেবেন, সেই দিনের দর অনুযায়ী দাম ঠিক হবে।</p>
  <label for="o-day">কত তারিখে নেবেন? *</label><input id="o-day" type="date" data-change="orf" data-k="day" min="${orDay(1)}" max="${orDay(90)}" value="${esc(d.day)}">
  <div class="grid2"><div><label for="o-dt">জেলা *</label><select id="o-dt" data-change="orf" data-k="dt">${districtOptions(d.dt,'জেলা বেছে নিন')}</select></div><div><label for="o-ph">মোবাইল নম্বর *</label><input id="o-ph" type="tel" maxlength="20" data-input="orf" data-k="ph" value="${esc(d.ph)}" placeholder="01XXXXXXXXX"></div></div>
  <label for="o-ad">এলাকা বা খামারের ঠিকানা *</label><input id="o-ad" maxlength="100" data-input="orf" data-k="ad" value="${esc(d.ad)}" placeholder="থানা, বাজার বা গ্রাম">
