@@ -1188,6 +1188,17 @@ main.chatmain .cpill .chatin{max-height:none;line-height:1.45;overscroll-behavio
 #rgGraph:empty{display:none}#rgGraph h2{margin:0 0 10px}.rgcard svg{display:block;width:100%;max-width:440px;height:auto;margin:8px auto 0}.rgsum{border-top:1px solid #edf1ee;padding-top:10px;text-align:center}.rgsum p{margin:2px 0;font-size:15px;line-height:1.5}
 #homeDir:empty{display:none}.dircard+.dircard{margin-top:10px}main .pfls input[type=checkbox]{padding:0;min-height:0;height:22px;width:22px;border:0;box-shadow:none}[data-act=daDel]{margin-top:10px}.dirask p{margin:6px 0 12px;font-size:14px;line-height:1.55}.dirnum>.btn{margin:0;width:100%;min-height:46px}.dirp{display:block;font-size:20px;font-weight:700;letter-spacing:.3px;color:#14532d;text-decoration:none;margin-bottom:8px}
 body.gated #toast{bottom:auto;top:calc(var(--sat) + 20px)}
+/* ===== disease screen: bird dropdown, photo check, folded signs (owner, 1 Jan 2027) ===== */
+.hxw{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}.hxw label{margin:0 0 6px}.hxw select,.hxw input{width:100%;margin:0}
+.hxc{border:2px solid #f3c44a}.hxt{display:flex;align-items:center;gap:8px;font-size:17px}.hxt svg{width:24px;height:24px;color:#0f5223}.hxh{margin:4px 0 0;font-size:13px;color:#4d6b55}
+.hxc .btn{margin-top:12px}.hxp{min-height:52px;justify-content:center}
+.hxspin{display:inline-block;width:16px;height:16px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-3px;animation:hxsp .9s linear infinite}@keyframes hxsp{to{transform:rotate(360deg)}}
+.hgrp{padding-top:0;padding-bottom:0}.hgrp summary{display:flex;align-items:center;gap:8px;min-height:50px;font-weight:600;cursor:pointer;list-style:none}.hgrp summary::-webkit-details-marker{display:none}.hgrp summary:after{content:"";width:8px;height:8px;margin-left:auto;border:solid #4d6b55;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.hgrp[open] summary:after{transform:rotate(225deg) translate(-2px,-2px)}.hgrp .grid2{padding-bottom:14px}
+.hgn{min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#14682a;color:#fff;font-style:normal;font-size:13px;line-height:24px;text-align:center}.hgn[hidden]{display:none}
+.hxs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.hxs button{min-height:40px;padding:6px 12px;border:1.5px solid #cfdfd2;border-radius:20px;background:#fff;color:#4d6b55;font-weight:600;font-size:14px}.hxs button.on{border-color:#14682a;background:#e9f5e7;color:#0f5223}
+.hxn{margin:0;font-size:13.5px;font-weight:600;color:#7a4b00}
+.dhead .hxl{display:inline-block;margin:4px 0;padding:2px 10px;border-radius:12px;font-style:normal;font-size:12.5px;font-weight:700;background:#eef1ee;color:#4d6b55}.dhead .hxl.l3{background:#14682a;color:#fff}.dhead .hxl.l2{background:#fff0c7;color:#6b4700}
+.hxfb .grid2{margin-top:10px}.hxo{display:block;width:100%;padding:12px 0;border:0;border-top:1px solid #eaf1ea;background:none;text-align:left}.hxo small{display:block;font-size:13px;color:#4d6b55}#hxold:empty,#hxbox:empty{display:none}#halert{scroll-margin-top:96px}
 </style>
 </head>
 <body>
@@ -1775,10 +1786,10 @@ const withTreatment = (d) => ({ ...d, sx: { ...d.sx, ...Object.fromEntries(Objec
 const DISEASES = [...OLD_DISEASES.map(withTreatment), ...NEW_DISEASES.map(withTreatment)];
 
 // birds without a list of their own: a disease counts when it fits one of the two nearest types
-const TYPE_AS = { color: ['broiler', 'sonali'], fayoumi: ['sonali', 'layer'] };
+const TYPE_AS = { color: ['broiler', 'sonali'], fayoumi: ['sonali', 'layer'], desi: ['sonali', 'layer'] };
 
-/** Ranked likely causes for the symptoms ticked. type = broiler | color | sonali | layer | fayoumi, age in days (0/empty = unknown). */
-function diagnose(selected, type, age) {
+/** Ranked likely causes for the symptoms ticked. type = broiler | color | sonali | layer | fayoumi | desi, age in days (0/empty = unknown). */
+function diagnose(selected, type, age, max = 5) {
   const sel = new Set(selected);
   const a = Number(age) || 0;
   const kinds = TYPE_AS[type] || [type];
@@ -1796,13 +1807,35 @@ function diagnose(selected, type, age) {
     if (a && (a < d.age[0] || a > d.age[1])) { score *= 0.5; ageNote = `সাধারণত ${d.age[0]} থেকে ${d.age[1]} দিন বয়সে হয়, আপনার মুরগির বয়স এর বাইরে`; }
     out.push({ ...d, matched, total: Object.keys(d.sx).length, score, ageNote });
   }
-  return out.sort((x, y) => y.score - x.score).slice(0, 5);
+  return out.sort((x, y) => y.score - x.score).slice(0, max);
+}
+
+/** Photo + ticked signs together. ai = [{id,p}] from the picture (api/_photodx.js), p 0-90. lv: 3 = strong, 2 = middle, 1 = weak; never "certain". */
+function photoRank(ai, selected, type, age, poor) {
+  const kinds = TYPE_AS[type] || [type];
+  const sel = new Set(selected);
+  const byGuide = diagnose(selected, type, age, 99);
+  const top = Math.max(0.25, byGuide.length ? byGuide[0].score : 0); // one weak tick alone must not look like a strong match
+  const a = Number(age) || 0;
+  const out = [];
+  for (const d of DISEASES) {
+    if (!kinds.some((t) => d.types.includes(t))) continue;
+    const p = (ai.find((x) => x.id === d.id)?.p || 0) / 100;
+    const g = byGuide.find((x) => x.id === d.id);
+    if (!p && !g) continue;
+    const late = a && (a < d.age[0] || a > d.age[1]);
+    const score = 0.6 * p * (late ? 0.6 : 1) + 0.4 * (g ? g.score / top : 0);
+    const matched = Object.keys(d.sx).filter((k) => sel.has(k));
+    const lv = !poor && !late && p >= 0.55 && matched.length >= 2 ? 3 : !poor && score >= 0.4 && (p || matched.length >= 2) ? 2 : 1;
+    out.push({ ...d, matched, score, lv, seen: p > 0, ageNote: late ? `সাধারণত ${d.age[0]} থেকে ${d.age[1]} দিন বয়সে হয়, আপনার মুরগির বয়স এর বাইরে` : '' });
+  }
+  return out.sort((x, y) => y.score - x.score).filter((x, i) => i === 0 || x.score >= 0.15).slice(0, 4);
 }
 
 /** True when the picture is an emergency: tell the farmer to call a vet and keep the disease from spreading. */
 const isEmergency = (selected) => selected.includes('sudden') || (selected.includes('purple') && (selected.includes('gasp') || selected.includes('lethargy')));
 
-return {DISEASES,SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,isEmergency,DISCLAIMER,MED_NOTE}})();
+return {DISEASES,SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,photoRank,isEmergency,DISCLAIMER,MED_NOTE}})();
 const FARM=(()=>{
 // Pure helpers + reference tables for the farm tools. Reference figures are typical/approximate
 // (broiler catalogue-style targets); real results depend on breed, season and management.
@@ -3841,33 +3874,83 @@ function homeAds(){const l=(NET.market.data||[]).filter(x=>x.product!=='doc').so
 
 // রোগ শনাক্তকরণ ও সমাধান (two steps, as in the design), বই, যোগাযোগ and the Android back button.
 // ---------- রোগে সাহায্য: the website's disease guide data and rules (src/data/diseases.js) ----------
-const HBIRDS=[['ব্রয়লার','broiler'],['কালার বার্ড','color'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['ফাওমি','fayoumi'],['দেশি',''],['হাঁস','']];
-const health={bird:-1,age:'',sel:new Set(),shown:false,open:''};
-V.health=()=>head('রোগ শনাক্তকরণ ও সমাধান','steth','home','')+`<main>
-<h2>ধাপ ১: কোন পাখি?</h2><div class="grid3">${HBIRDS.map((b,i)=>`<button class="small ${health.bird===i?'on':''}" data-act="hbird" data-id="${i}" aria-pressed="${health.bird===i}">${b[0]}</button>`).join('')}</div>
-<input data-input="hage" value="${esc(health.age)}" inputmode="numeric" placeholder="বয়স কত দিন? (না জানলে ফাঁকা)" aria-label="মুরগির বয়স (দিন)">
-<h2>ধাপ ২: কী দেখছেন?</h2>${DIS.SYMPTOM_GROUPS.map(g=>`<p class="grp">${g.title}</p><div class="grid2">${g.items.map(([k,l])=>`<button class="small ${health.sel.has(k)?'on':''}" data-act="hsym" data-id="${k}" aria-pressed="${health.sel.has(k)}">${l}</button>`).join('')}</div>`).join('')}
-<div id="halert"></div><button class="btn gold" data-act="hshow">সম্ভাব্য রোগ দেখুন</button><div id="dyn" class="stack"></div>
-<div class="card warn dis-note">${DIS.DISCLAIMER}</div></main>`;
+const HBIRDS=[['ব্রয়লার','broiler'],['কালার বার্ড','color'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['ফাওমি','fayoumi'],['দেশি','desi'],['হাঁস','']];
+// photos: only while this screen is used, never stored. ai = the answer for them (api/_photodx.js), aiSel = the signs it ticked
+const health={bird:-1,age:'',sel:new Set(),shown:false,open:'',photos:[],ai:null,aiSel:[],busy:false,on:null,pre:false};
+const HXMAX=3,HXLV={3:'বেশি মিল',2:'মাঝারি মিল',1:'কম মিল'};
+// the farmer's only running batch: bird and age are known already
+function hPre(){if(health.pre||health.bird>=0)return;health.pre=true;const l=db.batches.filter(b=>!b.closed&&stats(b).live>0);if(l.length!==1)return;const i=HBIRDS.findIndex(b=>b[0]===l[0].bird);if(i<0)return;health.bird=i;if(!health.age)health.age=String(stats(l[0]).age)}
+const hxBox=()=>health.on===false?'':`<div class="card hxc"><b class="hxt">${svg('camera')} ছবি দিয়ে রোগ দেখুন</b><p class="hxh">পায়খানা, মুখ-চোখ, পা বা মরা মুরগি কাটা অঙ্গ: কাছ থেকে, আলোতে</p>${health.photos.length?`<div class="chthumbs">${health.photos.map((u,i)=>`<div><img src="${esc(u)}" alt="ছবি ${bn(i+1)}"><button data-act="hxDrop" data-i="${i}" aria-label="ছবি ${bn(i+1)} সরান">${IC_X}</button></div>`).join('')}</div>`:''}
+<input id="hxf" class="phin" type="file" accept="image/*" multiple data-change="hxf">${health.photos.length<HXMAX?`<label class="photobtn hxp" for="hxf">${health.photos.length?`আরও ছবি দিন (${bn(health.photos.length)}/${bn(HXMAX)})`:'ছবি তুলুন বা বাছুন'}</label>`:''}${health.photos.length?`<button class="btn gold" data-act="hxGo" ${health.busy?'disabled':''}>${health.busy?'<i class="hxspin"></i> ছবি দেখা হচ্ছে…':'বিশ্লেষণ করুন'}</button>`:''}</div>`;
+const hxPaint=()=>fill('#hxbox',hxBox());
+const hCount=g=>g.items.filter(([k])=>health.sel.has(k)).length;
+const hGroup=(g,i)=>{const n=hCount(g);return `<details class="card hgrp" ${n||(!i&&!health.sel.size)?'open':''}><summary>${g.title}<em class="hgn" data-g="${i}" ${n?'':'hidden'}>${bn(n)}</em></summary><div class="grid2">${g.items.map(([k,l])=>`<button class="small ${health.sel.has(k)?'on':''}" data-act="hsym" data-id="${k}" aria-pressed="${health.sel.has(k)}">${l}</button>`).join('')}</div></details>`};
+const hGroups=()=>DIS.SYMPTOM_GROUPS.map(hGroup).join('');
+const hxOld=()=>{const l=store('fn_dx',[]);return Array.isArray(l)?l.filter(x=>x&&x.ai&&Array.isArray(x.sel)&&HBIRDS[x.b]):[]};
+const hxList=()=>{const l=hxOld();return l.length?`<details class="card hgrp"><summary>আগের বিশ্লেষণ<em class="hgn">${bn(l.length)}</em></summary>${l.map((x,i)=>`<button class="hxo" data-act="hxOpen" data-i="${i}"><b>${HBIRDS[x.b][0]}${x.age?', '+bn(x.age)+' দিন':''}</b><small>${esc(x.top||'রোগের লক্ষণ চোখে পড়েনি')} · ${whenAt(x.t)}</small></button>`).join('')}</details>`:''};
+V.health=()=>{hPre();return head('রোগ শনাক্তকরণ ও সমাধান','steth','home','')+`<main>
+<div class="card hxw"><div><label for="hbird">কোন পাখি?</label><select id="hbird" data-change="hbird"><option value="-1">বেছে নিন</option>${HBIRDS.map((b,i)=>`<option value="${i}" ${health.bird===i?'selected':''}>${b[0]}</option>`).join('')}</select></div>
+<div><label for="hage">বয়স (দিন)</label><input id="hage" data-input="hage" value="${esc(health.age)}" inputmode="numeric" maxlength="4" placeholder="না জানলে ফাঁকা"></div></div>
+<div id="hxbox">${hxBox()}</div>
+<h2>কী কী দেখছেন?</h2><div id="hgroups" class="stack">${hGroups()}</div>
+<button class="btn gold" data-act="hshow">সম্ভাব্য রোগ দেখুন</button><div id="halert"></div><div id="dyn" class="stack"></div><div id="hxold">${hxList()}</div>
+<div class="card warn dis-note">${DIS.DISCLAIMER}</div></main>`};
+LOAD.health=async()=>{if(health.on!==null)return;try{const {r,j}=await request('/api/rate-submissions?dx=1',{},12000);if(r.ok&&typeof j?.enabled==='boolean'&&health.on!==j.enabled){health.on=j.enabled;if(view==='health')hxPaint()}}catch(e){}};
 // what to do about one disease (also on the search result's own screen)
 const disBody=d=>`<div class="dbody"><p>${d.what}</p><b>এখন কী করবেন</b><ul>${d.todo.map(t=>`<li>${t}</li>`).join('')}</ul><b>🌿 প্রাকৃতিক ও সহায়ক যত্ন (আগে)</b><ul>${(d.natural||[]).map(t=>`<li>${t}</li>`).join('')}</ul><b>💊 ওষুধ (শুধু ডাক্তারের পরামর্শে)</b><ul>${(d.meds||[]).map(t=>`<li>${t}</li>`).join('')}</ul><p class="mut">${DIS.MED_NOTE}</p><b>ভবিষ্যতে ঠেকাতে</b><p>${d.prevent}</p></div>`;
+const hxSeen=()=>{const a=health.ai;if(!a)return '';
+ if(a.kind==='other')return '<div class="card warn">এটা মুরগি বা পায়খানার ছবি মনে হচ্ছে না। কাছ থেকে পরিষ্কার ছবি দিন।</div>';
+ const poor=a.poor?'<p class="late">⚠️ ছবি ঝাপসা বা অন্ধকার। কাছ থেকে, আলোতে আবার তুললে ধারণা ভালো হবে।</p>':'';
+ if(a.healthy)return `<div class="card"><b>ছবিতে রোগের লক্ষণ চোখে পড়েনি</b>${poor}<p>মুরগি অসুস্থ মনে হলে উপরে লক্ষণ বেছে নিন বা ভেটকে দেখান।</p></div>`;
+ return `<div class="card"><b>ছবিতে যা দেখা গেছে</b><div class="hxs">${a.signs.map(k=>{const on=health.sel.has(k);return `<button class="${on?'on':''}" data-act="hxSign" data-id="${k}" aria-pressed="${on}">${on?'✓ ':''}${DIS.SYMPTOM_LABEL[k]}</button>`}).join('')||'<span>আলাদা কোনো লক্ষণ ধরা পড়েনি</span>'}</div>${poor}<p class="mut">ভুল মনে হলে চেপে বাদ দিন।</p></div>`};
+const hDanger=()=>!!health.ai&&!health.ai.poor&&health.ai.dis.some(d=>d.p>=40&&DIS.DISEASES.find(x=>x.id===d.id)?.danger);
+const hType=()=>health.bird<0?'':HBIRDS[health.bird][1];
+const hList=()=>{const sel=[...health.sel],age=Number(en(health.age))||0;return health.ai&&health.ai.dis.length?DIS.photoRank(health.ai.dis,sel,hType(),age,health.ai.poor):DIS.diagnose(sel,hType(),age)};
 function healthResult(){
- const sel=[...health.sel],type=health.bird<0?'':HBIRDS[health.bird][1];
- fill('#halert',DIS.isEmergency(sel)?'<div class="card warn" role="alert"><b>🚨 জরুরি, দেরি করবেন না</b><br>এখনই ভেট বা কোম্পানির টেকনিক্যাল অফিসারকে ডাকুন। অসুস্থ ও মরা মুরগি অন্য শেডে নেবেন না, মরা মুরগি গর্তে পুঁতুন। বাইরের লোক ও গাড়ি ঢোকা বন্ধ করুন, মুরগি বা ডিম বিক্রি করবেন না। একসাথে অনেক মরলে উপজেলা প্রাণিসম্পদ অফিসে জানান।</div>':'<div class="card warn"><b>বিপদ সতর্কতা</b><br>হঠাৎ অনেক মুরগি মরলে দেরি না করে উপজেলা প্রাণিসম্পদ অফিস বা ভেটকে জানান। মরা মুরগি বিক্রি করবেন না।</div>');
+ const sel=[...health.sel],ai=health.ai;
+ fill('#halert',DIS.isEmergency(sel)||hDanger()?'<div class="card warn" role="alert"><b>🚨 জরুরি, দেরি করবেন না</b><br>এখনই ভেট বা কোম্পানির টেকনিক্যাল অফিসারকে ডাকুন। অসুস্থ ও মরা মুরগি অন্য শেডে নেবেন না, মরা মুরগি গর্তে পুঁতুন। বাইরের লোক ও গাড়ি ঢোকা বন্ধ করুন, মুরগি বা ডিম বিক্রি করবেন না। একসাথে অনেক মরলে উপজেলা প্রাণিসম্পদ অফিসে জানান।</div>':'<div class="card warn"><b>বিপদ সতর্কতা</b><br>হঠাৎ অনেক মুরগি মরলে দেরি না করে উপজেলা প্রাণিসম্পদ অফিস বা ভেটকে জানান। মরা মুরগি বিক্রি করবেন না।</div>');
  if(!health.shown)return fill('#dyn','');
- if(!type)return fill('#dyn','<div class="card">দেশি মুরগি ও হাঁসের তথ্য এই গাইডে এখনো নেই। ভেট বা উপজেলা প্রাণিসম্পদ অফিসে দেখান।</div>');
- const res=DIS.diagnose(sel,type,Number(en(health.age))||0);
- fill('#dyn',res.length?'<h2>সম্ভাব্য সমস্যা (বেশি মিল আগে)</h2>'+res.map((d,i)=>`<div class="card"><button class="dhead" data-act="hopen" data-id="${d.id}" aria-expanded="${health.open===d.id}"><b class="rank">${bn(i+1)}</b><span><b>${d.name}${d.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}</b><small>${d.alt}</small><small>${bn(d.matched.length)}টি লক্ষণ মিলেছে: ${d.matched.map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</small>${d.ageNote?`<small class="late">⚠️ ${bn(d.ageNote)}</small>`:''}</span><b class="chev">${health.open===d.id?'▴':'▾'}</b></button>${health.open===d.id?disBody(d):''}</div>`).join('')
- :'<div class="card">এই লক্ষণ দিয়ে নির্দিষ্ট কোনো সমস্যা মেলানো গেল না। আরও লক্ষণ বেছে নিন, অথবা সরাসরি ডাক্তারকে দেখান।</div>');
+ if(!hType())return fill('#dyn','<div class="card">হাঁসের তথ্য এই গাইডে এখনো নেই। ভেট বা উপজেলা প্রাণিসম্পদ অফিসে দেখান।</div>');
+ if(ai&&!sel.length&&!ai.dis.length)return fill('#dyn',hxSeen());
+ const res=hList(),fb=ai&&ai.id?hxOld().find(x=>x.ai.id===ai.id)?.fb:0;
+ fill('#dyn',hxSeen()+(res.length?`<h2>সম্ভাব্য সমস্যা (বেশি মিল আগে)</h2>`+(ai?'<p class="hxn">ছবি দেখে এআই-এর ধারণা, নিশ্চিত রোগ নির্ণয় নয়। ভেট দেখিয়ে নিশ্চিত হোন।</p>':'')+res.map((d,i)=>`<div class="card"><button class="dhead" data-act="hopen" data-id="${d.id}" aria-expanded="${health.open===d.id}"><b class="rank">${bn(i+1)}</b><span><b>${d.name}${d.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}</b><small>${d.alt}</small>${d.lv?`<em class="hxl l${d.lv}">${HXLV[d.lv]}</em>`:''}${d.matched.length?`<small>${bn(d.matched.length)}টি লক্ষণ মিলেছে: ${d.matched.map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</small>`:''}${d.ageNote?`<small class="late">⚠️ ${bn(d.ageNote)}</small>`:''}</span><b class="chev">${health.open===d.id?'▴':'▾'}</b></button>${health.open===d.id?disBody(d):''}</div>`).join('')
+  +`<button class="btn line" data-act="hxShare">ভেট বা টেকনিক্যাল অফিসারকে পাঠান</button>`+(ai&&ai.id?`<div class="card hxfb"><b>ভেট দেখানোর পর: মিলেছে?</b><div class="grid2"><button class="small ${fb===1?'on':''}" data-act="hxFb" data-v="1" aria-pressed="${fb===1}">মিলেছে</button><button class="small ${fb===2?'on':''}" data-act="hxFb" data-v="0" aria-pressed="${fb===2}">মেলেনি</button></div></div>`:'')
+ :ai&&(ai.kind==='other'||ai.healthy)?'':'<div class="card">এই লক্ষণ দিয়ে নির্দিষ্ট কোনো সমস্যা মেলানো গেল না। আরও লক্ষণ বেছে নিন, অথবা সরাসরি ডাক্তারকে দেখান।</div>'));
 }
 PART.health=healthResult;
+const hxClear=()=>{health.aiSel.forEach(k=>health.sel.delete(k));health.aiSel=[];health.ai=null};
+const hxTop=()=>$('#halert')?.scrollIntoView({block:'start'});
 Object.assign(INPUT,{hage(el){health.age=el.value;if(health.shown)healthResult()}});
 const mark=(el,on)=>{el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))};
+// one sign on or off, everywhere it is shown (the folds are not redrawn, so they stay as the farmer left them)
+function hToggle(k){health.sel.has(k)?health.sel.delete(k):health.sel.add(k);const on=health.sel.has(k),b=document.querySelector(`[data-act=hsym][data-id="${k}"]`);if(b)mark(b,on);
+ DIS.SYMPTOM_GROUPS.forEach((g,i)=>{const e=document.querySelector(`.hgn[data-g="${i}"]`),n=hCount(g);if(e){e.hidden=!n;e.textContent=bn(n)}});healthResult()}
+Object.assign(CHANGE,{
+ hbird(el){health.bird=Number(el.value);health.open='';healthResult()},
+ async hxf(el){const fs=[...el.files];el.value='';let bad=false;if(fs.length>HXMAX-health.photos.length)toast(`একবারে ${bn(HXMAX)}টি ছবি`);
+  for(const f of fs){if(health.photos.length>=HXMAX)break;try{let u='';for(const [s,q] of [[1000,.75],[900,.65],[760,.6],[640,.5]]){u=await shrink(f,s,q);if(u.length<=190000)break}if(u.length>190000)throw 0;if(health.photos.length<HXMAX)health.photos.push(u)}catch(e){bad=true}}
+  if(bad)toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন');hxPaint()}
+});
 Object.assign(A,{
- hbird(e){health.bird=Number(e.dataset.id);health.open='';document.querySelectorAll('[data-act=hbird]').forEach(b=>mark(b,b===e));healthResult()},
- hsym(e){const k=e.dataset.id;health.sel.has(k)?health.sel.delete(k):health.sel.add(k);mark(e,health.sel.has(k));healthResult()},
- hshow(){if(health.bird<0)throw 'আগে কোন পাখি তা বেছে নিন';if(!health.sel.size)throw 'কী দেখছেন তা বেছে নিন';health.shown=true;healthResult();$('#dyn').scrollIntoView({block:'start'})},
- hopen(e){health.open=health.open===e.dataset.id?'':e.dataset.id;healthResult()}
+ hsym(e){hToggle(e.dataset.id)},
+ hxSign(e){hToggle(e.dataset.id)},
+ hshow(){if(health.bird<0)throw 'আগে কোন পাখি তা বেছে নিন';if(!health.sel.size&&!health.ai)throw 'কী দেখছেন তা বেছে নিন';health.shown=true;healthResult();hxTop()},
+ hopen(e){health.open=health.open===e.dataset.id?'':e.dataset.id;healthResult()},
+ hxDrop(e){if(health.busy)return;health.photos.splice(Number(e.dataset.i),1);hxPaint()},
+ async hxGo(){if(health.busy)return;if(health.bird<0)return toast('আগে কোন পাখি তা বেছে নিন');if(!hType())return toast('হাঁসের ছবি এখনো দেখা যায় না');const a=dmAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন'),A.pfOpen();
+  hxClear();const b=health.bird,age=en(health.age);health.busy=true;health.shown=false;health.open='';if(view==='health'){fill('#hgroups',hGroups());healthResult()}hxPaint();
+  const r=await postJSON('/api/rate-submissions?dx=1',{imgs:health.photos,bird:HBIRDS[b][1],age,sx:[...health.sel],dt:myDistrict(),gid:a.id,gauth:a.auth},75000);
+  health.busy=false;
+  if(!r.ok||!Array.isArray(r.signs)||!Array.isArray(r.dis)){hxPaint();return toast(r.error||'নেট সমস্যা, আবার চাপুন')}
+  health.ai={id:r.id,kind:r.kind,poor:!!r.poor,healthy:!!r.healthy,signs:r.signs.filter(k=>DIS.SYMPTOM_LABEL[k]),dis:r.dis};
+  health.aiSel=health.ai.signs.filter(k=>!health.sel.has(k));health.aiSel.forEach(k=>health.sel.add(k));health.shown=true;
+  if(r.kind!=='other')keep('fn_dx',[{t:Date.now(),b,age,ai:health.ai,sel:[...health.sel],top:hList()[0]?.name||'',fb:0},...hxOld()].slice(0,8));
+  if(view!=='health')return toast('ছবি দেখা শেষ, রোগ শনাক্তকরণে দেখুন');
+  hxPaint();fill('#hgroups',hGroups());fill('#hxold',hxList());healthResult();hxTop()},
+ hxOpen(e){const x=hxOld()[Number(e.dataset.i)];if(!x||health.busy)return;Object.assign(health,{bird:x.b,age:String(x.age||''),sel:new Set(x.sel),aiSel:x.ai.signs||[],ai:x.ai,photos:[],shown:true,open:''});render();hxTop()},
+ async hxFb(e){const id=health.ai?.id,a=dmAuth(),v=Number(e.dataset.v);if(!id||!a)return;const r=await postJSON('/api/rate-submissions?dx=1',{action:'fb',id,v,gid:a.id,gauth:a.auth});if(!r.ok)return toast(r.error||'নেট সমস্যা, আবার চাপুন');
+  keep('fn_dx',hxOld().map(x=>x.ai.id===id?{...x,fb:v?1:2}:x));if(view==='health')healthResult();toast('ধন্যবাদ')},
+ hxShare(){const res=hList(),s=[...health.sel].map(k=>DIS.SYMPTOM_LABEL[k]);fnShareText(`🐔 আমার মুরগির সমস্যা\nপাখি: ${HBIRDS[health.bird][0]}${en(health.age)?`, বয়স ${bn(en(health.age))} দিন`:''}${myDistrict()?`\nজেলা: ${myDistrict()}`:''}\n\nযা দেখা যাচ্ছে:\n${s.map(x=>'• '+x).join('\n')}\n\nঅ্যাপের ধারণা (নিশ্চিত নয়): ${res.slice(0,3).map(d=>d.name).join(', ')}\n\nকী করব জানাবেন।\n\nফসল নেক্সা অ্যাপ: ${PLAYLINK}`)}
 });
 
 // ---------- বই ----------
@@ -5816,7 +5899,7 @@ const FD_PAGES=[
  fdPage('clip','বাকির খাতা','ledger',null,'পাওনা দেনা টাকা কে কত পাবে'),
  fdPage('syringe','টিকার রিমাইন্ডার','vaccine',null,'ব্যাচ তারিখ ভ্যাকসিন'),
  fdPage('alarm','রিমাইন্ডার','remind',null,'আজকের কাজ মনে করিয়ে দেওয়া অ্যালার্ম reminder alarm'),
- fdPage('steth','রোগ শনাক্তকরণ ও সমাধান','health',null,'অসুখ লক্ষণ চিকিৎসা ওষুধ ডাক্তার'),
+ fdPage('steth','রোগ শনাক্তকরণ ও সমাধান','health',null,'অসুখ লক্ষণ চিকিৎসা ওষুধ ডাক্তার ছবি দিয়ে রোগ পরীক্ষা photo'),
  fdPage('book','খামার পরিচালনা গাইড','guide',null,'পালন নিয়ম শেখা খামার guide'),
  fdPage('books','বই','books',null,'পড়ুন পিডিএফ গাইড'),
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
@@ -5846,7 +5929,7 @@ function fdStatic(){const o=[];
  for(const p of PRODUCTS)if(p[0]!=='doc'&&p[0]!=='other')o.push(fdE('page',p[2],p[3]+': কেনা-বেচা','','বিক্রি কেনা বিজ্ঞাপন',()=>{sell.tab='sell';sell.filter=p[0];sell.district='';sell.q='';go('sell')},{w:-.6}));
  for(const [id,t,s] of FD_TOOLS)o.push(fdE('tool',(GB_TOOL[id]||['tool'])[0],t,'','টুলস',()=>{nmMark('tools');location.href='/app/tools.html?b='+fdMyBird()+'#'+id},{b:fdNorm(s)}));
  for(const d of DIS.DISEASES)o.push(fdE('dis','steth',d.name,d.alt,d.alt+' রোগ',()=>go('one','r:'+d.id),{b:fdNorm([...Object.keys(d.sx).map(k=>DIS.SYMPTOM_LABEL[k]),d.what,d.types.map(k=>GB_LAB[k]||'').join(' '),(d.meds||[]).join(' ')].join(' '))}));
- for(const g of DIS.SYMPTOM_GROUPS)for(const [k,l] of g.items)o.push(fdE('dis','steth',l,'লক্ষণ মিলিয়ে দেখুন','লক্ষণ',()=>{health.sel=new Set([k]);health.shown=false;health.open='';go('health')},{w:-.25}));
+ for(const g of DIS.SYMPTOM_GROUPS)for(const [k,l] of g.items)o.push(fdE('dis','steth',l,'লক্ষণ মিলিয়ে দেখুন','লক্ষণ',()=>{health.sel=new Set([k]);health.ai=null;health.aiSel=[];health.shown=false;health.open='';go('health')},{w:-.25}));
  for(const k of Object.keys(GB_LAB))for(const c of gbChapters(k)){const kw={line:'প্রতিদিন রুটিন বয়স দিন সপ্তাহ',feed:'দিনে কত খাবার বস্তা',weight:'বয়স অনুযায়ী গড় ওজন',brood:'তাপমাত্রা আলো আর্দ্রতা',vac:'টিকার তালিকা সূচি '+FARM.VACCINES[k].map(v=>v.name).join(' ')}[c[0]]||'';
   o.push(fdE('guide',c[1],`${GB_LAB[k]}: ${c[2].startsWith(GB_N(k))?'পরিচিতি':c[2]}`,'',fdBird(k)+' গাইড '+kw,()=>{fdSetBird(k);go('topic',c[0])},{k,w:.2}));
   for(const [h,ps] of c[3])o.push(fdE('guide',c[1],h,`${GB_LAB[k]} › ${c[2]}`,fdBird(k),()=>{fdSetBird(k);go('topic',c[0]);fdAt(h)},{k,b:fdNorm(fdBn(ps)+' '+c[2])}))}
@@ -6452,7 +6535,7 @@ document.addEventListener('click',e=>{const f=$('#fabs');if(f&&f.classList.conta
 // A tile, tab, card or side-menu row shows the mark when its section has something newer than this phone last had it open (localStorage fn_app_seen); opening clears it.
 // Newest times: SRC.mkt = one shared answer for ads, "কিনতে চাই", খামারি পোস্ট, dealer list, ready price box and ready picture; the rest is loaded on Home anyway.
 // New app features: add {k:<section>, t:'YYYY-MM-DD'} to APP_NEW (7 days or until opened). Built-in books: their own `at`. Reads only. First run: only the last 24 h count.
-const APP_NEW=[{k:'guide',t:'2026-12-26'}];
+const APP_NEW=[{k:'guide',t:'2026-12-26'},{k:'health',t:'2027-01-01'}];
 SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0,...Object.fromEntries(['quick','pic','comm','wanted','dir'].map(k=>[k,ts(obj(j.more)[k])]))})};NET.mkt={data:null,state:'idle',at:0};
 const NM={seen:{}};
 try{NM.seen=JSON.parse(localStorage.getItem('fn_app_seen')||'{}')||{};if(!NM.seen._0){NM.seen._0=Date.now()-86400000;localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}}catch(e){NM.seen={_0:Date.now()-86400000}}

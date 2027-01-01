@@ -40,7 +40,7 @@ const FD_PAGES=[
  fdPage('clip','বাকির খাতা','ledger',null,'পাওনা দেনা টাকা কে কত পাবে'),
  fdPage('syringe','টিকার রিমাইন্ডার','vaccine',null,'ব্যাচ তারিখ ভ্যাকসিন'),
  fdPage('alarm','রিমাইন্ডার','remind',null,'আজকের কাজ মনে করিয়ে দেওয়া অ্যালার্ম reminder alarm'),
- fdPage('steth','রোগ শনাক্তকরণ ও সমাধান','health',null,'অসুখ লক্ষণ চিকিৎসা ওষুধ ডাক্তার'),
+ fdPage('steth','রোগ শনাক্তকরণ ও সমাধান','health',null,'অসুখ লক্ষণ চিকিৎসা ওষুধ ডাক্তার ছবি দিয়ে রোগ পরীক্ষা photo'),
  fdPage('book','খামার পরিচালনা গাইড','guide',null,'পালন নিয়ম শেখা খামার guide'),
  fdPage('books','বই','books',null,'পড়ুন পিডিএফ গাইড'),
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
@@ -70,7 +70,7 @@ function fdStatic(){const o=[];
  for(const p of PRODUCTS)if(p[0]!=='doc'&&p[0]!=='other')o.push(fdE('page',p[2],p[3]+': কেনা-বেচা','','বিক্রি কেনা বিজ্ঞাপন',()=>{sell.tab='sell';sell.filter=p[0];sell.district='';sell.q='';go('sell')},{w:-.6}));
  for(const [id,t,s] of FD_TOOLS)o.push(fdE('tool',(GB_TOOL[id]||['tool'])[0],t,'','টুলস',()=>{nmMark('tools');location.href='/app/tools.html?b='+fdMyBird()+'#'+id},{b:fdNorm(s)}));
  for(const d of DIS.DISEASES)o.push(fdE('dis','steth',d.name,d.alt,d.alt+' রোগ',()=>go('one','r:'+d.id),{b:fdNorm([...Object.keys(d.sx).map(k=>DIS.SYMPTOM_LABEL[k]),d.what,d.types.map(k=>GB_LAB[k]||'').join(' '),(d.meds||[]).join(' ')].join(' '))}));
- for(const g of DIS.SYMPTOM_GROUPS)for(const [k,l] of g.items)o.push(fdE('dis','steth',l,'লক্ষণ মিলিয়ে দেখুন','লক্ষণ',()=>{health.sel=new Set([k]);health.shown=false;health.open='';go('health')},{w:-.25}));
+ for(const g of DIS.SYMPTOM_GROUPS)for(const [k,l] of g.items)o.push(fdE('dis','steth',l,'লক্ষণ মিলিয়ে দেখুন','লক্ষণ',()=>{health.sel=new Set([k]);health.ai=null;health.aiSel=[];health.shown=false;health.open='';go('health')},{w:-.25}));
  for(const k of Object.keys(GB_LAB))for(const c of gbChapters(k)){const kw={line:'প্রতিদিন রুটিন বয়স দিন সপ্তাহ',feed:'দিনে কত খাবার বস্তা',weight:'বয়স অনুযায়ী গড় ওজন',brood:'তাপমাত্রা আলো আর্দ্রতা',vac:'টিকার তালিকা সূচি '+FARM.VACCINES[k].map(v=>v.name).join(' ')}[c[0]]||'';
   o.push(fdE('guide',c[1],`${GB_LAB[k]}: ${c[2].startsWith(GB_N(k))?'পরিচিতি':c[2]}`,'',fdBird(k)+' গাইড '+kw,()=>{fdSetBird(k);go('topic',c[0])},{k,w:.2}));
   for(const [h,ps] of c[3])o.push(fdE('guide',c[1],h,`${GB_LAB[k]} › ${c[2]}`,fdBird(k),()=>{fdSetBird(k);go('topic',c[0]);fdAt(h)},{k,b:fdNorm(fdBn(ps)+' '+c[2])}))}

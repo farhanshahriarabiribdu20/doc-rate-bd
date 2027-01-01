@@ -19,7 +19,7 @@ export default function DiseaseGuide() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="মুরগির ধরন">
           <select value={s.type} onChange={(e) => setS({ ...s, type: e.target.value })} className={inputCls}>
-            <option value="broiler">ব্রয়লার</option><option value="color">কালার বার্ড</option><option value="sonali">সোনালী</option><option value="layer">লেয়ার (ডিম পাড়া)</option><option value="fayoumi">ফাওমি</option>
+            <option value="broiler">ব্রয়লার</option><option value="color">কালার বার্ড</option><option value="sonali">সোনালী</option><option value="layer">লেয়ার (ডিম পাড়া)</option><option value="fayoumi">ফাওমি</option><option value="desi">দেশি</option>
           </select>
         </Field>
         <Field label="মুরগির বয়স (দিন)" hint="না জানলে ফাঁকা রাখুন">

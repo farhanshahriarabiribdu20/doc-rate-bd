@@ -18,6 +18,7 @@ import { senderId } from './_dirlib.js';
 import { isAdminPhone } from './_adminGoogle.js';
 import { later, notifyNew } from './_activity.js';
 import { devHash } from './_push.js';
+import photoDxHandler from './_photodx.js';
 import trustedHandler, { trustedFor } from './_trusted.js';
 
 // Visitor-submitted rates go live at once, with no admin approval. The site shows them with a
@@ -136,6 +137,7 @@ export default async function handler(req, res) {
   if (req.query?.chat) return chatHandler(req, res); // রেট চ্যাট (see api/_chat.js)
   if (req.query?.cm) return communityHandler(req, res); // কমিউনিটি বোর্ড, ৩০ দিন পর সব মুছে যায় (see api/_community.js)
   if (req.query?.pc) return picCommentHandler(req, res); // রেটের ছবির লাইক ও কমেন্ট (see api/_piccom.js)
+  if (req.query?.dx) return photoDxHandler(req, res); // ছবি দিয়ে রোগ (see api/_photodx.js)
   if (req.query?.wt) return wantedHandler(req, res); // "কিনতে চাই" পোস্ট ও কমেন্ট, ১৫ দিন (see api/_wanted.js)
   if (req.query?.gl) return googleHandler(req, res); // Google লগইন (see api/_google.js)
   if (req.query?.dm) return dmHandler(req, res); // in-app messages (see api/_dm.js)

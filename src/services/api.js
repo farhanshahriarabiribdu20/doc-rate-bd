@@ -437,6 +437,15 @@ export async function fetchAppUsage(key) {
   } catch { return null; }
 }
 
+/** Admin: use of the photo disease check (api/_photodx.js) or null. */
+export async function fetchPhotoDx(key) {
+  try {
+    const res = await fetch('/api/rate-submissions?dx=1&admin=1', { headers: { 'x-admin-key': key }, cache: 'no-store' });
+    const body = await json(res);
+    return res.ok && body?.success ? body : null;
+  } catch { return null; }
+}
+
 /** Admin: usage statistics { mode: 'redis'|'blob', today, days: { 'YYYY-MM-DD': { event: count } } } or null. */
 export async function fetchStats(key) {
   try {

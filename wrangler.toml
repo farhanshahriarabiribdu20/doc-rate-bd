@@ -3,6 +3,10 @@ compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "dist"
 
+# Workers AI (free plan: 10,000 neurons a day, then an error, never a bill): pictures of sick birds, api/_photodx.js
+[ai]
+binding = "AI"
+
 [vars]
 STORE = "supabase"
 SUPABASE_URL = "https://kqrpextezjydgykghgyk.supabase.co"

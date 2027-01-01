@@ -2,6 +2,7 @@ import { purgeCommunity } from './_community.js';
 import { purgeWanted } from './_wanted.js';
 import { purgePicComments } from './_piccom.js';
 import { purgeQuiz } from './_quiz.js';
+import { purgePhotoDx } from './_photodx.js';
 import { purgeOrders } from './_orders.js';
 import { getDoc, putDoc, listDocs, delDocs, exportAll, migrateFromBlob, storeStatus, storeUsage } from './_store.js';
 import { count, getMeter } from './_budget.js';
@@ -132,6 +133,7 @@ export default async function handler(req, res) {
       const communityGone = await purgeCommunity(); // community posts + pictures older than 30 days (never throws)
       await purgePicComments(); // likes + comments of rate pictures older than 30 days (never throws)
       await purgeOrders(); // chick orders 180 days after their day (never throws)
+      await purgePhotoDx(); // rows of the photo disease check older than 90 days (never throws)
       await purgeQuiz(); // answers of questions older than a week, totals kept (never throws)
       const wantedGone = await purgeWanted(); // "কিনতে চাই" posts older than 15 days (never throws)
       const backup = await runBackup(false);
