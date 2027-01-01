@@ -47,9 +47,9 @@ function caRows(a){const now=dhakaDay(),o=[];
  for(const k of fs){if(ds[k])o.push([FIELD[k]+'|'+a.d,ds[k].v,u,ds[k].n]);if(al[k]&&al[k].n>=3)o.push([FIELD[k]+'|সারা দেশ',al[k].v,u,al[k].n])}
  return o}
 function caCard(m){const a=caRate(m);if(!a||a.age||m.pending)return '';const r=caRows(a),off=a.kind==='chick'&&docOff();
- if(!r.length&&!off&&caNeeds(a).some(k=>NET[k].state!=='ok'))return ''; // not read (yet): say nothing, never "no price"
+ if(!r.length&&!off)return ''; // no price of today: nothing at all (owner, 2 Jan 2027: the "not yet" box was irritating)
  const t=a.kind==='chick'?(a.bird?CA_NM[a.bird]+' ':'')+'বাচ্চা':a.kind==='egg'?'ডিম':a.bird?CA_NM[a.bird]+' (রেডি)':'রেডি মুরগি';
- return `<div class="caBox"><div class="caHd">আজকের দর · ${t}</div>${r.length?r.map(x=>`<div class="caRw"><span>${esc(x[0].split('|')[0])}${x[0].includes('|')?`<small>${esc(x[0].split('|')[1])}${x[3]?' · '+bn(x[3])+' জনের দেওয়া':''}</small>`:''}</span><b>৳${fmt(Math.round(x[1]*100)/100)}<small>/${x[2]}</small></b></div>`).join(''):`<div class="caNo">${off?'আজ বাচ্চার দর নেই':'আজকের দর এখনো আসেনি'}</div>`}${r.length&&a.kind!=='egg'?`<button class="caGo" data-act="caGo" data-id="${a.kind==='chick'?'doc':'ready'}">সব দর দেখুন ›</button>`:''}</div>`}
+ return `<div class="caBox"><div class="caHd">আজকের দর · ${t}</div>${r.length?r.map(x=>`<div class="caRw"><span>${esc(x[0].split('|')[0])}${x[0].includes('|')?`<small>${esc(x[0].split('|')[1])}${x[3]?' · '+bn(x[3])+' জনের দেওয়া':''}</small>`:''}</span><b>৳${fmt(Math.round(x[1]*100)/100)}<small>/${x[2]}</small></b></div>`).join(''):'<div class="caNo">আজ বাচ্চার দর নেই</div>'}${r.length&&a.kind!=='egg'?`<button class="caGo" data-act="caGo" data-id="${a.kind==='chick'?'doc':'ready'}">সব দর দেখুন ›</button>`:''}</div>`}
 A.caGo=e=>go('rates',e.dataset.id);
 // a price question is settled when today's price stands under it; one of an earlier day needs no answer any more
 const caDone=m=>{const a=caRate(m);return !!a&&(a.age>0||caRows(a).length>0)};
