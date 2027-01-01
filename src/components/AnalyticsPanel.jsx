@@ -79,6 +79,7 @@ export default function AnalyticsPanel({ adminKey, rates = [] }) {
       <PhotoDxCard adminKey={adminKey} />
       <ChatAdminCard adminKey={adminKey} />
       <CommunityAdminCard adminKey={adminKey} />
+      <CommunityAdminCard adminKey={adminKey} board="t" />
       <DirAdminCard adminKey={adminKey} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 font-black text-slate-900"><BarChart3 className="w-5 h-5 text-emerald-700" /> সাইটের পরিসংখ্যান</div>

@@ -525,6 +525,7 @@ async function newestOf() {
     quick: async () => Number((await getDoc('ready-quick.json'))?.t) || 0,
     pic: async () => Math.max(0, ...((await getDoc('gallery/index.json'))?.images || []).filter((i) => i?.target !== 'doc').map((i) => Number(i.createdAt) || 0)),
     comm: async () => at(await readDocsRange('community/p-', { limit: 30 })),
+    tpost: async () => at(await readDocsRange('community/t-', { limit: 30 })),
     wanted: async () => at(await readDocsRange('wanted/w-', { limit: 30 })),
     dir: async () => Math.max(0, ...((await getDoc('dir.json'))?.items || []).map((i) => Number(i?.u) || 0))
   };

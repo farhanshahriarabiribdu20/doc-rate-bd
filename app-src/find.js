@@ -1,15 +1,16 @@
 // ---------- one search bar for the whole app (owner, 29 Dec 2026) ----------
-// The bar sits in the Home header; a tap opens `find`, where results come while typing. Everything is searched on the phone, in what the app has already loaded, plus three
-// lists it reads once when the screen opens (dealers, খামারি পোস্ট, "কিনতে চাই"; the shared CDN copies, at most every 10 minutes). Nothing typed here is sent anywhere.
+// The bar sits in the Home header; a tap opens `find`, where results come while typing. Everything is searched on the phone, in what the app has already loaded, plus four
+// lists it reads once when the screen opens (dealers, খামারি পোস্ট, ডিলার ও পাইকার পোস্ট, "কিনতে চাই"; the shared CDN copies, at most every 10 minutes). Nothing typed here is sent anywhere.
 // An entry = {g group, ic icon, t title, s small line, h words of the title, b more text (one normalised string), r value on the right, f what a tap does, w extra weight}.
 // New content: a new screen = a line in FD_PAGES; tools, books, diseases, guide chapters and videos are found by themselves.
 SRC.fdir={u:DIR_URL+'&all=1',pick:j=>j.enabled===false?[]:list(j,'items').filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,60),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}))};
-SRC.fcm={u:CM_URL,pick:j=>j.enabled===false?[]:cmRows(list(j,'items')).filter(m=>!m.re).map(m=>({id:m.id,t:m.t,n:m.name,x:m.text,d:m.dt}))};
+const fdPosts=j=>j.enabled===false?[]:cmRows(list(j,'items')).filter(m=>!m.re).map(m=>({id:m.id,t:m.t,n:m.name,x:m.text,d:m.dt}));
+SRC.fcm={u:CM_URL,pick:fdPosts};SRC.ftp={u:CM_URL+'&b=t',pick:fdPosts};
 SRC.fwt={u:WT_URL,pick:j=>j.enabled===false?[]:list(j,'items').filter(m=>WT_ID.test(m.id||'')&&!m.re&&!m.cl).map(m=>({id:m.id,t:ts(m.t),n:txt(m.name,30),x:txt(m.text,300),d:txt(m.dt,60),product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),q:Number(m.q)||0,u:UNITS[m.u]?m.u:'kg'}))};
-for(const k of ['fdir','fcm','fwt'])NET[k]={data:null,state:'idle',at:0};
+for(const k of ['fdir','fcm','ftp','fwt'])NET[k]={data:null,state:'idle',at:0};
 const FD={q:'',y:0,st:null,dy:null,res:[],open:{},n:0};
-const FD_G={now:'সরাসরি উত্তর',price:'আজকের দর',mine:'আমার খামার',page:'অ্যাপের পাতা',dis:'রোগ ও লক্ষণ',tool:'খামার টুলস',guide:'পালন গাইড',book:'বই',vid:'ভিডিও',ad:'কেনা-বেচা',dir:'ডিলার ও পাইকার',talk:'খামারি পোস্ট'};
-const FD_W={now:9,price:1.6,mine:.8,page:1,dis:1,tool:.75,guide:.6,book:.5,vid:.4,ad:.5,dir:.6,talk:.2};
+const FD_G={now:'সরাসরি উত্তর',price:'আজকের দর',mine:'আমার খামার',page:'অ্যাপের পাতা',dis:'রোগ ও লক্ষণ',tool:'খামার টুলস',guide:'পালন গাইড',book:'বই',vid:'ভিডিও',ad:'কেনা-বেচা',dir:'ডিলার ও পাইকার',talk:'খামারি পোস্ট',trade:'ডিলার ও পাইকার পোস্ট'};
+const FD_W={now:9,price:1.6,mine:.8,page:1,dis:1,tool:.75,guide:.6,book:.5,vid:.4,ad:.5,dir:.6,talk:.2,trade:.25};
 // words that mean the same thing, in Bengali, English and Banglish: whichever is typed, all are looked for
 const FD_SYN=['ব্রয়লার বয়লার broiler boiler broilar','সোনালী শোনালি sonali shonali','কালার color colour','লেয়ার layer leyar','কক ককরেল cock kok cockerel','দেশি desi deshi','ফাওমি ফাউমি fayoumi faomi','হাঁস duck hash','কোয়েল quail koyel','বাচ্চা ডিওসি doc chick chicks baccha bacha bachcha','মুরগি murgi chicken hen','খাবার ফিড খাদ্য feed khabar','টিকা ভ্যাকসিন ভ্যাক্সিন vaccine tika','রোগ অসুখ অসুস্থ disease rog','ওষুধ ঔষধ মেডিসিন medicine osudh oshudh','ডিম egg eggs dim','পানি water pani','তাপ তাপমাত্রা temperature temp heat tap','ব্রুডিং ব্রুডার brooding brooder bruding','ওজন weight ojon','লাভ ক্ষতি লোকসান profit loss lav labh','বই পিডিএফ book books pdf boi','ভিডিও video videos','ডিলার dealer','পাইকার পাইকারি paikar','বিক্রি বিক্রয় বেচা sell sale bikri','কেনা কিনতে কিনব ক্রয় buy kinte kena','মৃত্যু মৃত্যুহার মারা মরা মরে মরছে death dead mara more','রানীক্ষেত নিউক্যাসল ranikhet newcastle','গামবোরো গাম্বোরো gumboro ibd','ককসিডিওসিস কক্সিডিওসিস আমাশয় coccidiosis amasha','করাইজা coryza','কলেরা cholera','পক্স বসন্ত pox','সিআরডি মাইকোপ্লাজমা crd mycoplasma','এফসিআর fcr','বাকি baki due','হিসাব hisab accounts','শেড ঘর shed','আলো light alo','লিটার তুষ litter','শীত শীতকাল শীতকালীন winter shit','গরম summer gorom','পাতলা ডায়রিয়া diarrhea patla','পায়খানা paykhana paikhana stool','জ্বর fever','শ্বাস নিঃশ্বাস breath shas','কাশি হাঁচি cough kashi','লাইভ live','চ্যাট chat','বার্তা মেসেজ message sms','লিডারবোর্ড leaderboard পয়েন্ট point','সেটিংস setting settings','প্রোফাইল profile','লগইন login','ফিডার পাত্র feeder','ভিটামিন vitamin','জায়গা space jayga','গাইড guide','টুলস টুল tools tool','ভেট ডাক্তার doctor vet daktar'].map(rgWords);
 const FD_PRICE=new Set(rgWords('দর দাম রেট মূল্য রেটে দরে দামের রেটের price prices rate rates dor dam')),FD_SKIP=new Set(rgWords('কত কি কী কেন কিভাবে কীভাবে কেমনে করব করবো করা করে করতে করণীয় হলে হয় হবে হচ্ছে আজকের আজ আজকে এর জন্য থেকে কোন কোনটা কোথায় চাই লাগবে লাগে আমার আমি দেখাও দেখতে টা টি ও আর এই সব নাম তালিকা বাংলাদেশ er ki koto kivabe kibhabe ajker aj ajke amar kon the of in for how what today list bangladesh'));
@@ -51,6 +52,7 @@ const FD_PAGES=[
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
  fdPage('handshake','ডিলার ও পাইকারের তালিকা','dir',null,'ব্যবসায়ী নম্বর যোগাযোগ'),
  fdPage('users','খামারি পোস্ট','comm',null,'আড্ডা পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
+ fdPage('pt_paikar','ডিলার ও পাইকার পোস্ট','tpost',null,'ব্যবসায়ী পোস্ট কিনব বেচব dealer paikar post'),
  fdPage('chat','লাইভ চ্যাট','rchat',null,'কথা বলুন প্রশ্ন'),
  fdPage('chat','চ্যাটের মেসেজে খুঁজুন','csearch',null,'পুরোনো মেসেজ লাইভ চ্যাট search'),
  fdPage('chat','আমার বার্তা','inbox',null,'ব্যক্তিগত ইনবক্স inbox'),
@@ -108,7 +110,7 @@ function fdLive(){const o=[],s=NET.site.data,add=(...a)=>o.push(fdE(...a)),span=
   add('ad',ch?'chick':prodOf(it)[2],n,[it.kind==='buy'?'কিনতে চাই':'বিক্রি হবে',it.district,it.sellerName].filter(Boolean).join(' · '),`${prodOf(it)[3]} ${it.cc} ${it.sellerName} ${it.location} ${rgDist(it.district).join(' ')} ${it.kind==='buy'?'কিনতে চাই':'বিক্রি বিজ্ঞাপন'}`,()=>go('one','a:'+it.id),{b:fdNorm(it.details),r:!it.ez&&pos(it.price)?'৳'+fmt(it.price):''})}
  for(const w of NET.fwt.data||[])add('ad',prodOf(w)[2],prodName(w),['কিনতে চাই',w.d,w.n].filter(Boolean).join(' · '),`${w.n} ${rgDist(w.d).join(' ')} কিনতে চাই`,()=>{sell.tab='buy';sell.filter='all';sell.district='';sell.q='';go('sell');fdWait('wt-'+w.id)},{b:fdNorm(w.x)});
  for(const x of NET.fdir.data||[])add('dir','handshake',x.n,[DIR_TYPE[x.t].split(' /')[0],x.co,x.d].filter(Boolean).join(' · '),`${DIR_TYPE[x.t]} ${x.co} ${rgDist(x.d).join(' ')}`,()=>go('one','d:'+x.id));
- for(const p of NET.fcm.data||[])add('talk','users',p.x.replace(/\s+/g,' ').slice(0,70)||'পোস্ট',[p.n,p.d].filter(Boolean).join(' · '),'',()=>{CM.flt='all';go('comm');fdWait('cm-'+p.id,()=>{if(CM.open!==p.id)A.cmGoto({dataset:{id:p.id}})})},{n:rgWords(p.n+' '+rgDist(p.d).join(' ')),b:fdNorm(p.x)});
+ for(const [l,g,ic,v] of [[NET.fcm.data,'talk','users','comm'],[NET.ftp.data,'trade','pt_paikar','tpost']])for(const p of l||[])add(g,ic,p.x.replace(/\s+/g,' ').slice(0,70)||'পোস্ট',[p.n,p.d].filter(Boolean).join(' · '),'',()=>{CM.was=v==='tpost'?'t':'p';CM.flt='all';go(v);fdWait('cm-'+p.id,()=>{if(CM.open!==p.id)A.cmGoto({dataset:{id:p.id}})})},{n:rgWords(p.n+' '+rgDist(p.d).join(' ')),b:fdNorm(p.x)});
  return o}
 // a post on a screen that is still loading: go to it when it is there
 function fdWait(id,then,n=0){const v=view;setTimeout(()=>{if(view!==v||n>30)return;const e=document.getElementById(id);if(!e)return fdWait(id,then,n+1);if(then)then();const y=document.getElementById(id);if(y)scrollTo(0,Math.max(0,y.getBoundingClientRect().top+scrollY-(($('.head')||{}).offsetHeight||60)-12))},n?250:60)}
@@ -149,7 +151,7 @@ const fdBar=()=>`<button class="fdbar" data-act="fdOpen">${FD_ICON}<span>দর,
 V.find=()=>`<header class="head fdhead"><button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button><div>${srchBox('fdq',FD.q,'কী খুঁজছেন লিখুন')}</div></header><main><div id="fdres" class="stack"></div></main>`;
 let fdT=0;
 PART.find=()=>{FD.dy=null;clearTimeout(fdT);if(!$('#fdres').childElementCount)return fdPaint();if(FD.q.trim())fdT=setTimeout(()=>{if(view==='find')fdPaint()},250)};
-LOAD.find=()=>{const y=navSkip?FD.y:0;for(const k of ['chick','site','live','reports','quick','ufeed','feed','books','vids','market','wanted'])need(k,{quiet:true});for(const k of ['fdir','fcm','fwt'])if(!NET[k].data||Date.now()-NET[k].at>6e5)need(k,{quiet:true});if(y)scrollTo(0,y);else setTimeout(()=>{if(!FD.st)FD.st=fdStatic()},500)};
+LOAD.find=()=>{const y=navSkip?FD.y:0;for(const k of ['chick','site','live','reports','quick','ufeed','feed','books','vids','market','wanted'])need(k,{quiet:true});for(const k of ['fdir','fcm','ftp','fwt'])if(!NET[k].data||Date.now()-NET[k].at>6e5)need(k,{quiet:true});if(y)scrollTo(0,y);else setTimeout(()=>{if(!FD.st)FD.st=fdStatic()},500)};
 INPUT.fdq=el=>{FD.q=el.value.slice(0,40);FD.open={};const x=$('#fdqx');if(x)x.hidden=!FD.q;clearTimeout(fdT);fdT=setTimeout(()=>{if(view==='find'){fdPaint();scrollTo(0,0)}},FD.q?110:0)};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fdq')e.target.blur()});
 Object.assign(A,{

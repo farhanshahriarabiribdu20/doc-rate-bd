@@ -45,6 +45,8 @@ Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে
 const DIRF={row:null,busy:false,loaded:false};
 // a new row starts with what the profile already knows (number, district, company, type)
 const dirPf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return {}}};
+// this phone's own kind in the list ('dealer' / 'paikar' / ''): they may write in "ডিলার ও পাইকার পোস্ট" (community.js)
+const dirKeepT=r=>{try{if(r&&/^(dealer|paikar)$/.test(r.t||''))localStorage.setItem('fn_dir_t',r.t);else localStorage.removeItem('fn_dir_t')}catch(e){}};
 V.diradd=()=>head('আমার নাম যোগ করুন','handshake','dir')+`<main><div class="card"><label for="daN">নাম</label><input id="daN" maxlength="40" autocomplete="name" value="${esc(DIRF.row?DIRF.row.n:(dirPf().name||''))}">
  <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
  <label for="daD">জেলা</label><select id="daD">${(x=>ownPlace(x)+districtOptions(x,'জেলা বাছুন'))(DIRF.row?DIRF.row.d:(dirPf().dt||myDistrict()))}</select>
@@ -54,7 +56,7 @@ V.diradd=()=>head('আমার নাম যোগ করুন','handshake','d
  <button class="btn gold" data-act="daSave" ${DIRF.busy?'disabled':''}>${DIRF.busy?'সংরক্ষণ হচ্ছে…':'তালিকায় যোগ করুন'}</button>
  ${DIRF.row&&DIRF.row.s?'<button class="btn line" data-act="daDel">আমার নাম সরান</button>':''}</div></main>`;
 LOAD.diradd=async()=>{const a=dirAuth();DIRF.loaded=false;if(!a){go('dir');return toast('আগে প্রোফাইলে লগইন করুন')}
- try{const r=await postJSON(DIR_URL,{action:'mine',...a},12000);if(r.ok&&r.row){DIRF.row=r.row;DIRF.t=r.row.t}else{DIRF.row=null}}catch(e){DIRF.row=null}
+ try{const r=await postJSON(DIR_URL,{action:'mine',...a},12000);if(r.ok)dirKeepT(r.row);if(r.ok&&r.row){DIRF.row=r.row;DIRF.t=r.row.t}else{DIRF.row=null}}catch(e){DIRF.row=null}
  DIRF.loaded=true;if(view==='diradd'&&DIRF.row&&!DIRF.busy)render()};
 Object.assign(A,{
  dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t=dirPf().type==='paikar'?'paikar':'';go('diradd')},
@@ -64,11 +66,11 @@ Object.assign(A,{
   const r0=!!($('#daCl')||{}).checked;DIRF.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:isP?'paikar':'dealer',co,cl:r0},15000);DIRF.busy=false;
    if(!r.ok)return toast(r.error||'এখন হলো না, আবার চেষ্টা করুন');
-   daSet();if(PF.local&&PF.local.ls)pfSave({...PF.local,cl:r0?1:0});   toast('তালিকায় যোগ হয়েছে ✔');DIR.d='';DIR.t='all';DIR.fresh=1;go('dir')}
+   dirKeepT({t:isP?'paikar':'dealer'});daSet();if(PF.local&&PF.local.ls)pfSave({...PF.local,cl:r0?1:0});   toast('তালিকায় যোগ হয়েছে ✔');DIR.d='';DIR.t='all';DIR.fresh=1;go('dir')}
   catch(x){DIRF.busy=false;toast('এখন হলো না, আবার চেষ্টা করুন')}},
  daDel(){if(confirmKey!=='dirdel'){askYesNo('dirdel',{title:'আপনার নাম সরাবেন?',text:'তালিকা থেকে আপনার নাম, নম্বর ও জেলা মুছে যাবে।',yes:'হ্যাঁ, সরান',danger:1},()=>A.daDel());return}
   confirmKey='';const a=dirAuth();if(!a)return;
-  postJSON(DIR_URL,{action:'selfdel',...a},15000).then(r=>{if(!r.ok)return toast(r.error||'এখন হলো না');toast('সরানো হয়েছে');DIRF.row=null;DIR.fresh=1;go('dir')})}});
+  postJSON(DIR_URL,{action:'selfdel',...a},15000).then(r=>{if(!r.ok)return toast(r.error||'এখন হলো না');toast('সরানো হয়েছে');dirKeepT(null);DIRF.row=null;DIR.fresh=1;go('dir')})}});
 
 // ---- "may your number be shown?" (owner, 1 Jan 2027: open the numbers). People who are in the list joined while the app said the number is
 // NOT shown, so each one is asked once on Home; only a yes opens it. fn_dir_ask: '1' = answered or not in the list.
@@ -76,7 +78,7 @@ const daGot=()=>{try{return localStorage.getItem('fn_dir_ask')||''}catch(e){retu
 const DIRQ={row:null,at:0,busy:false};
 const dirAsk=()=>DIRQ.row?`<div class="card dirask"><b>তালিকায় আপনার নম্বর দেখাব?</b><p>আপনি ডিলার ও পাইকারের তালিকায় আছেন। "হ্যাঁ" দিলে সবাই <b>${esc(DIRQ.row.p)}</b> নম্বরে কল ও WhatsApp করতে পারবে।</p><div class="dirb"><button class="btn line" data-act="dirAns" data-id="0">না</button><button class="btn" data-act="dirAns" data-id="1">হ্যাঁ, দেখান</button></div></div>`:'';
 async function dirAskLoad(){const a=dirAuth();if(!a||daGot()||DIRQ.busy||Date.now()-DIRQ.at<36e5)return;DIRQ.at=Date.now();
- try{const r=await postJSON(DIR_URL,{action:'mine',...a},12000);if(!r.ok)return;if(!r.row||r.row.cl)return daSet();DIRQ.row=r.row;if(view==='home')fill('#homeDir',dirAsk())}catch(e){}}
+ try{const r=await postJSON(DIR_URL,{action:'mine',...a},12000);if(!r.ok)return;dirKeepT(r.row);if(!r.row||r.row.cl)return daSet();DIRQ.row=r.row;if(view==='home')fill('#homeDir',dirAsk())}catch(e){}}
 {const h=LOAD.home;LOAD.home=()=>{h();dirAskLoad()}}
 A.dirAns=async e=>{const a=dirAuth(),x=DIRQ.row,cl=e.dataset.id==='1';if(!a||!x||DIRQ.busy)return;DIRQ.busy=true;
  try{const r=x.s?await postJSON(DIR_URL,{action:'self',...a,n:x.n,t:x.t,d:x.d,p:x.p,co:x.co,cl},15000):await postJSON(PFU,{action:'dir',id:a.id,auth:a.auth,on:true,cl},20000);DIRQ.busy=false;
