@@ -1,5 +1,5 @@
 // ---------- বাচ্চা বিক্রি (owner, 29 Dec 2026: chick sales must be in focus so that dealers and paikars stay active) ----------
-// The same ads as the marketplace (api/market.js, product `doc`), with breed `cb`, company `cc`, ready day `cd`. One post shows on Home (one card with the order form's breeds), here, in খামারি আড্ডা and in
+// The same ads as the marketplace (api/market.js, product `doc`), with breed `cb`, company `cc`, ready day `cd`. One post shows on Home (one card with the order form's breeds), here, in খামারি পোস্ট and in
 // কেনা-বেচা. No list of its own and no new request: everything is read from NET.market. Comments = piccom.js with the ad's id (ml-…).
 const CHB=[['broiler','ব্রয়লার','chick_broiler'],['color','কালার বার্ড','chick_color'],['sonali','সোনালী','chick_sonali'],['layer','লেয়ার','chick_layer'],['cock','কক','chick_cock'],['fayoumi','ফাওমি','chick'],['desi','দেশি','chick'],['duck','হাঁস','duck'],['quail','কোয়েল','quail'],['other','অন্যান্য','chick']];
 const chB=it=>CHB.find(b=>b[0]===it.cb)||CHB[9],chOne=b=>(CHB.find(x=>x[0]===b)||CHB[9]),chList=l=>l.slice(0,3).map(b=>chOne(b)[1]).join(', ')+(l.length>3?` ও আরও ${bn(l.length-3)} জাতের`:'')+' বাচ্চা',chName=it=>it.ez?it.tg.length?chList(it.tg):'বাচ্চা':it.bs?chList(it.bs.map(x=>x.b)):it.cb&&it.cb!=='other'?chB(it)[1]+' বাচ্চা':'বাচ্চা (DOC)';
