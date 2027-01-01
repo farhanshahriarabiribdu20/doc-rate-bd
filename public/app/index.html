@@ -7,8 +7,13 @@
 <meta name="theme-color" content="#0f5223">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/app/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-title" content="FosholNexa">
+<script>(function(){var n=navigator,i=/iPad|iPhone|iPod/.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(i&&!window.FNApp){document.documentElement.classList.add('ios');document.querySelector('meta[name=viewport]').content='width=device-width, initial-scale=1, viewport-fit=cover'}})()</script>
 <link rel="stylesheet" href="/fonts/noto-sans-bengali.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@800&display=swap">
 <style>
@@ -1220,6 +1225,18 @@ main.chatmain #ctabs .crw{gap:6px}main.chatmain #ctabs .chip{padding:4px 11px}ma
 .csn{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;font-size:14px}.csn small{color:#5b6b60;font-size:12px}
 .csm p{margin:3px 0 0;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}.csm mark{background:#ffe9a8;color:inherit;border-radius:4px;padding:0 2px}
 .csb{display:block;min-height:40px;margin:8px 0 0;padding:0 14px;border:0;border-radius:99px;background:#e3f3e7;color:#0f5223;font:700 13px inherit;font-family:inherit}.cswait{margin:2px 4px;color:#5b6b60;font-size:13px}
+/* iPhone / iPad: no zoom when a box is tapped (letters under 16 px), no grey tap flash, one size of letters, the "install" sheet */
+:root.ios{-webkit-text-size-adjust:100%}:root.ios *{-webkit-tap-highlight-color:transparent}
+:root.ios input,:root.ios select,:root.ios textarea{font-size:16px!important}
+:root.ios button,:root.ios a{touch-action:manipulation}
+:root.ios input[type=date],:root.ios input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;text-align:left;display:flex;align-items:center}:root.ios input::-webkit-date-and-time-value{text-align:left}
+.lgios{margin-top:12px;min-height:44px;padding:0 18px;border:1.5px solid #cfe3d5;border-radius:99px;background:#f2f8f3;color:#0f5223;font:700 14px inherit;font-family:inherit}
+#iosbox{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:center}.iosdim{position:absolute;inset:0;background:rgba(4,24,10,.55)}
+.ioscard{position:relative;width:100%;max-width:480px;background:#fff;color:#14231a;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + var(--sab))}
+.ioshd{display:flex;align-items:center;gap:12px}.ioshd img{width:44px;height:44px;border-radius:11px}.ioshd h3{flex:1;margin:0;font-size:18px}.ioshd button{width:44px;height:44px;padding:0;border:0;background:none;color:#4b5d52;display:flex;align-items:center;justify-content:center}.ioshd button svg{width:22px;height:22px}
+.ioscard ol{list-style:none;margin:10px 0 0;padding:0}.ioscard li{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid #eef4f0}
+.ioscard li i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;background:#0f5223;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.iosic{flex:none;width:44px;height:44px;border-radius:12px;background:#eaf3fe;color:#0a66d6;display:flex;align-items:center;justify-content:center}.iosic svg{width:25px;height:25px}.ioscard p{margin:0;flex:1;font-size:15px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -2818,7 +2835,7 @@ A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
 // screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
 function openNew(k){if(k==='admorder'){if(!admOn())return false;go('profile');A.admOpen(null,'orders');return true}if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','inbox','dir','board','chicks','myads','sell','ints','order'].includes(k)){if(k==='sell')sell.tab='sell';go(k)}else return false;return true}
-addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(['comm','wanted','inbox','dir','board','chicks','myads','sell','ints','order'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(/^rates-(doc|ready)$/.test(k)){history.replaceState(null,'',location.pathname);go('rates',k.slice(6))}else if(['comm','wanted','inbox','dir','board','chicks','myads','sell','ints','order'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
 function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='rchat')go('rchat');else if(k==='sell')go('sell');else if(k==='feed')go('feed');else openNew(k)}catch(e){console.error(e)}}
 setTimeout(openFromNote,500);
 window.fnNotifChanged=()=>{window.fnChatPaint&&fnChatPaint();openFromNote();syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
@@ -4324,7 +4341,7 @@ let exitArm=0;
 function exitToast(){let t=document.getElementById('exitToast');if(!t){t=document.createElement('div');t.id='exitToast';t.className='exit-toast';t.textContent='আবার পেছনে চাপলে অ্যাপ বন্ধ হবে';document.body.appendChild(t)}t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 window.fnBack=()=>{if(admBack())return true;
  const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
- const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
+ if(document.getElementById('iosbox')){iosX();return true}const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
  if(document.getElementById('pcSheet')){pcClose();return true}if(document.getElementById('bkShare')){bkShareX();return true}
  if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
@@ -5138,11 +5155,12 @@ function paintPush(){refreshBell()}
 async function chatPushToggle(){if(CNATIVE()){const on=FNApp.chatState()==='on';FNApp.setChat(chatDev(),!on);paintNative();return}if(cpush.busy)return;cpush.busy=true;paintPush();
  try{const reg=await swReg();let sub=await reg.pushManager.getSubscription();
   if(cpush.on){if(sub){await postJSON('/api/gallery?push=1',{action:'unsubscribe',sub:{endpoint:sub.endpoint}});await sub.unsubscribe()}localStorage.removeItem('fn_chat_push');cpush.on=false;toast('নোটিফিকেশন বন্ধ হয়েছে')}
-  else{const cfg=await getJSON('/api/gallery?push=1').catch(()=>null);if(!cfg||!cfg.enabled||!cfg.publicKey)throw 'নোটিফিকেশন এখনো চালু করা হয়নি';
-   const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();cpush.denied=perm==='denied';
+  else{const ask=Notification.permission==='granted'?'granted':IOS?await Notification.requestPermission():''; // Safari only asks right at the tap, not after a request
+   const cfg=await getJSON('/api/gallery?push=1').catch(()=>null);if(!cfg||!cfg.enabled||!cfg.publicKey)throw 'নোটিফিকেশন এখনো চালু করা হয়নি';
+   const perm=ask||Notification.permission==='granted'?ask||'granted':await Notification.requestPermission();cpush.denied=perm==='denied';
    if(perm!=='granted')throw 'অনুমতি দেওয়া হয়নি';
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(cfg.publicKey)});
-   const r=await postJSON('/api/gallery?push=1',{action:'subscribe',sub:sub.toJSON(),kinds:['chat'],dev:chatDev()});
+   const r=await postJSON('/api/gallery?push=1',{action:'subscribe',sub:sub.toJSON(),kinds:IOS?['chat','doc','ready','news']:['chat'],dev:chatDev()});
    if(!r.ok)throw r.error||'চালু করা যায়নি, আবার চেষ্টা করুন';localStorage.setItem('fn_chat_push','1');cpush.on=true;toast('নোটিফিকেশন চালু হয়েছে')}}
  catch(e){if(typeof e==='string')toast(e);else toast('চালু করা যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।')}
  cpush.busy=false;paintPush()}
@@ -6813,9 +6831,11 @@ Object.assign(A,{
  pfOpen(){if(PF.mode!=='recshow'&&!PF.g){PF.mode='menu';PF.err=''}pfGLoad();go('profile')},
  async pfGoogle(){if(PF.gb)return;
   if(PF.nat===1&&PF.cid&&window.FNApp&&typeof FNApp.googleSignIn==='function'){PF.gb=1;render();try{FNApp.googleSignIn(PF.cid);return}catch(e){PF.gb=0;PF.nat=0}}
-  PF.gb=1;let pw=null;if(!window.FNApp){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
+  PF.gb=1;let pw=null;if(!window.FNApp&&!IOS){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
   try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){if(pw)pw.close();PF.gb=0;const off=r.ok&&r.enabled===false;if(off)PF.gcfg=false;render();return toast(off?'এখন Google লগইন চালু নেই':'নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}
-   PF.gw=1;glKeep(v);render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
+   PF.gw=1;glKeep(v);render();
+   // iPhone: a second window is blocked or loses the way back; the page itself goes to Google and glResume() goes on when it returns to /app
+   if(IOS){location.href=r.url;return pfGPoll(v,Date.now())}openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
  pfEye(el){const i=document.getElementById(el.dataset.id);if(!i)return;const sh=i.type==='password';i.type=sh?'text':'password';el.textContent=sh?'🙈':'👁';el.setAttribute('aria-label',sh?'পিন লুকান':'পিন দেখুন')},
  pfGCancel(){glDrop();PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
@@ -6904,7 +6924,7 @@ function lgScreen(){
  <h1 class="lgt">ফসল নেক্সা <b>BD</b></h1><p class="lgtag">সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি</p>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
  :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${PF.gb?'':G_SVG}${PF.gb?'<span class="lgspin sm"></span><span>খোলা হচ্ছে…</span>':'<span>Google দিয়ে চালিয়ে যান</span>'}</button>`}
- ${wait?'':'<button class="lgskip" data-act="lgBrowse">লগ ইন ছাড়াই প্রবেশ করুন</button>'}
+ ${wait?'':`${IOS&&!iosApp()?'<button class="lgios" data-act="iosGuide">আগে আইফোনে অ্যাপ বসান</button>':''}<button class="lgskip" data-act="lgBrowse">লগ ইন ছাড়াই প্রবেশ করুন</button>`}
  <div class="lgfeat"><span>${img('tag')}বাজার দর</span><span>${img('clip')}ব্যাচের হিসাব</span><span>${img('market')}কেনা-বেচা</span></div>
  <a class="lghelp" href="https://wa.me/88${typeof HOTLINE==='string'?HOTLINE:'01790220686'}" target="_blank" rel="noopener">লগইনে সমস্যা? WhatsApp-এ জানান</a>
 </div></div>`}
@@ -7089,6 +7109,28 @@ if(raOk())DR_ITEMS.push(['star','#fff3cf','Play Store-এ রেটিং দি
 setTimeout(raDay,20000);setInterval(raDay,60000);
 {let n=0;setInterval(()=>{n=raFree()?n+1:0;if(n===4)raAsk()},3000)} // about 12 quiet seconds on Home
 
+// ---------- iPhone / iPad (owner, 1 Jan 2027): the same web app, put on the home screen from Safari. Free; no App Store build. ----------
+// `:root.ios` is set in the page's head (build.py). Nothing here runs on Android or in the APK.
+const IOS=document.documentElement.classList.contains('ios');
+const iosApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+// inside Facebook, Messenger or Instagram neither "Add to Home Screen" nor the Google login works: first Safari
+const iosIn=()=>/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//i.test(navigator.userAgent);
+const IOS_V=(()=>{const m=/(?:CPU (?:iPhone )?OS |Version\/)(\d+)/.exec(navigator.userAgent);return m?Number(m[1]):0})();
+const ISV=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ISH=ISV('<path d="M12 15V3.500"/><path d="M8 7l4-4 4 4"/><path d="M8 10.500H6.500A1.500 1.500 0 0 0 5 12v7.500A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500V12a1.500 1.500 0 0 0-1.500-1.500H16"/>'),IPLUS=ISV('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>'),IDOT=ISV('<circle cx="5.500" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18.500" cy="12" r="1.200"/>'),IOK=ISV('<path d="M5 12.500l4.500 4.500L19 7.500"/>');
+function iosGuide(){iosX();const s=iosIn()
+  ?[[IDOT,'উপরের বা নিচের <b>•••</b> বোতামে চাপ দিন'],[ISH,'<b>Open in external browser</b> বা <b>Open in Safari</b> বেছে নিন'],[IPLUS,'Safari-তে অ্যাপ খুললে এই বোতামে আবার চাপ দিন']]
+  :[[ISH,`Safari-র <b>Share</b> বোতামে চাপ দিন${IOS_V>=26?'। না দেখলে আগে <b>•••</b> বোতামে চাপ দিন':''}`],[IPLUS,'নিচে নেমে <b>Add to Home Screen</b> বেছে নিন'],[IOK,'উপরে <b>Add</b> চাপুন, তারপর হোম স্ক্রিনের আইকন থেকে অ্যাপ খুলুন']];
+ const d=document.createElement('div');d.id='iosbox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','আইফোনে অ্যাপ বসান');
+ d.innerHTML=`<div class="iosdim" data-act="iosX"></div><div class="ioscard"><div class="ioshd"><img src="${IMG.logo}" alt=""><h3>আইফোনে অ্যাপ বসান</h3><button data-act="iosX" aria-label="বন্ধ করুন">${IC_X}</button></div><ol>${s.map((x,i)=>`<li><i>${bn(i+1)}</i><span class="iosic">${x[0]}</span><p>${x[1]}</p></li>`).join('')}</ol></div>`;
+ document.body.appendChild(d)}
+function iosX(){const d=document.getElementById('iosbox');if(d)d.remove()}
+A.iosGuide=()=>{if(typeof drawerClose==='function'&&document.getElementById('drawer'))drawerClose();iosGuide()};A.iosX=iosX;
+if(IOS&&!iosApp()){DR_ITEMS.push(['phone','#e1effa','আইফোনে অ্যাপ বসান',{act:'iosGuide'},DR_ALL,3]);
+ // the website's "আইফোনে অ্যাপ বসান" button opens /app#ios
+}
+if(location.hash==='#ios'){history.replaceState(null,'',location.pathname);if(IOS&&!iosApp())setTimeout(iosGuide,400)}
+
 // installable web app (only in the /app build)
 let installEvt=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -7109,7 +7151,7 @@ window.addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue)return;let d;t
  if(d.batches.some(b=>b.id===db.cur))d.cur=db.cur;db=d;if(['home','report','ledger','analysis'].includes(view))render()});
 // /app#sell opens that screen (the tools page's bottom bar uses this)
 const first=location.hash.slice(1);
-if(/^topic-[a-z]+$/.test(first)){history.replaceState(null,'',location.pathname);go('home');go('guide');go('topic',first.slice(6))}else if(first==='wanted'){history.replaceState(null,'',location.pathname);sell.tab='buy';go('sell')}else if(first&&V.hasOwnProperty(first)){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}
+if(/^rates-(doc|ready)$/.test(first)){history.replaceState(null,'',location.pathname);go('home');setTimeout(()=>go('rates',first.slice(6)),0)}else if(/^topic-[a-z]+$/.test(first)){history.replaceState(null,'',location.pathname);go('home');go('guide');go('topic',first.slice(6))}else if(first==='wanted'){history.replaceState(null,'',location.pathname);sell.tab='buy';go('sell')}else if(first&&V.hasOwnProperty(first)){history.replaceState(null,'',location.pathname);go(first)}else{go('home');if(first==='feedback'){history.replaceState(null,'',location.pathname);openAsk()}}
 
 </script>
 </body>

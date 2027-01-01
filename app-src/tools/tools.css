@@ -40,3 +40,6 @@ body { font-family: 'Noto Sans Bengali', sans-serif; background: #dfe8db; color:
 body:has(input:focus:not([type=range]):not([type=checkbox]):not([type=radio])) #fabs { display: none; }
 .appnav a.on { background: linear-gradient(135deg,#0c4a1e,#1b7a2f); color: #fff; border-radius: 15px; }
 .appnav a.on svg { color: #ffd257; }
+
+/* iPhone: Safari zooms the page when a box with letters under 16 px is tapped */
+:root.ios input, :root.ios select, :root.ios textarea { font-size: 16px !important; }

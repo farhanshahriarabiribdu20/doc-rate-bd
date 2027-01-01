@@ -89,7 +89,7 @@ def rate_rules():
 def tool_list():
     l=re.findall(r"\{ id: '(\w+)', label: '([^']+)', icon: \w+, desc: '([^']+)'",rd('../src/components/FarmTools.jsx'));assert len(l)>=12,'FarmTools.jsx: TOOLS not readable'
     return 'const FD_TOOLS='+json.dumps(l,ensure_ascii=False)+';\n'
-modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','geo.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','chatask.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','videos.js','today.js','quiz.js','directory.js','find.js','chatsearch.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js'])
+modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','geo.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','chatask.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','videos.js','today.js','quiz.js','directory.js','find.js','chatsearch.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js','ios.js'])
 def own_books():
     # ids of the books built into the app (same rule as booksoc.js): likes, comments and the reader count accept them without an admin entry
     out=[]
@@ -113,11 +113,16 @@ headx='''<title>FosholNexa খামারি অ্যাপ</title>
 <meta name="theme-color" content="#0f5223">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="/app/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/app/icon-192.png">
-<meta name="apple-mobile-web-app-title" content="FosholNexa">'''
+<link rel="apple-touch-icon" sizes="180x180" href="/app/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-title" content="FosholNexa">
+<script>(function(){var n=navigator,i=/iPad|iPhone|iPod/.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1);if(i&&!window.FNApp){document.documentElement.classList.add('ios');document.querySelector('meta[name=viewport]').content='width=device-width, initial-scale=1, viewport-fit=cover'}})()</script>'''
 t=tpl.replace('<title>FosholNexa অ্যাপ — টেস্ট ভার্সন</title>',headx);assert t!=tpl
 html=page(modules+rd('pwa.js'),t);open(OUT+'index.html','w',encoding='utf-8').write(html)
-for n in (192,512): logo.resize((n,n),Image.LANCZOS).save(OUT+f'icon-{n}.png')
+for n in (180,192,512): logo.resize((n,n),Image.LANCZOS).save(OUT+f'icon-{n}.png')
 json.dump({"id":"/app","name":"FosholNexa খামারি অ্যাপ","short_name":"FosholNexa","lang":"bn","start_url":"/app","scope":"/app","display":"standalone","background_color":"#f2f6ef","theme_color":"#0f5223",
  "icons":[{"src":f"/app/icon-{n}.png","sizes":f"{n}x{n}","type":"image/png"} for n in (192,512)]},open(OUT+'manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False,indent=1)
 ver=hashlib.sha1(html.encode()).hexdigest()[:8]
@@ -170,13 +175,18 @@ self.addEventListener('push', (e) => {{
   try {{ d = e.data ? e.data.json() : {{}}; }} catch {{ d = {{ body: e.data ? e.data.text() : '' }}; }}
   e.waitUntil((async () => {{
     // the chat is already on the screen: a notification would only repeat it
-    if (/^fn-chat/.test(d.tag || '') && (await self.clients.matchAll({{ type: 'window' }})).some((c) => c.visibilityState === 'visible')) return;
+    // (not on an iPhone: Apple takes the permission away from an app that gets a push without showing it)
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Safari/.test(navigator.userAgent) && !/Chrom|Android|Edg/.test(navigator.userAgent));
+    if (!apple && /^fn-chat/.test(d.tag || '') && (await self.clients.matchAll({{ type: 'window' }})).some((c) => c.visibilityState === 'visible')) return;
     await self.registration.showNotification(d.title || 'FosholNexa', {{ body: d.body || '', icon: '/app/icon-192.png', badge: '/app/icon-192.png', tag: d.tag || 'fn-chat', renotify: true, lang: 'bn', data: {{ url: d.url || '/app' }} }});
   }})());
 }});
 self.addEventListener('notificationclick', (e) => {{
   e.notification.close();
   const target = new URL((e.notification.data && e.notification.data.url) || '/app', self.location.origin);
+  // rate notifications carry the website's address: open the app's own rate screen
+  const tab = target.pathname === '/' && /^(doc|ready)$/.exec(target.searchParams.get('tab') || '');
+  if (tab) {{ target.pathname = '/app'; target.search = ''; target.hash = `rates-${{tab[1]}}`; }}
   if (target.origin !== self.location.origin || !target.pathname.startsWith('/app')) return;
   e.waitUntil((async () => {{
     const all = await self.clients.matchAll({{ type: 'window', includeUncontrolled: true }});

@@ -154,11 +154,12 @@ function paintPush(){refreshBell()}
 async function chatPushToggle(){if(CNATIVE()){const on=FNApp.chatState()==='on';FNApp.setChat(chatDev(),!on);paintNative();return}if(cpush.busy)return;cpush.busy=true;paintPush();
  try{const reg=await swReg();let sub=await reg.pushManager.getSubscription();
   if(cpush.on){if(sub){await postJSON('/api/gallery?push=1',{action:'unsubscribe',sub:{endpoint:sub.endpoint}});await sub.unsubscribe()}localStorage.removeItem('fn_chat_push');cpush.on=false;toast('নোটিফিকেশন বন্ধ হয়েছে')}
-  else{const cfg=await getJSON('/api/gallery?push=1').catch(()=>null);if(!cfg||!cfg.enabled||!cfg.publicKey)throw 'নোটিফিকেশন এখনো চালু করা হয়নি';
-   const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();cpush.denied=perm==='denied';
+  else{const ask=Notification.permission==='granted'?'granted':IOS?await Notification.requestPermission():''; // Safari only asks right at the tap, not after a request
+   const cfg=await getJSON('/api/gallery?push=1').catch(()=>null);if(!cfg||!cfg.enabled||!cfg.publicKey)throw 'নোটিফিকেশন এখনো চালু করা হয়নি';
+   const perm=ask||Notification.permission==='granted'?ask||'granted':await Notification.requestPermission();cpush.denied=perm==='denied';
    if(perm!=='granted')throw 'অনুমতি দেওয়া হয়নি';
    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(cfg.publicKey)});
-   const r=await postJSON('/api/gallery?push=1',{action:'subscribe',sub:sub.toJSON(),kinds:['chat'],dev:chatDev()});
+   const r=await postJSON('/api/gallery?push=1',{action:'subscribe',sub:sub.toJSON(),kinds:IOS?['chat','doc','ready','news']:['chat'],dev:chatDev()});
    if(!r.ok)throw r.error||'চালু করা যায়নি, আবার চেষ্টা করুন';localStorage.setItem('fn_chat_push','1');cpush.on=true;toast('নোটিফিকেশন চালু হয়েছে')}}
  catch(e){if(typeof e==='string')toast(e);else toast('চালু করা যায়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।')}
  cpush.busy=false;paintPush()}

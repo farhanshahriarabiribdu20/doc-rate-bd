@@ -29,18 +29,21 @@ export async function ticketOk(id, ticket) {
 }
 export const ticketDrop = (ticket) => delDocs([`gl/t-${ticket}.json`]).catch(() => {});
 
-const page = (res, ok, msg) => {
+// Android goes back to the app by its own address; an iPhone or a computer has none: the page itself returns to /app, which goes on by itself
+const page = (res, ok, msg, req) => {
+  const droid = /Android/i.test(String(req?.headers?.['user-agent'] || ''));
+  const back = droid ? 'fosholnexa://auth' : '/app';
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.status(200).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FosholNexa</title><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f4f8f1"><div style="font-size:56px">${ok ? '✅' : '⚠️'}</div><h2 style="color:${ok ? '#1b5e20' : '#b71c1c'}">${msg}</h2><p>${ok ? 'এবার ফসল নেক্সা অ্যাপে ফিরে যান, সেখানে নিজে থেকেই এগোবে।' : 'অ্যাপে ফিরে আবার চেষ্টা করুন।'}</p>${ok ? '<p><a href="fosholnexa://auth" style="display:inline-block;background:#0f5223;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:bold">অ্যাপে ফিরে যান</a></p><script>try{if(window.opener)window.close()}catch(e){}setTimeout(function(){try{location.href="fosholnexa://auth"}catch(e){}},900)</script>' : ''}</body>`);
+  res.status(200).send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FosholNexa</title><body style="font-family:sans-serif;text-align:center;padding:48px 20px;background:#f4f8f1"><div style="font-size:56px">${ok ? '✅' : '⚠️'}</div><h2 style="color:${ok ? '#1b5e20' : '#b71c1c'}">${msg}</h2><p>${ok ? 'এবার ফসল নেক্সা অ্যাপে ফিরে যান, সেখানে নিজে থেকেই এগোবে।' : 'অ্যাপে ফিরে আবার চেষ্টা করুন।'}</p>${ok || !droid ? `<p><a href="${back}" style="display:inline-block;background:#0f5223;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;font-weight:bold">অ্যাপে ফিরে যান</a></p>` : ''}${ok ? `<script>try{if(window.opener)window.close()}catch(e){}setTimeout(function(){try{location.href="${back}"}catch(e){}},900)</script>` : ''}</body>`);
 };
 
 const picOf = (c) => { const u = String((c && c.picture) || ''); return /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[\w\-\/.=%]{5,300}$/i.test(u) ? u : ''; };
 
 async function callback(req, res) {
   const { code, state, error } = req.query || {};
-  if (!googleReady()) return page(res, false, 'Google লগইন এখন চালু নেই');
-  if (error || !V_RE.test(String(state || '')) || typeof code !== 'string' || code.length > 2000) return page(res, false, 'Google লগইন হয়নি');
-  if (tooMany(`c${ipOf(req)}`, 300)) return page(res, false, 'অনেকবার চেষ্টা হয়েছে, একটু পরে করুন');
+  if (!googleReady()) return page(res, false, 'Google লগইন এখন চালু নেই', req);
+  if (error || !V_RE.test(String(state || '')) || typeof code !== 'string' || code.length > 2000) return page(res, false, 'Google লগইন হয়নি', req);
+  if (tooMany(`c${ipOf(req)}`, 300)) return page(res, false, 'অনেকবার চেষ্টা হয়েছে, একটু পরে করুন', req);
   try {
     const { id: cid, secret } = cfg();
     const r = await fetch(process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token', {
@@ -53,14 +56,14 @@ async function callback(req, res) {
     const p = String(j.id_token || '').split('.')[1];
     const c = p ? JSON.parse(Buffer.from(p, 'base64url').toString('utf8')) : null;
     const okIss = c && (c.iss === 'https://accounts.google.com' || c.iss === 'accounts.google.com');
-    if (!r.ok || !c || !okIss || c.aud !== cid || !(c.exp * 1000 > Date.now()) || !(c.email_verified === true || c.email_verified === 'true') || !c.email) return page(res, false, 'Google লগইন যাচাই হয়নি');
+    if (!r.ok || !c || !okIss || c.aud !== cid || !(c.exp * 1000 > Date.now()) || !(c.email_verified === true || c.email_verified === 'true') || !c.email) return page(res, false, 'Google লগইন যাচাই হয়নি', req);
     const id = 'g-' + sha('fn-pf-g-v1:' + String(c.email).toLowerCase().trim()).slice(0, 32);
     const name = String(c.given_name || c.name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     await putDoc(`gl/${state}.json`, { id, name, pic: picOf(c), t: Date.now() });
-    return page(res, true, 'Google লগইন হয়েছে');
+    return page(res, true, 'Google লগইন হয়েছে', req);
   } catch (err) {
     console.error('google callback failed', err);
-    return page(res, false, 'এখন সমস্যা হচ্ছে');
+    return page(res, false, 'এখন সমস্যা হচ্ছে', req);
   }
 }
 
