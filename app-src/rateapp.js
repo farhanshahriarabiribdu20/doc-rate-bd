@@ -5,7 +5,7 @@
 const RA_KEY='fn_rate',raOk=()=>{try{return !!(window.FNApp&&typeof FNApp.appVersion==='function'&&FNApp.appVersion()>=29)}catch(e){return false}};
 const raGet=()=>{const o=store(RA_KEY,{});return o&&typeof o==='object'?{d:Array.isArray(o.d)?o.d:[],last:Number(o.last)||0,n:Number(o.n)||0,done:!!o.done}:{d:[],last:0,n:0,done:false}};
 function raDay(){if(!raOk()||!PF.local)return;const o=raGet(),t=dhakaDay();if(!o.done&&!o.d.includes(t)){o.d=[...o.d,t].slice(-5);keep(RA_KEY,o)}}
-const raFree=()=>view==='home'&&!document.hidden&&!ask&&!gate&&!shot&&!document.querySelector('#askbox,#pcSheet,#bkShare,#drawer.open')&&!/\b(gated|admopen|typing|offline)\b/.test(document.body.className);
+const raFree=()=>view==='home'&&!document.hidden&&!ask&&!gate&&!shot&&!document.querySelector('#askbox,#locbox,#iosbox,#pcSheet,#bkShare,#drawer.open')&&!/\b(gated|admopen|typing|offline)\b/.test(document.body.className);
 function raAsk(){if(!raOk()||!PF.local||!raFree())return;const o=raGet();if(o.done||o.n>=3||o.d.length<3||Date.now()-o.last<14*864e5)return;
  o.last=Date.now();o.n++;keep(RA_KEY,o);
  const d=document.createElement('div');d.id='askbox';d.className='rabox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Play Store রেটিং');

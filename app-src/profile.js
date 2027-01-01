@@ -87,7 +87,7 @@ const pfDial=c=>c==='বাংলাদেশ'?'88':(GEOBY[c]||['','',''])[2];
 window.pfCtrySet=()=>{const c=$('#pfCtry').value,d=pfDial(c),m=$('#pfMob'),known=PH_CC.some(x=>x[0]===d);$('#pfDistW').innerHTML=pfRegF(c,'');
  if((m.value&&$('#pfCc').value==='88'&&pfMobV())||$('#pfCc').value===d)return pfChk();m.value=known?'':d;$('#pfCc').value=known?d:'';pfCcSet()};
 window.pfCcSet=()=>{const c=$('#pfCc').value;$('#pfCcT').textContent='+'+c;$('#pfMob').placeholder=pfMobPh(c);pfChk()};
-const pfRegF=(c,r)=>{const l=c==='বাংলাদেশ'?'জেলা':'রাজ্য / প্রদেশ';return GEOBY[c]&&!GEOBY[c][3]?'':`<div class="pfbf"><span>${l}</span><select id="pfDist" aria-label="${l}" onchange="pfChk()">${geoRegions(c,r)}</select><i class="pfok" aria-hidden="true">✓</i></div>`};
+const pfRegF=(c,r)=>{const l=c==='বাংলাদেশ'?'জেলা':'রাজ্য / প্রদেশ';return GEOBY[c]&&!GEOBY[c][3]?'':`<div class="pfbf"><span>${l}</span><select id="pfDist" aria-label="${l}" onchange="pfChk()">${geoRegions(c,r)}</select><i class="pfok" aria-hidden="true">✓</i></div>${pfGpsBtn(c)}`};
 const pfDistF=(cur)=>{const [c0,r0]=geoSplit(cur),c=PF.v.ctry||c0||'বাংলাদেশ',r=PF.v.ctry?PF.v.dist||'':r0;
  return `<div class="pfbf vok"><span>দেশ</span><select id="pfCtry" aria-label="দেশ" onchange="pfCtrySet()">${geoCountries(c)}</select><i class="pfok" aria-hidden="true">✓</i></div><div id="pfDistW">${pfRegF(c,r)}</div>`};
 const pfDistV=()=>geoJoin(($('#pfCtry')||{}).value||'',($('#pfDist')||{}).value||'');
