@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Ban, CalendarDays, Check, Loader2, MapPin, Phone, RefreshCw, Trash2, Truck, X } from 'lucide-react';
 import { ordersAdmin } from '../services/api';
 
-const BREED = { broiler: 'ব্রয়লার', layer: 'লেয়ার', sonali: 'সোনালী', color: 'কালার', classic: 'ক্লাসিক', hybrid: 'হাইব্রিড' }; // = ORDER_BREEDS in api/_orders.js
+const BREED = { broiler: 'ব্রয়লার', layer: 'লেয়ার', cock: 'কক', color: 'কালার', classic: 'সোনালী ক্লাসিক', hybrid: 'সোনালী হাইব্রিড', sonali: 'সোনালী' }; // = ORDER_BREEDS in api/_orders.js (সোনালী: old orders)
+const GRADE = { A: 'এ গ্রেড', M: 'মিডিয়াম', 'B+': 'বি প্লাস' };
+const kind = (x) => [GRADE[x.g], x.c].filter(Boolean).join(' · ');
 const ST = { new: ['নতুন', 'bg-red-600 text-white'], ok: ['নিশ্চিত', 'bg-emerald-600 text-white'], done: ['ডেলিভারি হয়েছে', 'bg-slate-200 text-slate-700'], no: ['বাতিল', 'bg-slate-200 text-slate-600'] };
 const FILTERS = [['new', 'নতুন'], ['ok', 'নিশ্চিত'], ['done', 'ডেলিভারি'], ['no', 'বাতিল'], ['all', 'সব']];
 const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
@@ -30,9 +32,9 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
   };
   const items = data?.items || [];
   const shown = items.filter((o) => f === 'all' || o.st === f);
-  // what has to be delivered from today on, per day and breed
+  // what has to be delivered from today on, per day and breed + grade + company
   const need = {};
-  items.filter((o) => (o.st === 'new' || o.st === 'ok') && o.day >= data.today).forEach((o) => { const d = (need[o.day] ||= {}); o.items.forEach((x) => { d[x.b] = (d[x.b] || 0) + x.q; }); });
+  items.filter((o) => (o.st === 'new' || o.st === 'ok') && o.day >= data.today).forEach((o) => { const d = (need[o.day] ||= {}); o.items.forEach((x) => { const k = [BREED[x.b] || x.b, kind(x)].filter(Boolean).join(' · '); d[k] = (d[k] || 0) + x.q; }); });
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -45,7 +47,7 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
         <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-3 space-y-2">
           <p className="text-sm font-black text-slate-800">কোন দিন কত বাচ্চা লাগবে (নতুন ও নিশ্চিত)</p>
           {Object.keys(need).sort().map((d) => (
-            <div key={d} className="text-sm text-slate-800 border-t border-emerald-200 pt-2"><b>{day(d)}</b><br />{Object.entries(need[d]).map(([b, q]) => `${BREED[b] || b} ${bn(q)}`).join(' · ')}</div>
+            <div key={d} className="text-sm text-slate-800 border-t border-emerald-200 pt-2"><b>{day(d)}</b>{Object.entries(need[d]).map(([k, q]) => <div key={k} className="flex justify-between gap-3 py-0.5"><span className="break-words min-w-0">{k}</span><b className="whitespace-nowrap">{bn(q)} পিস</b></div>)}</div>
           ))}
         </div>
       )}
@@ -59,7 +61,7 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
       {shown.map((o) => (
         <div key={o.id} className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
           <div className="flex items-start justify-between gap-2"><b className="text-base text-slate-900 break-words min-w-0">{o.n}</b><span className={`px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap ${(ST[o.st] || ST.new)[1]}`}>{(ST[o.st] || ST.new)[0]}</span></div>
-          <ul className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">{o.items.map((x) => <li key={x.b} className="flex justify-between py-1 text-sm font-bold text-slate-900"><span>{BREED[x.b] || x.b}</span><span>{bn(x.q)} পিস</span></li>)}</ul>
+          <ul className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">{o.items.map((x) => <li key={x.b} className="flex justify-between gap-3 py-1 text-sm font-bold text-slate-900"><span className="break-words min-w-0">{BREED[x.b] || x.b}{kind(x) && <span className="block text-xs text-slate-600">{kind(x)}</span>}</span><span className="whitespace-nowrap">{bn(x.q)} পিস</span></li>)}</ul>
           <p className="flex items-center gap-2 text-sm font-bold text-slate-800"><CalendarDays className="w-4 h-4 shrink-0 text-emerald-700" /> {day(o.day)}</p>
           <p className="flex items-start gap-2 text-sm text-slate-700"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-emerald-700" /> <span className="break-words min-w-0">{[o.ad, o.dt].filter(Boolean).join(', ')}</span></p>
           {o.note && <p className="text-sm text-slate-700 bg-slate-50 rounded-lg p-2 break-words whitespace-pre-wrap">{o.note}</p>}
