@@ -83,7 +83,7 @@ function tileBadge(k){let n=0;if(k==='remind')n=dueTasks().length;else if(k==='b
 function tilesHtml(){let t;try{t=(JSON.parse(localStorage.getItem('fn_pf')||'null')||{}).type}catch(e){}const top=TILE_TOP[t]||TILE_TOP.farmer,by=Object.fromEntries(TILES.map(x=>[x[0],x]));
  const wide=top.includes('guide')?'batch':'guide',first=top.map(k=>by[k]).filter(Boolean),rest=TILES.filter(x=>!top.includes(x[0])&&x[0]!==wide);
  const one=(x,c)=>x[0]==='tools'?`<a class="tile" href="/app/tools.html">${img(x[1])}${x[2]}</a>`:`<button class="tile${c===true?' gdt':''}" data-go="${x[0]}">${tileBadge(x[0])}${img(x[1])}${x[2]}</button>`;
- return `<div class="grid3">${one(by[wide],true)}${first.map(one).join('')}${rest.map(one).join('')}</div>`}
+ return `<div class="grid3">${wide==='guide'?one(by.guide,true):''}${first.map(one).join('')}${rest.map(one).join('')}</div>`}
 const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div>${fdBar()}</header><main><div id="noteBar"></div>
