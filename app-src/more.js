@@ -172,7 +172,7 @@ let exitArm=0;
 function exitToast(){let t=document.getElementById('exitToast');if(!t){t=document.createElement('div');t.id='exitToast';t.className='exit-toast';t.textContent='আবার পেছনে চাপলে অ্যাপ বন্ধ হবে';document.body.appendChild(t)}t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 window.fnBack=()=>{if(admBack())return true;
  const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
- if(document.getElementById('iosbox')){iosX();return true}const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
+ if(document.getElementById('locbox')){A.locX();return true}if(document.getElementById('iosbox')){iosX();return true}const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
  if(document.getElementById('pcSheet')){pcClose();return true}if(document.getElementById('bkShare')){bkShareX();return true}
  if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
