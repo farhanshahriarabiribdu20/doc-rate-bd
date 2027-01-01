@@ -134,7 +134,7 @@ export default async function handler(req, res) {
       const next = { ...doc, ls: body.on ? 1 : 0, ...(body.cl === undefined ? {} : { cl: body.cl ? 1 : 0 }) };
       if (!body.on) delete next.cl;
       if (!!doc.ls !== !!next.ls || !!doc.cl !== !!next.cl) await putDoc(path, next);
-      await dirSync(body.id, next);
+      await dirSync(body.id, next, body.cl === undefined ? undefined : !!body.cl);
       return res.status(200).json({ success: true, ls: next.ls });
     }
     if (act === 'login' || act === 'put' || act === 'del') {
