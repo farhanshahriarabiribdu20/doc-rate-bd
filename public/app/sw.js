@@ -1,6 +1,6 @@
 // FosholNexa farmer app (/app only). Network first so updates arrive; cached copy opens it offline.
 // Rate pictures already seen are kept on the phone; the app keeps the picture list itself.
-const CACHE = 'fnapp-a8a94041';
+const CACHE = 'fnapp-7bfd1812';
 const PICS = 'fnapp-pics';
 const PICS_KEEP = 30;
 const SHELL = ['/app', '/app/tools.html', '/app/manifest.webmanifest', '/app/icon-192.png'];
@@ -47,13 +47,18 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil((async () => {
     // the chat is already on the screen: a notification would only repeat it
-    if (/^fn-chat/.test(d.tag || '') && (await self.clients.matchAll({ type: 'window' })).some((c) => c.visibilityState === 'visible')) return;
+    // (not on an iPhone: Apple takes the permission away from an app that gets a push without showing it)
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Safari/.test(navigator.userAgent) && !/Chrom|Android|Edg/.test(navigator.userAgent));
+    if (!apple && /^fn-chat/.test(d.tag || '') && (await self.clients.matchAll({ type: 'window' })).some((c) => c.visibilityState === 'visible')) return;
     await self.registration.showNotification(d.title || 'FosholNexa', { body: d.body || '', icon: '/app/icon-192.png', badge: '/app/icon-192.png', tag: d.tag || 'fn-chat', renotify: true, lang: 'bn', data: { url: d.url || '/app' } });
   })());
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const target = new URL((e.notification.data && e.notification.data.url) || '/app', self.location.origin);
+  // rate notifications carry the website's address: open the app's own rate screen
+  const tab = target.pathname === '/' && /^(doc|ready)$/.exec(target.searchParams.get('tab') || '');
+  if (tab) { target.pathname = '/app'; target.search = ''; target.hash = `rates-${tab[1]}`; }
   if (target.origin !== self.location.origin || !target.pathname.startsWith('/app')) return;
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });

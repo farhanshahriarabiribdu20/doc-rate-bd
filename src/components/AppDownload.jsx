@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import NewBadge from './NewBadge';
 import { updateTime } from '../data/siteUpdates';
+import { isIOS } from '../utils/push';
 
 // The Android app is on Google Play (production since 25 Dec 2026). No API call, no storage use.
 // The banner blinks "এখন Play Store-এ" until this browser taps the button once (localStorage fn_play_seen).
@@ -15,6 +16,7 @@ const STEPS = [
 ];
 
 export default function AppDownload() {
+  const ios = isIOS(); // an iPhone has no Play Store: there the button opens the web app with the "Add to Home Screen" steps (/app#ios)
   const [fresh, setFresh] = useState(() => !playSeen());
   const opened = () => { try { localStorage.setItem('fn_play_seen', '1'); } catch { /* private mode */ } setFresh(false); };
   return (
@@ -27,7 +29,7 @@ export default function AppDownload() {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 className="text-base font-extrabold leading-tight text-white sm:text-lg">ফসলনেক্সা খামারি অ্যাপ</h3>
-              {fresh ? (
+              {fresh && !ios ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow" role="status">
                   <span className="h-2 w-2 rounded-full bg-white" style={{ animation: 'fnApkDot 1s ease-in-out infinite' }} aria-hidden="true" />
                   এখন Play Store-এ
@@ -40,20 +42,20 @@ export default function AppDownload() {
 
         <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <a
-            href={PLAY_URL}
-            target="_blank"
+            href={ios ? '/app#ios' : PLAY_URL}
+            target={ios ? undefined : '_blank'}
             rel="noopener"
-            onClick={opened}
+            onClick={ios ? undefined : opened}
             className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-400 px-6 py-3.5 text-sm font-black shadow-lg shadow-black/20 transition hover:from-amber-200 hover:to-amber-300 active:scale-[.98] sm:min-w-[250px]"
             style={{ color: '#1a1a1a' }}
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M6 3.6v16.8c0 .8.9 1.3 1.6.9l13.6-8.4c.7-.4.7-1.4 0-1.8L7.6 2.7C6.9 2.3 6 2.8 6 3.6z" /></svg>
-            Play Store থেকে ইনস্টল করুন
+            {ios ? 'আইফোনে অ্যাপ বসান' : <><svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M6 3.6v16.8c0 .8.9 1.3 1.6.9l13.6-8.4c.7-.4.7-1.4 0-1.8L7.6 2.7C6.9 2.3 6 2.8 6 3.6z" /></svg>
+            Play Store থেকে ইনস্টল করুন</>}
           </a>
-          <p className="text-[11px] leading-relaxed text-emerald-200 sm:pl-1">অ্যান্ড্রয়েড ৭ বা নতুন ফোনে চলে · হালকা ও সম্পূর্ণ ফ্রি</p>
+          <p className="text-[11px] leading-relaxed text-emerald-200 sm:pl-1">{ios ? 'সম্পূর্ণ ফ্রি' : 'অ্যান্ড্রয়েড ৭ বা নতুন ফোনে চলে · হালকা ও সম্পূর্ণ ফ্রি'}</p>
         </div>
 
-        <details className="group mt-4 rounded-2xl border border-white/10 bg-black/15">
+        {!ios && <details className="group mt-4 rounded-2xl border border-white/10 bg-black/15">
           <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-3 text-xs font-extrabold text-white">
             <span>🔄 আগে এই সাইট থেকে অ্যাপ নামিয়েছিলেন?</span>
             <span className="text-emerald-200 transition group-open:rotate-180" aria-hidden="true">▾</span>
@@ -66,11 +68,11 @@ export default function AppDownload() {
               </li>
             ))}
           </ol>
-        </details>
+        </details>}
 
-        <p className="mt-3 text-xs text-emerald-100">
-          আইফোন? <a href="/app" className="font-bold underline underline-offset-2" style={{ color: '#fde68a' }}>এখানে অ্যাপ খুলুন</a>, তারপর শেয়ার বোতাম থেকে "Add to Home Screen" দিন।
-        </p>
+        {!ios && <p className="mt-3 text-xs text-emerald-100">
+          আইফোন? <a href="/app#ios" className="font-bold underline underline-offset-2" style={{ color: '#fde68a' }}>এখানে অ্যাপ খুলুন</a>, তারপর শেয়ার বোতাম থেকে "Add to Home Screen" দিন।
+        </p>}
       </div>
     </section>
   );

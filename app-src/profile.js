@@ -138,9 +138,11 @@ Object.assign(A,{
  pfOpen(){if(PF.mode!=='recshow'&&!PF.g){PF.mode='menu';PF.err=''}pfGLoad();go('profile')},
  async pfGoogle(){if(PF.gb)return;
   if(PF.nat===1&&PF.cid&&window.FNApp&&typeof FNApp.googleSignIn==='function'){PF.gb=1;render();try{FNApp.googleSignIn(PF.cid);return}catch(e){PF.gb=0;PF.nat=0}}
-  PF.gb=1;let pw=null;if(!window.FNApp){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
+  PF.gb=1;let pw=null;if(!window.FNApp&&!IOS){try{pw=window.open('about:blank','fnauth','width=480,height=680')}catch(e){}}const v=cbHex(crypto.getRandomValues(new Uint8Array(16)));
   try{const r=await postJSON(GLU,{action:'start',v},15000);if(!r.ok||!r.url){if(pw)pw.close();PF.gb=0;const off=r.ok&&r.enabled===false;if(off)PF.gcfg=false;render();return toast(off?'এখন Google লগইন চালু নেই':'নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}
-   PF.gw=1;glKeep(v);render();openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
+   PF.gw=1;glKeep(v);render();
+   // iPhone: a second window is blocked or loses the way back; the page itself goes to Google and glResume() goes on when it returns to /app
+   if(IOS){location.href=r.url;return pfGPoll(v,Date.now())}openAuth(r.url,pw);pfGPoll(v,Date.now())}catch(e){if(pw)pw.close();PF.gb=0;toast('নেট বা সার্ভারে সমস্যা, আবার চেষ্টা করুন')}},
  pfEye(el){const i=document.getElementById(el.dataset.id);if(!i)return;const sh=i.type==='password';i.type=sh?'text':'password';el.textContent=sh?'🙈':'👁';el.setAttribute('aria-label',sh?'পিন লুকান':'পিন দেখুন')},
  pfGCancel(){glDrop();PF.g=null;PF.gw=0;PF.gb=0;PF.mode='menu';render()},
  pfMode(e){pfKeep();PF.mode=e.dataset.m;PF.err='';render()},
@@ -229,7 +231,7 @@ function lgScreen(){
  <h1 class="lgt">ফসল নেক্সা <b>BD</b></h1><p class="lgtag">সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি</p>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
  :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${PF.gb?'':G_SVG}${PF.gb?'<span class="lgspin sm"></span><span>খোলা হচ্ছে…</span>':'<span>Google দিয়ে চালিয়ে যান</span>'}</button>`}
- ${wait?'':'<button class="lgskip" data-act="lgBrowse">লগ ইন ছাড়াই প্রবেশ করুন</button>'}
+ ${wait?'':`${IOS&&!iosApp()?'<button class="lgios" data-act="iosGuide">আগে আইফোনে অ্যাপ বসান</button>':''}<button class="lgskip" data-act="lgBrowse">লগ ইন ছাড়াই প্রবেশ করুন</button>`}
  <div class="lgfeat"><span>${img('tag')}বাজার দর</span><span>${img('clip')}ব্যাচের হিসাব</span><span>${img('market')}কেনা-বেচা</span></div>
  <a class="lghelp" href="https://wa.me/88${typeof HOTLINE==='string'?HOTLINE:'01790220686'}" target="_blank" rel="noopener">লগইনে সমস্যা? WhatsApp-এ জানান</a>
 </div></div>`}
