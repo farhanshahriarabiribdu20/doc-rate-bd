@@ -89,7 +89,7 @@ def rate_rules():
 def tool_list():
     l=re.findall(r"\{ id: '(\w+)', label: '([^']+)', icon: \w+, desc: '([^']+)'",rd('../src/components/FarmTools.jsx'));assert len(l)>=12,'FarmTools.jsx: TOOLS not readable'
     return 'const FD_TOOLS='+json.dumps(l,ensure_ascii=False)+';\n'
-modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','geo.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','videos.js','today.js','quiz.js','directory.js','find.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js'])
+modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','geo.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','chatask.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','videos.js','today.js','quiz.js','directory.js','find.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js'])
 def own_books():
     # ids of the books built into the app (same rule as booksoc.js): likes, comments and the reader count accept them without an admin entry
     out=[]

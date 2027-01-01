@@ -202,7 +202,7 @@ async function closeQ(req, res, body) {
   if (voteTooMany(`d${dev}`) || voteTooMany(`i${ipHash(ipOf(req))}`, 200)) return res.status(429).json({ success: false, error: 'একটু থামুন' });
   const key = `${PREFIX}${id}`;
   const msg = await getDoc(key);
-  if (!msg || typeof msg.text !== 'string' || !msg.q) return res.status(404).json({ success: false, error: 'প্রশ্নটি আর নেই' });
+  if (!msg || typeof msg.text !== 'string' || msg.re || msg.mod) return res.status(404).json({ success: false, error: 'প্রশ্নটি আর নেই' });
   if (!(msg.dev && msg.dev === dev) && !(await isAdminPhone(body.gid, body.gauth))) return res.status(403).json({ success: false, error: 'শুধু নিজের প্রশ্ন শেষ করা যায়' });
   if (!msg.dn) {
     await putDoc(key, { ...msg, dn: 1 });
