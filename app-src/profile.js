@@ -221,10 +221,10 @@ function lgScreen(){
  <h1 class="lgt">ফসল নেক্সা <b>BD</b></h1><p class="lgtag">সঠিক তথ্য, সচেতন খামারি, সমৃদ্ধ কৃষি</p>
  ${wait?`<div class="lgwait"><span class="lgspin"></span><div><b>Google-এর পেজে লগইন শেষ করুন</b><small>শেষ হলে এখানে নিজে নিজে ফিরে আসবে</small></div></div><button class="lgcancel" data-act="pfGCancel">বাতিল করুন</button>`
  :`<button class="lggbtn" data-act="pfGoogle" ${PF.gb?'disabled':''}>${PF.gb?'':G_SVG}${PF.gb?'<span class="lgspin sm"></span><span>খোলা হচ্ছে…</span>':'<span>Google দিয়ে চালিয়ে যান</span>'}</button>`}
- ${wait?'':'<button class="lgskip" data-act="lgBrowse">আগে ঘুরে দেখি</button>'}
+ ${wait?'':'<button class="lgskip" data-act="lgBrowse">লগ ইন ছাড়াই প্রবেশ করুন</button>'}
  <div class="lgfeat"><span>${img('tag')}বাজার দর</span><span>${img('clip')}ব্যাচের হিসাব</span><span>${img('market')}কেনা-বেচা</span></div>
  <a class="lghelp" href="https://wa.me/88${typeof HOTLINE==='string'?HOTLINE:'01790220686'}" target="_blank" rel="noopener">লগইনে সমস্যা? WhatsApp-এ জানান</a>
 </div></div>`}
 
-// "আগে ঘুরে দেখি": the app opens without a profile for this visit only; the sign-in screen comes back the next time the app is opened
+// "লগ ইন ছাড়াই প্রবেশ করুন": the app opens without a profile for this visit only; the sign-in screen comes back the next time the app is opened
 Object.assign(A,{lgBrowse(){LG.browse=1;go('home')}});
