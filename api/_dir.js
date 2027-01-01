@@ -20,7 +20,7 @@ import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { clean, dtOf, phOf, pubId, maskPhone, authProfile } from './_dirlib.js';
-import { telPath } from './_network.js';
+import { netTel } from './_network.js';
 
 const PATH = 'dir.json';
 const TRAP = 'dir-traps.json'; // who opened a trap row's number: [{ i, who, t }] (max 50)
@@ -89,7 +89,7 @@ async function reveal(req, res, body) {
   const d = await load();
   const x = d.items.find((y) => y.i === String(body.to || ''));
   let p = x && isOpen(x) ? x.p : '';
-  if (!p && /^p-[a-f0-9]{16}$/.test(String(body.to || ''))) p = phOf((await getDoc(telPath(body.to)))?.p); // somebody of the network who said yes (api/_network.js)
+  if (!p && /^p-[a-f0-9]{16}$/.test(String(body.to || ''))) p = await netTel(body.to); // somebody of the network who said yes (api/_network.js)
   if (!p) return res.status(404).json({ success: false, error: 'not found' });
   reveals.set(body.id, { day, n: used + 1 });
   if (x?.k) { // a trap row: remember who opened it (rare, 1 small write)

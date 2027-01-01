@@ -1,18 +1,20 @@
 // "ফসল নেক্সা নেটওয়ার্ক" (owner, 2 Jan 2027): everybody with a profile in the app, by kind, place and name. Reached as /api/rate-submissions?nw=1 (no new function). Supabase only, no Blob.
 //   GET                                                   -> {total, counts:{farmer:n,...}}   only numbers, public, edge cached 10 min
 //   POST {action:'list', id, auth, t, d, q, p}            -> {items:[{id,n,t,d,co,j,c,v,me}], more}   30 a page, newest first; login needed, so nobody outside can copy the list
-//   POST {action:'mine', id, auth}                        -> {show, tel, asked, dir}
+//   POST {action:'mine', id, auth}                        -> {show, tel, can, asked, dir}   can 1 = a kind whose number may be shown
 //   POST {action:'set',  id, auth, show:0|1, tel:0|1}     my own row: hide me / show my number
 //   POST {action:'hide', id, auth, to}                    admin Gmail only: take a false name out (that person can not put himself back)
 // There is no second list: it reads the profiles (pf/…) themselves, a few fields each, never the accounts. Flags there: nh 1 = hides himself, 2 = hidden by the admin; nc 1 / 0 = number yes / no.
 // A number is NEVER in an answer here. It is opened one at a time through ?dir=1 {action:'tel'} (login, 25 a day), and only when its owner said yes: then a small row
-// nettel/<public id>.json {p} exists (or the dealer / paikar list already had that yes).
+// nettel/<public id>.json {p,k} exists (or the dealer / paikar list already had that yes). Only dealers, paikars and vets (owner, 2 Jan 2027): everybody else's number stays hidden here,
+// whatever he answered before.
 import { getDoc, putDoc, delDocs, queryFields, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
 import { authProfileLite, pubId, clean, dtOf, phOf } from './_dirlib.js';
 import { isGoogleAdmin } from './_adminGoogle.js';
 
 const TYPES = ['farmer', 'dealer', 'paikar', 'company', 'vet', 'visitor'];
+const TEL_TYPES = ['dealer', 'paikar', 'vet'];
 const PAGE = 30;
 const PUB_RE = /^p-[a-f0-9]{16}$/;
 export const telPath = (pub) => `nettel/${pub}.json`;
@@ -27,8 +29,8 @@ const dirOpen = (x) => !!x && !!x.cl && (!x.s || !!x.o); // = isOpen in _dir.js
 export async function netSync(profileId, doc) {
   try {
     const path = telPath(pubId(profileId));
-    const p = doc && doc.nc === 1 && !doc.nh ? phOf(doc.ph) : '';
-    if (p) await putDoc(path, { p }); else await delDocs([path]);
+    const p = doc && doc.nc === 1 && !doc.nh && TEL_TYPES.includes(doc.k) ? phOf(doc.ph) : '';
+    if (p) await putDoc(path, { p, k: doc.k }); else await delDocs([path]);
   } catch (err) { console.error('network sync failed', err); }
 }
 
@@ -44,6 +46,13 @@ async function everybody(fresh) {
   all = { at: Date.now(), rows };
   return rows;
 }
+/** The number of somebody who said yes, '' otherwise (?dir=1 {action:'tel'}). Rows of the first hours have no kind: looked up once more. */
+export async function netTel(pub) {
+  const d = await getDoc(telPath(pub));
+  if (!d?.p) return '';
+  const k = d.k || (await everybody()).find((r) => pubId(idOf(r.path)) === pub)?.data.k;
+  return TEL_TYPES.includes(k) ? phOf(d.p) : '';
+}
 /** Is this public id a visible member? (private messages, api/_dm.js) */
 export const netHas = async (pub) => (await everybody()).some((r) => pubId(idOf(r.path)) === pub);
 
@@ -58,7 +67,7 @@ async function list(req, res, body) {
   const [rows, dir] = await Promise.all([queryFields('pf/', ['n', 'k', 'dt', 'cn', 'c', 'nc'], { where, order: 'data->>c.desc.nullslast', limit: PAGE + 1, offset: p * PAGE }), dirRows()]);
   const items = rows.slice(0, PAGE).map((r) => {
     const i = pubId(idOf(r.path)); const x = dir.get(i); const co = r.data.k === 'dealer' || r.data.k === 'company' ? clean(r.data.cn || x?.co, 40) : '';
-    return { id: i, n: clean(r.data.n, 40), t: TYPES.includes(r.data.k) ? r.data.k : 'visitor', d: dtOf(r.data.dt), j: Number(r.data.c) || 0, ...(co ? { co } : {}), ...(String(r.data.nc) === '1' || dirOpen(x) ? { c: 1 } : {}), ...(x?.v ? { v: 1 } : {}), ...(idOf(r.path) === body.id ? { me: 1 } : {}) };
+    return { id: i, n: clean(r.data.n, 40), t: TYPES.includes(r.data.k) ? r.data.k : 'visitor', d: dtOf(r.data.dt), j: Number(r.data.c) || 0, ...(co ? { co } : {}), ...(TEL_TYPES.includes(r.data.k) && (String(r.data.nc) === '1' || dirOpen(x)) ? { c: 1 } : {}), ...(x?.v ? { v: 1 } : {}), ...(idOf(r.path) === body.id ? { me: 1 } : {}) };
   }).filter((x) => x.n);
   return res.status(200).json({ success: true, items, more: rows.length > PAGE });
 }
@@ -83,12 +92,13 @@ export default async function networkHandler(req, res) {
       const doc = await getDoc(path);
       if (!doc) return res.status(404).json({ success: false, error: 'not found' });
       const x = (await dirRows()).get(pubId(body.id));
-      const view = (o) => ({ success: true, show: o.nh ? 0 : 1, ...(o.nh === 2 ? { adm: 1 } : {}), tel: o.nc === 1 || dirOpen(x) ? 1 : 0, dir: dirOpen(x) ? 1 : 0, asked: o.nc !== undefined || o.nh !== undefined || x ? 1 : 0 });
+      const can = TEL_TYPES.includes(doc.k);
+      const view = (o) => ({ success: true, show: o.nh ? 0 : 1, ...(o.nh === 2 ? { adm: 1 } : {}), can: can ? 1 : 0, tel: can && (o.nc === 1 || dirOpen(x)) ? 1 : 0, dir: dirOpen(x) ? 1 : 0, asked: o.nc !== undefined || o.nh !== undefined || x ? 1 : 0 });
       if (body.action === 'mine') return res.status(200).json(view(doc));
       if (tooMany(`s${body.id}`, 30)) return res.status(429).json({ success: false, error: 'অনেকবার বদলানো হয়েছে, একটু পরে চেষ্টা করুন' });
-      if (body.tel && !phOf(doc.ph)) return res.status(400).json({ success: false, error: 'আগে প্রোফাইলে মোবাইল নম্বর দিন' });
+      if (body.tel && can && !phOf(doc.ph)) return res.status(400).json({ success: false, error: 'আগে প্রোফাইলে মোবাইল নম্বর দিন' });
       const next = { ...doc };
-      if (body.tel !== undefined) next.nc = body.tel ? 1 : 0;
+      if (body.tel !== undefined) next.nc = body.tel && can ? 1 : 0;
       if (body.show !== undefined && doc.nh !== 2) { if (body.show) delete next.nh; else next.nh = 1; }
       if (next.nc !== doc.nc || next.nh !== doc.nh) { await putDoc(path, next); await netSync(body.id, next); if (next.nh !== doc.nh) all.at = 0; }
       return res.status(200).json(view(next));
