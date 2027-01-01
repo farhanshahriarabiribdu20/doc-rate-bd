@@ -519,6 +519,15 @@ export async function saveChickRates(key, rates) {
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Admin: no chick prices in the app today (true), or show them again (false). */
+export async function setChickOff(key, off) {
+  try {
+    const res = await fetch('/api/gallery?chick=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ off }) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, off: !!body?.off, error: body?.error || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Admin: the moving notice on the app's Home ('' hides it). */
 export async function saveAppNote(key, note) {
   try {

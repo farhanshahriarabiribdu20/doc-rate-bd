@@ -78,6 +78,9 @@ const dhakaDay = (ms) => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
 /** JSON with sorted keys. Supabase (jsonb) gives objects back in another key order, so plain JSON.stringify calls equal lists different. */
 export const stable = (x) => JSON.stringify(x ?? null, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((q) => [q, v[q]])) : v));
 
+/** The admin said "no chicks are sold today" (?chick=1 {off:true}): no automatic chick-price notification that day. Unreadable = not off. */
+export const chicksOff = async () => { try { return (await readFresh('chick-rates.json'))?.off === dhakaDay(Date.now()); } catch { return false; } };
+
 // The two rate notifications. The title is fixed here by kind and never comes from a form, so a ready-bird rate can not go out as a chick rate.
 const RATE = {
   doc: { title: '🐥 আজকের বাচ্চার (DOC) রেট এসেছে', url: '/?tab=doc', other: /রেডি|ready/i },
@@ -95,6 +98,7 @@ export const priceLine = (r) => Object.entries(NAMES).filter(([k]) => r?.[k] > 0
 export async function announceRate(kind, { body = '', manual = false } = {}) {
   const c = RATE[kind];
   if (!c) return { error: true };
+  if (kind === 'doc' && !manual && (await chicksOff())) return { skipped: 'off' };
   const text = clip(body, 160);
   return announce({ k: kind, title: c.title, body: text && !c.other.test(text) ? text : 'নতুন রেট দেখুন', url: c.url, manual, oncePerDay: true });
 }

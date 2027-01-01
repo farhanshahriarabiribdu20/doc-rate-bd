@@ -47,7 +47,7 @@ async function chickHandler(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
     // a note that could not be read is left out (never sent as empty): the app then keeps the one it has
     const [data, note] = await Promise.all([readFresh(CHICK_PATH), readFresh(NOTE_PATH).catch(() => undefined)]);
-    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, ...(note === undefined ? {} : { note: note?.text || '' }) });
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, off: data?.off || '', ...(note === undefined ? {} : { note: note?.text || '' }) });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;
@@ -56,6 +56,12 @@ async function chickHandler(req, res) {
     const text = noteClean(body.note), prev = await readFresh(NOTE_PATH);
     if (text !== (prev?.text || '')) await writeFresh(NOTE_PATH, { text, t: Date.now() }, prev?.v);
     return res.status(200).json({ success: true, note: text });
+  }
+  // "no chicks are sold today": off = that Dhaka day, so it ends by itself at midnight. The prices stay stored; saving a price also ends it.
+  if (typeof body?.off === 'boolean') {
+    const was = await readFresh(CHICK_PATH), off = body.off ? dhakaDay() : '';
+    if ((was?.off || '') !== off) await writeFresh(CHICK_PATH, { r: was?.r || {}, p: was?.p || {}, d: was?.d || '', t: Number(was?.t) || 0, off }, was?.v);
+    return res.status(200).json({ success: true, off });
   }
   const r = pickRates(body?.rates);
   if (!Object.keys(r).length) return res.status(400).json({ success: false, error: 'অন্তত একটা দর লিখুন' });

@@ -83,9 +83,9 @@ function fdStatic(){const o=[];
 function fdLive(){const o=[],s=NET.site.data,add=(...a)=>o.push(fdE(...a)),span=v=>{const lo=Math.min(...v),hi=Math.max(...v);return '৳'+fmt(lo)+(hi>lo?'–'+fmt(hi):'')},nd=d=>d===dhakaDay()?'আজকের':d?longDay(d).replace(/ \S+$/,'')+' তারিখের':'';
  // the admin's chick price box
  const c=NET.chick.data,cn={broiler:'ব্রয়লার',color:'কালার বার্ড',sonali:'সোনালী',layer:'লেয়ার',cock:'কক'};
- if(c&&c.d&&Date.parse(dhakaDay())-Date.parse(c.d)<3*864e5)for(const k in c.r)add('price',{color:'chick_color',cock:'chick_cock'}[k]||'chick_'+k,cn[k]+' বাচ্চা',nd(c.d)+' গড় দর',fdBird(k)+' '+BIRD_KW.doc,()=>go('rates','doc'),{r:'৳'+fmt(c.r[k]),u:'/পিস',w:.6});
+ if(c&&c.d&&!docOff()&&Date.parse(dhakaDay())-Date.parse(c.d)<3*864e5)for(const k in c.r)add('price',{color:'chick_color',cock:'chick_cock'}[k]||'chick_'+k,cn[k]+' বাচ্চা',nd(c.d)+' গড় দর',fdBird(k)+' '+BIRD_KW.doc,()=>go('rates','doc'),{r:'৳'+fmt(c.r[k]),u:'/পিস',w:.6});
  // the companies' chick prices, for the whole country or a zone that was typed
- if(s){const raw=SITE.applyUserDocRates(s.docRates,liveNow()?.doc,s.updatedAt),by={};
+ if(s&&!docOff()){const raw=SITE.applyUserDocRates(s.docRates,liveNow()?.doc,s.updatedAt),by={};
   for(const x of raw){const b=SITE.bnRate(x),g=dsGroup(x),v=pos(SITE.rateForRegion(x,'all'));if(!v)continue;(by[g]=by[g]||[]).push(v);
    add('price','chick',b.company,`${b.breed} বাচ্চা · ${nd(s.reportDate)}`,[x.companyEn,b.breed,x.breed,DS_GROUPS.find(y=>y[0]===g)[2],BIRD_KW.doc,'কোম্পানি'].join(' '),z=>{docZone=z?z.id:'';go('rates','doc');fdType('dsq',b.company)},{r:'৳'+fmt(v),u:'/পিস',z:z=>pos(SITE.rateForRegion(x,z.id))})}
   for(const [g,n,w] of DS_GROUPS)if(by[g])add('price','chick',n+' বাচ্চা, সব কোম্পানি',`${bn(by[g].length)}টি দর · ${nd(s.reportDate)}`,w+' '+BIRD_KW.doc,()=>{DS.next=g==='cockerel'?'':g;docZone='';go('rates','doc')},{r:span(by[g]),u:'/পিস',w:.4})}

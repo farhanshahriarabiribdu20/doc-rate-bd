@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Egg } from 'lucide-react';
-import { fetchChickRates, saveChickRates } from '../services/api';
+import { Loader2, Egg, EyeOff } from 'lucide-react';
+import { fetchChickRates, saveChickRates, setChickOff } from '../services/api';
 
 const ROWS = [['broiler', 'ব্রয়লার'], ['color', 'কালার'], ['sonali', 'সোনালী'], ['layer', 'লেয়ার (ঐচ্ছিক)'], ['cock', 'কক (ঐচ্ছিক)']];
 const input = 'w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500';
@@ -10,10 +10,12 @@ export default function ChickRatesCard({ adminKey, showToast }) {
   const [v, setV] = useState({ broiler: '', color: '', sonali: '', layer: '', cock: '' });
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState('');
+  const [off, setOff] = useState(false); // no chicks sold today: the app shows no chick price until midnight
   useEffect(() => {
     fetchChickRates().then((d) => {
       if (!d) return;
       setV((x) => ({ ...x, ...Object.fromEntries(Object.entries(d.r || {}).map(([k, n]) => [k, String(n)])) }));
+      setOff(!!d.off && d.off === new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10));
       if (d.d) setInfo(`শেষ দেওয়া: ${d.d}`);
     });
   }, []);
@@ -21,7 +23,13 @@ export default function ChickRatesCard({ adminKey, showToast }) {
     setBusy(true);
     const r = await saveChickRates(adminKey, v);
     setBusy(false);
-    if (r.ok) { showToast('✅ বাচ্চার দর সেভ হয়েছে, অ্যাপে এখনই দেখাবে'); setInfo('এইমাত্র সেভ হয়েছে'); } else showToast(r.error || 'সেভ হয়নি', 'error');
+    if (r.ok) { showToast('✅ বাচ্চার দর সেভ হয়েছে, অ্যাপে এখনই দেখাবে'); setInfo('এইমাত্র সেভ হয়েছে'); setOff(false); } else showToast(r.error || 'সেভ হয়নি', 'error');
+  };
+  const toggle = async () => {
+    setBusy(true);
+    const r = await setChickOff(adminKey, !off);
+    setBusy(false);
+    if (r.ok) { setOff(r.off); showToast(r.off ? '✅ আজ অ্যাপে বাচ্চার দর দেখাবে না' : '✅ বাচ্চার দর আবার দেখাবে'); } else showToast(r.error || 'সেভ হয়নি', 'error');
   };
   return (
     <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
@@ -38,6 +46,12 @@ export default function ChickRatesCard({ adminKey, showToast }) {
           {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} সেভ করুন
         </button>
         {info && <span className="text-[11px] text-slate-500">{info}</span>}
+      </div>
+      <div className="border-t border-amber-200 pt-3 space-y-2">
+        {off && <p className="text-xs font-black text-rose-700">আজ অ্যাপে বাচ্চার দর বন্ধ আছে। কাল নিজে থেকেই চালু হবে।</p>}
+        <button type="button" disabled={busy} onClick={toggle} className={`w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border font-black text-xs disabled:opacity-60 cursor-pointer ${off ? 'bg-emerald-700 border-emerald-700 text-white' : 'bg-white border-rose-300 text-rose-700'}`}>
+          {off ? 'আজ আবার দর দেখান' : <><EyeOff className="w-4 h-4" /> আজ বাচ্চা বিক্রি নেই, দর দেখাব না</>}
+        </button>
       </div>
     </div>
   );

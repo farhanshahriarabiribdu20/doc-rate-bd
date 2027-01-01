@@ -8,7 +8,7 @@ const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.
 const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="${on===orNo?'orHome':'orPick'}" data-id="${b[0]}" ${on===orNo?'':`aria-pressed="${on(b[0])}"`}>${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`,orNo=()=>false;
 const orHome=()=>`${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button>`; // the first tab of the Home card, chHome() in chicks.js
 const orRow=k=>OR.d.rows.find(r=>r.b===k&&!r.off);
-const orPrice=k=>{const c=NET.chick.data;return c&&c.d===dhakaDay()&&c.r[k]?`<small>আজকের দর ৳${fmt(c.r[k])}</small>`:''};
+const orPrice=k=>{const c=NET.chick.data;return c&&!docOff()&&c.d===dhakaDay()&&c.r[k]?`<small>আজকের দর ৳${fmt(c.r[k])}</small>`:''};
 const orRows=()=>OR.d.rows.filter(r=>!r.off).map(r=>{const b=orB(r.b);return `<div class="orline">${img(b[2])}<label for="o-${r.b}"><b>${b[1]}</b>${orPrice(r.b)}</label><input id="o-${r.b}" data-input="orq" data-b="${r.b}" inputmode="numeric" maxlength="9" value="${esc(r.q)}" placeholder="কত পিস?"></div>`}).join('');
 const orCard=o=>{const s=ORST[o.st]||ORST.new;return `<div class="card orc"><div class="lrow"><b>${longDay(o.day)}</b><em class="orst ${s[1]}">${s[0]}</em></div>${o.items.map(x=>`<div class="orit">${img(orB(x.b)[2])}<span>${orB(x.b)[1]}</span><b>${fmt(x.q)} পিস</b></div>`).join('')}<small>${esc([o.ad,o.dt].filter(Boolean).join(', '))}</small>${o.st==='new'?`<button class="see orx" data-act="orCancel" data-id="${o.id}">অর্ডার বাতিল করুন</button>`:''}</div>`};
 const orMine=()=>OR.list&&OR.list.length?`<h2>আমার অর্ডার</h2>${OR.list.slice(0,30).map(orCard).join('')}`:'';
