@@ -23,7 +23,7 @@ V.dmw=()=>head('বার্তা লিখুন','chat','dir')+`<main><div cl
  <textarea id="dmText" maxlength="300" rows="5" placeholder="${DM.re?'উত্তর লিখুন':'যেমন: ২০০০ বাচ্চা লাগবে, আজকের রেট কত?'}" aria-label="বার্তা"></textarea>
  <label class="pfls"><input type="checkbox" id="dmSp" ${DM.sp?'checked':''}> <span>আমার নম্বরও পাঠান (উনি কল করতে পারবেন)</span></label>
  <button class="btn gold" data-act="dmSend" ${DM.busy?'disabled':''}>${DM.busy?'পাঠানো হচ্ছে…':'পাঠান'}</button></div></main>`;
-V.inbox=()=>head('আমার বার্তা','chat','home')+'<main><div id="dmstat"></div><div id="dmlist" class="stack"></div></main>';
+V.inbox=()=>head('আমার বার্তা','mail','home')+'<main><div id="dmstat"></div><div id="dmlist" class="stack"></div></main>';
 function dmPaint(){if(view!=='inbox')return;
  if(!DM.enabled)return fill('#dmlist','<div class="card">বার্তা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(!dmAuth())return fill('#dmlist',empty('chat','বার্তা দেখতে প্রোফাইলে লগইন করুন',`<button class="btn gold" data-act="pfOpen">প্রোফাইল</button>`));
