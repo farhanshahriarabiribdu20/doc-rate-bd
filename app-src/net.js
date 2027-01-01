@@ -57,7 +57,8 @@ const SRC={
  // chick price per breed typed by the admin (Home card)
  chick:{u:'/api/gallery?chick=1',pick:j=>{const o=x=>{const r={};for(const k of ['broiler','color','sonali','layer','cock']){const n=Number(x&&x[k]);if(n>0&&n<5000)r[k]=n}return r};return {r:o(j.r),p:o(j.p),d:txt(j.d,10),t:ts(j.t),note:typeof j.note==='string'?j.note.slice(0,600):(NET.chick&&NET.chick.data?.note)||''}}},
  // ready-bird and egg price of the day (country average) typed by the admin in five boxes
- quick:{u:'/api/gallery?rq=1',pick:j=>{const o=x=>{const r={};for(const k of ['broiler','sonali','colorBird','eggBrown','eggWhite']){const n=Number(x&&x[k]);if(n>0&&n<=700)r[k]=n}return r};return {r:o(j.r),p:o(j.p),d:day(j.d),t:ts(j.t)}}},
+ quick:{u:'/api/gallery?rq=1',pick:j=>{const o=x=>{const r={};for(const k of ['broiler','sonali','colorBird','eggBrown','eggWhite']){const n=Number(x&&x[k]);if(n>0&&n<=700)r[k]=n}return r};const h={};for(const d of Object.keys(obj(j.h)).filter(isDate)){const r={};for(const k in obj(j.h[d])){const n=Number(j.h[d][k]);if(n>0&&n<=700)r[k]=n}h[d]=r}
+  return {r:o(j.r),p:o(j.p),d:day(j.d),t:ts(j.t),h:j.h?h:(NET.quick.data||{}).h||{}}}},
  // today's visitor rates, laid over the admin's sheet
  live:{u:'/api/rate-submissions?live=1',keep:'fn_app_live',pick:j=>({date:day(j.date),doc:arr(j.doc),ready:arr(j.ready),feed:arr(j.feed)})},
  trend:{u:'/api/rate-trend?kind=ready',pick:j=>Object.fromEntries(Object.entries(obj(j.days)).filter(([d,v])=>isDate(d)&&v&&typeof v==='object'))},

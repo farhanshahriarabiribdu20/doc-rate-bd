@@ -573,6 +573,15 @@ export async function saveReadyQuick(key, rates) {
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Admin: the ready-bird prices of one day, for the app's graph. */
+export async function saveReadyHist(key, day, rates) {
+  try {
+    const res = await fetch('/api/gallery?rq=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ action: 'hist', day, rates }) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, h: body?.h || {}, error: body?.error || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Admin: the rate chat's latest messages (with the hidden device marks) or null. */
 export async function fetchChatAdmin(key) {
   try {

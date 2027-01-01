@@ -95,7 +95,7 @@ V.rates=()=>{const t=tabOf(),old=t==='doc'?docDay:t==='ready'?readyDay:'';return
 <div class="${SHOW_EGG_TAB?'grid3':'grid2'} seg">${[['ready','রেডি মুরগি'],['doc','বাচ্চা (DOC)'],...(SHOW_EGG_TAB?[['egg','ডিম']]:[])].map(x=>`<button class="small ${t===x[0]?'on':''}" data-go="rates" data-arg="${x[0]}">${x[1]}</button>`).join('')}</div>
 ${t==='egg'||(t==='ready'&&!SHOW_READY_SHEET)||(t==='doc'&&!SHOW_DOC_FULL)?'':dayCard(t)}
 ${t==='doc'||(t==='ready'&&!SHOW_READY_SHEET)?'':`<div class="card"><label for="dist" style="margin:0">আপনার জেলা (খামারিদের দেওয়া দর দেখতে)</label><select id="dist" data-change="district">${districtOptions(myDistrict(),'জেলা বেছে নিন')}</select></div>`}
-${t==='ready'&&!SHOW_READY_SHEET?RGGIVE+rgBox():t==='doc'&&!SHOW_DOC_FULL?dsTop():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?CHATTOP():''}</main>`};
+${t==='ready'&&!SHOW_READY_SHEET?RGGIVE+rgBox():t==='doc'&&!SHOW_DOC_FULL?dsTop():''}<div id="dyn" class="stack"></div>${t==='ready'&&!SHOW_READY_SHEET?'<div id="rgGraph"></div>'+CHATTOP():''}</main>`};
 // first thing on the ready tab (owner, 26 Dec 2026)
 const RGGIVE=`<div class="rggive"><button class="btn gold" data-go="send" data-arg="district">রেডি মুরগির রেট দিন</button><p>আপনার রেটে পাশের খামারিরা উপকৃত হবেন</p></div>`;
 // a fresh visit starts with an empty box
@@ -147,6 +147,24 @@ function readyPicture(){const l=(NET.gallery.data||[]).filter(i=>i.target==='rea
  const d=dhakaDay(l[0].createdAt),old=Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5);
  return `<h2>${old?'রেডি মুরগির দর':'আজকের রেডি মুরগির দর'} · ${longDay(d)}</h2>${old>=2?`<div class="testbar warn"><b>ছবিটি ${bn(old)} দিন আগের</b></div>`:''}`
   +l.filter(i=>dhakaDay(i.createdAt)===d).map(i=>`<div class="card shot"><button data-act="openShot" data-id="${i.id}" aria-label="${title(i)} বড় করে দেখুন"><img class="rimg" crossorigin="anonymous" src="${esc(i.url)}" alt="${title(i)}"></button>${i.caption?`<b>${esc(i.caption)}</b>`:''}${pcBar(i.id)}</div>`).join('')}
+
+// graph under the picture (owner, 1 Jan 2027): the last three days of one bird, from the numbers the admin types (HIST_KEYS in api/_readyHist.js)
+const RGB=[['broilerL','ব্রয়লার বড়'],['broilerS','ব্রয়লার ছোট'],['color','কালার বার্ড'],['brown','ব্রাউন কক'],['layerR','লাল লেয়ার'],['layerW','সাদা লেয়ার'],['hybrid','হাইব্রিড সোনালী'],['classic','ক্লাসিক সোনালী'],['original','অরিজিনাল সোনালী'],['parent','ব্রয়লার প্যারেন্ট']];
+let rgxBird='broilerL',rgLast='';
+// [[day, price]], oldest first; nothing when there are fewer than two days or the newest is older than yesterday
+const rgxDays=k=>{const h=(NET.quick.data||{}).h||{},now=dhakaDay(),l=Object.keys(h).filter(d=>h[d][k]&&d<=now&&d>=dayBefore(dayBefore(dayBefore(now)))).sort().slice(-3);return l.length>1&&l[l.length-1]>=dayBefore(now)?l.map(d=>[d,h[d][k]]):[]};
+const rgxName=d=>{const n=Math.round((Date.parse(dhakaDay())-Date.parse(d))/864e5);return ['আজ','গতকাল','পরশু'][n]||bn(n)+' দিন আগে'};
+function rgGraph(){const bs=RGB.filter(b=>rgxDays(b[0]).length);if(!bs.length)return '';
+ if(!bs.some(b=>b[0]===rgxBird))rgxBird=bs[0][0];
+ const l=rgxDays(rgxBird),v=l.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),span=Math.max(hi-lo,8),mid=(hi+lo)/2;
+ const X=i=>52+i*216/(l.length-1),Y=n=>84-(n-mid)/span*62,col=d=>d>0?'#15803d':d<0?'#c0271d':'#5b6b60',n=l.length-1;
+ const word=(a,b)=>{const d=Math.round((v[b]-v[a])*100)/100,to=rgxName(l[b][0]);return `<p style="color:${col(d)}">${d?`${rgxName(l[a][0])==='পরশু'?'পরশুর':rgxName(l[a][0])==='গতকাল'?'গতকালের':rgxName(l[a][0])+'র'} চেয়ে ${to} <b>${fmt(Math.abs(d))} টাকা ${d>0?'বেশি':'কম'}</b>`:`${rgxName(l[a][0])} আর ${to} <b>একই দর</b>`}</p>`};
+ return `<h2>বাজার কেমন যাচ্ছে</h2><div class="card rgcard"><div class="chips scroll" role="group" aria-label="কোন মুরগি">${bs.map(b=>`<button class="small ${b[0]===rgxBird?'on':''}" data-act="rgPick" data-id="${b[0]}" aria-pressed="${b[0]===rgxBird}">${b[1]}</button>`).join('')}</div>
+<svg viewBox="0 0 320 172" role="img" aria-label="${l.map(x=>`${rgxName(x[0])} ${fmt(x[1])} টাকা`).join(', ')}">${l.map((x,i)=>`<path d="M${X(i)} 34V126" stroke="#e6ece7" stroke-dasharray="3 4"/>`).join('')}${l.slice(1).map((x,i)=>`<path d="M${X(i)} ${Y(v[i])}L${X(i+1)} ${Y(v[i+1])}" stroke="${col(v[i+1]-v[i])}" stroke-width="3.5" stroke-linecap="round"/>`).join('')}${l.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x[1])}" r="${i===n?7:5.5}" fill="${i?col(v[i]-v[i-1]):'#5b6b60'}" stroke="#fff" stroke-width="2"/><text x="${X(i)}" y="${Y(x[1])-13}" text-anchor="middle" font-size="${i===n?19:16}" font-weight="700" fill="#14231a" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">৳${fmt(x[1])}</text><text x="${X(i)}" y="146" text-anchor="middle" font-size="14" font-weight="700" fill="#14231a">${rgxName(x[0])}</text><text x="${X(i)}" y="164" text-anchor="middle" font-size="12" fill="#5b6b60">${shortDay(x[0])}</text>`).join('')}</svg>
+<div class="rgsum">${word(n-1,n)}${n>1?word(0,n):''}</div></div>`}
+// repainted only when something changed, so the row of birds keeps its scroll position
+function rgPaint(){const el=$('#rgGraph'),h=rgGraph();if(!el||(el.firstChild&&h===rgLast))return;const x=(el.querySelector('.chips')||{}).scrollLeft||0;el.innerHTML=rgLast=h;if(x)el.querySelector('.chips').scrollLeft=x}
+A.rgPick=e=>{rgxBird=e.dataset.id;rgPaint()};
 
 // ---------- তারিখ: today's list is the live one, an earlier day comes from the website's day archive ----------
 let docDay='', readyDay=''; // '' = today
@@ -357,7 +375,7 @@ PART.rates=()=>{const t=tabOf(),d=myDistrict(),sum=summary(todaysReports()[d]);
   const rows=[...(todaysReports()[d]||[])].sort((a,b)=>b.t-a.t).map(r=>({r,v:Object.fromEntries(keys.filter(k=>pos(r.f[k])).map(k=>[k,r.f[k]]))})).filter(x=>Object.keys(x.v).length);
   return `<h2>${esc(d)} জেলায় আজকের দর</h2>${rows.length?`<div class="card dgbox">${keys.filter(k=>sum[k]).map(k=>`<div class="dgs">${img(FICON[k])}<span><b>${FIELD[k]}</b><small>${per(k)} · ${bn(sum[k].n)} জনের গড় দর</small></span>${price(sum[k].v)}</div>`).join('')}<div class="dgh">কে কত দর দিয়েছেন</div>${rows.map(x=>`<div class="dgr">${av(x.r.n||'ভিজিটর','dgav',avKey({pid:x.r.i}))}<span class="dgb"><span class="dgn"><b>${x.r.n?esc(x.r.n):'একজন ভিজিটর'}${x.r.a?ADMB:''}</b><small>${whenAt(x.r.t)}</small></span><span class="pills">${pills(x.v)}</span></span></div>`).join('')}</div>`:(NET.reports.state==='ok'?'<div class="card">এই জেলায় আজ এখনো কেউ দর দেননি। প্রথম দরটি আপনি দিন।</div>':'')}`};
 
- if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+readyPicture()),pcLoad();
+ if(t==='ready'&&!SHOW_READY_SHEET)return fill('#dyn','<div id="rgList" class="stack">'+rgList()+'</div>'+readyPicture()),rgPaint(),pcLoad();
  if(t==='doc'&&!SHOW_DOC_FULL)return fill('#dyn','<div id="dsList" class="stack">'+dsList()+'</div><button class="btn gold" data-go="send" data-arg="chick">বাচ্চার রেট দিন</button>'+listrow('chicks','chick','বাচ্চা বিক্রি','ডিলারদের পোস্ট দেখুন')+listrow('urates','clip','ইউজারদের দেওয়া সব দর','আজকের বাচ্চার রেট',undefined,'doc')+listrow('feed','feed','ফিডের দাম'));
  const old=(t==='doc'&&docDay)||(t==='ready'&&readyDay);
  fill('#dyn',(t==='doc'?'':todayCard(t==='egg'))+distBlock()+(t==='egg'?(SHOW_READY_SHEET?eggView():'')

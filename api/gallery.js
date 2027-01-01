@@ -5,6 +5,7 @@ import { readFresh, writeFresh } from './_fresh.js';
 import { videosHandler } from './_videos.js';
 import { quizHandler } from './_quiz.js';
 import { ordersHandler } from './_orders.js';
+import { readHist, saveHist } from './_readyHist.js';
 import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
 import { allow } from './_budget.js';
@@ -74,12 +75,18 @@ const QUICK_RANGE = { broiler: [30, 600], sonali: [30, 700], colorBird: [30, 700
 async function readyQuickHandler(req, res) {
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
-    const data = await readFresh(QUICK_PATH);
-    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0 });
+    // h = the graph's prices; unreadable = left out of the answer, never shown as "none"
+    const [data, h] = await Promise.all([readFresh(QUICK_PATH), readHist().catch(() => undefined)]);
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, h });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;
-  const given = parseBody(req)?.rates || {};
+  const body = parseBody(req);
+  if (body?.action === 'hist') { // the graph under the ready picture; no notification
+    const out = await saveHist(body);
+    return out.error ? res.status(400).json({ success: false, error: out.error }) : res.status(200).json({ success: true, h: out.h });
+  }
+  const given = body?.rates || {};
   const r = {};
   for (const [k, [min, max]] of Object.entries(QUICK_RANGE)) {
     if (given[k] === undefined || given[k] === null || String(given[k]).trim() === '') continue;
