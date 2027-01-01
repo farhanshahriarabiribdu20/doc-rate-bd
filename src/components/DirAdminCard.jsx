@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Store, RefreshCw, Loader2, BadgeCheck, Trash2, Plus } from 'lucide-react';
 import { fetchDirAdmin, dirAdminAction } from '../services/api';
+import { DISTRICT_GROUPS } from '../data/districts';
 
+const bn = (n) => Number(n).toLocaleString('bn-BD');
 const TYPE = { dealer: 'ডিলার', paikar: 'পাইকার' };
 
 /** Admin: the app's dealer / paikar list. Profiles appear here only when the owner of the profile ticked "show me in the list";
@@ -12,6 +14,8 @@ export default function DirAdminCard({ adminKey }) {
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState('');
   const [q, setQ] = useState('');
+  const [tab, setTab] = useState('dealer'); // dealers and paikars are never mixed
+  const [dist, setDist] = useState(''); // '' = every district, one heading each
   const [form, setForm] = useState({ n: '', t: 'dealer', d: '', p: '', k: false });
   const [msg, setMsg] = useState('');
 
@@ -37,11 +41,18 @@ export default function DirAdminCard({ adminKey }) {
     setBusy('');
   };
 
-  const rows = useMemo(() => {
-    const k = q.trim().toLowerCase();
-    return (data?.items || []).filter((x) => !k || `${x.n} ${x.d} ${x.p}`.toLowerCase().includes(k))
-      .sort((a, b) => a.d.localeCompare(b.d, 'bn') || b.v - a.v);
+  // what the search finds, of both kinds; the numbers on the buttons and in the district list are counted from it
+  const found = useMemo(() => {
+    const k = q.trim().toLowerCase().replace(/[০-৯]/g, (c) => '০১২৩৪৫৬৭৮৯'.indexOf(c));
+    return (data?.items || []).filter((x) => !k || `${x.n} ${x.d} ${x.p} ${x.co || ''}`.toLowerCase().includes(k))
+      .sort((a, b) => a.d.localeCompare(b.d, 'bn') || b.v - a.v || (b.u || 0) - (a.u || 0));
   }, [data, q]);
+  const ofTab = found.filter((x) => x.t === tab);
+  const perDist = new Map();
+  for (const x of ofTab) perDist.set(x.d, [...(perDist.get(x.d) || []), x]);
+  const groups = [...perDist].filter(([d]) => !dist || d === dist);
+  const options = [...perDist].map(([d, l]) => [d, l.length]);
+  if (dist && !perDist.has(dist)) options.push([dist, 0]); // the chosen district stays chosen when the other kind has nobody there
 
   return (
     <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 sm:p-4 space-y-3">
@@ -61,7 +72,10 @@ export default function DirAdminCard({ adminKey }) {
             <select value={form.t} onChange={(e) => setForm({ ...form, t: e.target.value })} className="px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold">
               <option value="dealer">ডিলার</option><option value="paikar">পাইকার</option>
             </select>
-            <input value={form.d} onChange={(e) => setForm({ ...form, d: e.target.value })} placeholder="জেলা (বাংলায়, যেমন: ঢাকা)" maxLength={20} className="px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold" />
+            <select value={form.d} onChange={(e) => setForm({ ...form, d: e.target.value })} aria-label="জেলা" className="px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold">
+              <option value="">জেলা বাছুন</option>
+              {DISTRICT_GROUPS.map((g) => <optgroup key={g.division} label={g.division}>{g.districts.map((d) => <option key={d} value={d}>{d}</option>)}</optgroup>)}
+            </select>
             <input value={form.p} onChange={(e) => setForm({ ...form, p: e.target.value })} placeholder="01XXXXXXXXX" inputMode="numeric" maxLength={14} className="px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold" />
           </div>
           <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
@@ -78,14 +92,29 @@ export default function DirAdminCard({ adminKey }) {
             {data.traps.slice(0, 10).map((t, i) => <div key={i}>{t.n || 'নামহীন'} · {new Date(t.t).toLocaleString('bn-BD')} · {t.who}</div>)}
           </div>
         )}
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="নাম, জেলা বা নম্বর খুঁজুন" className="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold bg-white" />
-        {rows.length === 0 ? <p className="text-xs font-bold text-slate-500">এখনো কেউ নেই।</p> : (
-          <ul className="space-y-2 max-h-[28rem] overflow-y-auto">
-            {rows.map((x) => (
+        <div className="grid grid-cols-2 gap-2">
+          {Object.entries(TYPE).map(([k, t]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} aria-pressed={tab === k} className={`py-2.5 rounded-xl border text-sm font-black cursor-pointer ${tab === k ? 'bg-emerald-700 border-emerald-700 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>
+              {t} ({bn(found.filter((x) => x.t === k && (!dist || x.d === dist)).length)})
+            </button>
+          ))}
+        </div>
+        <select value={dist} onChange={(e) => setDist(e.target.value)} aria-label="কোন জেলার তালিকা" className="w-full px-2.5 py-2.5 rounded-lg border border-slate-300 text-sm font-bold bg-white">
+          <option value="">সব জেলা ({bn(ofTab.length)})</option>
+          {options.map(([d, n]) => <option key={d} value={d}>{d} ({bn(n)})</option>)}
+        </select>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="নাম, কোম্পানি বা নম্বর খুঁজুন" className="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-sm font-semibold bg-white" />
+        {groups.length === 0 ? <p className="text-xs font-bold text-slate-500">{dist ? `${dist} জেলায় ` : ''}কোনো {TYPE[tab]} {q.trim() ? 'পাওয়া যায়নি' : 'নেই'}।</p> : (
+          <div className="space-y-4 max-h-[32rem] overflow-y-auto">
+          {groups.map(([d, list]) => (
+          <section key={d}>
+          <h4 className="sticky top-0 z-[1] bg-emerald-50 py-1.5 text-sm font-black text-emerald-900">📍 {d} ({bn(list.length)})</h4>
+          <ul className="space-y-2">
+            {list.map((x) => (
               <li key={x.i} className="rounded-xl bg-white border border-slate-200 p-2.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-sm font-black text-slate-900 truncate">{x.n} <span className="text-[11px] font-bold text-slate-500">· {TYPE[x.t]} · {x.a === 'm' ? 'হাতে' : 'প্রোফাইল'}</span></div>
-                  <div className="text-xs font-semibold text-slate-600">📍 {x.d} · 📞 {x.p}{x.co ? ` · 🏢 ${x.co}` : ''}</div>
+                  <div className="text-sm font-black text-slate-900 truncate">{x.n} <span className="text-[11px] font-bold text-slate-500">· {x.a === 'm' ? 'হাতে' : 'প্রোফাইল'}</span></div>
+                  <div className="text-xs font-semibold text-slate-600">📞 <a href={`tel:${x.p}`} className="underline">{x.p}</a>{x.co ? ` · 🏢 ${x.co}` : ''}</div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button onClick={() => act(x.i, { action: 'verify', id: x.i, v: x.v ? 0 : 1 })} disabled={busy === x.i} title={x.v ? 'যাচাই তুলে নিন' : 'যাচাইকৃত করুন'}
@@ -96,6 +125,9 @@ export default function DirAdminCard({ adminKey }) {
               </li>
             ))}
           </ul>
+          </section>
+          ))}
+          </div>
         )}
         {data.blocked?.length > 0 && (
           <div className="text-xs font-semibold text-slate-600 space-y-1">
