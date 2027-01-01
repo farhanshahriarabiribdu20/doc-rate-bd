@@ -4,15 +4,15 @@ function gpic(l){try{const u=localStorage.getItem('fn_gpic')||'';return l&&Strin
 // type (owner's table, 5 Dec 2026). Without a profile everybody sees the full list. The bottom bar stays the five tabs for everybody, so nothing is hidden.
 const DR_ALL=['farmer','dealer','paikar','company','vet','visitor'];
 const DR_ITEMS=[
- ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,0],
  ['home','#fde7e3','হোম',{go:'home'},DR_ALL,0],
+ ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,0],
+ ['mail','#fdeede','আমার বার্তা',{go:'inbox'},DR_ALL,0],
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
  ['users','#e6f4e1','খামারি পোস্ট',{go:'comm'},DR_ALL,0],
  ['pt_paikar','#fdeede','ডিলার ও পাইকার পোস্ট',{go:'tpost'},DR_ALL,0],
  ['users','#e1effa','ফসল নেক্সা নেটওয়ার্ক',{go:'netw'},DR_ALL,0],
  ['handshake','#e6f4e1','ডিলার ও পাইকার তালিকা',{go:'dir'},DR_ALL,2],
  ['trophy','#fff3cf','লিডারবোর্ড',{go:'board'},DR_ALL,0],
- ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],
  ['broiler','#e4f3e4','আমার খামার (ব্যাচ ও হিসাব)',{go:'batch'},['farmer'],1],
  ['graph','#fdeede','বাচ্চার (DOC) দর',{go:'rates',arg:'doc'},['farmer','dealer','company','visitor'],2],
  ['drumstick','#fdf0d9','রেডি মুরগির দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],

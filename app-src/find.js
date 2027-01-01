@@ -56,7 +56,7 @@ const FD_PAGES=[
  fdPage('pt_paikar','ডিলার ও পাইকার পোস্ট','tpost',null,'ব্যবসায়ী পোস্ট কিনব বেচব dealer paikar post'),
  fdPage('chat','লাইভ চ্যাট','rchat',null,'কথা বলুন প্রশ্ন'),
  fdPage('chat','চ্যাটের মেসেজে খুঁজুন','csearch',null,'পুরোনো মেসেজ লাইভ চ্যাট search'),
- fdPage('chat','আমার বার্তা','inbox',null,'ব্যক্তিগত ইনবক্স inbox'),
+ fdPage('mail','আমার বার্তা','inbox',null,'ব্যক্তিগত ইনবক্স inbox'),
  fdPage('trophy','লিডারবোর্ড','board',null,'সেরা রেটদাতা পয়েন্ট'),
  fdPage('phone','যোগাযোগ','contact',null,'ফোন নম্বর হোয়াটসঅ্যাপ whatsapp ফেসবুক facebook ইউটিউব youtube টেলিগ্রাম মতামত অভিযোগ সাহায্য help contact'),
  fdPage('cog','সেটিংস','backup',null,'নোটিফিকেশন notification ব্যাকআপ backup বড় লেখা')];
