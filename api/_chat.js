@@ -274,6 +274,18 @@ export default async function chatHandler(req, res) {
         res.setHeader('Cache-Control', 'public, s-maxage=60');
         return res.status(200).json({ success: true, enabled: true, items });
       }
+      // older messages for the phone's own search (app-src/chatsearch.js): one page of 200 rows before a key, at most 7 days back. What is searched never comes here.
+      if (req.query?.before !== undefined) {
+        const before = String(req.query.before || '');
+        if (!/^m-\d{13}(-[a-f0-9]{6})?$/.test(before)) return res.status(400).json({ success: false, error: 'bad page' });
+        const min = Date.now() - KEEP_DAYS * 864e5;
+        const page = await readDocsRange(PREFIX, { before: `${PREFIX}${before}`, limit: 200 });
+        const items = page.filter((r) => r.data && !['del', 'edit', 'react', 'vote'].includes(r.data.t) && typeof r.data.text === 'string' && tsOf(r.path) >= min)
+          .map((r) => { const { ph, rx, ...m } = pub(r); return m; });
+        const next = page.length === 200 && tsOf(page[0].path) >= min ? idOf(page[0].path) : '';
+        res.setHeader('Cache-Control', 'public, s-maxage=60');
+        return res.status(200).json({ success: true, enabled: true, items, next });
+      }
       const admin = !!req.query?.admin;
       if (admin && !(await requireAdmin(req, res))) return;
       const after = /^m-\d{13}-[a-f0-9]{6}$/.test(String(req.query?.after || '')) ? `${PREFIX}${req.query.after}` : '';

@@ -57,3 +57,41 @@ const caDone=m=>{const a=caRate(m);return !!a&&(a.age>0||caRows(a).length>0)};
 let caAt=0;
 function caLoad(){const ks=new Set(CHAT.items.flatMap(m=>{const a=caRate(m);return a&&!a.age?caNeeds(a):[]}));if(!ks.size)return;
  const old=Date.now()-caAt>180000;if(old)caAt=Date.now();ks.forEach(k=>{const n=NET[k];if(!n.at||(n.state==='fail'&&Date.now()-n.at>30000)||(old&&Date.now()-n.at>60000))need(k,{force:true,quiet:true})})}
+// ---- help that is already in the app, under a question that is not about today's price (owner, 1 Jan 2027): the signs to compare, the disease, the
+// guide chapter or the book. Only links; nothing is claimed in the chat itself. Each rule: [key, one of these words, and one of these, ...]; "=" = the exact word
+const CH_R=l=>l.map(([k,...g])=>[k,...g.map(s=>s.split(' ').map(x=>x[0]==='='?'='+rgn(x.slice(1)):rgn(x)))]);
+const CH_POO='পায়খানা পাইখানা পায়খানায় হাগে হাগা ড্রপিং',CH_DIE='মরে মরছ মরতে =মরা =মারা মৃত্যু';
+const CH_SX=CH_R([['cough','হাঁচি হাচি কাশি কাশে সর্দি'],['rattle','ঘড়ঘড় গড়গড় ঘরঘর গরগর'],['gasp','শ্বাসকষ্ট স্বাসকষ্ট হাঁপা হাপা'],['face_swell','চোখ মুখ মাথা','ফোলা ফুলে ফুলা ফুলছে ফুলি'],['green','সবুজ',CH_POO+' পাতলা চুনা'],['bloody','রক্ত',CH_POO],['white_watery','সাদা চুনের',CH_POO],['yellow','হলুদ হলদে পাতলা',CH_POO],['worms_seen','কৃমি'],['lethargy','ঝিমা ঝিমু ঝিমে ঝিমো =ঝিম মনমরা'],['less_feed','খায় খাচ্ছে খাইতেছে খেতে খাইতে','=না নাই কম'],['legs','=পা =পায়ে =পায়ের','অচল দাঁড়াতে দাড়াতে প্যারালাইসিস অবশ'],['limp','খোঁড়া খুঁড়ি লেংড়া ল্যাংড়া'],['neck','ঘাড়','বাঁকা বাকা বেঁকে ঘুরে ঘোরে মোচড়'],['tremor','কাঁপে কাঁপছে কাঁপা'],['pecking','ঠোকরা ঠোকর ঠুকরা'],['purple','ঝুঁটি ঝুটি','কালো কালচে নীল বেগুনি'],['joint','জয়েন্ট গিরা গিঁট','ফোলা ফুলে ফুলা'],['pox','বসন্ত পক্স গুটি'],['belly','পেট পেটে','ফোলা ফুলে ফুলা পানি'],['navel','নাভি'],['feather_poor','পালক','উঠে ঝরে পড়ে'],['eggs_drop','ডিম','=কম কমে কমছে'],['thin_shell','খোসা','পাতলা নরম'],['sudden',CH_DIE,'হঠাৎ একসাথে একসঙ্গে'],['midday',CH_DIE,'দুপুরে গরমে'],['death_rising',CH_DIE]]);
+const CH_DIS=CH_R([['nd','রানীক্ষেত রানিক্ষেত নিউক্যাসল'],['gumboro','গামবোরো গাম্বোরো গামবুরো গাম্বুরো'],['crd','সিআরডি crd'],['cocci','ককসি কক্সি আমাশয় আমাশা'],['cholera','কলেরা'],['coryza','কোরাইজা করাইজা'],['marek','মারেক'],['typhoid','টাইফয়েড সালমোনেলা পুলোরাম'],['ai','বার্ডফ্লু =ফ্লু'],['ib','ব্রঙ্কাইটিস ব্রংকাইটিস'],['ecoli','ইকোলাই ইকলাই'],['heat','স্ট্রোক হিটস্ট্রোক'],['rickets','রিকেটস']]);
+// [chapter or book, words...]; the first that fits wins
+const CH_TOP=CH_R([['pg:order','বাচ্চা','পাব পাওয়া লাগবে কিনব কিনতে =নিব =নেব'],['pg:feed','ফিড ফিডের খাদ্য বস্তা','=দাম দামের =দর =রেট'],['bk:feeder','ফিডার'],['gd:vac','টিকা ভ্যাকসিন ভ্যাক্সিন ভেকসিন ভাকসিন vaccine'],['bk:color60','কালার','ওষুধ ঔষধ মেডিসিন কোর্স'],['bk:wtemp','শীত','তাপ তাপমাত্রা টেম্পারেচার'],['bk:winter','শীত ঠান্ডা কুয়াশা','বাচ্চা ব্রুডিং ব্রুডার'],['gd:brood','ব্রুডিং ব্রুডার ব্রডিং ব্রোডিং তাপমাত্রা টেম্পারেচার =তাপ brooding'],['gd:weight','ওজন'],['gd:egg','ডিম','পাড়ে পাড়বে পাড়া পারবে =দেয় =দিবে =দেবে'],['gd:sell','লাভ খরচ লোকসান =লস'],['gd:shed','শেড জায়গা বর্গফুট স্কয়ার'],['gd:chick','বাচ্চা','চিনব চেনা বাছাই ভালো ভাল'],['gd:care','লিটার তুষ পরিচর্যা যত্ন'],['gd:feed','ফিড খাবার খাদ্য'],['gd:water','=পানি পানির']]);
+const chFit=(w,r)=>r.slice(1).every(g=>w.some(x=>g.some(y=>y[0]==='='?x===y.slice(1):x.startsWith(y))));
+const CH_MEMO=new Map();
+function chLinks(text){const key=text;if(CH_MEMO.has(key))return CH_MEMO.get(key);const w=caWords(text),o=[];
+ let sx=CH_SX.filter(r=>chFit(w,r)).map(r=>r[0]);if(sx.some(k=>['green','bloody','white_watery'].includes(k)))sx=sx.filter(k=>k!=='yellow');if(sx.some(k=>k==='sudden'||k==='midday'))sx=sx.filter(k=>k!=='death_rising');
+ if(w.some(x=>/^পানি(র)?$/.test(x))&&!w.some(x=>/^(খাবার|ফিড|খাদ)/.test(x)))sx=sx.filter(k=>k!=='less_feed');if(w.some(x=>CA_PRICE.has(x)))sx=sx.filter(k=>k!=='eggs_drop');
+ sx=sx.filter(k=>DIS.SYMPTOM_LABEL[k]).slice(0,5);
+ const b=caBird(w);let k=b==='cock'?'sonali':GB_LAB[b]?b:caHas(w,caWords('দেশি'))?'desi':caHas(w,caWords('ফাওমি ফাউমি'))?'fayoumi':'';
+ const ds=CH_DIS.filter(r=>chFit(w,r)&&DIS.DISEASES.some(d=>d.id===r[0])).map(r=>r[0]),vac=CH_TOP.find(r=>r[0]==='gd:vac');
+ if(chFit(w,vac))o.push('gd:vac');
+ for(const d of ds.slice(0,1))o.push('ds:'+d);
+ if(sx.length&&!o.length)o.push('sx:'+sx.join(','));
+ const am=/([০-৯]+)\s*দিন/.exec(bn(en(text))),age=am?Number(en(am[1])):0,bk=k||fdMyBird();
+ if(!o.length&&age&&w.some(x=>/^(ওজন|খাবার|ফিড)/.test(x)&&!x.startsWith('ফিডার'))&&fdAge(bk,age))o.push('ag:'+age);
+ if(!o.length)for(const r of CH_TOP)if(chFit(w,r)){if(r[0]==='gd:egg'&&!gbChapters(bk).some(c=>c[0]==='egg'))k='layer';o.push(r[0]);break}
+ const out={l:o.slice(0,2),k};if(CH_MEMO.size>300)CH_MEMO.clear();CH_MEMO.set(key,out);return out}
+function chLink(x,k){const [t,v]=[x.slice(0,2),x.slice(3)],b=k||fdMyBird();
+ if(t==='sx')return ['steth','লক্ষণ মিলিয়ে রোগ দেখুন',v.split(',').map(s=>DIS.SYMPTOM_LABEL[s]).join(', ')];
+ if(t==='ds'){const d=DIS.DISEASES.find(y=>y.id===v);return d&&['steth',d.name,'লক্ষণ ও করণীয়']}
+ if(t==='ag'){const e=fdAge(b,Number(v));return e&&['scale',e.t,e.s]}
+ if(t==='pg')return v==='order'?['chick','বাচ্চা অর্ডার দিন','']:['feed','ফিডের দাম',''];
+ if(t==='bk')return BKS[v]&&['books',BKS[v].t,'বই'];
+ const c=gbChapters(b).find(y=>y[0]===v);return c&&[c[1],`${GB_LAB[b]}: ${c[2]}`,'পালন গাইড']}
+function chHelp(m){if(m.pending||m.re||m.rc||m.mod||caRate(m))return '';const {l,k}=chLinks(m.text),r=l.map(x=>[x,chLink(x,k)]).filter(x=>x[1]);
+ return r.length?`<div class="caBox chBox"><div class="caHd">অ্যাপেই দেখুন</div>${r.map(([x,y])=>`<button class="chRw" data-act="chOpen" data-x="${esc(x)}" data-k="${k}">${img(IMG[y[0]]?y[0]:'book')}<span><b>${esc(y[1])}</b>${y[2]?`<small>${esc(y[2])}</small>`:''}</span><i class="chev">›</i></button>`).join('')}</div>`:''}
+A.chOpen=e=>{const x=e.dataset.x,t=x.slice(0,2),v=x.slice(3),k=GB_LAB[e.dataset.k]?e.dataset.k:'',b=k||fdMyBird();
+ if(t==='sx'){const i=k?HBIRDS.findIndex(y=>y[1]===k):-1;if(i>=0)health.bird=i;health.sel=new Set(v.split(','));health.ai=null;health.aiSel=[];health.shown=false;health.open='';return go('health')}
+ if(t==='ds')return go('one','r:'+v);if(t==='pg')return go(v);
+ if(t==='ag'){const a=fdAge(b,Number(v));return a&&a.f()}
+ if(t==='bk')return A.readBook({dataset:{k:v,id:(((NET.books.data||[]).find(y=>bkKey(y.title)===v))||{}).id||''}});
+ if(k)fdSetBird(k);else fdSetBird(b);go('topic',v)};
