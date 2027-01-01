@@ -7,7 +7,7 @@
 // announced counts too), DAY_MAX a day, none between 23:00 and 07:00. New sale ads (`sell`) follow the same rules since 28 Dec 2026. What was held back is counted and told with the next one ("আরও ৩টি"). The admin's auto switch turns them off.
 // Supabase only, no Blob. Cost: 2 small reads and 1 write (`activity-note.json`) per event. Never throws: posting must not fail because of a notification.
 import { getDoc, putDoc, isSupabase } from './_store.js';
-import { readNews } from './_news.js';
+import { readNews, chicksOff } from './_news.js';
 import { sendFcm, quiet } from './_fcm.js';
 import { sendToAll } from './_push.js';
 
@@ -30,6 +30,7 @@ export async function later(req, job) {
 /** `dev` = one-way mark of the phone that did it: that phone is left out. */
 export async function notifyNew(kind, { title, body, dev = '' }) {
   if (!isSupabase() || !GAP[kind]) return { skipped: 'off' };
+  if (kind === 'doc' && (await chicksOff())) return { skipped: 'off' };
   const now = Date.now();
   const local = new Date(now + 6 * 3600e3);
   const day = local.toISOString().slice(0, 10);

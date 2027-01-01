@@ -519,6 +519,15 @@ export async function saveChickRates(key, rates) {
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Admin: no chick prices in the app today (true), or show them again (false). */
+export async function setChickOff(key, off) {
+  try {
+    const res = await fetch('/api/gallery?chick=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ off }) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, off: !!body?.off, error: body?.error || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Admin: the moving notice on the app's Home ('' hides it). */
 export async function saveAppNote(key, note) {
   try {
@@ -570,6 +579,15 @@ export async function saveReadyQuick(key, rates) {
     const res = await fetch('/api/gallery?rq=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ rates }) });
     const body = await json(res);
     return { ok: res.ok && body?.success === true, error: body?.error || '' };
+  } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
+/** Admin: the ready-bird prices of one day, for the app's graph. */
+export async function saveReadyHist(key, day, rates) {
+  try {
+    const res = await fetch('/api/gallery?rq=1', { method: 'POST', headers: adminHeaders(key), body: JSON.stringify({ action: 'hist', day, rates }) });
+    const body = await json(res);
+    return { ok: res.ok && body?.success === true, h: body?.h || {}, error: body?.error || '' };
   } catch { return { ok: false, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 

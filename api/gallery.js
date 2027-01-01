@@ -5,6 +5,7 @@ import { readFresh, writeFresh } from './_fresh.js';
 import { videosHandler } from './_videos.js';
 import { quizHandler } from './_quiz.js';
 import { ordersHandler } from './_orders.js';
+import { readHist, saveHist } from './_readyHist.js';
 import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
 import { allow } from './_budget.js';
@@ -46,7 +47,7 @@ async function chickHandler(req, res) {
     res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
     // a note that could not be read is left out (never sent as empty): the app then keeps the one it has
     const [data, note] = await Promise.all([readFresh(CHICK_PATH), readFresh(NOTE_PATH).catch(() => undefined)]);
-    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, ...(note === undefined ? {} : { note: note?.text || '' }) });
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, off: data?.off || '', ...(note === undefined ? {} : { note: note?.text || '' }) });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;
@@ -55,6 +56,12 @@ async function chickHandler(req, res) {
     const text = noteClean(body.note), prev = await readFresh(NOTE_PATH);
     if (text !== (prev?.text || '')) await writeFresh(NOTE_PATH, { text, t: Date.now() }, prev?.v);
     return res.status(200).json({ success: true, note: text });
+  }
+  // "no chicks are sold today": off = that Dhaka day, so it ends by itself at midnight. The prices stay stored; saving a price also ends it.
+  if (typeof body?.off === 'boolean') {
+    const was = await readFresh(CHICK_PATH), off = body.off ? dhakaDay() : '';
+    if ((was?.off || '') !== off) await writeFresh(CHICK_PATH, { r: was?.r || {}, p: was?.p || {}, d: was?.d || '', t: Number(was?.t) || 0, off }, was?.v);
+    return res.status(200).json({ success: true, off });
   }
   const r = pickRates(body?.rates);
   if (!Object.keys(r).length) return res.status(400).json({ success: false, error: 'অন্তত একটা দর লিখুন' });
@@ -74,12 +81,18 @@ const QUICK_RANGE = { broiler: [30, 600], sonali: [30, 700], colorBird: [30, 700
 async function readyQuickHandler(req, res) {
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
-    const data = await readFresh(QUICK_PATH);
-    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0 });
+    // h = the graph's prices; unreadable = left out of the answer, never shown as "none"
+    const [data, h] = await Promise.all([readFresh(QUICK_PATH), readHist().catch(() => undefined)]);
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, h });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;
-  const given = parseBody(req)?.rates || {};
+  const body = parseBody(req);
+  if (body?.action === 'hist') { // the graph under the ready picture; no notification
+    const out = await saveHist(body);
+    return out.error ? res.status(400).json({ success: false, error: out.error }) : res.status(200).json({ success: true, h: out.h });
+  }
+  const given = body?.rates || {};
   const r = {};
   for (const [k, [min, max]] of Object.entries(QUICK_RANGE)) {
     if (given[k] === undefined || given[k] === null || String(given[k]).trim() === '') continue;

@@ -33,6 +33,7 @@ import QuickDeleteRates from './QuickDeleteRates';
 import ChickRatesCard from './ChickRatesCard';
 import AppNoteCard from './AppNoteCard';
 import ReadyQuickCard from './ReadyQuickCard';
+import ReadyGraphCard from './ReadyGraphCard';
 import TrustedGiversCard from './TrustedGiversCard';
 import { applyReadyPlan } from '../utils/readyExcel';
 
@@ -1139,6 +1140,7 @@ function AdminModalContent({
 
             {activeTab === 'gallery' && (
               <>
+                <ReadyGraphCard adminKey={adminKey} showToast={showToast} />
                 <GalleryAdminPanel adminKey={adminKey} gallery={gallery} onChange={setGallery} showToast={showToast} />
                 <PicCommentsCard adminKey={adminKey} images={gallery.images} />
               </>
