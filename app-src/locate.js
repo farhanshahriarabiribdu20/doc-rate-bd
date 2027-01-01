@@ -1,6 +1,6 @@
 // ---------- আপনার জেলা (owner, 1 Jan 2027): one box on Home for a phone whose district is not known yet; GPS or the list ----------
 // The position stays on the phone: it is compared here with the district borders (/zilla.json, read only after the tap) and then forgotten;
-// only the name of the district is kept (setDistrict). The Play app up to v29 cannot ask for the position: there only the list is offered.
+// only the name of the district is kept (setDistrict). The Play app asks the phone itself from v30 (FNApp.askLocation -> window.fnLocation); up to v29 only the list is offered.
 const LOC={st:'',err:'',d:'',into:''};
 const locGps=()=>'geolocation' in navigator&&window.isSecureContext&&(!window.FNApp||typeof FNApp.askLocation==='function');
 let locMap=null;
@@ -12,7 +12,8 @@ function locFind(o,lat,lon){const x=lon*1000,y=lat*1000;let best='',far=75*75;
  for(const k in o){let c=false;for(const r of o[k])for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}if(c)return k}
  for(const k in o)for(const r of o[k])for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j],u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1))),d=(x-a[0]-t*u)**2+(y-a[1]-t*v)**2;if(d<far){far=d;best=k}}
  return best}
-const locPos=()=>new Promise((ok,no)=>{const t=setTimeout(()=>no({code:3}),20000);navigator.geolocation.getCurrentPosition(p=>{clearTimeout(t);ok(p.coords)},e=>{clearTimeout(t);no(e)},{enableHighAccuracy:true,timeout:18000,maximumAge:600000})});
+const locPos=()=>window.FNApp?new Promise((ok,no)=>{const t=setTimeout(()=>{window.fnLocation=null;no({code:3})},60000); // the phone's permission question may stay open for a while
+  window.fnLocation=(latitude,longitude,code)=>{clearTimeout(t);window.fnLocation=null;code?no({code}):ok({latitude,longitude})};FNApp.askLocation()}):new Promise((ok,no)=>{const t=setTimeout(()=>no({code:3}),20000);navigator.geolocation.getCurrentPosition(p=>{clearTimeout(t);ok(p.coords)},e=>{clearTimeout(t);no(e)},{enableHighAccuracy:true,timeout:18000,maximumAge:600000})});
 // -> the district, or throws a sentence to show
 async function locAsk(){let c;const map=locBorders();map.catch(()=>{});
  try{c=await locPos()}catch(e){throw e&&e.code===1?'লোকেশনের অনুমতি পাওয়া যায়নি।':'লোকেশন পাওয়া যায়নি। ফোনের Location চালু আছে কিনা দেখুন।'}

@@ -2840,7 +2840,7 @@ function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.st
 function notifCard(){if(!nativeNotes())return '';
  const on=FNApp.notifState()==='on';
  return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন রেট, বিজ্ঞাপন, খামারি পোস্ট, বই, ফিডের দাম, বার্তা ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
-A.enableNotif=()=>{FNApp.enableNotif()};
+A.enableNotif=()=>{if(noteOff()){try{localStorage.setItem('fn_notif_pref','on')}catch(e){}FNApp.setChat&&FNApp.setChat(chatDev(),true);noteMute()}FNApp.enableNotif()}; // the bell was off for everything: this turns it on again
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
 // screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
@@ -5078,7 +5078,7 @@ async function chatOwnTopic(){let w=chatWho();if(!w)try{w=Array.from(new Uint8Ar
  if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,!noteOff())}catch(e){}}
 // bell off = off for everything. The Android side only leaves the chat, so the phone joins "u-mute-all" (api/_fcm.js leaves it out) and leaves its personal topics.
 const noteOff=()=>{try{return localStorage.getItem('fn_notif_pref')==='off'}catch(e){return false}};
-function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();const p=localStorage.getItem('fn_dm_topic');if(p)FNApp.setTopic('u-'+p,!noteOff())}catch(e){}}
+function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{if(typeof FNApp.setMute==='function')FNApp.setMute(noteOff());FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();const p=localStorage.getItem('fn_dm_topic');if(p)FNApp.setTopic('u-'+p,!noteOff())}catch(e){}}
 setTimeout(noteMute,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
@@ -6063,9 +6063,12 @@ PART.vids=()=>{const seen=vdSeen(),l=vdAll().filter(v=>VD.c==='all'||v.c===VD.c)
  const sec=(t,k,a,n)=>a.length?`<div class="card vdcard"><div class="lrow cardhead"><span><b>${t}</b></span>${n>3?`<button class="see" data-act="vdTopic" data-id="${k}">সব ${bn(n)}টি ›</button>`:''}</div>${a.map(v=>vdRow(v,seen)).join('')}</div>`:'';
  const top=l.slice(0,3);fill('#vdlist',sec('নতুন ভিডিও','new',top,0)+VDT.map(([k,t])=>{const a=l.filter(v=>v.c===k);return sec(t,k,a.slice(0,3),a.length)}).join(''))};
 LOAD.vids=()=>{const y=navSkip?VD.y:0;VD.y=0;need('vids');if(y)scrollTo(0,y)}; // back from a video: the same place in the list
+// full screen inside the app from v30 (older ones have no screen for it)
+const vdFull=()=>!window.FNApp||typeof FNApp.videoWide==='function';
 V.vid=()=>{const v=vdAll().find(x=>x.i===arg);if(!v)return head('ভিডিও','video','vids')+`<main><div class="card">ভিডিওটি পাওয়া যায়নি।</div><button class="btn" data-go="vids">সব ভিডিও দেখুন</button></main>`;
+ if(window.FNApp&&vdFull())FNApp.videoWide(!v.s);
  const seen=vdSeen(),same=vdAll().filter(x=>x.c===v.c&&x.i!==v.i),more=[...same.filter(x=>!seen.includes(x.i)),...same.filter(x=>seen.includes(x.i))].slice(0,10);
- return head('ভিডিও','video','vids')+`<main><div class="card vdplayer"><div class="vdfr${v.s?' s':''}"><iframe id="vdf" title="${esc(v.t)}" src="https://www.youtube.com/embed/${v.i}?playsinline=1&rel=0&enablejsapi=1&hl=bn${window.FNApp?'&fs=0':''}&origin=${encodeURIComponent(location.origin)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><h2>${esc(v.t)}</h2><p class="mut">${VDN[v.c]} · ${vdDay(v)}</p><div id="vderr"></div><div class="grid2"><button class="btn gold" data-act="vdShare" data-id="${v.i}">শেয়ার করুন</button><a class="btn line link" href="https://youtu.be/${v.i}" target="_blank" rel="noopener">ইউটিউবে দেখুন</a></div></div>${more.length?`<div class="card vdcard"><div class="lrow cardhead"><span><b>${VDN[v.c]}: আরও ভিডিও</b></span></div>${more.map(x=>vdRow(x,seen)).join('')}</div>`:''}</main>`};
+ return head('ভিডিও','video','vids')+`<main><div class="card vdplayer"><div class="vdfr${v.s?' s':''}"><iframe id="vdf" title="${esc(v.t)}" src="https://www.youtube.com/embed/${v.i}?playsinline=1&rel=0&enablejsapi=1&hl=bn${vdFull()?'':'&fs=0'}&origin=${encodeURIComponent(location.origin)}" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><h2>${esc(v.t)}</h2><p class="mut">${VDN[v.c]} · ${vdDay(v)}</p><div id="vderr"></div><div class="grid2"><button class="btn gold" data-act="vdShare" data-id="${v.i}">শেয়ার করুন</button><a class="btn line link" href="https://youtu.be/${v.i}" target="_blank" rel="noopener">ইউটিউবে দেখুন</a></div></div>${more.length?`<div class="card vdcard"><div class="lrow cardhead"><span><b>${VDN[v.c]}: আরও ভিডিও</b></span></div>${more.map(x=>vdRow(x,seen)).join('')}</div>`:''}</main>`};
 const vdSay=o=>{const f=document.getElementById('vdf');if(f&&f.contentWindow)try{f.contentWindow.postMessage(JSON.stringify(o),'https://www.youtube.com')}catch(e){}};
 const vdStop=()=>vdSay({event:'command',func:'pauseVideo',args:[]});
 PART.vid=()=>{const f=document.getElementById('vdf');if(f)f.onload=()=>vdSay({event:'listening',id:'vdf',channel:'widget'})};
@@ -7110,6 +7113,7 @@ function raDay(){if(!raOk()||!PF.local)return;const o=raGet(),t=dhakaDay();if(!o
 const raFree=()=>view==='home'&&!document.hidden&&!ask&&!gate&&!shot&&!document.querySelector('#askbox,#locbox,#iosbox,#pcSheet,#bkShare,#drawer.open')&&!/\b(gated|admopen|typing|offline)\b/.test(document.body.className);
 function raAsk(){if(!raOk()||!PF.local||!raFree())return;const o=raGet();if(o.done||o.n>=3||o.d.length<3||Date.now()-o.last<14*864e5)return;
  o.last=Date.now();o.n++;keep(RA_KEY,o);
+ if(typeof FNApp.review==='function')return FNApp.review(); // v30+: Google's own sheet inside the app, no question of ours before it (Google's rule)
  const d=document.createElement('div');d.id='askbox';d.className='rabox';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Play Store রেটিং');
  d.innerHTML=`<div class="askcard"><div class="rastars" aria-hidden="true">${`<img src="${IMG.star}" alt="">`.repeat(5)}</div><h3>ফসল নেক্সা কেমন লাগছে?</h3><p>Play Store-এ রেটিং দিলে অন্য খামারিরা অ্যাপটি সহজে খুঁজে পাবেন।</p><div class="askbtns"><button class="raLater" data-act="raLater">পরে</button><button class="askno" data-act="rateUs">রেটিং দিন</button></div></div>`;
  document.body.appendChild(d);requestAnimationFrame(()=>d.classList.add('on'))}
@@ -7143,7 +7147,7 @@ if(location.hash==='#ios'){history.replaceState(null,'',location.pathname);if(IO
 
 // ---------- আপনার জেলা (owner, 1 Jan 2027): one box on Home for a phone whose district is not known yet; GPS or the list ----------
 // The position stays on the phone: it is compared here with the district borders (/zilla.json, read only after the tap) and then forgotten;
-// only the name of the district is kept (setDistrict). The Play app up to v29 cannot ask for the position: there only the list is offered.
+// only the name of the district is kept (setDistrict). The Play app asks the phone itself from v30 (FNApp.askLocation -> window.fnLocation); up to v29 only the list is offered.
 const LOC={st:'',err:'',d:'',into:''};
 const locGps=()=>'geolocation' in navigator&&window.isSecureContext&&(!window.FNApp||typeof FNApp.askLocation==='function');
 let locMap=null;
@@ -7155,7 +7159,8 @@ function locFind(o,lat,lon){const x=lon*1000,y=lat*1000;let best='',far=75*75;
  for(const k in o){let c=false;for(const r of o[k])for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}if(c)return k}
  for(const k in o)for(const r of o[k])for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j],u=b[0]-a[0],v=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*u+(y-a[1])*v)/(u*u+v*v||1))),d=(x-a[0]-t*u)**2+(y-a[1]-t*v)**2;if(d<far){far=d;best=k}}
  return best}
-const locPos=()=>new Promise((ok,no)=>{const t=setTimeout(()=>no({code:3}),20000);navigator.geolocation.getCurrentPosition(p=>{clearTimeout(t);ok(p.coords)},e=>{clearTimeout(t);no(e)},{enableHighAccuracy:true,timeout:18000,maximumAge:600000})});
+const locPos=()=>window.FNApp?new Promise((ok,no)=>{const t=setTimeout(()=>{window.fnLocation=null;no({code:3})},60000); // the phone's permission question may stay open for a while
+  window.fnLocation=(latitude,longitude,code)=>{clearTimeout(t);window.fnLocation=null;code?no({code}):ok({latitude,longitude})};FNApp.askLocation()}):new Promise((ok,no)=>{const t=setTimeout(()=>no({code:3}),20000);navigator.geolocation.getCurrentPosition(p=>{clearTimeout(t);ok(p.coords)},e=>{clearTimeout(t);no(e)},{enableHighAccuracy:true,timeout:18000,maximumAge:600000})});
 // -> the district, or throws a sentence to show
 async function locAsk(){let c;const map=locBorders();map.catch(()=>{});
  try{c=await locPos()}catch(e){throw e&&e.code===1?'লোকেশনের অনুমতি পাওয়া যায়নি।':'লোকেশন পাওয়া যায়নি। ফোনের Location চালু আছে কিনা দেখুন।'}
