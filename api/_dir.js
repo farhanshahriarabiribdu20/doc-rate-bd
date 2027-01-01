@@ -28,6 +28,9 @@ const dayKey = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 1
 const reveals = new Map(); // profile id -> { day, n }: numbers opened today (memory only, no writes)
 const REVEAL_MAX = 25;
 const ID_RE = /^[pm]-[a-f0-9]{16}$/;
+/** May this row's number be opened? Only when its owner said so: `cl` on a profile row was always a tick of that person; on a row added by
+ *  hand (`s`) it was set without asking until 1 Jan 2027, so there `o` (asked and agreed) is needed too. Admin rows: the admin's own doing. */
+const isOpen = (x) => !!x.cl && (!x.s || !!x.o);
 
 const tellNew = (row) => notifyNew('dir', { title: '🤝 তালিকায় নতুন '+(row.t === 'dealer' ? 'ডিলার' : 'পাইকার'), body: `${row.d} জেলা থেকে যুক্ত হয়েছেন` }).catch((err) => console.error('dir note failed', err));
 
@@ -39,12 +42,17 @@ const save = (d) => putDoc(PATH, { items: d.items, bl: d.bl });
 
 /** Called by api/_profile.js. `doc` = the stored profile ({n,k,ph,dt,ls}). Lists or updates the profile when it opted in and is a
  *  dealer/paikar with a valid number and district, otherwise removes it. Never throws (a directory problem must not break a profile). */
-export async function dirSync(profileId, doc) {
+export async function dirSync(profileId, doc, show) {
   try {
     if (!isSupabase()) return;
     const i = pubId(profileId);
     const d = await load();
     const at = d.items.findIndex((x) => x.i === i);
+    if (at >= 0 && d.items[at].s && show !== undefined && isOpen(d.items[at]) !== !!show) { // the number switch in "আমার প্রোফাইল" works for this row too
+      const { o, cl, ...x } = d.items[at];
+      d.items[at] = { ...x, ...(show ? { cl: 1, o: 1 } : {}) };
+      return void (await save(d));
+    }
     if (at >= 0 && d.items[at].s) return; // the person added this row by hand ("আমার নাম যোগ করুন"): the profile opt-in must not overwrite or remove it
     const ok = doc && doc.ls && DIR_TYPES.includes(doc.k) && phOf(doc.ph) && dtOf(doc.dt) && clean(doc.n, 40) && !d.bl.some((x) => x.i === i);
     if (!ok) { if (at < 0) return; d.items.splice(at, 1); return void (await save(d)); }
@@ -53,6 +61,7 @@ export async function dirSync(profileId, doc) {
       const old = d.items[at];
       row.v = old.v && old.p === row.p ? 1 : 0; // a new number is not what the admin verified
       if (old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && (old.co || '') === (row.co || '') && !!old.cl === !!row.cl) return; // nothing changed: no write
+      if (old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p) row.u = old.u; // only the number switch: not a "new" row
       d.items[at] = row;
     } else {
       if (d.items.length >= MAX) return;
@@ -75,7 +84,7 @@ async function reveal(req, res, body) {
   if (used >= REVEAL_MAX) return res.status(429).json({ success: false, error: 'limit' });
   const d = await load();
   const x = d.items.find((y) => y.i === String(body.to || ''));
-  if (!x || !x.cl) return res.status(404).json({ success: false, error: 'not found' });
+  if (!x || !isOpen(x)) return res.status(404).json({ success: false, error: 'not found' });
   reveals.set(body.id, { day, n: used + 1 });
   if (x.k) { // a trap row: remember who opened it (rare, 1 small write)
     try {
@@ -98,7 +107,7 @@ async function selfRow(req, res, body) {
   const at = d.items.findIndex((x) => x.i === i);
   if (body.action === 'mine') {
     const x = at >= 0 ? d.items[at] : null;
-    return res.status(200).json({ success: true, row: x ? { n: x.n, t: x.t, d: x.d, p: x.p, co: x.co || '', cl: x.cl ? 1 : 0, s: x.s ? 1 : 0 } : null });
+    return res.status(200).json({ success: true, row: x ? { n: x.n, t: x.t, d: x.d, p: x.p, co: x.co || '', cl: isOpen(x) ? 1 : 0, s: x.s ? 1 : 0 } : null });
   }
   const now = Date.now();
   const hits = (selfHits.get(body.id) || []).filter((t) => now - t < 3600000);
@@ -119,8 +128,10 @@ async function selfRow(req, res, body) {
   if (d.items.some((x) => x.i !== i && x.p === p && x.t === body.t)) return res.status(409).json({ success: false, error: 'এই নম্বর এই ধরনে আগেই আছে' });
   const old = at >= 0 ? d.items[at] : null;
   if (!old && d.items.length >= MAX) return res.status(400).json({ success: false, error: 'তালিকা পূর্ণ' });
-  const row = { i, n, t: body.t, d: dt, p, v: old && old.p === p ? (old.v ? 1 : 0) : 0, a: 'p', s: 1, u: now, ...(co ? { co } : {}), ...(body.cl === false ? {} : { cl: 1 }) };
-  if (old && old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && !!old.cl === !!row.cl && old.s) return res.status(200).json({ success: true });
+  const row = { i, n, t: body.t, d: dt, p, v: old && old.p === p ? (old.v ? 1 : 0) : 0, a: 'p', s: 1, u: now, ...(body.cl === true ? { o: 1 } : {}), ...(co ? { co } : {}), ...(body.cl === false ? {} : { cl: 1 }) };
+  const same = old && old.n === row.n && old.t === row.t && old.d === row.d && old.p === row.p && (old.co || '') === (row.co || '');
+  if (same && old.s && !!old.cl === !!row.cl && !!old.o === !!row.o) return res.status(200).json({ success: true });
+  if (same) row.u = old.u; // only the number switch changed: not a "new" row
   if (old) d.items[at] = row; else d.items.push(row);
   await save(d);
   if (!old) await later(req, () => tellNew(row));
@@ -149,7 +160,7 @@ export default async function dirHandler(req, res) {
       const items = d.items.filter((x) => (all || x.d === dt) && (!t || x.t === t))
         .sort((a, b) => (b.v - a.v) || (b.u - a.u))
         .slice(0, 300)
-        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, co: x.co || '', pm: maskPhone(x.p), c: x.cl ? 1 : 0, m: x.a === 'p' ? 1 : 0, ...(Date.now() - (Number(x.u) || 0) < 2 * 86400e3 ? { nw: 1 } : {}), v: x.v ? 1 : 0 })); // the number itself is never in the list
+        .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, co: x.co || '', pm: maskPhone(x.p), c: isOpen(x) ? 1 : 0, m: x.a === 'p' ? 1 : 0, ...(Date.now() - (Number(x.u) || 0) < 2 * 86400e3 ? { nw: 1 } : {}), v: x.v ? 1 : 0 })); // the number itself is never in the list
       return res.status(200).json({ success: true, enabled: true, items });
     }
     if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'method not allowed' });
