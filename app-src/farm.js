@@ -131,7 +131,7 @@ function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.st
 function notifCard(){if(!nativeNotes())return '';
  const on=FNApp.notifState()==='on';
  return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন রেট, বিজ্ঞাপন, খামারি পোস্ট, বই, ফিডের দাম, বার্তা ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
-A.enableNotif=()=>{FNApp.enableNotif()};
+A.enableNotif=()=>{if(noteOff()){try{localStorage.setItem('fn_notif_pref','on')}catch(e){}FNApp.setChat&&FNApp.setChat(chatDev(),true);noteMute()}FNApp.enableNotif()}; // the bell was off for everything: this turns it on again
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
 // screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
