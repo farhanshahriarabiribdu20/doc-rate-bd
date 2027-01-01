@@ -66,11 +66,13 @@ const CH_DIS=CH_R([['nd','রানীক্ষেত রানিক্ষে�
 // [chapter or book, words...]; the first that fits wins
 const CH_TOP=CH_R([['pg:order','বাচ্চা','পাব পাওয়া লাগবে কিনব কিনতে =নিব =নেব'],['pg:feed','ফিড ফিডের খাদ্য বস্তা','=দাম দামের =দর =রেট'],['bk:feeder','ফিডার'],['gd:vac','টিকা ভ্যাকসিন ভ্যাক্সিন ভেকসিন ভাকসিন vaccine'],['bk:color60','কালার','ওষুধ ঔষধ মেডিসিন কোর্স'],['bk:wtemp','শীত','তাপ তাপমাত্রা টেম্পারেচার'],['bk:winter','শীত ঠান্ডা কুয়াশা','বাচ্চা ব্রুডিং ব্রুডার'],['gd:brood','ব্রুডিং ব্রুডার ব্রডিং ব্রোডিং তাপমাত্রা টেম্পারেচার =তাপ brooding'],['gd:weight','ওজন'],['gd:egg','ডিম','পাড়ে পাড়বে পাড়া পারবে =দেয় =দিবে =দেবে'],['gd:sell','লাভ খরচ লোকসান =লস'],['gd:shed','শেড জায়গা বর্গফুট স্কয়ার'],['gd:chick','বাচ্চা','চিনব চেনা বাছাই ভালো ভাল'],['gd:care','লিটার তুষ পরিচর্যা যত্ন'],['gd:feed','ফিড খাবার খাদ্য'],['gd:water','=পানি পানির']]);
 const chFit=(w,r)=>r.slice(1).every(g=>w.some(x=>g.some(y=>y[0]==='='?x===y.slice(1):x.startsWith(y))));
-const CH_MEMO=new Map();
-function chLinks(text){const key=text;if(CH_MEMO.has(key))return CH_MEMO.get(key);const w=caWords(text),o=[];
+function chSigns(text,w=caWords(text)){
  let sx=CH_SX.filter(r=>chFit(w,r)).map(r=>r[0]);if(sx.some(k=>['green','bloody','white_watery'].includes(k)))sx=sx.filter(k=>k!=='yellow');if(sx.some(k=>k==='sudden'||k==='midday'))sx=sx.filter(k=>k!=='death_rising');
  if(w.some(x=>/^পানি(র)?$/.test(x))&&!w.some(x=>/^(খাবার|ফিড|খাদ)/.test(x)))sx=sx.filter(k=>k!=='less_feed');if(w.some(x=>CA_PRICE.has(x)))sx=sx.filter(k=>k!=='eggs_drop');
- sx=sx.filter(k=>DIS.SYMPTOM_LABEL[k]).slice(0,5);
+ return sx.filter(k=>DIS.SYMPTOM_LABEL[k])}
+const CH_MEMO=new Map();
+function chLinks(text){const key=text;if(CH_MEMO.has(key))return CH_MEMO.get(key);const w=caWords(text),o=[];
+ const sx=chSigns(text,w).slice(0,5);
  const b=caBird(w);let k=b==='cock'?'sonali':GB_LAB[b]?b:caHas(w,caWords('দেশি'))?'desi':caHas(w,caWords('ফাওমি ফাউমি'))?'fayoumi':'';
  const ds=CH_DIS.filter(r=>chFit(w,r)&&DIS.DISEASES.some(d=>d.id===r[0])).map(r=>r[0]),vac=CH_TOP.find(r=>r[0]==='gd:vac');
  if(chFit(w,vac))o.push('gd:vac');
