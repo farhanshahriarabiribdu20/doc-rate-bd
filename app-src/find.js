@@ -52,6 +52,7 @@ const FD_PAGES=[
  fdPage('handshake','ডিলার ও পাইকারের তালিকা','dir',null,'ব্যবসায়ী নম্বর যোগাযোগ'),
  fdPage('users','খামারি পোস্ট','comm',null,'আড্ডা পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
  fdPage('chat','লাইভ চ্যাট','rchat',null,'কথা বলুন প্রশ্ন'),
+ fdPage('chat','চ্যাটের মেসেজে খুঁজুন','csearch',null,'পুরোনো মেসেজ লাইভ চ্যাট search'),
  fdPage('chat','আমার বার্তা','inbox',null,'ব্যক্তিগত ইনবক্স inbox'),
  fdPage('trophy','লিডারবোর্ড','board',null,'সেরা রেটদাতা পয়েন্ট'),
  fdPage('phone','যোগাযোগ','contact',null,'ফোন নম্বর হোয়াটসঅ্যাপ whatsapp ফেসবুক facebook ইউটিউব youtube টেলিগ্রাম মতামত অভিযোগ সাহায্য help contact'),
