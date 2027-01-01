@@ -11,7 +11,7 @@
 import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
-import { authProfile, pubId } from './_dirlib.js';
+import { authProfile, pubId, dtOf } from './_dirlib.js';
 import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
@@ -41,7 +41,7 @@ const keyAt = (ms) => `${PREFIX}p-${String(Math.max(0, ms)).padStart(13, '0')}`;
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
 const contactOf = (body) => {
   const ph = phoneAny(body.ph);
-  const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  const dt = dtOf(body.dt);
   return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 const KINDS = ['q', 'd', 'b']; // question / discussion / batch report (the app's post types); '' = plain post

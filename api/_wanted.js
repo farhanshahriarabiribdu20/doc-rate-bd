@@ -10,7 +10,7 @@ import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
 import { AD_LABEL } from './market.js';
-import { authProfile, pubId } from './_dirlib.js';
+import { authProfile, pubId, dtOf } from './_dirlib.js';
 import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
@@ -36,7 +36,7 @@ const keyAt = (ms) => `${PREFIX}w-${String(Math.max(0, ms)).padStart(13, '0')}`;
 const num = (v, min, max) => { const n = Number(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) && n >= min && n <= max ? Math.round(n * 100) / 100 : null; };
 const contactOf = (body) => {
   const ph = phoneAny(body.ph);
-  const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  const dt = dtOf(body.dt);
   return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 const pub = (row) => {

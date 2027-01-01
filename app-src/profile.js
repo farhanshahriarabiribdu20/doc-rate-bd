@@ -21,7 +21,7 @@ async function pfUnwrap(s,key){const all=cbUn64(s);return new Uint8Array(await c
 const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
-const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}if(l)setTimeout(avSend,1500);else try{localStorage.removeItem('fn_av_off');localStorage.removeItem('fn_av_sent')}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
+const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}else if(l&&l.dt){localStorage.removeItem('fn_my_district');localStorage.removeItem('fn_report_district')}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}if(l)setTimeout(avSend,1500);else try{localStorage.removeItem('fn_av_off');localStorage.removeItem('fn_av_sent')}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
 const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
 const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
@@ -69,7 +69,7 @@ async function pfFlush(){if(!PF.local||!cbHasData()&&!pfEmptied())return;toast('
 setTimeout(()=>{if(PF.local&&(cbHasData()||pfEmptied()))pfPush(false)},9000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>10000)pfPush(false)});
 window.addEventListener('online',()=>{if(PF.local&&PF.state==='fail')pfPush(false)});
-const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist'};
+const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist',pfCtry:'ctry'};
 const pfInp=(id,l,ph,extra='')=>{const i=`<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?(PF.v[PFV[id]]||''):'')}" ${extra}>`;return `<label for="${id}">${l}</label>`+(/type="password"/.test(extra)?`<div class="pwrap">${i}<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button></div>`:i)};
 const pfKeep=()=>{for(const [id,k] of Object.entries(PFV)){const e=$('#'+id);if(e)PF.v[k]=e.value}};
 const pfNote=m=>`<div class="cbnote" role="alert">${m}</div>`;
@@ -82,10 +82,18 @@ const pfMobF=(cur)=>{let cc=PF.v.cc,num=PF.v.mob||'';if(cur&&!num){const c=cur[0
 const pfMobPh=cc=>cc==='88'?'01XXXXXXXXX':cc?'মোবাইল নম্বর':'দেশের কোড সহ নম্বর';
 const pfMobV=()=>phAny(($('#pfMob')||{}).value||'',($('#pfCc')||{value:'88'}).value);
 const pfMobErr=()=>($('#pfCc')||{value:'88'}).value==='88'?'মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।':'মোবাইল নম্বর ঠিক নেই। দেশ আর নম্বর মিলিয়ে দেখুন।';
+const pfDial=c=>c==='বাংলাদেশ'?'88':(GEOBY[c]||['','',''])[2];
+// another country: its phone code goes in front of the number (a complete Bangladeshi number stays: many people abroad keep theirs; any other number is emptied, it would get a wrong code) and its states come into the next list
+window.pfCtrySet=()=>{const c=$('#pfCtry').value,d=pfDial(c),m=$('#pfMob'),known=PH_CC.some(x=>x[0]===d);$('#pfDistW').innerHTML=pfRegF(c,'');
+ if((m.value&&$('#pfCc').value==='88'&&pfMobV())||$('#pfCc').value===d)return pfChk();m.value=known?'':d;$('#pfCc').value=known?d:'';pfCcSet()};
 window.pfCcSet=()=>{const c=$('#pfCc').value;$('#pfCcT').textContent='+'+c;$('#pfMob').placeholder=pfMobPh(c);pfChk()};
-const pfDistF=(cur)=>`<div class="pfbf"><span>জেলা</span><select id="pfDist" aria-label="জেলা" onchange="pfChk()">${districtOptions(cur||PF.v.dist||'','জেলা বেছে নিন')}</select><i class="pfok" aria-hidden="true">✓</i></div>`;
+const pfRegF=(c,r)=>{const l=c==='বাংলাদেশ'?'জেলা':'রাজ্য / প্রদেশ';return GEOBY[c]&&!GEOBY[c][3]?'':`<div class="pfbf"><span>${l}</span><select id="pfDist" aria-label="${l}" onchange="pfChk()">${geoRegions(c,r)}</select><i class="pfok" aria-hidden="true">✓</i></div>`};
+const pfDistF=(cur)=>{const [c0,r0]=geoSplit(cur),c=PF.v.ctry||c0||'বাংলাদেশ',r=PF.v.ctry?PF.v.dist||'':r0;
+ return `<div class="pfbf vok"><span>দেশ</span><select id="pfCtry" aria-label="দেশ" onchange="pfCtrySet()">${geoCountries(c)}</select><i class="pfok" aria-hidden="true">✓</i></div><div id="pfDistW">${pfRegF(c,r)}</div>`};
+const pfDistV=()=>geoJoin(($('#pfCtry')||{}).value||'',($('#pfDist')||{}).value||'');
+const pfDistErr=()=>($('#pfCtry')||{}).value==='বাংলাদেশ'?'তালিকা থেকে আপনার জেলা বেছে নিন।':'তালিকা থেকে আপনার রাজ্য বা প্রদেশ বেছে নিন।';
 window.pfChk=()=>{const v=id=>((document.getElementById(id)||{}).value||'').trim(),q=(id,ok)=>{const f=document.getElementById(id);if(f&&f.parentNode)f.parentNode.classList.toggle('vok',!!ok);return ok};
- const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfMobV()),d=q('pfDist',typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(v('pfDist'))),c=!(PF.type==='company'||PF.type==='dealer')||q('pfCn',v('pfCn').length>=2);
+ const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfMobV()),d=q('pfDist',!!pfDistV()),c=!(PF.type==='company'||PF.type==='dealer')||q('pfCn',v('pfCn').length>=2);
  const b=document.getElementById('pfGo');if(b)b.classList.toggle('rdy',!!(PF.type&&n&&m&&d&&c&&PF.g&&!PF.busy))};
 function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim().charAt(0).toUpperCase()||'?');
  setTimeout(()=>window.pfChk&&pfChk(),0);
@@ -95,8 +103,8 @@ function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim(
  <h3>আপনার কাজ</h3><div id="pfTypes" class="pftg">${PF_TYPES.map(x=>`<button class="pft pftc ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}">${img('pt_'+x[0])}<b>${x[2]}</b></button>`).join('')}</div>
  <div id="pfCnW" ${PF.type==='company'||PF.type==='dealer'?'':'hidden'}>${pfF('pfCn',PF.type==='dealer'?'কোন কোম্পানির ডিলার':'কোম্পানির নাম','maxlength="40" placeholder="যেমন: কোম্পানির নাম" oninput="pfChk()"')}</div>
  ${pfF('pfName','নাম','maxlength="40" placeholder="যেমন: রহিম মিয়া" oninput="pfChk()"')}
- ${pfMobF()}
  ${pfDistF()}
+ ${pfMobF()}
  <div id="pfLsW" ${PF.type==='dealer'||PF.type==='paikar'?'':'hidden'}><label class="pfls"><input type="checkbox" id="pfLs" checked> <span>ডিলার/পাইকার তালিকায় আমার নাম ও নম্বর সবাইকে দেখান (কল ও WhatsApp করতে পারবে)</span></label></div>
  <div id="pfMsg">${PF.err?pfNote(PF.err):''}</div>
  <button id="pfGo" class="pfbgo" data-act="pfReg" ${PF.busy||!g?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'শুরু করুন'}</button>
@@ -107,7 +115,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
  else if(l&&m==='menu')body=`<div class="card cbcard">${gpic(l)?`<span class="avp cmav pfav">${esc(([...l.name][0]||'?').toUpperCase())}${avImg(gpic(l))}</span>`:''}<h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}${pfSt()}${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম ও নম্বর দিন'}</button>${l.ls?`<button class="btn line" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ নম্বর সবাই দেখছে · বন্ধ করুন':'তালিকায় আমার নম্বর দেখান'}</button>`:''}`:''}${gpic(l)?`<button class="btn line" data-act="pfPic" style="margin-top:8px">${avOffNow()?'আমার ছবি সবাইকে দেখান':'✔ ছবি সবাই দেখছে · বন্ধ করুন'}</button>`:''}<button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
- else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfMobF(l.ph)}${pfDistF(l.dt)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
+ else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfDistF(l.dt)}${pfMobF(l.ph)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
  else if(m==='new')body=pfNewForm();
  else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfPh()}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
  else if(m==='forgot')body=`<div class="card"><h2>পিন ভুলে গেছেন?</h2>${pfPh()}${pfInp('pfRec','রিকভারি কোড','XXXXX-XXXXX','autocapitalize="characters" maxlength="12"')}${pfInp('pfPin','নতুন পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfForgot" ${PF.busy?'disabled':''}>${PF.busy?'দেখা হচ্ছে…':'নতুন পিন বসান'}</button>${back}</div>`;
@@ -120,12 +128,12 @@ async function pfFinish(l,d,msg){PF.v={name:'',phone:'',rec:'',mob:'',dist:''}; 
  if(!db.name)db.name=l.name;const ok=save();toast(msg);if(ok&&d)go('home');else render();return ok}
 Object.assign(A,{
  pfSkip(){LG.skip=1;PF.mode='menu';PF.err='';document.body.classList.remove('gated');go('home')},
- async pfFill(){if(PF.busy||!PF.local)return;const ph=pfMobV(),dt=($('#pfDist')||{}).value||'',bad=m=>fill('#pfMsg',pfNote(m));
-  if(!ph)return bad(pfMobErr());if(!dt)return bad('আপনার জেলা বেছে নিন।');
-  PF.busy=true;render();
+ async pfFill(){if(PF.busy||!PF.local)return;const ph=pfMobV(),dt=pfDistV(),bad=m=>fill('#pfMsg',pfNote(m));
+  if(!ph)return bad(pfMobErr());if(!dt)return bad(pfDistErr());
+  pfKeep();PF.busy=true;render();
   try{const l=PF.local,r=await postJSON(PFU,{action:'setc',id:l.id,auth:l.auth,ph,dt},20000);PF.busy=false;
    if(!r.ok){PF.fillSkip=1;PF.err=pfErr(r);return render()}
-   pfSave({...l,ph,dt});PF.mode='menu';PF.err='';toast('সেভ হয়েছে ✅');pfPush(true);render()
+   pfSave({...l,ph,dt});PF.v={name:'',phone:'',rec:''};PF.mode='menu';PF.err='';toast('সেভ হয়েছে ✅');pfPush(true);render()
   }catch(e){PF.busy=false;PF.fillSkip=1;PF.err='এখন নেট বা সার্ভারে সমস্যা। আবার চেষ্টা করুন।';render()}},
  pfOpen(){if(PF.mode!=='recshow'&&!PF.g){PF.mode='menu';PF.err=''}pfGLoad();go('profile')},
  async pfGoogle(){if(PF.gb)return;
@@ -140,7 +148,7 @@ Object.assign(A,{
  async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin(($('#pfPin')||{}).value||''),pin2=pfPin(($('#pfPin2')||{}).value||'');
   const bad=m=>fill('#pfMsg',pfNote(m));
   if(!PF.type)return bad('আগে বেছে নিন আপনি কে।');if(!name)return bad('নাম লিখুন।');
-  if(PF.g){const mob=pfMobV(),dt=(($('#pfDist')||{}).value||'');if(!mob)return bad(pfMobErr());if(!dt||!DISTRICTS.includes(dt))return bad('তালিকা থেকে আপনার জেলা বেছে নিন।');const cn=(PF.type==='company'||PF.type==='dealer')?(($('#pfCn')||{}).value||'').replace(/\s+/g,' ').trim():'';if((PF.type==='company'||PF.type==='dealer')&&cn.length<2)return bad(PF.type==='dealer'?'কোন কোম্পানির ডিলার তা লিখুন।':'কোম্পানির নাম লিখুন।');PF.cc={ph:mob,dt,cn};pfKeep();PF.busy=true;render();
+  if(PF.g){const mob=pfMobV(),dt=pfDistV();if(!dt)return bad(pfDistErr());if(!mob)return bad(pfMobErr());const cn=(PF.type==='company'||PF.type==='dealer')?(($('#pfCn')||{}).value||'').replace(/\s+/g,' ').trim():'';if((PF.type==='company'||PF.type==='dealer')&&cn.length<2)return bad(PF.type==='dealer'?'কোন কোম্পানির ডিলার তা লিখুন।':'কোম্পানির নাম লিখুন।');PF.cc={ph:mob,dt,cn};pfKeep();PF.busy=true;render();
    try{const g=PF.g,r=await postJSON(PFU,{action:'greg',id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',ls:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked,cl:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked,ticket:g.ticket},25000);
     if(r.enabled===false)return pfSet('new','এখন প্রোফাইল চালু নেই।');if(r.status===409)return pfSet('new','এই Google অ্যাকাউন্টে আগেই প্রোফাইল আছে। আবার Google দিয়ে ঢুকুন।');if(!r.ok||!r.auth||!r.k)return pfSet('new',pfErr(r));
     PF.g=null;await pfFinish({id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',cl:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked?1:0,ls:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked?1:0,auth:r.auth,k:r.k},null,'প্রোফাইল তৈরি হয়েছে ✅');pfPush(true);go('home');return

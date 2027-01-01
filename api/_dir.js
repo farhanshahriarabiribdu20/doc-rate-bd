@@ -14,6 +14,7 @@
 //   GET  (public)  ?dir=1&d=<district>[&t=dealer|paikar] -> { items: [{ id, n, t, d, p, v }] }   verified first, then newest
 //   GET  (admin)   ?dir=1&admin=1       -> every row + the blocked ids
 //   POST (admin)   {action:'verify', id, v:1|0} | {action:'remove', id} | {action:'unblock', id} | {action:'add', n, t, d, p}
+import { DISTRICTS } from '../src/data/districts.js';
 import { later, notifyNew } from './_activity.js';
 import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
@@ -32,7 +33,7 @@ const ID_RE = /^[pm]-[a-f0-9]{16}$/;
  *  hand (`s`) it was set without asking until 1 Jan 2027, so there `o` (asked and agreed) is needed too. Admin rows: the admin's own doing. */
 const isOpen = (x) => !!x.cl && (!x.s || !!x.o);
 
-const tellNew = (row) => notifyNew('dir', { title: '🤝 তালিকায় নতুন '+(row.t === 'dealer' ? 'ডিলার' : 'পাইকার'), body: `${row.d} জেলা থেকে যুক্ত হয়েছেন` }).catch((err) => console.error('dir note failed', err));
+const tellNew = (row) => notifyNew('dir', { title: '🤝 তালিকায় নতুন '+(row.t === 'dealer' ? 'ডিলার' : 'পাইকার'), body: `${row.d}${DISTRICTS.includes(row.d) ? ' জেলা' : ''} থেকে যুক্ত হয়েছেন` }).catch((err) => console.error('dir note failed', err));
 
 async function load() {
   const d = await getDoc(PATH); // a failed read throws, it is never mistaken for an empty list
@@ -157,7 +158,7 @@ export default async function dirHandler(req, res) {
         return res.status(200).json({ success: true, enabled: true, counts });
       }
       const t = DIR_TYPES.includes(req.query?.t) ? req.query.t : '';
-      const items = d.items.filter((x) => (all || x.d === dt) && (!t || x.t === t))
+      const items = d.items.filter((x) => (all || x.d === dt || x.d.endsWith(`, ${dt}`)) && (!t || x.t === t))
         .sort((a, b) => (b.v - a.v) || (b.u - a.u))
         .slice(0, 300)
         .map((x) => ({ id: x.i, n: x.n, t: x.t, d: x.d, co: x.co || '', pm: maskPhone(x.p), c: isOpen(x) ? 1 : 0, m: x.a === 'p' ? 1 : 0, ...(Date.now() - (Number(x.u) || 0) < 2 * 86400e3 ? { nw: 1 } : {}), v: x.v ? 1 : 0 })); // the number itself is never in the list

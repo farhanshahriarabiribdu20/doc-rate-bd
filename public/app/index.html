@@ -1390,6 +1390,250 @@ const baseValid=valid;
 const strictValid=d=>baseValid(d)&&d.batches.every(b=>/^\w+$/.test(b.id)&&BIRDS.includes(b.bird)&&typeof b.name==='string'&&/^\d{4}-\d\d-\d\d$/.test(b.start)&&Number.isFinite(b.count)&&Number.isFinite(b.startAge)&&[...b.logs,...b.money].every(x=>/^\w+$/.test(x.id)&&/^\d{4}-\d\d-\d\d$/.test(x.date)&&['feed','dead','eggs','weight','water','temp','amount','due','birds','kg'].every(k=>x[k]===undefined||Number.isFinite(x[k]))))&&d.reminders.every(r=>/^\w+$/.test(r.id)&&typeof r.title==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.date)&&(r.src===undefined||/^vac:\w+:\d+$/.test(r.src)))&&d.batches.every(b=>b.money.every(m=>['expense','sale','payment','receive'].includes(m.type)&&(m.who===undefined||typeof m.who==='string')));
 valid=d=>{try{return !!strictValid(d)}catch(e){return false}}; // a damaged list must say "no", not crash
 const DISTRICT_GROUPS=[{"division": "ঢাকা বিভাগ", "districts": ["ঢাকা", "গাজীপুর", "নারায়ণগঞ্জ", "নরসিংদী", "টাঙ্গাইল", "কিশোরগঞ্জ", "মানিকগঞ্জ", "মুন্সীগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "শরীয়তপুর", "রাজবাড়ী"]}, {"division": "চট্টগ্রাম বিভাগ", "districts": ["চট্টগ্রাম", "কুমিল্লা", "নোয়াখালী", "ফেনী", "চাঁদপুর", "ব্রাহ্মণবাড়িয়া", "কক্সবাজার", "লক্ষ্মীপুর", "রাঙ্গামাটি", "বান্দরবান", "খাগড়াছড়ি"]}, {"division": "রাজশাহী বিভাগ", "districts": ["রাজশাহী", "বগুড়া", "পাবনা", "নাটোর", "নওগাঁ", "সিরাজগঞ্জ", "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ"]}, {"division": "রংপুর বিভাগ", "districts": ["রংপুর", "দিনাজপুর", "গাইবান্ধা", "কুড়িগ্রাম", "নীলফামারী", "ঠাকুরগাঁও", "লালমনিরহাট", "পঞ্চগড়"]}, {"division": "খুলনা বিভাগ", "districts": ["খুলনা", "যশোর", "ঝিনাইদহ", "কুষ্টিয়া", "সাতক্ষীরা", "বাগেরহাট", "মাগুরা", "নড়াইল", "চুয়াডাঙ্গা", "মেহেরপুর"]}, {"division": "সিলেট বিভাগ", "districts": ["সিলেট", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ"]}, {"division": "ময়মনসিংহ বিভাগ", "districts": ["ময়মনসিংহ", "জামালপুর", "নেত্রকোনা", "শেরপুর"]}, {"division": "বরিশাল বিভাগ", "districts": ["বরিশাল", "পটুয়াখালী", "ভোলা", "পিরোজপুর", "ঝালকাঠি", "বরগুনা"]}],DISTRICTS=["ঢাকা", "গাজীপুর", "নারায়ণগঞ্জ", "নরসিংদী", "টাঙ্গাইল", "কিশোরগঞ্জ", "মানিকগঞ্জ", "মুন্সীগঞ্জ", "ফরিদপুর", "গোপালগঞ্জ", "মাদারীপুর", "শরীয়তপুর", "রাজবাড়ী", "চট্টগ্রাম", "কুমিল্লা", "নোয়াখালী", "ফেনী", "চাঁদপুর", "ব্রাহ্মণবাড়িয়া", "কক্সবাজার", "লক্ষ্মীপুর", "রাঙ্গামাটি", "বান্দরবান", "খাগড়াছড়ি", "রাজশাহী", "বগুড়া", "পাবনা", "নাটোর", "নওগাঁ", "সিরাজগঞ্জ", "জয়পুরহাট", "চাঁপাইনবাবগঞ্জ", "রংপুর", "দিনাজপুর", "গাইবান্ধা", "কুড়িগ্রাম", "নীলফামারী", "ঠাকুরগাঁও", "লালমনিরহাট", "পঞ্চগড়", "খুলনা", "যশোর", "ঝিনাইদহ", "কুষ্টিয়া", "সাতক্ষীরা", "বাগেরহাট", "মাগুরা", "নড়াইল", "চুয়াডাঙ্গা", "মেহেরপুর", "সিলেট", "মৌলভীবাজার", "হবিগঞ্জ", "সুনামগঞ্জ", "ময়মনসিংহ", "জামালপুর", "নেত্রকোনা", "শেরপুর", "বরিশাল", "পটুয়াখালী", "ভোলা", "পিরোজপুর", "ঝালকাঠি", "বরগুনা"],ZONES=[{"id": "narayanganj", "bn": "নারায়ণগঞ্জ", "div": "dhaka"}, {"id": "gazipur", "bn": "গাজীপুর", "div": "dhaka"}, {"id": "narsingdi", "bn": "নরসিংদী", "div": "dhaka"}, {"id": "tangail", "bn": "টাঙ্গাইল", "div": "dhaka"}, {"id": "kishoreganj", "bn": "কিশোরগঞ্জ", "div": "dhaka"}, {"id": "mymensingh", "bn": "ময়মনসিংহ", "div": "mymensingh"}, {"id": "cumilla", "bn": "কুমিল্লা", "div": "chittagong"}, {"id": "noakhali", "bn": "নোয়াখালী", "div": "chittagong"}, {"id": "chattogram", "bn": "চট্টগ্রাম", "div": "chittagong"}, {"id": "sylhet", "bn": "সিলেট", "div": "sylhet"}, {"id": "faridpur", "bn": "ফরিদপুর", "div": "khulna"}, {"id": "gopalgonj", "bn": "গোপালগঞ্জ", "div": "khulna"}, {"id": "jhenaidah", "bn": "ঝিনাইদহ", "div": "khulna"}, {"id": "khulna", "bn": "খুলনা", "div": "khulna"}, {"id": "barishal", "bn": "বরিশাল", "div": "barisal"}, {"id": "bogura", "bn": "বগুড়া", "div": "rajshahi"}, {"id": "rajshahi", "bn": "রাজশাহী", "div": "rajshahi"}, {"id": "sirajgonj", "bn": "সিরাজগঞ্জ", "div": "rajshahi"}, {"id": "rangpur", "bn": "রংপুর", "div": "rangpur"}, {"id": "dinajpur", "bn": "দিনাজপুর", "div": "rangpur"}];
+const GEO = [
+  ["IN","ভারত","91","পশ্চিমবঙ্গ|ত্রিপুরা|আসাম|অন্ধ্রপ্রদেশ|অরুণাচল প্রদেশ|উত্তর প্রদেশ|উত্তরাখণ্ড|ওড়িশা|কর্ণাটক|কেরালা|গুজরাট|গোয়া|ছত্তিশগড়|ঝাড়খণ্ড|তামিলনাড়ু|তেলেঙ্গানা|নাগাল্যান্ড|পাঞ্জাব|বিহার|মণিপুর|মধ্যপ্রদেশ|মহারাষ্ট্র|মিজোরাম|মেঘালয়|রাজস্থান|সিকিম|হরিয়ানা|হিমাচল প্রদেশ|দিল্লি|আন্দামান ও নিকোবর|চণ্ডীগড়|জম্মু ও কাশ্মীর|দাদরা ও নগর হাভেলি এবং দমন ও দিউ|পুদুচেরি|লাক্ষাদ্বীপ|লাদাখ"],
+  ["SA","সৌদি আরব","966","রিয়াদ|মক্কা|মদিনা|পূর্ব প্রদেশ (দাম্মাম)|কাসিম|হাইল|তাবুক|উত্তর সীমান্ত|জিজান|নাজরান|বাহা|জৌফ|আসির"],
+  ["AE","আরব আমিরাত","971","দুবাই|আবুধাবি|শারজাহ|আজমান|রাস আল খাইমাহ|ফুজাইরাহ|উম্ম আল কুয়াইন"],
+  ["QA","কাতার","974","দোহা|রাইয়ান|ওয়াকরাহ|খোর|শামাল|উম্ম সালাল|দাআয়েন|শাহানিয়া"],
+  ["OM","ওমান","968","মাস্কাট|দোফার (সালালাহ)|মুসান্দাম|বুরাইমি|দাখিলিয়াহ|উত্তর বাতিনাহ|দক্ষিণ বাতিনাহ|উত্তর শারকিয়াহ|দক্ষিণ শারকিয়াহ|দাহিরাহ|উস্তা"],
+  ["KW","কুয়েত","965","কুয়েত সিটি|হাওয়াল্লি|ফারওয়ানিয়া|আহমাদি|জাহরা|মুবারক আল কাবীর"],
+  ["BH","বাহরাইন","973","মানামা|মুহাররাক|উত্তর|দক্ষিণ"],
+  ["MY","মালয়েশিয়া","60","কুয়ালালামপুর|সেলাঙ্গর|জোহর|কেদাহ|কেলান্তান|মালাক্কা|নেগেরি সেম্বিলান|পাহাং|পেনাং|পেরাক|পার্লিস|তেরেঙ্গানু|সাবাহ|সারাওয়াক|লাবুয়ান|পুত্রজায়া"],
+  ["SG","সিঙ্গাপুর","65","মধ্য|উত্তর-পূর্ব|উত্তর-পশ্চিম|দক্ষিণ-পূর্ব|দক্ষিণ-পশ্চিম"],
+  ["MV","মালদ্বীপ","960","Addu|Alif Alif|Alif Dhaal|Baa|Dhaalu|Faafu|Gaafu Alif|Gaafu Dhaalu|Gnaviyani|Haa Alif|Haa Dhaalu|Kaafu|Laamu|Lhaviyani|Malé|Meemu|Noonu|Raa|Shaviyani|Thaa|Vaavu"],
+  ["JO","জর্ডন","962","আম্মান|ইরবিদ|জারকা|বালকা|মাদাবা|কারাক|তাফিলা|মাআন|আকাবা|মাফরাক|জেরাশ|আজলুন"],
+  ["LB","লেবানন","961","বৈরুত|মাউন্ট লেবানন|উত্তর|দক্ষিণ|বেকা|নাবাতিয়ে|আক্কার|বালবেক-হেরমেল|কেসরওয়ান-জবেইল"],
+  ["IT","ইতালি","39","লাৎসিও (রোম)|লোম্বার্দি (মিলান)|ভেনেতো (ভেনিস)|কাম্পানিয়া (নেপলস)|সিসিলি|এমিলিয়া-রোমানিয়া|তোসকানা|পিয়েমন্তে|পুলিয়া|কালাব্রিয়া|সার্দিনিয়া|লিগুরিয়া|মার্কে|আব্রুৎসো|ফ্রিউলি-ভেনেৎসিয়া জুলিয়া|ত্রেন্তিনো-আলতো আদিজে|উমব্রিয়া|বাসিলিকাতা|মোলিসে|আওস্তা উপত্যকা"],
+  ["GB","যুক্তরাজ্য","44","ইংল্যান্ড|স্কটল্যান্ড|ওয়েলস|উত্তর আয়ারল্যান্ড"],
+  ["US","আমেরিকা","1","নিউ ইয়র্ক|ক্যালিফোর্নিয়া|টেক্সাস|মিশিগান|নিউ জার্সি|ফ্লোরিডা|আইওয়া|আইডাহো|আরকানসাস|আলাবামা|আলাস্কা|অ্যারিজোনা|ইউটাহ|ইন্ডিয়ানা|ইলিনয়|উইসকনসিন|ওকলাহোমা|ওয়াইওমিং|ওয়াশিংটন|ওয়াশিংটন ডিসি|ওরেগন|ওহাইও|কলোরাডো|কানেকটিকাট|কানসাস|কেনটাকি|জর্জিয়া|টেনেসি|ডেলাওয়্যার|নর্থ ক্যারোলাইনা|নর্থ ডাকোটা|নিউ মেক্সিকো|নিউ হ্যাম্পশায়ার|নেব্রাস্কা|নেভাডা|পশ্চিম ভার্জিনিয়া|পেনসিলভানিয়া|ভার্জিনিয়া|ভারমন্ট|মন্টানা|ম্যাসাচুসেটস|মিনেসোটা|মিসিসিপি|মিসৌরি|মেইন|মেরিল্যান্ড|রোড আইল্যান্ড|লুইজিয়ানা|সাউথ ক্যারোলাইনা|সাউথ ডাকোটা|হাওয়াই"],
+  ["CA","কানাডা","1","অন্টারিও|কুইবেক|ব্রিটিশ কলাম্বিয়া|আলবার্টা|ম্যানিটোবা|সাসকাচোয়ান|নোভা স্কশিয়া|নিউ ব্রান্সউইক|নিউফাউন্ডল্যান্ড ও ল্যাব্রাডর|প্রিন্স এডওয়ার্ড আইল্যান্ড|ইউকন|নর্থওয়েস্ট টেরিটরিজ|নুনাভুত"],
+  ["KR","দক্ষিণ কোরিয়া","82","সিউল|বুসান|দেগু|ইনচন|গোয়াংজু|দেজন|উলসান|সেজং|গিয়ংগি|গাংওন|উত্তর চুংচেওং|দক্ষিণ চুংচেওং|উত্তর জেওলা|দক্ষিণ জেওলা|উত্তর গিয়ংসাং|দক্ষিণ গিয়ংসাং|জেজু"],
+  ["JP","জাপান","81","টোকিও|ওসাকা|কানাগাওয়া|সাইতামা|চিবা|আইচি|হোক্কাইডো|আওমোরি|ইওয়াতে|মিয়াগি|আকিতা|ইয়ামাগাতা|ফুকুশিমা|ইবারাকি|তোচিগি|গুনমা|নিগাতা|তোয়ামা|ইশিকাওয়া|ফুকুই|ইয়ামানাশি|নাগানো|গিফু|শিজুওকা|মিয়ে|শিগা|কিয়োটো|হিয়োগো|নারা|ওয়াকায়ামা|তোত্তোরি|শিমানে|ওকায়ামা|হিরোশিমা|ইয়ামাগুচি|তোকুশিমা|কাগাওয়া|এহিমে|কোচি|ফুকুওকা|সাগা|নাগাসাকি|কুমামোতো|ওইতা|মিয়াজাকি|কাগোশিমা|ওকিনাওয়া"],
+  ["PT","পর্তুগাল","351","লিসবন|পোর্তো|ফারো|আভেইরো|বেজা|ব্রাগা|ব্রাগানসা|কাস্তেলো ব্রাঙ্কো|কোইমব্রা|এভোরা|গুয়ার্দা|লেইরিয়া|পোর্তালেগ্রে|সান্তারেম|সেতুবাল|ভিয়ানা দো কাস্তেলো|ভিলা রিয়াল|ভিজেউ|আজোরেস|মাদেইরা"],
+  ["GR","গ্রিস","30","আটিকা (এথেন্স)|মধ্য মেসিডোনিয়া|পশ্চিম মেসিডোনিয়া|পূর্ব মেসিডোনিয়া ও থ্রেস|এপিরাস|থেসালি|আয়োনীয় দ্বীপপুঞ্জ|পশ্চিম গ্রিস|মধ্য গ্রিস|পেলোপনিস|উত্তর ইজিয়ান|দক্ষিণ ইজিয়ান|ক্রিট"],
+  ["ES","স্পেন","34","মাদ্রিদ|কাতালোনিয়া (বার্সেলোনা)|আন্দালুসিয়া|ভ্যালেন্সিয়া|গালিসিয়া|বাস্ক|কাস্তিয়া ও লেওন|কাস্তিয়া-লা মানচা|ক্যানারি দ্বীপপুঞ্জ|মুরসিয়া|আরাগন|এক্সত্রেমাদুরা|বালেয়ারিক দ্বীপপুঞ্জ|আস্তুরিয়াস|নাভারা|কান্তাব্রিয়া|লা রিওহা|সেউতা|মেলিলা"],
+  ["FR","ফ্রান্স","33","ইল-দ্য-ফ্রঁস (প্যারিস)|প্রোভঁস-আল্প-কোত দাজুর|ওভের্ন-রোন-আল্প|অক্সিতানি|নুভেল-আকিতেন|ওত-দ্য-ফ্রঁস|গ্রঁ-তেস্ত|নরম্যান্ডি|ব্রিটানি|পেই দ্য লা লোয়ার|বুরগোইন-ফ্রঁশ-কঁতে|সঁত্র-ভাল দ্য লোয়ার|কর্সিকা"],
+  ["DE","জার্মানি","49","বার্লিন|বাভারিয়া|নর্থ রাইন-ওয়েস্টফালিয়া|হেসে (ফ্রাঙ্কফুর্ট)|হামবুর্গ|বাডেন-ভুর্টেমবার্গ|লোয়ার স্যাক্সনি|স্যাক্সনি|রাইনল্যান্ড-প্যালাটিনেট|শ্লেসভিগ-হোলস্টাইন|ব্রান্ডেনবুর্গ|স্যাক্সনি-আনহাল্ট|থুরিঙ্গিয়া|মেকলেনবুর্গ-ফোরপমার্ন|ব্রেমেন|সারল্যান্ড"],
+  ["ZA","দক্ষিণ আফ্রিকা","27","গাউটেং (জোহানেসবার্গ)|পশ্চিম কেপ (কেপটাউন)|পূর্ব কেপ|উত্তর কেপ|কোয়াজুলু-নাটাল|ফ্রি স্টেট|লিম্পোপো|এমপুমালাঙ্গা|উত্তর-পশ্চিম"],
+  ["AU","অস্ট্রেলিয়া","61","নিউ সাউথ ওয়েলস (সিডনি)|ভিক্টোরিয়া (মেলবোর্ন)|কুইন্সল্যান্ড|পশ্চিম অস্ট্রেলিয়া|দক্ষিণ অস্ট্রেলিয়া|তাসমানিয়া|ক্যানবেরা (ACT)|নর্দার্ন টেরিটরি"],
+  ["NP","নেপাল","977","কোশী|মধেশ|বাগমতী|গণ্ডকী|লুম্বিনী|কর্ণালী|সুদূরপশ্চিম"],
+  ["PK","পাকিস্তান","92","পাঞ্জাব|সিন্ধু|খাইবার পাখতুনখোয়া|বেলুচিস্তান|ইসলামাবাদ|গিলগিট-বালতিস্তান|আজাদ কাশ্মীর"],
+  ["LK","শ্রীলঙ্কা","94","পশ্চিম|মধ্য|দক্ষিণ|উত্তর|পূর্ব|উত্তর-পশ্চিম|উত্তর-মধ্য|উভা|সাবারাগামুওয়া"],
+  ["BT","ভুটান","975","Bumthang|Chukha|Dagana|Gasa|Haa|Lhuntse|Mongar|Paro|Pemagatshel|Punakha|Samdrup Jongkhar|Samtse|Sarpang|Thimphu|Trashigang|Trashiyangtse|Trongsa|Tsirang|Wangdue Phodrang|Zhemgang"],
+  ["MM","মিয়ানমার","95","রাখাইন|চিন|কাচিন|কায়া|কায়িন|মন|শান|ইয়াঙ্গুন|মান্দালয়|ম্যাগওয়ে|বাগো|সাগাইং|আয়েয়ারওয়াদি|তানিনথারি|নেপিডো"],
+  ["AT","অস্ট্রিয়া","43","Burgenland|Carinthia|Lower Austria|Salzburg|Styria|Tyrol|Upper Austria|Vienna|Vorarlberg"],
+  ["AI","অ্যাঙ্গুইলা","1264",""],
+  ["AO","অ্যাঙ্গোলা","244","Bengo|Benguela|Bié|Cabinda|Cuando Cubango|Cuanza Norte|Cuanza Sul|Cunene|Huambo|Huíla|Luanda|Lunda Norte|Lunda Sul|Malanje|Moxico|Namibe|Uíge|Zaire"],
+  ["AG","অ্যান্টিগুয়া ও বারবুডা","1268","Barbuda|Redonda|Saint George|Saint John|Saint Mary|Saint Paul|Saint Peter|Saint Philip"],
+  ["CI","আইভরি কোস্ট","225","Abidjan|Bas-Sassandra|Comoé|Denguélé|Gôh-Djiboua|Lacs|Lagunes|Montagnes|Sassandra-Marahoué|Savanes|Vallée du Bandama|Woroba|Yamoussoukro|Zanzan"],
+  ["IM","আইল অফ ম্যান","44",""],
+  ["IS","আইসল্যান্ড","354","Capital|Eastern|Northeastern|Northwestern|Southern|Southern Peninsula|Western|Westfjords"],
+  ["AZ","আজারবাইজান","994","Absheron|Agdam|Agdash|Aghjabadi|Agstafa|Agsu|Astara|Baku|Balakan|Barda|Beylagan|Bilasuvar|Dashkasan|Fizuli|Gadabay|Ganja|Gobustan|Goranboy|Goychay|Goygol|Hajigabul|Imishli|Ismailli|Jabrayil|Jalilabad|Kalbajar|Khachmaz|Khizi|Khojali|Khojavend|Kurdamir|Lachin|Lankaran|Lankaran District|Lerik|Masally|Mingachevir|Naftalan|Nakhchivan AR|Neftchala|Oghuz|Qabala|Qakh|Qazakh|Quba|Qubadli|Qusar|Saatly|Sabirabad|Salyan|Samukh|Shabran|Shaki|Shaki District|Shamakhi|Shamkir|Shirvan|Shusha|Siazan|Stepanakert|Sumqayit|Tartar|Tovuz|Ujar|Yardymli|Yevlakh|Yevlakh District|Zangilan|Zaqatala|Zardab"],
+  ["AD","আন্ডোরা","376","Andorra la Vella|Canillo|Encamp|Escaldes-Engordany|La Massana|Ordino|Sant Julià de Lòria"],
+  ["AF","আফগানিস্তান","93","Badakhshan|Badghis|Baghlan|Balkh|Bamyan|Daykundi|Farah|Faryab|Ghazni|Ghōr|Helmand|Herat|Jowzjan|Kabul|Kandahar|Kapisa|Khost|Kunar|Kunduz|Laghman|Logar|Maidan Wardak|Nangarhar|Nimruz|Nuristan|Paktia|Paktika|Panjshir|Parwan|Samangan|Sar-e Pol|Takhar|Urozgan|Zabul"],
+  ["AS","আমেরিকান সামোয়া","1684",""],
+  ["IE","আয়ারল্যান্ড","353","Connacht|Leinster|Munster|Ulster"],
+  ["AW","আরুবা","297",""],
+  ["AR","আর্জেন্টিনা","54","Buenos Aires|Buenos Aires Province|Catamarca|Chaco|Chubut|Córdoba|Corrientes|Entre Ríos|Formosa|Jujuy|La Pampa|La Rioja|Mendoza|Misiones|Neuquén|Río Negro|Salta|San Juan|San Luis|Santa Cruz|Santa Fe|Santiago del Estero|Tierra del Fuego|Tucumán"],
+  ["AM","আর্মেনিয়া","374","Aragatsotn|Ararat|Armavir|Gegharkunik|Kotayk|Lori|Shirak|Syunik|Tavush|Vayots Dzor|Yerevan"],
+  ["DZ","আলজেরিয়া","213","Adrar|Aïn Defla|Aïn Témouchent|Algiers|Annaba|Batna|Béchar|Béjaïa|Béni Abbès|Biskra|Blida|Bordj Badji Mokhtar|Bordj Bou Arréridj|Bouira|Boumerdès|Chlef|Constantine|Djanet|Djelfa|El Bayadh|El Meghaier|El Meniaa|El Oued|El Tarf|Ghardaïa|Guelma|Illizi|In Guezzam|In Salah|Jijel|Khenchela|Laghouat|M'Sila|Mascara|Médéa|Mila|Mostaganem|Naama|Oran|Ouargla|Ouled Djellal|Oum El Bouaghi|Relizane|Saïda|Sétif|Sidi Bel Abbès|Skikda|Souk Ahras|Tamanghasset|Tébessa|Tiaret|Timimoun|Tindouf|Tipasa|Tissemsilt|Tizi Ouzou|Tlemcen|Touggourt"],
+  ["AL","আলবেনিয়া","355","Berat County|Dibër County|Durrës County|Elbasan County|Fier County|Gjirokastër County|Korçë County|Kukës County|Lezhë County|Shkodër County|Tirana County|Vlorë County"],
+  ["AX","আলান্দ দ্বীপপুঞ্জ","358",""],
+  ["UA","ইউক্রেন","380","Cherkashchyna|Chernihivshchyna|Chernivtsi Oblast|Crimea|Dnipropetrovshchyna|Donechchyna|Kharkivshchyna|Khersonshchyna|Khmelnychchyna|Kirovohradschyna|Kyiv|Kyivshchyna|Luhanshchyna|Lvivshchyna|Mykolayivschyna|Odeshchyna|Poltavshchyna|Prykarpattia|Rivnenshchyna|Sevastopol|Sumshchyna|Ternopilshchyna|Vinnychchyna|Volyn|Zakarpattia|Zaporizhzhya|Zhytomyrshchyna"],
+  ["EC","ইকুয়েডর","593","Azuay|Bolívar|Cañar|Carchi|Chimborazo|Cotopaxi|El Oro|Esmeraldas|Galápagos|Guayas|Imbabura|Loja|Los Ríos|Manabí|Morona-Santiago|Napo|Orellana|Pastaza|Pichincha|Santa Elena|Santo Domingo de los Tsáchilas|Sucumbíos|Tungurahua|Zamora-Chinchipe"],
+  ["IL","ইজরায়েল","972","Central District|Haifa District|Jerusalem|Northern District|Southern District|Tel Aviv District"],
+  ["ET","ইথিওপিয়া","251","Addis Ababa|Afar|Amhara|Benishangul-Gumuz|Dire Dawa|Gambela|Harari|Oromia|Sidama|Somali|Southern Nations Nationalities and Peoples|Southwest Ethiopia Peoples|Tigray"],
+  ["ID","ইন্দোনেশিয়া","62","Java|Kalimantan|Lesser Sunda Islands|Maluku Islands|Papua Islands|Sulawesi|Sumatra"],
+  ["YE","ইয়েমেন","967","'Adan|Abyan|Al Bayda|Al Hudaydah|Al Jawf|Al Mahrah|Al Mahwit|Amanat Al Asimah|Amran|Arkhabil Suqutra|Dhale|Dhamar|Hadramaut|Hajjah|Ibb|Lahij|Ma'rib|Raymah|Sa'dah|Sana'a|Shabwah|Taiz"],
+  ["IQ","ইরাক","964","Al Anbar|Al Muthanna|Al-Qādisiyyah|Babylon|Baghdad|Basra|Dhi Qar|Diyala|Karbala|Kirkuk|Kurdistan|Maysan|Najaf|Nineveh|Saladin|Wasit"],
+  ["IR","ইরান","98","Ardabil|Bushehr|Chaharmahal and Bakhtiari|East Azerbaijan|Fars|Gilan|Golestan|Hamadan|Hormozgan|Ilam|Isfahan|Kerman|Kermanshah|Khorāsān-e Raẕavī|Khuzestan|Kohgiluyeh and Boyer-Ahmad|Kurdistan|Lorestan|Markazi|Markazī|Mazandaran|Qazvin|Qom|Razavi Khorasan|Semnan|Sistan and Baluchestan|South Khorasan|Tehran|West Azarbaijan|Yazd|Zanjan"],
+  ["ER","ইরিত্রিয়া","291","Anseba|Debub|Gash-Barka|Maekel|Northern Red Sea|Southern Red Sea"],
+  ["SZ","ইসওয়াতিনি","268","Hhohho|Lubombo|Manzini|Shiselweni"],
+  ["UG","উগান্ডা","256","Central|Eastern|Northern|Western"],
+  ["UZ","উজবেকিস্তান","998","Andijan|Bukhara|Fergana|Jizzakh|Karakalpakstan|Namangan|Navoiy|Qashqadaryo|Samarqand|Sirdaryo|Surxondaryo|Tashkent|Tashkent Province|Xorazm"],
+  ["KP","উত্তর কোরিয়া","850","Chagang|Kaeseong|Kangwon|Nampho|North Hamgyong|North Hwanghae|North Pyongan|Pyongyang|Rason|Ryanggang|South Hamgyong|South Hwanghae|South Pyongan"],
+  ["MK","উত্তর ম্যাসেডোনিয়া","389","Aerodrom|Aračinovo|Berovo|Bitola|Bogdanci|Bogovinje|Bosilovo|Brvenica|Butel|Čair|Čaška|Centar|Centar Župa|Češinovo-Obleševo|Čučer-Sandevo|Debar|Debrca|Delčevo|Demir Hisar|Demir Kapija|Dojran|Dolneni|Gazi Baba|Gevgelija|Gjorče Petrov|Gostivar|Gradsko|Ilinden|Jegunovce|Karbinci|Karpoš|Kavadarci|Kičevo|Kisela Voda|Kočani|Konče|Kratovo|Kriva Palanka|Krivogaštani|Kruševo|Kumanovo|Lipkovo|Lozovo|Makedonska Kamenica|Makedonski Brod|Mavrovo i Rostuše|Mogila|Negotino|Novaci|Novo Selo|Ohrid|Pehčevo|Petrovec|Plasnica|Prilep|Probištip|Radoviš|Rankovce|Resen|Rosoman|Saraj|Sopište|Staro Nagoričane|Štip|Struga|Strumica|Studeničani|Šuto Orizari|Sveti Nikole|Tearce|Tetovo|Valandovo|Vasilevo|Veles|Vevčani|Vinica|Vrapčište|Zelenikovo|Želino|Zrnovci"],
+  ["MP","উত্তরাঞ্চলীয় মারিয়ানা দ্বীপপুঞ্জ","1670",""],
+  ["UY","উরুগুয়ে","598","Artigas|Canelones|Cerro Largo|Colonia|Durazno|Flores|Florida|Lavalleja|Maldonado|Montevideo|Paysandú|Río Negro|Rivera|Rocha|Salto|San José|Soriano|Tacuarembó|Treinta y Tres"],
+  ["SV","এল সালভেদর","503","Ahuachapán|Cabañas|Chalatenango|Cuscatlán|La Libertad|La Paz|La Unión|Morazán|San Miguel|San Salvador|San Vicente|Santa Ana|Sonsonate|Usulután"],
+  ["EE","এস্তোনিয়া","372","Harju|Hiiu|Ida-Virumaa|Järvamaa|Jõgevamaa|Lääne-Virumaa|Läänemaa|Pärnumaa|Põlvamaa|Raplamaa|Saare|Tartumaa|Valgamaa|Viljandi|Võrumaa"],
+  ["WF","ওয়ালিস ও ফুটুনা","681","Alo|Sigave|Uvea"],
+  ["CD","কঙ্গো (কিনশাসা)","243","Bas-Congo|Bas-Uélé|Équateur|Haut-Katanga|Haut-Lomami|Haut-Uélé|Ituri|Kasaï|Kasaï Central|Kasaï-Oriental|Kinshasa|Kwango|Kwilu|Lomami|Lualaba|Mai-Ndombe|Maniema|Mongala|Nord-Ubangi|North Kivu|Sankuru|South Kivu|Sud-Ubangi|Tanganyika|Tshopo|Tshuapa"],
+  ["CG","কঙ্গো (ব্রাজাভিল)","242","Bouenza|Brazzaville|Cuvette|Cuvette-Ouest|Kouilou|Lékoumou|Likouala|Niari|Plateaux|Pointe-Noire|Pool|Sangha"],
+  ["KM","কমোরোস","269","Anjouan|Grande Comore|Mohéli"],
+  ["KH","কম্বোডিয়া","855","Banteay Meanchey|Battambang|Kampong Cham|Kampong Chhnang|Kampong Speu|Kampong Thom|Kampot|Kandal|Kep|Koh Kong|Kratié|Mondulkiri|Oddar Meanchey|Pailin|Phnom Penh|Preah Vihear|Prey Veng|Pursat|Ratanakiri|Siem Reap|Sihanoukville|Stung Treng|Svay Rieng|Takéo|Tbong Khmum"],
+  ["CO","কলম্বিয়া","57","Amazonas|Antioquia|Arauca|Atlántico|Bolívar|Boyacá|Caldas|Capital District|Caquetá|Casanare|Cauca|Cesar|Chocó|Córdoba|Cundinamarca|Guainía|Guaviare|Huila|La Guajira|Magdalena|Meta|Nariño|Norte de Santander|Putumayo|Quindío|Risaralda|San Andrés Providencia|Santander|Sucre|Tolima|Valle del Cauca|Vaupés|Vichada"],
+  ["XK","কসোভো","377",""],
+  ["KZ","কাজাখস্তান","7","Abay oblysy|Almaty|Almaty oblysy|Aqmola oblysy|Aqtöbe oblysy|Astana|Atyraū oblysy|Batys Qazaqstan oblysy|Mangghystaū oblysy|Pavlodar oblysy|Qaraghandy oblysy|Qostanay oblysy|Qyzylorda oblysy|Shyghys Qazaqstan oblysy|Shymkent|Soltüstik Qazaqstan oblysy|Türkistan oblysy|Ulytaū oblysy|Zhambyl oblysy|Zhetisū oblysy"],
+  ["CU","কিউবা","53","Artemisa|Camagüey|Ciego de Ávila|Cienfuegos|Granma|Guantánamo|Havana|Holguín|Isla de la Juventud|Las Tunas|Matanzas|Mayabeque|Pinar del Río|Sancti Spíritus|Santiago de Cuba|Villa Clara"],
+  ["KG","কিরগিজিস্তান","996","Batken|Bishkek|Chuy|Issyk-Kul|Jalal-Abad|Naryn|Osh|Osh Region|Talas"],
+  ["KI","কিরিবাতি","686","Gilbert Islands|Line Islands|Phoenix Islands"],
+  ["CK","কুক দ্বীপপুঞ্জ","682",""],
+  ["CW","কুরাসাও","5999",""],
+  ["KE","কেনিয়া","254","Baringo|Bomet|Bungoma|Busia|Elgeyo-Marakwet|Embu|Garissa|Homa Bay|Isiolo|Kajiado|Kakamega|Kericho|Kiambu|Kilifi|Kirinyaga|Kisii|Kisumu|Kitui|Kwale|Laikipia|Lamu|Machakos|Makueni|Mandera|Marsabit|Meru|Migori|Mombasa|Murang'a|Nairobi County|Nakuru|Nandi|Narok|Nyamira|Nyandarua|Nyeri|Samburu|Siaya|Taita-Taveta|Tana River|Tharaka-Nithi|Trans Nzoia|Turkana|Uasin Gishu|Vihiga|Wajir|West Pokot"],
+  ["CV","কেপ ভার্দে","238","Barlavento Islands|Sotavento Islands"],
+  ["KY","কেম্যান দ্বীপপুঞ্জ","1345",""],
+  ["CC","কোকোস (কিলিং) দ্বীপপুঞ্জ","61",""],
+  ["CR","কোস্টারিকা","506","Alajuela|Cartago|Guanacaste|Heredia|Limón|Puntarenas|San José"],
+  ["CM","ক্যামেরুন","237","Adamawa|Centre|East|Far North|Littoral|North|Northwest|South|Southwest|West"],
+  ["BQ","ক্যারিবিয়ান নেদারল্যান্ডস","5997","Bonaire|Saba|Sint Eustatius"],
+  ["CX","ক্রিসমাস দ্বীপ","61",""],
+  ["HR","ক্রোয়েশিয়া","385","Bjelovar-Bilogora|Brod-Posavina|Dubrovnik-Neretva|Istria|Karlovac|Koprivnica-Križevci|Krapina-Zagorje|Lika-Senj|Međimurje|Osijek-Baranja|Požega-Slavonia|Primorje-Gorski Kotar|Šibenik-Knin|Sisak-Moslavina|Split-Dalmatia|Varaždin|Virovitica-Podravina|Vukovar-Syrmia|Zadar|Zagreb|Zagreb County"],
+  ["GM","গাম্বিয়া","220","Banjul|Central River Division|Lower River Division|North Bank Division|Upper River Division|West Coast Division"],
+  ["GG","গার্নসি","44",""],
+  ["GN","গিনি","224","Boké Region|Conakry|Faranah Region|Kankan Region|Kindia Region|Labé Region|Mamou Region|Nzérékoré Region"],
+  ["GW","গিনি-বিসাউ","245","Bissau|Leste|Norte|Sul"],
+  ["GY","গিয়ানা","592","Barima-Waini|Cuyuni-Mazaruni|Demerara-Mahaica|East Berbice-Corentyne|Essequibo Islands-West Demerara|Mahaica-Berbice|Pomeroon-Supenaam|Potaro-Siparuni|Upper Demerara-Berbice|Upper Takutu-Upper Essequibo"],
+  ["GT","গুয়াতেমালা","502","Alta Verapaz|Baja Verapaz|Chimaltenango|Chiquimula|El Progreso|Escuintla|Guatemala|Huehuetenango|Izabal|Jalapa|Jutiapa|Petén|Quetzaltenango|Quiché|Retalhuleu|Sacatepéquez|San Marcos|Santa Rosa|Sololá|Suchitepéquez|Totonicapán|Zacapa"],
+  ["GP","গুয়াদেলৌপ","590",""],
+  ["GU","গুয়াম","1671",""],
+  ["GA","গ্যাবন","241","Estuaire|Haut-Ogooué|Moyen-Ogooué|Ngounié|Nyanga|Ogooué-Ivindo|Ogooué-Lolo|Ogooué-Maritime|Woleu-Ntem"],
+  ["GL","গ্রীনল্যান্ড","299","Avannaata Kommunia|Kommune Qeqertalik|Kujalleq|Qeqqata|Sermersooq"],
+  ["GD","গ্রেনাডা","1473","Carriacou and Petite Martinique|Saint Andrew|Saint David|Saint George|Saint John|Saint Mark|Saint Patrick"],
+  ["GH","ঘানা","233","Ahafo|Ashanti|Bono|Bono East|Central|Eastern|Greater Accra|North East|Northern|Oti|Savannah|Upper East|Upper West|Volta|Western|Western North"],
+  ["TD","চাদ","235","Bahr el Gazel|Batha|Borkou|Chari-Baguirmi|Ennedi-Est|Ennedi-Ouest|Guéra|Hadjer-Lamis|Kanem|Lac|Logone Occidental|Logone Oriental|Mandoul|Mayo-Kebbi Est|Mayo-Kebbi Ouest|Moyen-Chari|N'Djamena|Ouaddaï|Salamat|Sila|Tandjilé|Tibesti|Wadi Fira"],
+  ["CL","চিলি","56","Antofagasta|Araucanía|Arica y Parinacota|Atacama|Aysén|Bío Bío|Coquimbo|Libertador General Bernardo O'Higgins|Los Lagos|Los Ríos|Magallanes Region|Maule|Ñuble|Santiago Metropolitan|Tarapacá|Valparaíso"],
+  ["CN","চীন","86","Anhui|Beijing|Chongqing|Fujian|Gansu|Guangdong|Guangxi|Guizhou|Hainan|Hebei|Heilongjiang|Henan|Hubei|Hunan|Jiangsu|Jiangxi|Jilin|Liaoning|Ningxia|Qinghai|Shaanxi|Shandong|Shanghai|Shanxi|Sichuan|Tianjin|Tibet|Xinjiang|Yunnan|Zhejiang"],
+  ["CZ","চেকিয়া","420","Jihočeský|Jihomoravský|Karlovarský|Královéhradecký|Liberecký|Moravskoslezský|Olomoucký|Pardubický|Plzeňský|Prague Hlavní mešto|Středočeský|Ústecký|Vysočina|Zlínský"],
+  ["GE","জর্জিয়া","995","Abkhazia|Adjara|Guria|Imereti|Kakheti|Kvemo Kartli|Mtskheta-Mtianeti|Racha-Lechkhumi and Kvemo Svaneti|Samegrelo-Zemo Svaneti|Samtskhe-Javakheti|Shida Kartli|Tbilisi"],
+  ["JM","জামাইকা","1876","Clarendon|Hanover|Kingston|Manchester|Portland|Saint Andrew|Saint Ann|Saint Catherine|Saint Elizabeth|Saint James|Saint Mary|Saint Thomas|Trelawny|Westmoreland"],
+  ["ZM","জাম্বিয়া","260","Central|Copperbelt|Eastern|Luapula|Lusaka|Muchinga|North-Western|Northern|Southern|Western"],
+  ["JE","জার্সি","44",""],
+  ["DJ","জিবুতি","253","Ali Sabieh|Arta|Dikhil|Djibouti|Obock|Tadjourah"],
+  ["GI","জিব্রাল্টার","350",""],
+  ["ZW","জিম্বাবুয়ে","263","Bulawayo|Harare|Manicaland|Mashonaland Central|Mashonaland East|Mashonaland West|Masvingo|Matabeleland North|Matabeleland South|Midlands"],
+  ["TV","টুভালু","688","Funafuti|Nanumanga|Nanumea|Niutao|Nui|Nukufetau|Nukulaelae|Vaitupu"],
+  ["TK","টোকেলাউ","690",""],
+  ["TG","টোগো","228","Centrale|Kara|Maritime|Plateaux|Savanes"],
+  ["TO","টোঙ্গা","676","Haʻapai|ʻEua|Niuas|Tongatapu|Vavaʻu"],
+  ["DK","ডেনমার্ক","45","Capital Region|Central Denmark|Northern Denmark|Southern Denmark|Zealand"],
+  ["DM","ডোমিনিকা","1767","Saint Andrew|Saint David|Saint George|Saint John|Saint Joseph|Saint Luke|Saint Mark|Saint Patrick|Saint Paul|Saint Peter"],
+  ["DO","ডোমেনিকান প্রজাতন্ত্র","1809","Cibao Nordeste|Cibao Noroeste|Cibao Norte|Cibao Sur|El Valle|Enriquillo|Higüamo|Ozama|Valdesia|Yuma"],
+  ["TW","তাইওয়ান","886","Changhua|Chiayi|Chiayi County|Hsinchu|Hsinchu County|Hualien|Kaohsiung|Keelung|Kinmen|Lienchiang|Miaoli|Nantou|New Taipei|Penghu|Pingtung|Taichung|Tainan|Taipei|Taitung|Taoyuan|Yilan|Yunlin"],
+  ["TJ","তাজিকিস্তান","992","Dushanbe|Gorno-Badakhshan|Khatlon|Nohiyahoi Tobei Jumhurí|Sughd"],
+  ["TZ","তাঞ্জানিয়া","255","Arusha|Dar es Salaam|Dodoma|Geita|Iringa|Kagera|Katavi|Kigoma|Kilimanjaro|Lindi|Manyara|Mara|Mbeya|Morogoro|Mtwara|Mwanza|Njombe|North Pemba|Pwani|Rukwa|Ruvuma|Shinyanga|Simiyu|Singida|Songwe|South Pemba|Tabora|Tanga|Zanzibar CentralSouth|Zanzibar North|Zanzibar UrbanWest"],
+  ["TN","তিউনিসিয়া","216","Ariana|Béja|Ben Arous|Bizerte|Gabès|Gafsa|Jendouba|Kairouan|Kasserine|Kebili|Kef|Mahdia|Manouba|Medenine|Monastir|Nabeul|Sfax|Sidi Bouzid|Siliana|Sousse|Tataouine|Tozeur|Tunis|Zaghouan"],
+  ["TL","তিমুর-লেস্তে","670","Aileu|Ainaro|Baucau|Bobonaro|Cova Lima|Dili|Ermera|Lautém|Liquiçá|Manatuto|Manufahi|Oecusse|Viqueque"],
+  ["TR","তুরস্ক","90","Adana|Adıyaman|Afyonkarahisar|Ağrı|Aksaray|Amasya|Ankara|Antalya|Ardahan|Artvin|Aydın|Balıkesir|Bartın|Batman|Bayburt|Bilecik|Bingöl|Bitlis|Bolu|Burdur|Bursa|Çanakkale|Çankırı|Çorum|Denizli|Diyarbakır|Düzce|Edirne|Elazığ|Erzincan|Erzurum|Eskişehir|Gaziantep|Giresun|Gümüşhane|Hakkâri|Hatay|Iğdır|Isparta|Istanbul|Izmir|Kahramanmaraş|Karabük|Karaman|Kars|Kastamonu|Kayseri|Kilis|Kırıkkale|Kırklareli|Kırşehir|Kocaeli|Konya|Kütahya|Malatya|Manisa|Mardin|Mersin|Muğla|Muş|Nevşehir|Niğde|Ordu|Osmaniye|Rize|Sakarya|Samsun|Şanlıurfa|Siirt|Sinop|Sivas|Şırnak|Tekirdağ|Tokat|Trabzon|Tunceli|Uşak|Van|Yalova|Yozgat|Zonguldak"],
+  ["TM","তুর্কমেনিস্তান","993","Ahal|Aşgabat|Balkan|Daşoguz|Lebap|Mary"],
+  ["TC","তুর্কস ও কাইকোস দ্বীপপুঞ্জ","1649",""],
+  ["TT","ত্রিনিদাদ ও টোবাগো","1868","Arima|Chaguanas|Couva-Tabaquite-Talparo|Diego Martin|Mayaro-Rio Claro|Penal-Debe|Point Fortin|Port of Spain|Princes Town|San Fernando|San Juan-Laventille|Sangre Grande|Siparia|Tobago|Tunapuna-Piarco"],
+  ["TH","থাইল্যান্ড","66","Amnat Charoen|Ang Thong|Bangkok|Bueng Kan|Buri Ram|Chachoengsao|Chai Nat|Chaiyaphum|Chanthaburi|Chiang Mai|Chiang Rai|Chon Buri|Chumphon|Kalasin|Kamphaeng Phet|Kanchanaburi|Khon Kaen|Krabi|Lampang|Lamphun|Loei|Lopburi|Mae Hong Son|Maha Sarakham|Mukdahan|Nakhon Nayok|Nakhon Pathom|Nakhon Phanom|Nakhon Ratchasima|Nakhon Sawan|Nakhon Si Thammarat|Nan|Narathiwat|Nong Bua Lam Phu|Nong Khai|Nonthaburi|Pathum Thani|Pattani|Pattaya|Phang Nga|Phatthalung|Phayao|Phetchabun|Phetchaburi|Phichit|Phitsanulok|Phra Nakhon Si Ayutthaya|Phrae|Phuket|Prachin Buri|Prachuap Khiri Khan|Ranong|Ratchaburi|Rayong|Roi Et|Sa Kaeo|Sakon Nakhon|Samut Prakan|Samut Sakhon|Samut Songkhram|Saraburi|Satun|Si Sa Ket|Sing Buri|Songkhla|Sukhothai|Suphanburi|Surat Thani|Surin|Tak|Trang|Trat|Ubon Ratchathani|Udon Thani|Uthai Thani|Uttaradit|Yala|Yasothon"],
+  ["SS","দক্ষিণ সুদান","211","Central Equatoria|Eastern Equatoria|Jonglei|Lakes|Northern Bahr el Ghazal|Unity|Upper Nile|Warrap|Western Bahr el Ghazal|Western Equatoria"],
+  ["NO","নরওয়ে","47","Agder|Innlandet|Jan Mayen|Møre og Romsdal|Nordland|Oslo|Rogaland|Svalbard|Tromssan ja Finmarkun|Trøndelag|Vestfold og Telemark|Vestland|Viken"],
+  ["NF","নরফোক দ্বীপ","672",""],
+  ["NE","নাইজার","227","Agadez|Diffa|Dosso|Maradi|Niamey|Tahoua|Tillabéri|Zinder"],
+  ["NG","নাইজেরিয়া","234","Abia|Adamawa|Akwa Ibom|Anambra|Bauchi|Bayelsa|Benue|Borno|Cross River|Delta|Ebonyi|Edo|Ekiti|Enugu|Federal Capital Territory|Gombe|Imo|Jigawa|Kaduna|Kano|Katsina|Kebbi|Kogi|Kwara|Lagos|Nasarawa|Niger|Ogun|Ondo|Osun|Oyo|Plateau|Rivers|Sokoto|Taraba|Yobe|Zamfara"],
+  ["NR","নাউরু","674","Aiwo|Anabar|Anetan|Anibare|Baiti|Boe|Buada|Denigomodu|Ewa|Ijuw|Meneng|Nibok|Uaboe|Yaren"],
+  ["NA","নামিবিয়া","264","Erongo|Hardap|Karas|Kavango East|Kavango West|Khomas|Kunene|Ohangwena|Omaheke|Omusati|Oshana|Oshikoto|Otjozondjupa|Zambezi"],
+  ["NC","নিউ ক্যালেডোনিয়া","687",""],
+  ["NZ","নিউজিল্যান্ড","64","Auckland|Bay of Plenty|Canterbury|Chatham Islands|Gisborne|Hawke's Bay|Manawatu-Wanganui|Marl|Nelson|Northland|Otago|Southland|Taranaki|Tasman|Waikato|Wellington|West Coast"],
+  ["NU","নিউয়ে","683",""],
+  ["NI","নিকারাগুয়া","505","Atlántico Norte|Atlántico Sur|Boaco|Carazo|Chinandega|Chontales|Estelí|Granada|Jinotega|León|Madriz|Managua|Masaya|Matagalpa|Nueva Segovia|Río San Juan|Rivas"],
+  ["GQ","নিরক্ষীয় গিনি","240","Insular|Río Muni"],
+  ["NL","নেদারল্যান্ডস","31","Aruba|Bonaire|Curaçao|Drenthe|Flevoland|Friesland|Gelderland|Groningen|Limburg|North Brabant|North Holland|Overijssel|Saba|Sint Eustatius|Sint Maarten|South Holland|Utrecht|Zeeland"],
+  ["EH","পশ্চিম সাহারা","212",""],
+  ["PA","পানামা","507","Bocas del Toro|Chiriquí|Coclé|Colón|Darién|Emberá|Guna Yala|Herrera|Los Santos|Naso Tjër Di|Ngöbe-Buglé|Panamá|Veraguas|West Panamá"],
+  ["PG","পাপুয়া নিউ গিনি","675","Bougainville|Central|Chimbu|East New Britain|East Sepik|Eastern Highlands|Enga|Gulf|Hela|Jiwaka|Madang|Manus|Milne Bay|Morobe|New Ireland|Oro|Port Moresby|Sandaun|Southern Highlands|West New Britain|Western|Western Highlands"],
+  ["PW","পালাউ","680","Aimeliik|Airai|Angaur|Hatohobei|Kayangel|Koror|Melekeok|Ngaraard|Ngarchelong|Ngardmau|Ngatpang|Ngchesar|Ngeremlengui|Ngiwal|Peleliu|Sonsorol"],
+  ["PN","পিটকেয়ার্ন দ্বীপপুঞ্জ","64",""],
+  ["PR","পুয়ের্তো রিকো","1787",""],
+  ["PE","পেরু","51","Amazonas|Ancash|Apurímac|Arequipa|Ayacucho|Cajamarca|Cusco|El Callao|Huancavelica|Huánuco|Ica|Junín|La Libertad|Lambayeque|Lima|Lima Region|Loreto|Madre de Dios|Moquegua|Pasco|Piura|Puno|San Martín|Tacna|Tumbes|Ucayali"],
+  ["PL","পোল্যান্ড","48","Greater Poland|Holy Cross|Kuyavia-Pomerania|Lesser Poland|Łódź|Lower Silesia|Lublin|Lubusz|Mazovia|Opole|Podlachia|Pomerania|Silesia|Subcarpathia|Warmia-Masuria|West Pomerania"],
+  ["PY","প্যারাগুয়ে","595","Alto Paraguay|Alto Paraná|Amambay|Asunción|Boquerón|Caaguazú|Caazapá|Canindeyú|Central|Concepción|Cordillera|Guairá|Itapúa|Misiones|Ñeembucú|Paraguarí|Presidente Hayes|San Pedro"],
+  ["FK","ফকল্যান্ড দ্বীপপুঞ্জ","500",""],
+  ["GF","ফরাসী গায়ানা","594",""],
+  ["PF","ফরাসী পলিনেশিয়া","689",""],
+  ["FJ","ফিজি","679","Central|Eastern|Northern|Rotuma|Western"],
+  ["FI","ফিনল্যান্ড","358","Åland Islands|Central Finland|Central Ostrobothnia|Kainuu|Kymenlaakso|Lapland|North Karelia|Northern Ostrobothnia|Northern Savonia|Ostrobothnia|Päijänne Tavastia|Pirkanmaa|Satakunta|South Karelia|Southern Ostrobothnia|Southern Savonia|Southwest Finland|Tavastia Proper|Uusimaa"],
+  ["PH","ফিলিপাইন","63","Bicol|Cagayan Valley|Calabarzon|Caraga|Central Luzon|Central Visayas|Cordillera Administrative|Davao|Eastern Visayas|Ilocos|Metro Manila|Mimaropa|Muslim Mindanao|Northern Mindanao|Soccsksargen|Western Visayas|Zamboanga Peninsula"],
+  ["PS","ফিলিস্তিন","970","Bethlehem|Deir al-Balah|Gaza|Hebron|Jenin|Jericho|Jerusalem|Khan Yunis|Nablus|North Gaza|Qalqilya|Rafah|Ramallah and al-Bireh|Salfit|Tubas|Tulkarm"],
+  ["FO","ফ্যারো দ্বীপপুঞ্জ","298",""],
+  ["BW","বতসোয়ানা","267","Central|Chobe|Francistown|Gaborone|Ghanzi|Jwaneng|Kgalagadi|Kgatleng|Kweneng|Lobatse|North East|North West|Selibe Phikwe|South East|Southern|Sowa Town"],
+  ["BO","বলিভিয়া","591","Beni|Chuquisaca|Cochabamba|La Paz|Oruro|Pando|Potosí|Santa Cruz|Tarija"],
+  ["BA","বসনিয়া ও হার্জেগোভিনা","387","Brčko District|Federation of Bosnia and Herzegovina|Republika Srpska"],
+  ["BM","বারমুডা","1441",""],
+  ["BB","বার্বাডোজ","1246","Christ Church|Saint Andrew|Saint George|Saint James|Saint John|Saint Joseph|Saint Lucy|Saint Michael|Saint Peter|Saint Philip|Saint Thomas"],
+  ["BS","বাহামা দ্বীপপুঞ্জ","1242","Acklins|Berry Islands|Bimini|Black Point|Cat Island|Central Abaco|Central Andros|Central Eleuthera|Crooked Island|East Grand Bahama|Exuma|Freeport|Grand Cay|Harbour Island|Hope Town|Inagua|Long Island|Mangrove Cay|Mayaguana|Moore's Island|New Providence|North Abaco|North Andros|North Eleuthera|Ragged Island|Rum Cay|San Salvador|South Abaco|South Andros|South Eleuthera|Spanish Wells|West Grand Bahama"],
+  ["BF","বুরকিনা ফাসো","226","Boucle du Mouhoun|Cascades|Centre|Centre-Est|Centre-Nord|Centre-Ouest|Centre-Sud|Est|Hauts-Bassins|Nord|Plateau-Central|Sahel|Sud-Ouest"],
+  ["BI","বুরুন্ডি","257","Bubanza|Bujumbura|Bujumbura Rural|Bururi|Cankuzo|Cibitoke|Gitega|Karuzi|Kayanza|Kirundo|Makamba|Muramvya|Muyinga|Mwaro|Ngozi|Rumonge|Rutana|Ruyigi"],
+  ["BG","বুলগেরিয়া","359","Blagoevgrad|Burgas|Dobrich|Gabrovo|Haskovo|Kardzhali|Kyustendil|Lovech|Montana|Pazardzhik|Pernik|Pleven|Plovdiv|Razgrad|Ruse|Shumen|Silistra|Sliven|Smolyan|Sofia|Sofia District|Stara Zagora|Targovishte|Varna|Veliko Tarnovo|Vidin|Vratsa|Yambol"],
+  ["BJ","বেনিন","229","Alibori|Atakora|Atlantique|Borgou|Collines|Donga|Kouffo|Littoral|Mono|Ouémé|Plateau|Zou"],
+  ["BE","বেলজিয়াম","32","Brussels|Flanders|Wallonia"],
+  ["BY","বেলারুশ","375","Brest|Homel|Hrodna|Magileu|Minsk|Minsk Region|Vitebsk"],
+  ["BZ","বেলিজ","501","Belize|Cayo|Corozal|Orange Walk|Stann Creek|Toledo"],
+  ["BR","ব্রাজিল","55","Acre|Alagoas|Amapá|Amazonas|Bahia|Ceará|Espírito Santo|Federal District|Goiás|Maranhão|Mato Grosso|Mato Grosso do Sul|Minas Gerais|Pará|Paraíba|Paraná|Pernambuco|Piauí|Rio de Janeiro|Rio Grande do Norte|Rio Grande do Sul|Rondônia|Roraima|Santa Catarina|São Paulo|Sergipe|Tocantins"],
+  ["VG","ব্রিটিশ ভার্জিন দ্বীপপুঞ্জ","1284",""],
+  ["BN","ব্রুনেই","673","Belait|Brunei-Muara|Temburong|Tutong"],
+  ["VU","ভানুয়াটু","678","Malampa|Penama|Sanma|Shefa|Tafea|Torba"],
+  ["VN","ভিয়েতনাম","84","An Giang|Bà RịaVũng Tàu|Bắc Giang|Bắc Kạn|Bạc Liêu|Bắc Ninh|Bến Tre|Bình Định|Bình Dương|Bình Phước|Bình Thuận|Cà Mau|Can Tho|Cao Bằng|Da Nang|Đắk Lắk|Đắk Nông|Điện Biên|Đồng Nai|Đồng Tháp|Gia Lai|Hà Giang|Hà Nam|Hà Tĩnh|Hải Dương|Haiphong|Hanoi|Hậu Giang|Ho Chi Minh City|Hòa Bình|Hưng Yên|Khánh Hòa|Kiên Giang|Kon Tum|Lai Châu|Lâm Đồng|Lạng Sơn|Lào Cai|Long An|Nam Định|Nghệ An|Ninh Bình|Ninh Thuận|Phú Thọ|Phú Yên|Quảng Bình|Quảng Nam|Quảng Ngãi|Quảng Ninh|Quảng Trị|Sóc Trăng|Sơn La|Tây Ninh|Thái Bình|Thái Nguyên|Thanh Hóa|Thừa ThiênHuế|Tiền Giang|Trà Vinh|Tuyên Quang|Vĩnh Long|Vĩnh Phúc|Yên Bái"],
+  ["VE","ভেনেজুয়েলা","58","Amazonas|Anzoátegui|Apure|Aragua|Barinas|Bolívar|Capital|Carabobo|Cojedes|Delta Amacuro|Falcón|Federal Dependencies|Guárico|Lara|Mérida|Miranda|Monagas|Nueva Esparta|Portuguesa|Sucre|Táchira|Trujillo|Vargas|Yaracuy|Zulia"],
+  ["VA","ভ্যাটিকান সিটি","379",""],
+  ["MN","মঙ্গোলিয়া","976","Arkhangai|Bayan-Ölgii|Bayankhongor|Bulgan|Darkhan-Uul|Dornod|Dornogovi|Dundgovi|Govi-Altai|Govisümber|Khentii|Khovd|Khövsgöl|Ömnögovi|Orkhon|Övörkhangai|Selenge|Sükhbaatar|Töv|Ulaanbaatar|Uvs|Zavkhan"],
+  ["CF","মধ্য আফ্রিকান প্রজাতন্ত্র","236","Bamingui-Bangoran|Bangui|Basse-Kotto|Haut-Mbomou|Haute-Kotto|Kémo|Lobaye|Mambéré-Kadéï|Mbomou|Nana-Grébizi|Nana-Mambéré|Ombella-M'Poko|Ouaka|Ouham|Ouham-Pendé|Sangha-Mbaéré|Vakaga"],
+  ["MS","মন্টসেরাট","1664",""],
+  ["ME","মন্টিনিগ্রো","382","Andrijevica|Bar|Berane|Bijelo Polje|Budva|Cetinje|Danilovgrad|Gusinje|Herceg Novi|Kolašin|Kotor|Mojkovac|Nikšić|Petnjica|Plav|Pljevlja|Plužine|Podgorica|Rožaje|Šavnik|Tivat|Tuzi|Ulcinj|Žabljak|Zeta"],
+  ["MA","মরক্কো","212","Chaouia-Ouardigha|Doukkala-Abda|Fès-Boulemane|Gharb-Chrarda-Béni Hssen|Grand Casablanca|Marrakesh-Tensift-El Haouz|Meknès-Tafilalet|Oriental|Rabat-Salé-Zemmour-Zaer|Tadla-Azilal|Tangier-Tétouan|Taza-Al Hoceima-Taounate"],
+  ["MR","মরিতানিয়া","222","Adrar|Assaba|Brakna|Dakhlet Nouadhibou|Gorgol|Guidimaka|Hodh Ech Chargui|Hodh El Gharbi|Inchiri|Nouakchott Nord|Nouakchott Ouest|Nouakchott Sud|Tagant|Tiris Zemmour|Trarza"],
+  ["MU","মরিশাস","230","Agaléga|Cargados Carajos|Flacq|Grand Port|Moka|Pamplemousses|Plaines Wilhems|Port Louis District|Rivière du Rempart|Rivière Noire|Rodrigues|Savanne"],
+  ["MD","মলডোভা","373","Anenii Noi|Bălţi|Basarabeasca|Bender|Briceni|Cahul|Călărași|Cantemir|Căușeni|Chișinău|Cimișlia|Criuleni|Dondușeni|Drochia|Dubăsari|Edineț|Fălești|Florești|Gagauzia|Glodeni|Hîncești|Ialoveni|Leova|Nisporeni|Ocniţa|Orhei|Rezina|Rîșcani|Sîngerei|Șoldănești|Soroca|Ştefan Vodă|Strășeni|Taraclia|Telenești|Transnistria|Ungheni"],
+  ["FM","মাইক্রোনেশিয়া","691","Chuuk|Kosrae|Pohnpei|Yap"],
+  ["MG","মাদাগাস্কার","261","Antananarivo|Antsiranana|Fianarantsoa|Mahajanga|Toamasina|Toliara"],
+  ["YT","মায়োত্তে","262",""],
+  ["VI","মার্কিন যুক্তরাষ্ট্রীয় ভার্জিন দ্বীপপুঞ্জ","1340",""],
+  ["MQ","মার্টিনিক","596",""],
+  ["MH","মার্শাল দ্বীপপুঞ্জ","692","Ralik Chain|Ratak Chain"],
+  ["MW","মালাউই","265","Central|Northern|Southern"],
+  ["ML","মালি","223","Bamako|Gao|Kayes|Kidal|Koulikoro|Ménaka|Mopti|Ségou|Sikasso|Taoudénit|Tombouctou"],
+  ["MT","মাল্টা","356","Attard|Balzan|Birgu|Birkirkara|Birżebbuġa|Cospicua|Dingli|Fgura|Floriana|Fontana|Għajnsielem|Għarb|Għargħur|Għasri|Għaxaq|Gudja|Gżira|Ħamrun|Iklin|Imtarfa|Kalkara|Kerċem|Kirkop|Lija|Luqa|Marsa|Marsaskala|Marsaxlokk|Mdina|Mellieħa|Mġarr|Mosta|Mqabba|Msida|Munxar|Nadur|Naxxar|Paola|Pembroke|Pietà|Qala|Qormi|Qrendi|Rabat|Safi|Saint Lawrence|San Ġwann|Sannat|Santa Luċija|Santa Venera|Senglea|Siġġiewi|Sliema|St Julian's|St Paul's Bay|Swieqi|Ta' Xbiex|Tarxien|Valletta|Victoria|Xagħra|Xewkija|Xgħajra|Żabbar|Żebbuġ|Żebbuġ Gozo|Żejtun|Żurrieq"],
+  ["EG","মিশর","20","Al Sharqia|Alexandria|Aswan|Asyut|Beheira|Beni Suef|Cairo|Dakahlia|Damietta|Faiyum|Gharbia|Giza|Ismailia|Kafr el-Sheikh|Luxor|Matrouh|Minya|Monufia|New Valley|North Sinai|Port Said|Qalyubia|Qena|Red Sea|Sohag|South Sinai|Suez"],
+  ["MX","মেক্সিকো","52","Aguascalientes|Baja California|Baja California Sur|Campeche|Chiapas|Chihuahua|Ciudad de Mexico|Coahuila|Colima|Durango|Guanajuato|Guerrero|Hidalgo|Jalisco|Mexico State|Michoacán|Morelos|Nayarit|Nuevo León|Oaxaca|Puebla|Querétaro|Quintana Roo|San Luis Potosí|Sinaloa|Sonora|Tabasco|Tamaulipas|Tlaxcala|Veracruz|Yucatán|Zacatecas"],
+  ["MZ","মোজাম্বিক","258","Cabo Delgado|Gaza|Inhambane|Manica|Maputo|Maputo Province|Nampula|Niassa|Sofala|Tete|Zambezia"],
+  ["MC","মোনাকো","377","Fontvieille|Jardin Exotique de Monaco|La Colle|La Condamine|La Gare|La Source|Larvotto|Malbousquet|Monaco-Ville|Moneghetti|Monte Carlo|Moulins|Port Hercules|Saint Roman|Sainte-Dévote Chapel|Spélugues|Vallon de la Rousse"],
+  ["MO","ম্যাকাও","853",""],
+  ["RU","রাশিয়া","7","Adygea|Altai|Altai Krai|Amur|Arkhangelsk|Astrakhan|Bashkortostan|Belgorod|Bryansk|Buryat|Chechen|Chelyabinsk|Chukotka Okrug|Chuvash|Dagestan|Ingushetia|Irkutsk|Ivanovo|Jewish|Kabardino-Balkar|Kaliningrad|Kalmykia|Kaluga|Kamchatka Krai|Karachay-Cherkess|Karelia|Kemerovo|Khabarovsk Krai|Khakassia|Khanty-Mansi|Kirov|Komi|Kostroma|Krasnodar Krai|Krasnoyarsk Krai|Kurgan|Kursk|Leningrad|Lipetsk|Magadan|Mari El|Mordovia|Moscow|Moscow Province|Murmansk|Nenets|Nizhny Novgorod|North Ossetia-Alania|Novgorod|Novosibirsk|Omsk|Orenburg|Oryol|Penza|Perm Krai|Primorsky Krai|Pskov|Rostov|Ryazan|Saint Petersburg|Sakha|Sakhalin|Samara|Saratov|Smolensk|Stavropol Krai|Sverdlovsk|Tambov|Tatarstan|Tomsk|Tula|Tuva|Tver|Tyumen|Udmurt|Ulyanovsk|Vladimir|Volgograd|Vologda|Voronezh|Yamalo-Nenets Okrug|Yaroslavl|Zabaykalsky Krai"],
+  ["RE","রিইউনিয়ন","262",""],
+  ["RW","রুয়ান্ডা","250","Eastern|Kigali|Northern|Southern|Western"],
+  ["RO","রোমানিয়া","40","Alba|Arad|Argeș|Bacău|Bihor|Bistriţa-Năsăud|Botoşani|Brăila|Braşov|Bucharest|Buzău|Călărași|Caraș-Severin|Cluj|Constanța|Covasna|Dâmbovița|Dolj|Galați|Giurgiu|Gorj|Harghita|Hunedoara|Ialomița|Iași|Ilfov|Maramureş|Mehedinți|Mureş|Neamţ|Olt|Prahova|Sălaj|Satu Mare|Sibiu|Suceava|Teleorman|Timiș|Tulcea|Vâlcea|Vaslui|Vrancea"],
+  ["LR","লাইবেরিয়া","231","Bomi|Bong|Gbarpolu|Grand Bassa|Grand Cape Mount|Grand Gedeh|Grand Kru|Lofa|Margibi|Maryland|Montserrado|Nimba|River Gee|Rivercess|Sinoe"],
+  ["LA","লাওস","856","Attapeu|Bokeo|Bolikhamsai|Champasak|Houaphanh|Khammouane|Luang Namtha|Luang Prabang|Oudomxay|Phongsaly|Sainyabuli|Salavan|Savannakhet|Sekong|Vientiane|Vientiane Province|Xaisomboun|Xiangkhouang"],
+  ["LU","লাক্সেমবার্গ","352","Capellen|Clervaux|Diekirch|Echternach|Esch-sur-Alzette|Grevenmacher|Luxembourg|Mersch|Redange|Remich|Vianden|Wiltz"],
+  ["LV","লাটভিয়া","371","Ādaži|Aizkraukle|Alūksne|Augšdaugavas novads|Balvi|Bauska|Cēsis|Daugavpils|Dienvidkurzemes Novads|Dobele|Gulbene|Jēkabpils Municipality|Jelgava|Jelgava Municipality|Jūrmala|Ķekava|Krāslava|Kuldīga|Liepāja|Limbaži|Līvāni|Ludza|Madona|Mārupe|Ogre|Olaine|Preiļi|Rēzekne|Rēzekne Municipality|Riga|Ropaži|Salaspils|Saldus|Saulkrasti|Sigulda|Smiltene|Talsi|Tukums|Valka|Valmieras Novads|Varakļāni|Ventspils|Ventspils Municipality"],
+  ["LI","লিচেনস্টেইন","423","Balzers|Eschen|Gamprin|Mauren|Planken|Ruggell|Schaan|Schellenberg|Triesen|Triesenberg|Vaduz"],
+  ["LT","লিথুয়ানিয়া","370","Alytus County|Kaunas County|Klaipėda County|Marijampolė County|Panevėžys County|Šiauliai County|Tauragė County|Telšiai County|Utena County|Vilnius County"],
+  ["LY","লিবিয়া","218","Al Wahat|Benghazi|Butnan|Derna|Ghat|Jabal al Akhdar|Jabal al Gharbi|Jafara|Jufra|Kufra|Marj|Misrata|Murqub|Murzuq|Nalut|Nuqat al Khams|Sabha|Sirte|Tripoli|Wadi al Hayaa|Wadi al Shatii|Zawiya"],
+  ["LS","লেসোথো","266","Berea|Butha-Buthe|Leribe|Mafeteng|Maseru|Mohale's Hoek|Mokhotlong|Qacha's Nek|Quthing|Thaba-Tseka"],
+  ["SB","সলোমন দ্বীপপুঞ্জ","677","Central|Choiseul|Guadalcanal|Honiara|Isabel|Makira-Ulawa|Malaita|Rennell and Bellona|Temotu|Western"],
+  ["CY","সাইপ্রাস","357","Famagusta|Kyrenia|Larnaca|Limassol|Nicosia|Paphos"],
+  ["ST","সাওটোমা ও প্রিন্সিপি","239","Água Grande|Cantagalo|Caué|Lembá|Lobata|Mé-Zóchi|Príncipe"],
+  ["SM","সান মারিনো","378","Acquaviva|Borgo Maggiore|Chiesanuova|Domagnano|Faetano|Fiorentino|Montegiardino|San Marino|Serravalle"],
+  ["WS","সামোয়া","685","A'ana|Aiga-i-le-Tai|Atua|Fa'asaleleaga|Gaga'emauga|Gaga'ifomauga|Palauli|Satupa'itea|Tuamasaga|Va'a-o-Fonoti|Vaisigano"],
+  ["RS","সার্বিয়া","381","Beograd|Bor|Braničevo|Jablanica|Kolubara|Kosovo-Metohija|Mačva|Moravica|Nišava|Pčinja|Pirot|Podunavlje|Pomoravlje|Rasina|Raška|Šumadija|Toplica|Vojvodina|Zaječar|Zlatibor"],
+  ["SX","সিন্ট মার্টেন","1721",""],
+  ["SL","সিয়েরা লিওন","232","Eastern|North Western|Northern|Southern|Western Area"],
+  ["SY","সিরিয়া","963","Al-Hasakah|Aleppo|Ar-Raqqah|As-Suwayda|Damascus|Daraa|Deir ez-Zor|Hama|Homs|Idlib|Latakia|Quneitra|Rif Dimashq|Tartus"],
+  ["CH","সুইজারল্যান্ড","41","Aargau|Appenzell Ausserrhoden|Appenzell Innerrhoden|Basel-Landschaft|Basel-Stadt|Bern|Fribourg|Geneva|Glarus|Graubünden|Jura|Lucerne|Neuchâtel|Nidwalden|Obwalden|Schaffhausen|Schwyz|Solothurn|St Gallen|Thurgau|Ticino|Uri|Valais|Vaud|Zug|Zürich"],
+  ["SE","সুইডেন","46","Blekinge|Dalarna|Gävleborg|Gotland|Halland|Jämtland|Jönköping|Kalmar|Kronoberg|Norrbotten|Örebro|Östergötland|Skåne|Södermanland|Stockholm|Uppsala|Värmland|Västerbotten|Västernorrland|Västmanland|Västra Götaland"],
+  ["SD","সুদান","249","Al Jazirah|Al Qadarif|Blue Nile|Central Darfur|East Darfur|Kassala|Khartoum|North Darfur|North Kurdufan|Northern|Red Sea|River Nile|Sennar|South Darfur|South Kurdufan|West Darfur|West Kurdufan|White Nile"],
+  ["SR","সুরিনাম","597","Brokopondo|Commewijne|Coronie|Marowijne|Nickerie|Para|Paramaribo|Saramacca|Sipaliwini|Wanica"],
+  ["SN","সেনেগাল","221","Dakar|Diourbel|Fatick|Kaffrine|Kaolack|Kédougou|Kolda|Louga|Matam|Saint-Louis|Sédhiou|Tambacounda|Thiès|Ziguinchor"],
+  ["KN","সেন্ট কিটস ও নেভিস","1869","Nevis|Saint Kitts"],
+  ["PM","সেন্ট পিয়ের ও মিকুয়েলন","508",""],
+  ["BL","সেন্ট বার্থেলেমি","590",""],
+  ["VC","সেন্ট ভিনসেন্ট ও গ্রেনাডিনস","1784","Charlotte|Grenadines|Saint Andrew|Saint David|Saint George|Saint Patrick"],
+  ["MF","সেন্ট মার্টিন","590",""],
+  ["LC","সেন্ট লুসিয়া","1758","Anse la Raye|Canaries|Castries|Choiseul|Dennery|Gros Islet|Laborie|Micoud|Soufrière|Vieux Fort"],
+  ["SH","সেন্ট হেলেনা","290","Ascension Island|Saint Helena|Tristan da Cunha"],
+  ["SC","সেশেলস","248","Anse aux Pins|Anse Boileau|Anse Etoile|Anse Royale|Au Cap|Baie Lazare|Baie Sainte Anne|Beau Vallon|Bel Air|Bel Ombre|Cascade|Glacis|Grand'Anse Mahé|Grand'Anse Praslin|Ile Perseverance I|Ile Perseverance II|La Digue|La Rivière Anglaise|Les Mamelles|Mont Buxton|Mont Fleuri|Plaisance|Pointe La Rue|Port Glaud|Roche Caiman|Saint Louis|Takamaka"],
+  ["SO","সোমালিয়া","252","Awdal|Bakool|Banaadir|Bari|Bay Somalia|Galguduud|Gedo|Hiran|Lower Juba|Lower Shebelle|Middle Juba|Middle Shebelle|Mudug|Nugal|Sanaag|Sool|Togdheer|Woqooyi Galbeed"],
+  ["SJ","স্বালবার্ড ও জান মেয়েন","4779",""],
+  ["SK","স্লোভাকিয়া","421","Banská Bystrica|Bratislava|Košice|Nitra|Prešov|Trenčín|Trnava|Žilina"],
+  ["SI","স্লোভানিয়া","386","Ajdovščina|Ankaran|Apače|Beltinci|Benedikt|Bistrica ob Sotli|Bled|Bloke|Bohinj|Borovnica|Bovec|Braslovče|Brda|Brežice|Brezovica|Cankova|Celje|Cerklje na Gorenjskem|Cerknica|Cerkno|Cerkvenjak|Cirkulane|Črenšovci|Črna na Koroškem|Črnomelj|Destrnik|Divača|Dobje|Dobrepolje|Dobrna|DobrovaPolhov Gradec|Dobrovnik|Dol pri Ljubljani|Dolenjske Toplice|Domžale|Dornava|Dravograd|Duplek|Gorenja VasPoljane|Gorišnica|Gorje|Gornja Radgona|Gornji Grad|Gornji Petrovci|Grad|Grosuplje|Hajdina|HočeSlivnica|Hodoš|Horjul|Hrastnik|HrpeljeKozina|Idrija|Ig|Ilirska Bistrica|Ivančna Gorica|Izola|Jesenice|Jezersko|Juršinci|Kamnik|Kanal|Kidričevo|Kobarid|Kobilje|Kočevje|Komen|Komenda|Koper|Kostanjevica na Krki|Kostel|Kozje|Kranj|Kranjska Gora|Križevci|Krško|Kungota|Kuzma|Laško|Lenart|Lendava|Litija|Ljubljana|Ljubno|Ljutomer|Logatec|LogDragomer|Loška Dolina|Loški Potok|Lovrenc na Pohorju|Luče|Lukovica|Majšperk|Makole|Maribor|Markovci|Medvode|Mengeš|Metlika|Mežica|Miklavž na Dravskem Polju|MirenKostanjevica|Mirna|Mirna Peč|Mislinja|MokronogTrebelno|Moravče|Moravske Toplice|Mozirje|Murska Sobota|Muta|Naklo|Nazarje|Nova Gorica|Novo Mesto|Odranci|Oplotnica|Ormož|Osilnica|Pesnica|Piran|Pivka|Podčetrtek|Podlehnik|Podvelka|Poljčane|Polzela|Postojna|Prebold|Preddvor|Prevalje|Ptuj|Puconci|RačeFram|Radeče|Radenci|Radlje ob Dravi|Radovljica|Ravne na Koroškem|Razkrižje|Rečica ob Savinji|RenčeVogrsko|Ribnica|Ribnica na Pohorju|Rogaška Slatina|Rogašovci|Rogatec|Ruše|Šalovci|Selnica ob Dravi|Semič|ŠempeterVrtojba|Šenčur|Šentilj|Šentjernej|Šentjur|Šentrupert|Sevnica|Sežana|Škocjan|Škofja Loka|Škofljica|Slovenj Gradec|Slovenska Bistrica|Slovenske Konjice|Šmarje pri Jelšah|Šmarješke Toplice|Šmartno ob Paki|Šmartno pri Litiji|Sodražica|Solčava|Šoštanj|Središče ob Dravi|Starše|Štore|Straža|Sveta Ana|Sveta Trojica v Slovenskih Goricah|Sveti Andraž v Slovenskih Goricah|Sveti Jurij|Sveti Jurij v Slovenskih Goricah|Sveti Tomaž|Tabor|Tišina|Tolmin|Trbovlje|Trebnje|Trnovska Vas|Tržič|Trzin|Turnišče|Velenje|Velika Polana|Velike Lašče|Veržej|Videm|Vipava|Vitanje|Vodice|Vojnik|Vransko|Vrhnika|Vuzenica|Zagorje ob Savi|Žalec|Zavrč|Železniki|Žetale|Žiri|Žirovnica|Zreče|Žužemberk"],
+  ["HK","হংকং","852",""],
+  ["HN","হন্ডুরাস","504","Atlántida|Bay Islands|Choluteca|Colón|Comayagua|Copán|Cortés|El Paraíso|Francisco Morazán|Gracias a Dios|Intibucá|La Paz|Lempira|Ocotepeque|Olancho|Santa Bárbara|Valle|Yoro"],
+  ["HT","হাইতি","509","Artibonite|Centre|Grand'Anse|Nippes|Nord|Nord-Est|Nord-Ouest|Ouest|Sud|Sud-Est"],
+  ["HU","হাঙ্গেরি","36","Bács-Kiskun|Baranya|Békés|Békéscsaba|Borsod-Abaúj-Zemplén|Budapest|Csongrád|Debrecen|Dunaújváros|Eger|Érd|Fejér|Győr|Győr-Moson-Sopron|Hajdú-Bihar|Heves|Hódmezővásárhely|Jász-Nagykun-Szolnok|Kaposvár|Kecskemét|Komárom-Esztergom|Miskolc|Nagykanizsa|Nógrád|Nyíregyháza|Pécs|Pest|Salgótarján|Somogy|Sopron|Szabolcs-Szatmár-Bereg|Szeged|Székesfehérvár|Szekszárd|Szolnok|Szombathely|Tatabánya|Tolna|Vas|Veszprém|Veszprém County|Zala|Zalaegerszeg"]
+];
 const DIS=(()=>{
 // Poultry disease identification and treatment guide for Bangladesh: symptoms -> likely causes, what to do now, natural/supportive care,
 // medicine groups a vet may choose, prevention. A GUIDE only: no doses are given, a vet has to confirm and prescribe (see DISCLAIMER).
@@ -2790,11 +3034,24 @@ const phAny=(v,cc='88')=>{let s=en(v||'').replace(/[^\d+]/g,'').replace(/^00/,'+
  const c=PH_CC.find(x=>x[0]===cc);if(!c)return PH_ANY.test('+'+s)?'+'+s:'';
  s=s.replace(/^0+/,'');if(s.length>c[3]&&s.startsWith(cc))s=s.slice(cc.length).replace(/^0+/,'');
  return s.length>=c[2]&&s.length<=c[3]?'+'+cc+s:''};
-const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&PH_ANY.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,20):''}}catch(e){return{ph:'',dt:''}}};
-const contactLine=m=>{const ph=PH_ANY.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,20)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
+const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&PH_ANY.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,60):''}}catch(e){return{ph:'',dt:''}}};
+const contactLine=m=>{const ph=PH_ANY.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,60)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
 
 // names the chat/community servers refuse (same list as api/_chat.js RESERVED_NAME): checked here first so the name box opens at once
 const badName=n=>/admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i.test(String(n||""));
+
+// ---------- দেশ ও রাজ্য (owner, 1 Jan 2027: people from every country can join) ----------
+// GEO = src/data/geo.js [code, name, phone code, regions]; Bangladesh = the 64 districts. A person's place stays ONE text, `dt`:
+// "ঢাকা" (Bangladesh, as always), "পশ্চিমবঙ্গ, ভারত", or only the country when it has no regions. Every screen that shows `dt` needs nothing extra.
+const GEOBY=Object.fromEntries(GEO.map(g=>[g[1],g]));
+const geoSplit=dt=>{const s=String(dt||'');if(DISTRICTS.includes(s))return ['বাংলাদেশ',s];if(GEOBY[s])return [s,''];const i=s.lastIndexOf(', '),c=s.slice(i+2);return i>0&&GEOBY[c]&&GEOBY[c][3].split('|').includes(s.slice(0,i))?[c,s.slice(0,i)]:['','']};
+const geoOk=dt=>!!geoSplit(dt)[0],geoJoin=(c,r)=>c==='বাংলাদেশ'?(DISTRICTS.includes(r)?r:''):!GEOBY[c]?'':!GEOBY[c][3]?c:GEOBY[c][3].split('|').includes(r)?r+', '+c:'';
+const bdOnly=dt=>DISTRICTS.includes(dt)?dt:''; // chick orders and sale ads: only inside Bangladesh
+const geoFirst=30; // the countries with regions in Bengali, on top of the list
+const geoCountries=sel=>{const o=c=>`<option ${c===sel?'selected':''}>${c}</option>`;return o('বাংলাদেশ')+GEO.slice(0,geoFirst).map(g=>o(g[1])).join('')+`<optgroup label="আরও দেশ">${GEO.slice(geoFirst).map(g=>o(g[1])).join('')}</optgroup>`};
+const geoRegions=(c,sel)=>c==='বাংলাদেশ'?districtOptions(sel,'জেলা বেছে নিন'):`<option value="">রাজ্য বা প্রদেশ বেছে নিন</option>`+(GEOBY[c]?GEOBY[c][3].split('|'):[]).map(r=>`<option value="${esc(r)}" ${r===sel?'selected':''}>${esc(r)}</option>`).join('');
+// a district list with the person's own place abroad on top
+const ownPlace=dt=>geoOk(dt)&&!bdOnly(dt)?`<option value="${esc(dt)}" selected>${esc(dt)}</option>`:'';
 
 // ---------- Google profile picture beside every name (api/_avatar.js, ?av=1) ----------
 // av(name,cls,key) draws the coloured first letter; the picture lies on top of it when it is known, so a missing or broken picture just leaves the letter.
@@ -3757,7 +4014,7 @@ Object.assign(INPUT,{sq(el){sell.q=el.value;sellList()}});
 // ---------- post an ad ----------
 let draft=null, openedAt=0, posting=false;
 const pfOf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return{}}};
-const blankDraft=(kind='sell')=>({kind,name:pfOf().name||'',phone:/^01[3-9]\d{8}$/.test(pfOf().ph||'')?pfOf().ph:'',product:'broiler',customName:'',quantity:'',unit:'kg',age:'',ageUnit:'day',price:'',district:myDistrict()||pfOf().dt||'',location:'',details:'',photo:'',...store('fn_seller_profile',{})});
+const blankDraft=(kind='sell')=>({kind,name:pfOf().name||'',phone:/^01[3-9]\d{8}$/.test(pfOf().ph||'')?pfOf().ph:'',product:'broiler',customName:'',quantity:'',unit:'kg',age:'',ageUnit:'day',price:'',district:myDistrict()||bdOnly(pfOf().dt)||'',location:'',details:'',photo:'',...store('fn_seller_profile',{})});
 const opt=(l,sel)=>l.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 const dfield=(k,label,extra='')=>`<label for="p-${k}">${label}</label><input id="p-${k}" data-input="draft" data-k="${k}" value="${esc(draft[k]||'')}" ${extra}>`;
 const dselect=(k,label,options)=>`<label for="p-${k}">${label}</label><select id="p-${k}" data-change="draft" data-k="${k}">${options}</select>`;
@@ -4810,7 +5067,7 @@ const PIN_SVG=SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>
 const TACK=SV('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>',13);
 const QSV=[SV('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',15),SV('<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',15),SV('<path d="M5 12h14"/>',15)];
 function chatTel(m){const ph=PH_ANY.test(m.ph||'')?m.ph:'';return ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">${PH_SVG}</button>`:''}
-function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,20)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
+function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,60)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
 function chatBody(m,par){const qi=par?QUICK.indexOf(m.text):-1;if(qi>=0)return `<p class="qa k${qi}">${QSV[qi]}${esc(m.text.replace(/^\S+\s+/,''))}</p>`;return m.text?`<p>${chatText(m.text)}</p>`:''}
 function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),par=m.re&&byId.get(m.re);
  const pic=mine?'':cont?'<span class="mav sp"></span>':av(m.name,'mav',m.mod?'':avKey(m));
@@ -4899,7 +5156,7 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,dn:m.dn===1,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,CMAX),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,dn:m.dn===1,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,CMAX),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,60),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   // an own message that arrives through the list before the answer to its send: it replaces the waiting bubble (no double)
   for(const f of fresh){const w=CHAT.items.find(x=>x.pending&&!x.done&&x.text===f.text&&x.re===f.re&&(chatWho()?f.who===chatWho():f.name===x.name));if(w){w.done=true;CHAT.items=CHAT.items.filter(x=>x!==w)}}
@@ -5144,7 +5401,7 @@ async function cmLoad(){if(CM.busy||!CM.enabled)return;CM.busy=true;if(!CM.items
   CM.keep=pos(j.keepDays)||30;
   const got=cmRows(j.items),nx=CM_ID.test(j.next||'')?j.next:'',kept=nx?CM.items.filter(m=>m.id<nx):[];CM.items=[...kept,...got];if(!kept.length)CM.next=nx; // older pages already on screen stay
   CM.state='ok'}catch(e){CM.state='fail'}finally{CM.busy=false;if(view==='comm')cmPaint()}}
-const cmRows=l=>arr(l).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),pid:txt(m.pid,20),ph:txt(m.ph,16),dt:txt(m.dt,20),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
+const cmRows=l=>arr(l).filter(m=>CM_ID.test(m.id)).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,600),c:CM_LAB[m.c]?m.c:'other',k:['q','d','b'].includes(m.k)?m.k:'',pt:CM_TAG[m.pt]?m.pt:'',lk:pos(m.lk),vn:pos(m.vn),re:CM_ID.test(m.re||'')?m.re:'',img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',who:txt(m.who,8),pid:txt(m.pid,20),ph:txt(m.ph,16),dt:txt(m.dt,60),mod:m.mod===true,up:pos(m.up),down:pos(m.down)}));
 async function cmOlder(){if(CM.older||!CM.next)return;CM.older=true;cmPaint();const from=CM.next;
  try{const {r,j}=await request(CM_URL+'&before='+from,{},12000);if(!r.ok||!j||!j.success)throw 0;if(from===CM.next){const have=new Set(CM.items.map(m=>m.id));CM.items=[...cmRows(j.items).filter(m=>!have.has(m.id)),...CM.items];CM.next=CM_ID.test(j.next||'')?j.next:''}}
  catch(e){toast('আগের পোস্ট আনা যায়নি, আবার চাপুন')}finally{CM.older=false;if(view==='comm')cmPaint()}}
@@ -5298,7 +5555,7 @@ function inPaint(){const el=document.getElementById('inList');if(!el)return;cons
  <div class="inpb">${m.ph?`<a class="btn gold" href="tel:${m.ph}">${svg('phone')} ${esc(m.ph)}</a><a class="btn line" href="https://wa.me/${m.ph[0]==='+'?m.ph.slice(1):'88'+m.ph}" target="_blank" rel="noopener">WhatsApp</a>`:`${m.no?'<span class="inst">নম্বর দিতে চাননি</span>':m.ask?'<span class="inst">নম্বর চাওয়া হয়েছে</span>':`<button class="btn gold" data-act="inAsk" data-pid="${m.pid}">নম্বর চান</button>`}<button class="btn line" data-act="inDm" data-pid="${m.pid}" data-name="${esc(m.name)}">মেসেজ</button>`}</div></div>`).join('')}
 async function inFetch(ask){const o=inOwn(IN.ad);if(!o)return;const id=IN.ad,r=await postJSON('/api/market',{action:'interested',id,key:o.key,...(ask?{ask}:{})},12000);if(IN.ad!==id)return;
  if(!r.ok){if(ask)toast(r.error||'পাঠানো যায়নি, আবার চেষ্টা করুন');else IN.list='fail';return inPaint()}
- IN.list=arr(r.items).filter(m=>/^p-[a-f0-9]{16}$/.test(m.pid||'')).map(m=>({pid:m.pid,name:txt(m.name,30)||'একজন ইউজার',pt:CM_TAG[m.pt]?m.pt:'',dt:txt(m.dt,20),t:ts(m.t),ask:m.ask?1:0,no:m.no?1:0,ph:PH_ANY.test(m.ph||'')?m.ph:''}));inPaint();if(ask)toast('নম্বর চাওয়া হয়েছে')}
+ IN.list=arr(r.items).filter(m=>/^p-[a-f0-9]{16}$/.test(m.pid||'')).map(m=>({pid:m.pid,name:txt(m.name,30)||'একজন ইউজার',pt:CM_TAG[m.pt]?m.pt:'',dt:txt(m.dt,60),t:ts(m.t),ask:m.ask?1:0,no:m.no?1:0,ph:PH_ANY.test(m.ph||'')?m.ph:''}));inPaint();if(ask)toast('নম্বর চাওয়া হয়েছে')}
 // ---- the paikar: what I am interested in, and who wants my number
 async function inLoad(force){const a=inAuth();if(!a||IN.busy||(!force&&Date.now()-IN.at<60000))return;IN.busy=true;const r=await postJSON(PC_URL,{action:'myint',dev:cmDev(),...a},12000);IN.busy=false;
  if(!r.ok){if(!IN.items)IN.state='fail'}else{IN.state='ok';IN.at=Date.now();IN.items=arr(r.items).filter(i=>/^ml-/.test(i.id)).map(i=>({id:i.id,t:ts(i.t),ask:i.ask?1:0,given:i.given?1:0,no:i.no?1:0,sn:txt(i.sn,60),product:PRODUCTS.some(p=>p[0]===i.product)?i.product:'other',customName:txt(i.customName,60),kind:i.kind==='buy'?'buy':'sell',live:i.live?1:0}));
@@ -5394,9 +5651,9 @@ const wtName=()=>(typeof pfChatName==='function'&&pfChatName())||cmMe()||'';
 const wtBlank=()=>({name:wtName(),product:'broiler',customName:'',quantity:'',unit:'kg',price:'',district:(typeof myDistrict==='function'&&myDistrict())||pfOf().dt||'',details:'',photo:''});
 PARENT.wpost='sell';
 function wtParse(j){const all=arr(j.items).filter(m=>WT_ID.test(m.id||'')).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),re:WT_ID.test(m.re||'')?m.re:'',
-  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
+  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,60),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
   product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),quantity:Number(m.q)||0,unit:UNITS[m.u]?m.u:'kg',price:Number(m.pc)||0,
-  createdAt:ts(m.t),district:txt(m.dt,20),location:'',sellerName:txt(m.name,30),details:txt(m.text,300),wt:1}));
+  createdAt:ts(m.t),district:txt(m.dt,60),location:'',sellerName:txt(m.name,30),details:txt(m.text,300),wt:1}));
  WT.posts=all.filter(m=>!m.re);WT.reps=new Map();all.filter(m=>m.re).sort((a,b)=>a.t-b.t).forEach(m=>{(WT.reps.get(m.re)||WT.reps.set(m.re,[]).get(m.re)).push(m)})}
 async function wtLoad(){if(WT.busy||!WT.enabled)return;WT.busy=true;if(!WT.posts.length)WT.state='loading';wtRepaint();
  try{const {r,j}=await request(WT_URL+(WT.bust?'&n='+Date.now():''),{},12000);WT.bust=false;if(!r.ok||!j||!j.success)throw 0;
@@ -5438,7 +5695,7 @@ V.wpost=()=>{WD=WD||wtBlank();return head(WD.ch?'বাচ্চার পোস
  <div id="wcustom" ${WD.product==='other'?'':'hidden'}>${wdField('customName','পণ্যের নাম','maxlength="40" placeholder="যেমন: কবুতর, কোয়েল"')}</div>
  <div class="grid2"><div>${wdField('quantity','পরিমাণ *','inputmode="decimal"')}</div><div><label for="w-unit">একক *</label><select id="w-unit" data-change="wd" data-k="unit">${wdOpt(Object.entries(UNITS).map(([k,u])=>[k,u[0]]),WD.unit)}</select></div></div>
  ${wdField('price','কত দামে কিনবেন ৳ (ফাঁকা = আলোচনা সাপেক্ষে)','inputmode="decimal"')}
- <label for="w-district">জেলা *</label><select id="w-district" data-change="wd" data-k="district">${districtOptions(WD.district,'জেলা বেছে নিন')}</select>
+ <label for="w-district">জেলা *</label><select id="w-district" data-change="wd" data-k="district">${ownPlace(WD.district)}${districtOptions(WD.district,'জেলা বেছে নিন')}</select>
  <label for="w-details">কী লাগবে, বিস্তারিত লিখুন</label><textarea id="w-details" class="plain" data-input="wd" data-k="details" maxlength="300" placeholder="${WD.ch?'যেমন: ব্রয়লার বাচ্চা, শুক্রবার লাগবে':'যেমন: ১.৮ কেজির মতো ওজন, কাল সকালে লাগবে'}">${esc(WD.details)}</textarea>
  <input id="wphoto" class="phin" type="file" accept="image/*" data-change="wphoto"><label class="photobtn" for="wphoto">${svg('camera')} ছবি দিন (ইচ্ছা হলে)</label><div id="wpreview">${wdPreview()}</div>${hp}</div>
  <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="wtPost" id="wgo">পোস্ট করুন</button></main>`};
@@ -5562,7 +5819,7 @@ const chPrev=()=>CD&&CD.photos.length?`<div class="chthumbs">${CD.photos.map((u,
 const chPhPaint=()=>{fill('#chprev',chPrev());fill('#chphl',chPhl())};
 // small enough that five pictures still go up on a weak network
 async function chShrink(f){let u='';for(const [s,q] of [[1000,.75],[900,.65],[760,.6],[640,.5]]){u=await shrink(f,s,q);if(u.length<=240000)break}return u}
-const chBlank=()=>{const p=pfOf(),o=store('fn_seller_profile',{});return {ez:1,tm:{},rows:[],co:p.type==='dealer'||p.type==='company'?p.cn||'':'',cd:today(),district:p.dt||myDistrict()||'',location:o.loc||'',phone:/^01[3-9]\d{8}$/.test(p.ph||'')?p.ph:o.phone||'',details:'',photos:[]}};
+const chBlank=()=>{const p=pfOf(),o=store('fn_seller_profile',{});return {ez:1,tm:{},rows:[],co:p.type==='dealer'||p.type==='company'?p.cn||'':'',cd:today(),district:bdOnly(p.dt)||myDistrict()||'',location:o.loc||'',phone:/^01[3-9]\d{8}$/.test(p.ph||'')?p.ph:o.phone||'',details:'',photos:[]}};
 LOAD.chpost=()=>{CDat=Date.now()};
 Object.assign(INPUT,{chez(el){if(CD){CD.details=el.value;fill('#chtgs',chChips())}},chf(el){if(CD)CD[el.dataset.k]=el.value},chrow(el){const r=CD&&chRow(el.dataset.b);if(r)r[el.dataset.k]=el.value}});
 Object.assign(CHANGE,{chf(el){if(CD)CD[el.dataset.k]=el.value},async chphoto(el){const l=[...(el.files||[])],d=CD;el.value='';if(!l.length||!d)return;let bad=0;
@@ -5601,7 +5858,7 @@ const ORGR=[['A','এ গ্রেড'],['M','মিডিয়াম'],['B+','
 const OR={d:null,list:null,state:'idle',busy:false},orB=k=>ORB.find(b=>b[0]===k)||(k==='sonali'?['sonali','সোনালী','chick_sonali']:['','বাচ্চা','chick']);
 const ORST={new:['অপেক্ষায়',''],ok:['নিশ্চিত','ok'],done:['ডেলিভারি হয়েছে','ok'],no:['বাতিল','no']};
 const orDay=(n)=>dhakaDay(Date.now()+n*864e5);
-const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:myContact().dt||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
+const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:bdOnly(myContact().dt)||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
 const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="${on===orNo?'orHome':'orPick'}" data-id="${b[0]}" ${on===orNo?'':`aria-pressed="${on(b[0])}"`}>${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`,orNo=()=>false;
 const orHome=()=>`${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button>`; // the first tab of the Home card, chHome() in chicks.js
 const orRow=k=>OR.d.rows.find(r=>r.b===k&&!r.off);
@@ -5795,23 +6052,24 @@ function dirCard(x){
  ${x.c?'':`<div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>`}
  ${x.c?`<div class="dirnum">${dirNum(x.id)}</div>`:''}
  <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}
-V.dir=()=>head('ডিলার ও পাইকারের তালিকা','handshake','home')+`<main><button class="btn gold dir-add" data-act="dirAddOpen">＋ আমার নাম যোগ করুন</button><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'সব জেলা')}</select></div>
+V.dir=()=>head('ডিলার ও পাইকারের তালিকা','handshake','home')+`<main><button class="btn gold dir-add" data-act="dirAddOpen">＋ আমার নাম যোগ করুন</button><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'সব জেলা')}<optgroup label="অন্য দেশ" id="dirCs" hidden></optgroup></select></div>
 <div id="dirtabs" class="chips scroll"></div><div id="dirtot"></div><div id="dirstat"></div><div id="dirlist"></div></main>`;
-function dirPaint(){const sl=document.getElementById('dirDist');if(sl&&sl.value!==DIR.d)sl.value=DIR.d;
+function dirPaint(){const og=document.getElementById('dirCs');if(og&&!DIR.d&&DIR.state==='ok'){const cs=[...new Set(DIR.items.map(x=>geoSplit(x.d)[0]).filter(c=>GEOBY[c]))];og.innerHTML=cs.map(c=>`<option>${c}</option>`).join('');og.hidden=!cs.length}
+ const sl=document.getElementById('dirDist');if(sl&&sl.value!==DIR.d)sl.value=DIR.d;
  fill('#dirtabs',[['all','সব'],['dealer','ডিলার'],['paikar','পাইকার']].map(t=>`<button class="small ${DIR.t===t[0]?'on':''}" data-act="dirTab" data-id="${t[0]}" aria-pressed="${DIR.t===t[0]}">${t[1]}</button>`).join(''));
  if(!DIR.enabled)return fill('#dirlist','<div class="card">তালিকা এখন চালু নেই। পরে আবার দেখুন।</div>');
  fill('#dirstat',DIR.state==='loading'?'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>':DIR.state==='fail'?'<button class="rtdot" data-act="dirLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  const list=DIR.items.filter(x=>DIR.t==='all'||x.t===DIR.t);
  fill('#dirtot',DIR.state==='ok'&&list.length?`<div class="dir-total">মোট <b>${bn(list.length)}</b> জন${DIR.d?' · '+esc(DIR.d):''}</div>`:'');
- fill('#dirlist',list.length?list.map(dirCard).join(''):(DIR.state==='ok'?empty('users',DIR.d?'এই জেলায় এখনো কেউ নেই':'এখনো কেউ নেই',`<button class="btn gold" data-act="dirAddOpen">আমার নাম যোগ করুন</button>`):''))}
+ fill('#dirlist',list.length?list.map(dirCard).join(''):(DIR.state==='ok'?empty('users',DIR.d?'এখানে এখনো কেউ নেই':'এখনো কেউ নেই',`<button class="btn gold" data-act="dirAddOpen">আমার নাম যোগ করুন</button>`):''))}
 PART.dir=dirPaint;
 async function dirLoad(){const d=DIR.d;DIR.busy=true;DIR.state='loading';DIR.items=[];dirPaint();
  try{const {r,j}=await request(DIR_URL+(d?'&d='+encodeURIComponent(d):'&all=1')+(DIR.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(d!==DIR.d)return;
   if(j.enabled===false){DIR.enabled=false;DIR.state='ok';return}
-  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}));DIR.state='ok';DIR.fresh=0}
+  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,60),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}));DIR.state='ok';DIR.fresh=0}
  catch(e){if(d===DIR.d)DIR.state='fail'}finally{DIR.busy=false;if(view==='dir')dirPaint()}}
 LOAD.dir=()=>{DIR.enabled=true;DIR.t='all';DIR.items=[];DIR.state='idle';DIR.d='';dirLoad()};
-Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:'';dirLoad()}});
+Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)||GEOBY[el.value]?el.value:'';dirLoad()}});
 Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন');if(DIR.telBusy)return;const id=e.dataset.id,box=e.closest('.dirnum');DIR.telBusy=true;
   try{const r=await postJSON(DIR_URL,{action:'tel',id:a.id,auth:a.auth,to:id},15000);DIR.telBusy=false;
    if(r.status===429)return toast('আজকের জন্য নম্বর খোলার সীমা শেষ, কাল আবার চেষ্টা করুন');
@@ -5827,7 +6085,7 @@ const DIRF={row:null,busy:false,loaded:false};
 const dirPf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return {}}};
 V.diradd=()=>head('আমার নাম যোগ করুন','handshake','dir')+`<main><div class="card"><label for="daN">নাম</label><input id="daN" maxlength="40" autocomplete="name" value="${esc(DIRF.row?DIRF.row.n:(dirPf().name||''))}">
  <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
- <label for="daD">জেলা</label><select id="daD">${districtOptions(DIRF.row?DIRF.row.d:(dirPf().dt||(typeof myDistrict==='function'?myDistrict():'')),'জেলা বাছুন')}</select>
+ <label for="daD">জেলা</label><select id="daD">${(x=>ownPlace(x)+districtOptions(x,'জেলা বাছুন'))(DIRF.row?DIRF.row.d:(dirPf().dt||myDistrict()))}</select>
  <div class="chips"><button class="small ${(DIRF.t||'dealer')==='dealer'?'on':''}" data-act="daType" data-id="dealer">ডিলার</button><button class="small ${DIRF.t==='paikar'?'on':''}" data-act="daType" data-id="paikar">পাইকার</button></div>
  <div id="daCoBox" ${(DIRF.t||'dealer')==='dealer'?'':'hidden'}><label for="daCo">কোন কোম্পানির ডিলার</label><input id="daCo" maxlength="40" placeholder="কোম্পানির নাম লিখুন" value="${esc(DIRF.row?DIRF.row.co||'':(dirPf().type==='dealer'&&dirPf().cn||''))}"></div>
  <label class="pfls"><input type="checkbox" id="daCl" ${DIRF.row&&!DIRF.row.cl&&daGot()==='1'?'':'checked'}> <span>তালিকায় আমার নম্বর সবাইকে দেখান (কল ও WhatsApp করতে পারবে)</span></label>
@@ -5840,7 +6098,7 @@ Object.assign(A,{
  dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t=dirPf().type==='paikar'?'paikar':'';go('diradd')},
  daType(e){DIRF.t=e.dataset.id==='paikar'?'paikar':'dealer';document.querySelectorAll('[data-act="daType"]').forEach(b=>b.classList.toggle('on',b.dataset.id===DIRF.t));const cb=document.getElementById('daCoBox');if(cb)cb.hidden=DIRF.t==='paikar'},
  async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=phAny(($('#daP')||{}).value||''),d=($('#daD')||{}).value||'';
-  if(n.trim().length<2)return toast('নাম লিখুন');if(!p)return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
+  if(n.trim().length<2)return toast('নাম লিখুন');if(!p)return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!geoOk(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
   const r0=!!($('#daCl')||{}).checked;DIRF.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:isP?'paikar':'dealer',co,cl:r0},15000);DIRF.busy=false;
    if(!r.ok)return toast(r.error||'এখন হলো না, আবার চেষ্টা করুন');
@@ -5869,9 +6127,9 @@ A.dirAns=async e=>{const a=dirAuth(),x=DIRQ.row,cl=e.dataset.id==='1';if(!a||!x|
 // lists it reads once when the screen opens (dealers, খামারি পোস্ট, "কিনতে চাই"; the shared CDN copies, at most every 10 minutes). Nothing typed here is sent anywhere.
 // An entry = {g group, ic icon, t title, s small line, h words of the title, b more text (one normalised string), r value on the right, f what a tap does, w extra weight}.
 // New content: a new screen = a line in FD_PAGES; tools, books, diseases, guide chapters and videos are found by themselves.
-SRC.fdir={u:DIR_URL+'&all=1',pick:j=>j.enabled===false?[]:list(j,'items').filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}))};
+SRC.fdir={u:DIR_URL+'&all=1',pick:j=>j.enabled===false?[]:list(j,'items').filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,60),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}))};
 SRC.fcm={u:CM_URL,pick:j=>j.enabled===false?[]:cmRows(list(j,'items')).filter(m=>!m.re).map(m=>({id:m.id,t:m.t,n:m.name,x:m.text,d:m.dt}))};
-SRC.fwt={u:WT_URL,pick:j=>j.enabled===false?[]:list(j,'items').filter(m=>WT_ID.test(m.id||'')&&!m.re&&!m.cl).map(m=>({id:m.id,t:ts(m.t),n:txt(m.name,30),x:txt(m.text,300),d:txt(m.dt,20),product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),q:Number(m.q)||0,u:UNITS[m.u]?m.u:'kg'}))};
+SRC.fwt={u:WT_URL,pick:j=>j.enabled===false?[]:list(j,'items').filter(m=>WT_ID.test(m.id||'')&&!m.re&&!m.cl).map(m=>({id:m.id,t:ts(m.t),n:txt(m.name,30),x:txt(m.text,300),d:txt(m.dt,60),product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),q:Number(m.q)||0,u:UNITS[m.u]?m.u:'kg'}))};
 for(const k of ['fdir','fcm','fwt'])NET[k]={data:null,state:'idle',at:0};
 const FD={q:'',y:0,st:null,dy:null,res:[],open:{},n:0};
 const FD_G={now:'সরাসরি উত্তর',price:'আজকের দর',mine:'আমার খামার',page:'অ্যাপের পাতা',dis:'রোগ ও লক্ষণ',tool:'খামার টুলস',guide:'পালন গাইড',book:'বই',vid:'ভিডিও',ad:'কেনা-বেচা',dir:'ডিলার ও পাইকার',talk:'খামারি পোস্ট'};
@@ -6060,7 +6318,7 @@ function boardPaint(){if(view!=='board')return;fill('#bdme',boardMe());
  fill('#bdlist',l.length?`<div class="card bdlist">${l.map(boardRow).join('')}</div>`:empty('trophy','এখনো কেউ পয়েন্ট পাননি। প্রথম হোন!',''))}
 async function boardLoad(){BD.state='loading';boardPaint();
  try{const {r,j}=await request(PT_URL+(BD.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(j.enabled===false){BD.enabled=false;BD.state='ok';return}
-  const cl=a=>(Array.isArray(a)?a:[]).slice(0,30).map(x=>({r:+x.r||0,i:String(x.i||''),n:txt(x.n,30),t:x.t,d:txt(x.d,20),p:+x.p||0}));
+  const cl=a=>(Array.isArray(a)?a:[]).slice(0,30).map(x=>({r:+x.r||0,i:String(x.i||''),n:txt(x.n,30),t:x.t,d:txt(x.d,60),p:+x.p||0}));
   BD.data={week:cl(j.week),total:cl(j.total)};BD.state='ok';BD.fresh=0}catch(e){BD.state='fail'}
  const a=ptAuth();if(a){try{const r=await postJSON(PT_URL,{action:'me',...a},12000);if(r.ok)BD.me={i:r.i,tot:+r.tot||0,w:+r.w||0,today:+r.today||0,rankTot:+r.rankTot||0,rankWk:+r.rankWk||0,cap:+r.cap||40}}catch(e){}}
  boardPaint()}
@@ -6099,7 +6357,7 @@ function dmTopic(me){if(!window.FNApp||typeof FNApp.setTopic!=='function')return
  if(/^p-[a-f0-9]{16}$/.test(me||'')){FNApp.setTopic('u-'+me,!noteOff());localStorage.setItem('fn_dm_topic',me)}else localStorage.removeItem('fn_dm_topic')}catch(e){}}
 async function dmFetch(){const a=dmAuth();if(!a)return false;const r=await postJSON(DM_URL,{action:'inbox',...a},15000);
  if(!r.ok)return false;if(r.enabled===false){DM.enabled=false;return true}
- DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,20),text:txt(x.text,300),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
+ DM.items=arr(r.items).filter(x=>DM_MID.test(x.mid||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,60),text:txt(x.text,300),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
  dmTopic(r.me);admSet(r.adm===1);DM.at=Date.now();DM.unread=dmCount();return true}
 async function dmCheck(){if(document.hidden||!dmAuth()||Date.now()-DM.at<180000)return;const before=DM.unread;
  try{if(await dmFetch()&&DM.unread>before&&view!=='inbox')toast('📩 নতুন বার্তা এসেছে')}catch(e){}}
@@ -6278,7 +6536,7 @@ async function pfUnwrap(s,key){const all=cbUn64(s);return new Uint8Array(await c
 const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
-const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}if(l)setTimeout(avSend,1500);else try{localStorage.removeItem('fn_av_off');localStorage.removeItem('fn_av_sent')}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
+const pfSave=l=>{PF.local=l;try{if(!l)localStorage.removeItem('fn_gpic');if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}else if(l&&l.dt){localStorage.removeItem('fn_my_district');localStorage.removeItem('fn_report_district')}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}if(l)setTimeout(avSend,1500);else try{localStorage.removeItem('fn_av_off');localStorage.removeItem('fn_av_sent')}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
 const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
 const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
@@ -6326,7 +6584,7 @@ async function pfFlush(){if(!PF.local||!cbHasData()&&!pfEmptied())return;toast('
 setTimeout(()=>{if(PF.local&&(cbHasData()||pfEmptied()))pfPush(false)},9000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&PF.local&&Date.now()-PF.at>10000)pfPush(false)});
 window.addEventListener('online',()=>{if(PF.local&&PF.state==='fail')pfPush(false)});
-const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist'};
+const PFV={pfName:'name',pfPhone:'phone',pfRec:'rec',pfMob:'mob',pfCc:'cc',pfDist:'dist',pfCtry:'ctry'};
 const pfInp=(id,l,ph,extra='')=>{const i=`<input id="${id}" placeholder="${ph}" autocomplete="off" value="${esc(PFV[id]?(PF.v[PFV[id]]||''):'')}" ${extra}>`;return `<label for="${id}">${l}</label>`+(/type="password"/.test(extra)?`<div class="pwrap">${i}<button type="button" class="pweye" data-act="pfEye" data-id="${id}" aria-label="পিন দেখুন">👁</button></div>`:i)};
 const pfKeep=()=>{for(const [id,k] of Object.entries(PFV)){const e=$('#'+id);if(e)PF.v[k]=e.value}};
 const pfNote=m=>`<div class="cbnote" role="alert">${m}</div>`;
@@ -6339,10 +6597,18 @@ const pfMobF=(cur)=>{let cc=PF.v.cc,num=PF.v.mob||'';if(cur&&!num){const c=cur[0
 const pfMobPh=cc=>cc==='88'?'01XXXXXXXXX':cc?'মোবাইল নম্বর':'দেশের কোড সহ নম্বর';
 const pfMobV=()=>phAny(($('#pfMob')||{}).value||'',($('#pfCc')||{value:'88'}).value);
 const pfMobErr=()=>($('#pfCc')||{value:'88'}).value==='88'?'মোবাইল নম্বর ঠিক নেই (১১ সংখ্যা, ০১ দিয়ে শুরু)।':'মোবাইল নম্বর ঠিক নেই। দেশ আর নম্বর মিলিয়ে দেখুন।';
+const pfDial=c=>c==='বাংলাদেশ'?'88':(GEOBY[c]||['','',''])[2];
+// another country: its phone code goes in front of the number (a complete Bangladeshi number stays: many people abroad keep theirs; any other number is emptied, it would get a wrong code) and its states come into the next list
+window.pfCtrySet=()=>{const c=$('#pfCtry').value,d=pfDial(c),m=$('#pfMob'),known=PH_CC.some(x=>x[0]===d);$('#pfDistW').innerHTML=pfRegF(c,'');
+ if((m.value&&$('#pfCc').value==='88'&&pfMobV())||$('#pfCc').value===d)return pfChk();m.value=known?'':d;$('#pfCc').value=known?d:'';pfCcSet()};
 window.pfCcSet=()=>{const c=$('#pfCc').value;$('#pfCcT').textContent='+'+c;$('#pfMob').placeholder=pfMobPh(c);pfChk()};
-const pfDistF=(cur)=>`<div class="pfbf"><span>জেলা</span><select id="pfDist" aria-label="জেলা" onchange="pfChk()">${districtOptions(cur||PF.v.dist||'','জেলা বেছে নিন')}</select><i class="pfok" aria-hidden="true">✓</i></div>`;
+const pfRegF=(c,r)=>{const l=c==='বাংলাদেশ'?'জেলা':'রাজ্য / প্রদেশ';return GEOBY[c]&&!GEOBY[c][3]?'':`<div class="pfbf"><span>${l}</span><select id="pfDist" aria-label="${l}" onchange="pfChk()">${geoRegions(c,r)}</select><i class="pfok" aria-hidden="true">✓</i></div>`};
+const pfDistF=(cur)=>{const [c0,r0]=geoSplit(cur),c=PF.v.ctry||c0||'বাংলাদেশ',r=PF.v.ctry?PF.v.dist||'':r0;
+ return `<div class="pfbf vok"><span>দেশ</span><select id="pfCtry" aria-label="দেশ" onchange="pfCtrySet()">${geoCountries(c)}</select><i class="pfok" aria-hidden="true">✓</i></div><div id="pfDistW">${pfRegF(c,r)}</div>`};
+const pfDistV=()=>geoJoin(($('#pfCtry')||{}).value||'',($('#pfDist')||{}).value||'');
+const pfDistErr=()=>($('#pfCtry')||{}).value==='বাংলাদেশ'?'তালিকা থেকে আপনার জেলা বেছে নিন।':'তালিকা থেকে আপনার রাজ্য বা প্রদেশ বেছে নিন।';
 window.pfChk=()=>{const v=id=>((document.getElementById(id)||{}).value||'').trim(),q=(id,ok)=>{const f=document.getElementById(id);if(f&&f.parentNode)f.parentNode.classList.toggle('vok',!!ok);return ok};
- const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfMobV()),d=q('pfDist',typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(v('pfDist'))),c=!(PF.type==='company'||PF.type==='dealer')||q('pfCn',v('pfCn').length>=2);
+ const n=q('pfName',v('pfName').replace(/\s+/g,' ').length>=2),m=q('pfMob',!!pfMobV()),d=q('pfDist',!!pfDistV()),c=!(PF.type==='company'||PF.type==='dealer')||q('pfCn',v('pfCn').length>=2);
  const b=document.getElementById('pfGo');if(b)b.classList.toggle('rdy',!!(PF.type&&n&&m&&d&&c&&PF.g&&!PF.busy))};
 function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim().charAt(0).toUpperCase()||'?');
  setTimeout(()=>window.pfChk&&pfChk(),0);
@@ -6352,8 +6618,8 @@ function pfNewForm(){const g=PF.g,nm=g&&g.name?g.name:'',ini=esc((nm||'?').trim(
  <h3>আপনার কাজ</h3><div id="pfTypes" class="pftg">${PF_TYPES.map(x=>`<button class="pft pftc ${PF.type===x[0]?'on':''}" data-act="pfPick" data-t="${x[0]}">${img('pt_'+x[0])}<b>${x[2]}</b></button>`).join('')}</div>
  <div id="pfCnW" ${PF.type==='company'||PF.type==='dealer'?'':'hidden'}>${pfF('pfCn',PF.type==='dealer'?'কোন কোম্পানির ডিলার':'কোম্পানির নাম','maxlength="40" placeholder="যেমন: কোম্পানির নাম" oninput="pfChk()"')}</div>
  ${pfF('pfName','নাম','maxlength="40" placeholder="যেমন: রহিম মিয়া" oninput="pfChk()"')}
- ${pfMobF()}
  ${pfDistF()}
+ ${pfMobF()}
  <div id="pfLsW" ${PF.type==='dealer'||PF.type==='paikar'?'':'hidden'}><label class="pfls"><input type="checkbox" id="pfLs" checked> <span>ডিলার/পাইকার তালিকায় আমার নাম ও নম্বর সবাইকে দেখান (কল ও WhatsApp করতে পারবে)</span></label></div>
  <div id="pfMsg">${PF.err?pfNote(PF.err):''}</div>
  <button id="pfGo" class="pfbgo" data-act="pfReg" ${PF.busy||!g?'disabled':''}>${PF.busy?'তৈরি হচ্ছে…':'শুরু করুন'}</button>
@@ -6364,7 +6630,7 @@ V.profile=()=>{const l=PF.local,m=PF.mode,back=`<button class="btn line" data-ac
  else if(m==='recshow')body=`<div class="card cbcard"><h2>✅ প্রোফাইল তৈরি হয়েছে</h2><p>পিন ভুলে গেলে এই <b>রিকভারি কোড</b> দিয়েই ফিরতে পারবেন। এখনই সেভ করে রাখুন, পরে আর দেখা যাবে না।</p><div class="cbcode"><span>রিকভারি কোড</span><b>${pfRecFmt(PF.rec)}</b></div><button class="btn gold" data-act="pfRecWa">WhatsApp-এ নিজেকে পাঠান</button><button class="btn" data-act="pfMode" data-m="menu" style="margin-top:8px">সেভ করেছি, এগোই</button></div>`;
  else if(l&&m==='menu')body=`<div class="card cbcard">${gpic(l)?`<span class="avp cmav pfav">${esc(([...l.name][0]||'?').toUpperCase())}${avImg(gpic(l))}</span>`:''}<h2>${PF_TYPES.find(x=>x[0]===l.type)?.[1]||'👤'} ${esc(l.name)}</h2><p class="mut">${PF_LAB[l.type]||''}</p>${l.ph||l.dt?`<p class="cbst">${l.dt?'📍 '+esc(l.dt):''}${l.ph?' · 📞 '+esc(l.ph):''} <button class="pfbchg" data-act="pfMode" data-m="fill">বদলান</button></p>`:''}${pfSt()}${(l.type==='dealer'||l.type==='paikar')?`<button class="btn ${l.ls?'line':'gold'}" data-act="pfList" style="margin-bottom:8px">${l.ls?'✔ তালিকায় আছেন · সরিয়ে নিন':'ডিলার/পাইকার তালিকায় নাম ও নম্বর দিন'}</button>${l.ls?`<button class="btn line" data-act="pfCall" style="margin-bottom:8px">${l.cl?'✔ নম্বর সবাই দেখছে · বন্ধ করুন':'তালিকায় আমার নম্বর দেখান'}</button>`:''}`:''}${gpic(l)?`<button class="btn line" data-act="pfPic" style="margin-top:8px">${avOffNow()?'আমার ছবি সবাইকে দেখান':'✔ ছবি সবাই দেখছে · বন্ধ করুন'}</button>`:''}<button class="btn line" data-act="pfOut" style="margin-top:8px">লগ আউট করুন</button><button class="btn line pfdel" data-act="pfDel" style="margin-top:8px;color:#b91c1c;border-color:#fecaca">প্রোফাইল ও তথ্য মুছে ফেলুন</button></div>`;
  else if(m==='menu')body=`<div class="card cbcard"><h2>👤 আপনার প্রোফাইল</h2>${lgOn()?'<p><b>অ্যাপ ব্যবহার করতে আগে লগইন করুন।</b></p>':''}<p>Google অ্যাকাউন্ট দিয়ে প্রোফাইল খুলুন। ফোন হারালে বা বদলালে হিসাব ফিরে পাবেন। আপনার Gmail ঠিকানা সার্ভারে রাখা হয় না।</p>${PF.gcfg===true?pfGBtn():`<div class="cbnote">${PF.gcfg===null?'⏳ লোড হচ্ছে…':PF.gcfg==='err'?'নেট বা সার্ভারে সমস্যা। পেছনে গিয়ে আবার এই পেজ খুলুন।':'এখন Google লগইন চালু নেই। পরে আবার চেষ্টা করুন।'}</div>`}</div>`;
- else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfMobF(l.ph)}${pfDistF(l.dt)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
+ else if(l&&m==='fill')body=`<div class="card cbcard"><h2>📍 জেলা ও মোবাইল নম্বর</h2>${pfDistF(l.dt)}${pfMobF(l.ph)}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfFill" ${PF.busy?'disabled':''}>${PF.busy?'সেভ হচ্ছে…':'সেভ করুন'}</button>${PF.fillSkip||(l.ph&&l.dt)?`<button class="btn line" data-act="${l.ph&&l.dt?'pfMode':'pfSkip'}" data-m="menu" style="margin-top:8px">${l.ph&&l.dt?'← পেছনে':'এখন না, পরে দেব'}</button>`:''}</div>`;
  else if(m==='new')body=pfNewForm();
  else if(m==='login')body=`<div class="card"><h2>আগের প্রোফাইলে ঢুকুন</h2>${pfPh()}${pfInp('pfPin','পিন','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfLogin" ${PF.busy?'disabled':''}>${PF.busy?'খোঁজা হচ্ছে…':'ঢুকুন ও হিসাব ফিরিয়ে আনুন'}</button><button class="btn line" data-act="pfMode" data-m="forgot" style="margin-top:8px">পিন ভুলে গেছি</button>${back}</div>`;
  else if(m==='forgot')body=`<div class="card"><h2>পিন ভুলে গেছেন?</h2>${pfPh()}${pfInp('pfRec','রিকভারি কোড','XXXXX-XXXXX','autocapitalize="characters" maxlength="12"')}${pfInp('pfPin','নতুন পিন (৪ থেকে ৬ সংখ্যা)','••••','inputmode="numeric" type="password" maxlength="6"')}<div id="pfMsg">${PF.err?pfNote(PF.err):''}</div><button class="btn gold" data-act="pfForgot" ${PF.busy?'disabled':''}>${PF.busy?'দেখা হচ্ছে…':'নতুন পিন বসান'}</button>${back}</div>`;
@@ -6377,12 +6643,12 @@ async function pfFinish(l,d,msg){PF.v={name:'',phone:'',rec:'',mob:'',dist:''}; 
  if(!db.name)db.name=l.name;const ok=save();toast(msg);if(ok&&d)go('home');else render();return ok}
 Object.assign(A,{
  pfSkip(){LG.skip=1;PF.mode='menu';PF.err='';document.body.classList.remove('gated');go('home')},
- async pfFill(){if(PF.busy||!PF.local)return;const ph=pfMobV(),dt=($('#pfDist')||{}).value||'',bad=m=>fill('#pfMsg',pfNote(m));
-  if(!ph)return bad(pfMobErr());if(!dt)return bad('আপনার জেলা বেছে নিন।');
-  PF.busy=true;render();
+ async pfFill(){if(PF.busy||!PF.local)return;const ph=pfMobV(),dt=pfDistV(),bad=m=>fill('#pfMsg',pfNote(m));
+  if(!ph)return bad(pfMobErr());if(!dt)return bad(pfDistErr());
+  pfKeep();PF.busy=true;render();
   try{const l=PF.local,r=await postJSON(PFU,{action:'setc',id:l.id,auth:l.auth,ph,dt},20000);PF.busy=false;
    if(!r.ok){PF.fillSkip=1;PF.err=pfErr(r);return render()}
-   pfSave({...l,ph,dt});PF.mode='menu';PF.err='';toast('সেভ হয়েছে ✅');pfPush(true);render()
+   pfSave({...l,ph,dt});PF.v={name:'',phone:'',rec:''};PF.mode='menu';PF.err='';toast('সেভ হয়েছে ✅');pfPush(true);render()
   }catch(e){PF.busy=false;PF.fillSkip=1;PF.err='এখন নেট বা সার্ভারে সমস্যা। আবার চেষ্টা করুন।';render()}},
  pfOpen(){if(PF.mode!=='recshow'&&!PF.g){PF.mode='menu';PF.err=''}pfGLoad();go('profile')},
  async pfGoogle(){if(PF.gb)return;
@@ -6397,7 +6663,7 @@ Object.assign(A,{
  async pfReg(){if(PF.busy)return;const name=($('#pfName').value||'').replace(/\s+/g,' ').trim(),phone=PF.g?PF.g.id:pfPhone($('#pfPhone').value),pin=pfPin(($('#pfPin')||{}).value||''),pin2=pfPin(($('#pfPin2')||{}).value||'');
   const bad=m=>fill('#pfMsg',pfNote(m));
   if(!PF.type)return bad('আগে বেছে নিন আপনি কে।');if(!name)return bad('নাম লিখুন।');
-  if(PF.g){const mob=pfMobV(),dt=(($('#pfDist')||{}).value||'');if(!mob)return bad(pfMobErr());if(!dt||!DISTRICTS.includes(dt))return bad('তালিকা থেকে আপনার জেলা বেছে নিন।');const cn=(PF.type==='company'||PF.type==='dealer')?(($('#pfCn')||{}).value||'').replace(/\s+/g,' ').trim():'';if((PF.type==='company'||PF.type==='dealer')&&cn.length<2)return bad(PF.type==='dealer'?'কোন কোম্পানির ডিলার তা লিখুন।':'কোম্পানির নাম লিখুন।');PF.cc={ph:mob,dt,cn};pfKeep();PF.busy=true;render();
+  if(PF.g){const mob=pfMobV(),dt=pfDistV();if(!dt)return bad(pfDistErr());if(!mob)return bad(pfMobErr());const cn=(PF.type==='company'||PF.type==='dealer')?(($('#pfCn')||{}).value||'').replace(/\s+/g,' ').trim():'';if((PF.type==='company'||PF.type==='dealer')&&cn.length<2)return bad(PF.type==='dealer'?'কোন কোম্পানির ডিলার তা লিখুন।':'কোম্পানির নাম লিখুন।');PF.cc={ph:mob,dt,cn};pfKeep();PF.busy=true;render();
    try{const g=PF.g,r=await postJSON(PFU,{action:'greg',id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',ls:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked,cl:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked,ticket:g.ticket},25000);
     if(r.enabled===false)return pfSet('new','এখন প্রোফাইল চালু নেই।');if(r.status===409)return pfSet('new','এই Google অ্যাকাউন্টে আগেই প্রোফাইল আছে। আবার Google দিয়ে ঢুকুন।');if(!r.ok||!r.auth||!r.k)return pfSet('new',pfErr(r));
     PF.g=null;await pfFinish({id:g.id,name,type:PF.type,ph:PF.cc.ph,dt:PF.cc.dt,cn:PF.cc.cn||'',cl:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked?1:0,ls:(PF.type==='dealer'||PF.type==='paikar')&&!!(document.getElementById('pfLs')||{}).checked?1:0,auth:r.auth,k:r.k},null,'প্রোফাইল তৈরি হয়েছে ✅');pfPush(true);go('home');return

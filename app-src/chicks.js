@@ -67,7 +67,7 @@ const chPrev=()=>CD&&CD.photos.length?`<div class="chthumbs">${CD.photos.map((u,
 const chPhPaint=()=>{fill('#chprev',chPrev());fill('#chphl',chPhl())};
 // small enough that five pictures still go up on a weak network
 async function chShrink(f){let u='';for(const [s,q] of [[1000,.75],[900,.65],[760,.6],[640,.5]]){u=await shrink(f,s,q);if(u.length<=240000)break}return u}
-const chBlank=()=>{const p=pfOf(),o=store('fn_seller_profile',{});return {ez:1,tm:{},rows:[],co:p.type==='dealer'||p.type==='company'?p.cn||'':'',cd:today(),district:p.dt||myDistrict()||'',location:o.loc||'',phone:/^01[3-9]\d{8}$/.test(p.ph||'')?p.ph:o.phone||'',details:'',photos:[]}};
+const chBlank=()=>{const p=pfOf(),o=store('fn_seller_profile',{});return {ez:1,tm:{},rows:[],co:p.type==='dealer'||p.type==='company'?p.cn||'':'',cd:today(),district:bdOnly(p.dt)||myDistrict()||'',location:o.loc||'',phone:/^01[3-9]\d{8}$/.test(p.ph||'')?p.ph:o.phone||'',details:'',photos:[]}};
 LOAD.chpost=()=>{CDat=Date.now()};
 Object.assign(INPUT,{chez(el){if(CD){CD.details=el.value;fill('#chtgs',chChips())}},chf(el){if(CD)CD[el.dataset.k]=el.value},chrow(el){const r=CD&&chRow(el.dataset.b);if(r)r[el.dataset.k]=el.value}});
 Object.assign(CHANGE,{chf(el){if(CD)CD[el.dataset.k]=el.value},async chphoto(el){const l=[...(el.files||[])],d=CD;el.value='';if(!l.length||!d)return;let bad=0;

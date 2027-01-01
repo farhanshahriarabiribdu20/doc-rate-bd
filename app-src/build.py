@@ -63,10 +63,12 @@ def site_data():
     code="const d=await import(process.argv[1]+'/districts.js'),z=await import(process.argv[1]+'/zones.js');console.log(JSON.stringify([d.DISTRICT_GROUPS,d.DISTRICTS,z.ZONES.map(x=>({id:x.id,bn:x.bn,div:x.division}))]))"
     out=subprocess.check_output(['node','--input-type=module','-e',code,os.path.abspath(HERE+'../src/data')],text=True)
     g,dl,z=json.loads(out)
+    geo=rd('../src/data/geo.js');assert not re.search(r'^import ',geo,re.M)
+    geo=re.sub(r'^export |^//.*\n','',geo,flags=re.M)
     dis=rd('../src/data/diseases.js');assert not re.search(r'^import ',dis,re.M)
     dis=re.sub(r'^export ','',dis,flags=re.M)
     j=lambda v:json.dumps(v,ensure_ascii=False)
-    return f'const DISTRICT_GROUPS={j(g)},DISTRICTS={j(dl)},ZONES={j(z)};\nconst DIS=(()=>{{\n{dis}\nreturn {{DISEASES,SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,photoRank,isEmergency,DISCLAIMER,MED_NOTE}}}})();\n'
+    return f'const DISTRICT_GROUPS={j(g)},DISTRICTS={j(dl)},ZONES={j(z)};\n{geo}const DIS=(()=>{{\n{dis}\nreturn {{DISEASES,SYMPTOM_GROUPS,SYMPTOM_LABEL,diagnose,photoRank,isEmergency,DISCLAIMER,MED_NOTE}}}})();\n'
 def farm_data():
     calc=rd('../src/utils/farmCalc.js');assert not re.search(r'^import ',calc,re.M)
     calc=re.sub(r'^export ','',calc,flags=re.M)
@@ -87,7 +89,7 @@ def rate_rules():
 def tool_list():
     l=re.findall(r"\{ id: '(\w+)', label: '([^']+)', icon: \w+, desc: '([^']+)'",rd('../src/components/FarmTools.jsx'));assert len(l)>=12,'FarmTools.jsx: TOOLS not readable'
     return 'const FD_TOOLS='+json.dumps(l,ensure_ascii=False)+';\n'
-modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','videos.js','today.js','quiz.js','directory.js','find.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js'])
+modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','geo.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','videos.js','today.js','quiz.js','directory.js','find.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js'])
 def own_books():
     # ids of the books built into the app (same rule as booksoc.js): likes, comments and the reader count accept them without an admin entry
     out=[]
