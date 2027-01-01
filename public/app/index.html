@@ -1283,7 +1283,7 @@ const V={};
 V.home=()=>{const b=batch(),n=dueTasks().length+needLog().length,s=b&&stats(b);
 return `<header class="hero"><div><button class="back" data-act="menuOpen" aria-label="মেনু খুলুন">${svg('menu')}</button><img src="${IMG.logo}" alt="FosholNexa BD লোগো"><div><div class="wm">Foshol<i>Nexa</i><b>BD</b></div><div class="swoosh"></div><strong>আসসালামু আলাইকুম, ${esc(homeName())||'খামারি ভাই'}</strong></div></div>${fdBar()}</header><main><div id="noteBar"></div>
 ${typeof SHOW_WX!=='undefined'&&SHOW_WX?`<div id="wxBox">${wxCard()}</div>`:''}${keptNote()}${typeof cloudNudge==='function'?cloudNudge():''}${n?`<button class="card task" data-go="remind">${img('alarm')}<span style="flex:1"><b>আজকের কাজ: ${bn(n)}টি</b><br><small>${dueTasks().length?bn(dueTasks().length)+'টি রিমাইন্ডার ':''}${needLog().length?bn(needLog().length)+'টি ব্যাচের হিসাব বাকি':''}</small></span><b>›</b></button>`:''}
-${typeof healthCards==='function'?healthCards():''}<div id="homeDir">${typeof dirAsk==='function'?dirAsk():''}</div><div id="homeToday"></div><div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি আড্ডা</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
+${typeof healthCards==='function'?healthCards():''}<div id="homeDir">${typeof dirAsk==='function'?dirAsk():''}</div><div id="homeToday"></div><div id="homeStrip">${typeof homeStrip==='function'?homeStrip():''}</div><div id="homeChick">${chHome()}</div><div class="hmrow"><button class="hmc hmcm chatTop" data-go="comm"><img class="hmlogo" src="${IMG.logo}" alt="ফসল নেক্সা"><b>খামারি পোস্ট</b></button><button class="hmc chatTop" data-go="rchat">${img('chat')}<b>লাইভ চ্যাট</b><em class="unr" hidden></em></button></div>${SHOW_HOME_SEND?`<div id="homeSend">${rdCard()}</div>`:''}${tilesHtml()}
 <button class="btn gold" data-go="${b?'batch':'new'}">${b?'+ আজকের হিসাব লিখুন':'+ প্রথম ব্যাচ যোগ করুন'}</button>
 ${b?`<button class="card item strip" data-go="report"><span><b>${esc(b.name)} · ${b.bird}</b><small>বয়স ${bn(s.age)} দিন · জীবিত ${bn(s.live)} · মৃত্যু ${bn(s.dead)}</small><small class="${b.logs.some(l=>l.date===today())?'lg-ok':'lg-todo'}">${b.logs.some(l=>l.date===today())?'✓ আজকের এন্ট্রি দেওয়া হয়েছে':'আজকের এন্ট্রি বাকি'}</small></span><b class="chev">›</b></button>`:''}
 <div id="homeQuiz"></div><div id="homeVid">${typeof vdHome==='function'?vdHome():''}</div><div id="homeDyn">${homeDyn()}</div><div id="homeAds">${typeof homeAds==='function'?homeAds():''}</div>
@@ -2513,7 +2513,7 @@ function habitNudges(){try{const out=[],t=today(),add=(d,n)=>new Date(Date.parse
 function syncReminders(){if(!nativeNotes())return;try{FNApp.setReminders(JSON.stringify(db.reminders.filter(r=>!r.done&&r.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,70).map(r=>({date:r.date,title:r.title+(r.batch?' ('+r.batch+')':'')})).concat(habitNudges())))}catch(e){console.error(e)}}
 function notifCard(){if(!nativeNotes())return '';
  const on=FNApp.notifState()==='on';
- return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন রেট, বিজ্ঞাপন, খামারি আড্ডার পোস্ট, বই, ফিডের দাম, বার্তা ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
+ return `<div class="card"><h2>ফোনে নোটিফিকেশন</h2><p class="mut">${on?'চালু আছে। নতুন রেট, বিজ্ঞাপন, খামারি পোস্ট, বই, ফিডের দাম, বার্তা ও ঘোষণা এলে অ্যাপ বন্ধ থাকলেও জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার। ব্যাটারি সাশ্রয়ের কারণে কোনো ফোনে দেরি হতে পারে।':'চালু করলে নতুন রেট, নতুন বই, ফিডের দামের বদল ও ঘোষণা এলে ফোনে জানাবে, আর কাজের দিন সকাল ৮টার দিকে রিমাইন্ডার দেবে।'}</p><button class="btn ${on?'line':'gold'}" data-act="${on?'testNotif':'enableNotif'}">${on?'পরীক্ষার নোটিফিকেশন দেখুন':'নোটিফিকেশন চালু করুন'}</button></div>`}
 A.enableNotif=()=>{FNApp.enableNotif()};
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
@@ -4988,7 +4988,7 @@ function cmBatchText(){try{const b=(db.batches||[]).find(x=>!x.closed&&stats(x).
 const cmMe=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return (l&&l.name)||CM.name||''}catch(e){return CM.name||''}};
 const cmShare=m=>{const t=`${m.name}: ${m.text.slice(0,200)}${m.text.length>200?'…':''}\n\nফসল নেক্সা অ্যাপে দেখুন: https://fosholnexa.com/app`;
  if(navigator.share&&!window.FNApp){navigator.share({text:t}).catch(()=>{});return}openExt('https://wa.me/?text='+encodeURIComponent(t))};
-V.comm=()=>head('ফসল নেক্সা খামারি আড্ডা','users','home')+`<main class="cmmain">
+V.comm=()=>head('ফসল নেক্সা খামারি পোস্ট','users','home')+`<main class="cmmain">
 <div class="cmbar"><button class="cmib" data-act="cmFind" aria-label="খুঁজুন">${CMI.search}</button><button class="cmib" data-act="cmBell" aria-label="নোটিফিকেশন">${CMI.bell}<i id="cmbadge" class="cmbd" hidden></i></button><button class="cmib" data-go="inbox" aria-label="বার্তা">${CMI.msg}</button><button class="cmib" data-go="dir" aria-label="ডিলার ও পাইকার">${CMI.people}</button></div>
 <div id="cmsearch"></div><div id="cmbell"></div><div id="cmtop"></div><div id="cmtabs" class="ctabs"></div><div id="cmstat"></div><div id="cmlist" class="cmlist"></div></main>`;
 function cmComposer(re){if(!CM.name.trim())CM.name=pfChatName();const hasName=!!CM.name.trim()&&!CM.editName;
@@ -5034,7 +5034,7 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmtabs',`<div class="chips scroll cmchips">${CM_FLT.map(t=>`<button class="small ${CM.flt===t[0]?'on':''}" data-act="cmTab" data-id="${t[0]}" aria-pressed="${CM.flt===t[0]}">${t[1]}</button>`).join('')}</div>`);
  fill('#cmtop',cmTopBox());
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
- if(!CM.enabled)return fill('#cmlist','<div class="card">খামারি আড্ডা এখন চালু নেই। পরে আবার দেখুন।</div>');
+ if(!CM.enabled)return fill('#cmlist','<div class="card">খামারি পোস্ট এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(CM.flt==='saved'){const sv=cmSaved();return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
  // the newest chick ads stand between the posts, in time order (max 5, so they never crowd out the talk)
  const ads=CM.flt==='all'&&!q?chAds().slice(0,5):[],mix=[...posts.map(p=>[p.t,()=>cmPost(p,reps.get(p.id)||[])]),...ads.map(x=>[x.createdAt,()=>chCard(x)])].sort((a,b)=>b[0]-a[0]);
@@ -5406,7 +5406,7 @@ Object.assign(A,{
 });
 
 // ---------- বাচ্চা বিক্রি (owner, 29 Dec 2026: chick sales must be in focus so that dealers and paikars stay active) ----------
-// The same ads as the marketplace (api/market.js, product `doc`), with breed `cb`, company `cc`, ready day `cd`. One post shows on Home (one card with the order form's breeds), here, in খামারি আড্ডা and in
+// The same ads as the marketplace (api/market.js, product `doc`), with breed `cb`, company `cc`, ready day `cd`. One post shows on Home (one card with the order form's breeds), here, in খামারি পোস্ট and in
 // কেনা-বেচা. No list of its own and no new request: everything is read from NET.market. Comments = piccom.js with the ad's id (ml-…).
 const CHB=[['broiler','ব্রয়লার','chick_broiler'],['color','কালার বার্ড','chick_color'],['sonali','সোনালী','chick_sonali'],['layer','লেয়ার','chick_layer'],['cock','কক','chick_cock'],['fayoumi','ফাওমি','chick'],['desi','দেশি','chick'],['duck','হাঁস','duck'],['quail','কোয়েল','quail'],['other','অন্যান্য','chick']];
 const chB=it=>CHB.find(b=>b[0]===it.cb)||CHB[9],chOne=b=>(CHB.find(x=>x[0]===b)||CHB[9]),chList=l=>l.slice(0,3).map(b=>chOne(b)[1]).join(', ')+(l.length>3?` ও আরও ${bn(l.length-3)} জাতের`:'')+' বাচ্চা',chName=it=>it.ez?it.tg.length?chList(it.tg):'বাচ্চা':it.bs?chList(it.bs.map(x=>x.b)):it.cb&&it.cb!=='other'?chB(it)[1]+' বাচ্চা':'বাচ্চা (DOC)';
@@ -5775,7 +5775,7 @@ A.dirAns=async e=>{const a=dirAuth(),x=DIRQ.row,cl=e.dataset.id==='1';if(!a||!x|
 
 // ---------- one search bar for the whole app (owner, 29 Dec 2026) ----------
 // The bar sits in the Home header; a tap opens `find`, where results come while typing. Everything is searched on the phone, in what the app has already loaded, plus three
-// lists it reads once when the screen opens (dealers, খামারি আড্ডা, "কিনতে চাই"; the shared CDN copies, at most every 10 minutes). Nothing typed here is sent anywhere.
+// lists it reads once when the screen opens (dealers, খামারি পোস্ট, "কিনতে চাই"; the shared CDN copies, at most every 10 minutes). Nothing typed here is sent anywhere.
 // An entry = {g group, ic icon, t title, s small line, h words of the title, b more text (one normalised string), r value on the right, f what a tap does, w extra weight}.
 // New content: a new screen = a line in FD_PAGES; tools, books, diseases, guide chapters and videos are found by themselves.
 SRC.fdir={u:DIR_URL+'&all=1',pick:j=>j.enabled===false?[]:list(j,'items').filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}))};
@@ -5783,7 +5783,7 @@ SRC.fcm={u:CM_URL,pick:j=>j.enabled===false?[]:cmRows(list(j,'items')).filter(m=
 SRC.fwt={u:WT_URL,pick:j=>j.enabled===false?[]:list(j,'items').filter(m=>WT_ID.test(m.id||'')&&!m.re&&!m.cl).map(m=>({id:m.id,t:ts(m.t),n:txt(m.name,30),x:txt(m.text,300),d:txt(m.dt,20),product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),q:Number(m.q)||0,u:UNITS[m.u]?m.u:'kg'}))};
 for(const k of ['fdir','fcm','fwt'])NET[k]={data:null,state:'idle',at:0};
 const FD={q:'',y:0,st:null,dy:null,res:[],open:{},n:0};
-const FD_G={now:'সরাসরি উত্তর',price:'আজকের দর',mine:'আমার খামার',page:'অ্যাপের পাতা',dis:'রোগ ও লক্ষণ',tool:'খামার টুলস',guide:'পালন গাইড',book:'বই',vid:'ভিডিও',ad:'কেনা-বেচা',dir:'ডিলার ও পাইকার',talk:'খামারি আড্ডা'};
+const FD_G={now:'সরাসরি উত্তর',price:'আজকের দর',mine:'আমার খামার',page:'অ্যাপের পাতা',dis:'রোগ ও লক্ষণ',tool:'খামার টুলস',guide:'পালন গাইড',book:'বই',vid:'ভিডিও',ad:'কেনা-বেচা',dir:'ডিলার ও পাইকার',talk:'খামারি পোস্ট'};
 const FD_W={now:9,price:1.6,mine:.8,page:1,dis:1,tool:.75,guide:.6,book:.5,vid:.4,ad:.5,dir:.6,talk:.2};
 // words that mean the same thing, in Bengali, English and Banglish: whichever is typed, all are looked for
 const FD_SYN=['ব্রয়লার বয়লার broiler boiler broilar','সোনালী শোনালি sonali shonali','কালার color colour','লেয়ার layer leyar','কক ককরেল cock kok cockerel','দেশি desi deshi','ফাওমি ফাউমি fayoumi faomi','হাঁস duck hash','কোয়েল quail koyel','বাচ্চা ডিওসি doc chick chicks baccha bacha bachcha','মুরগি murgi chicken hen','খাবার ফিড খাদ্য feed khabar','টিকা ভ্যাকসিন ভ্যাক্সিন vaccine tika','রোগ অসুখ অসুস্থ disease rog','ওষুধ ঔষধ মেডিসিন medicine osudh oshudh','ডিম egg eggs dim','পানি water pani','তাপ তাপমাত্রা temperature temp heat tap','ব্রুডিং ব্রুডার brooding brooder bruding','ওজন weight ojon','লাভ ক্ষতি লোকসান profit loss lav labh','বই পিডিএফ book books pdf boi','ভিডিও video videos','ডিলার dealer','পাইকার পাইকারি paikar','বিক্রি বিক্রয় বেচা sell sale bikri','কেনা কিনতে কিনব ক্রয় buy kinte kena','মৃত্যু মৃত্যুহার মারা মরা মরে মরছে death dead mara more','রানীক্ষেত নিউক্যাসল ranikhet newcastle','গামবোরো গাম্বোরো gumboro ibd','ককসিডিওসিস কক্সিডিওসিস আমাশয় coccidiosis amasha','করাইজা coryza','কলেরা cholera','পক্স বসন্ত pox','সিআরডি মাইকোপ্লাজমা crd mycoplasma','এফসিআর fcr','বাকি baki due','হিসাব hisab accounts','শেড ঘর shed','আলো light alo','লিটার তুষ litter','শীত শীতকাল শীতকালীন winter shit','গরম summer gorom','পাতলা ডায়রিয়া diarrhea patla','পায়খানা paykhana paikhana stool','জ্বর fever','শ্বাস নিঃশ্বাস breath shas','কাশি হাঁচি cough kashi','লাইভ live','চ্যাট chat','বার্তা মেসেজ message sms','লিডারবোর্ড leaderboard পয়েন্ট point','সেটিংস setting settings','প্রোফাইল profile','লগইন login','ফিডার পাত্র feeder','ভিটামিন vitamin','জায়গা space jayga','গাইড guide','টুলস টুল tools tool','ভেট ডাক্তার doctor vet daktar'].map(rgWords);
@@ -5825,7 +5825,7 @@ const FD_PAGES=[
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
  fdPage('handshake','ডিলার ও পাইকারের তালিকা','dir',null,'ব্যবসায়ী নম্বর যোগাযোগ'),
- fdPage('users','খামারি আড্ডা','comm',null,'পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
+ fdPage('users','খামারি পোস্ট','comm',null,'আড্ডা পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
  fdPage('chat','লাইভ চ্যাট','rchat',null,'কথা বলুন প্রশ্ন'),
  fdPage('chat','আমার বার্তা','inbox',null,'ব্যক্তিগত ইনবক্স inbox'),
  fdPage('trophy','লিডারবোর্ড','board',null,'সেরা রেটদাতা পয়েন্ট'),
@@ -5915,7 +5915,7 @@ const fdRow=(e,i)=>`<button class="fdrow" data-act="fdGo" data-i="${i}">${e.v?`<
 function fdHtml(){FD.res=[];const q=FD.q.trim();
  if(!q){const o=fdOld();return (o.length?`<div class="fdh"><b>আগে খুঁজেছেন</b><button data-act="fdWipe">মুছুন</button></div>${fdChips(o)}`:'')+`<div class="fdh"><b>এগুলো খুঁজে দেখুন</b></div>${fdChips(FD_TRY)}`}
  const l=fdRun(q),by=new Map();for(const e of l)(by.get(e.g)||by.set(e.g,[]).get(e.g)).push(e);
- if(!l.length)return NET.site.state==='loading'&&!NET.site.data?status('site','ফলাফল'):`<div class="card rgnone"><p>“${esc(q)}” নিয়ে কিছু পাওয়া যায়নি।</p><button class="btn gold" data-go="comm">খামারি আড্ডায় জিজ্ঞেস করুন</button></div>${fdChips(FD_TRY)}`;
+ if(!l.length)return NET.site.state==='loading'&&!NET.site.data?status('site','ফলাফল'):`<div class="card rgnone"><p>“${esc(q)}” নিয়ে কিছু পাওয়া যায়নি।</p><button class="btn gold" data-go="comm">খামারি পোস্টে জিজ্ঞেস করুন</button></div>${fdChips(FD_TRY)}`;
  return [...by].map(([g,a],n)=>{const max=FD.open[g]?60:n<2?5:3;return `<section class="card fdgrp"><h2>${FD_G[g]}</h2>${a.slice(0,max).map(e=>fdRow(e,FD.res.push(e)-1)).join('')}${a.length>max&&!FD.open[g]?`<button class="dsmore" data-act="fdMore" data-g="${g}">আরও ${bn(Math.min(a.length,60)-max)}টি দেখুন ›</button>`:''}</section>`}).join('')}
 const fdPaint=()=>fill('#fdres',fdHtml());
 const FD_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.800-3.800"/></svg>';
@@ -5959,7 +5959,7 @@ function boardMe(){const m=BD.me;if(!ptAuth())return `<div class="card bdme"><b>
 function boardRow(x){const me=BD.me&&BD.me.i===x.i,medal=x.r===1?'🥇':x.r===2?'🥈':x.r===3?'🥉':bn(x.r);
  return `<div class="bdrow ${me?'me':''} ${x.r<=3?'top':''}"><span class="bdr">${medal}</span>${av(x.n,'cmav sm',avKey({pid:x.i}))}<div class="bdn"><b>${esc(x.n)}${me?' (আপনি)':''}${x.t==='admin'?ADMB:''}</b><small>${PT_TYPE[x.t]?PT_TYPE[x.t]+' · ':''}${esc(x.d||'')}</small></div><span class="bdp">${bn(x.p)}<small>পয়েন্ট</small></span></div>`}
 V.board=()=>head('লিডারবোর্ড','trophy','home')+`<main><div id="bdme"></div><div class="chips"><button class="small ${BD.tab==='week'?'on':''}" data-act="bdTab" data-id="week">এই সপ্তাহ</button><button class="small ${BD.tab==='total'?'on':''}" data-act="bdTab" data-id="total">সর্বকালীন</button></div><div id="bdlist"></div>
-<div class="card bdhow"><b>কিভাবে পয়েন্ট পাবেন</b><ul><li><span>রেট পাঠালে</span><b>+৫</b></li><li><span>চ্যাটে দর কার্ড দিলে</span><b>+৫</b></li><li><span>কারও প্রশ্নের উত্তর দিলে</span><b>+৩</b></li><li><span>খামারি আড্ডায় পোস্ট করলে</span><b>+২</b></li><li><span>চ্যাটে মেসেজ দিলে</span><b>+১</b></li></ul><small>দিনে সর্বোচ্চ ৪০ পয়েন্ট। সপ্তাহের তালিকা প্রতি শনিবার রাত থেকে নতুন হয়।</small></div></main>`;
+<div class="card bdhow"><b>কিভাবে পয়েন্ট পাবেন</b><ul><li><span>রেট পাঠালে</span><b>+৫</b></li><li><span>চ্যাটে দর কার্ড দিলে</span><b>+৫</b></li><li><span>কারও প্রশ্নের উত্তর দিলে</span><b>+৩</b></li><li><span>খামারি পোস্ট দিলে</span><b>+২</b></li><li><span>চ্যাটে মেসেজ দিলে</span><b>+১</b></li></ul><small>দিনে সর্বোচ্চ ৪০ পয়েন্ট। সপ্তাহের তালিকা প্রতি শনিবার রাত থেকে নতুন হয়।</small></div></main>`;
 function boardPaint(){if(view!=='board')return;fill('#bdme',boardMe());
  document.querySelectorAll('[data-act="bdTab"]').forEach(b=>{const on=b.dataset.id===BD.tab;b.classList.toggle('on',on)});
  if(!BD.enabled)return fill('#bdlist','<div class="card">লিডারবোর্ড এখন চালু নেই।</div>');
@@ -6404,7 +6404,7 @@ const DR_ITEMS=[
  ['user','#ede4f5','আমার প্রোফাইল',{act:'pfOpen'},DR_ALL,0],
  ['home','#fde7e3','হোম',{go:'home'},DR_ALL,0],
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
- ['users','#e6f4e1','খামারি আড্ডা',{go:'comm'},DR_ALL,0],
+ ['users','#e6f4e1','খামারি পোস্ট',{go:'comm'},DR_ALL,0],
  ['handshake','#e6f4e1','ডিলার ও পাইকার তালিকা',{go:'dir'},DR_ALL,2],
  ['trophy','#fff3cf','লিডারবোর্ড',{go:'board'},DR_ALL,0],
  ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],
@@ -6449,7 +6449,7 @@ document.addEventListener('click',e=>{const f=$('#fabs');if(f&&f.classList.conta
 
 // ---------- red "নতুন" marks (owner, 5 Dec 2026; whole app checked 29 Dec 2026) ----------
 // A tile, tab, card or side-menu row shows the mark when its section has something newer than this phone last had it open (localStorage fn_app_seen); opening clears it.
-// Newest times: SRC.mkt = one shared answer for ads, "কিনতে চাই", খামারি আড্ডা, dealer list, ready price box and ready picture; the rest is loaded on Home anyway.
+// Newest times: SRC.mkt = one shared answer for ads, "কিনতে চাই", খামারি পোস্ট, dealer list, ready price box and ready picture; the rest is loaded on Home anyway.
 // New app features: add {k:<section>, t:'YYYY-MM-DD'} to APP_NEW (7 days or until opened). Built-in books: their own `at`. Reads only. First run: only the last 24 h count.
 const APP_NEW=[{k:'guide',t:'2026-12-26'}];
 SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0,...Object.fromEntries(['quick','pic','comm','wanted','dir'].map(k=>[k,ts(obj(j.more)[k])]))})};NET.mkt={data:null,state:'idle',at:0};

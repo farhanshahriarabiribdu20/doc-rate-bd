@@ -1,6 +1,6 @@
 // ---------- one search bar for the whole app (owner, 29 Dec 2026) ----------
 // The bar sits in the Home header; a tap opens `find`, where results come while typing. Everything is searched on the phone, in what the app has already loaded, plus three
-// lists it reads once when the screen opens (dealers, খামারি আড্ডা, "কিনতে চাই"; the shared CDN copies, at most every 10 minutes). Nothing typed here is sent anywhere.
+// lists it reads once when the screen opens (dealers, খামারি পোস্ট, "কিনতে চাই"; the shared CDN copies, at most every 10 minutes). Nothing typed here is sent anywhere.
 // An entry = {g group, ic icon, t title, s small line, h words of the title, b more text (one normalised string), r value on the right, f what a tap does, w extra weight}.
 // New content: a new screen = a line in FD_PAGES; tools, books, diseases, guide chapters and videos are found by themselves.
 SRC.fdir={u:DIR_URL+'&all=1',pick:j=>j.enabled===false?[]:list(j,'items').filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}))};
@@ -8,7 +8,7 @@ SRC.fcm={u:CM_URL,pick:j=>j.enabled===false?[]:cmRows(list(j,'items')).filter(m=
 SRC.fwt={u:WT_URL,pick:j=>j.enabled===false?[]:list(j,'items').filter(m=>WT_ID.test(m.id||'')&&!m.re&&!m.cl).map(m=>({id:m.id,t:ts(m.t),n:txt(m.name,30),x:txt(m.text,300),d:txt(m.dt,20),product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),q:Number(m.q)||0,u:UNITS[m.u]?m.u:'kg'}))};
 for(const k of ['fdir','fcm','fwt'])NET[k]={data:null,state:'idle',at:0};
 const FD={q:'',y:0,st:null,dy:null,res:[],open:{},n:0};
-const FD_G={now:'সরাসরি উত্তর',price:'আজকের দর',mine:'আমার খামার',page:'অ্যাপের পাতা',dis:'রোগ ও লক্ষণ',tool:'খামার টুলস',guide:'পালন গাইড',book:'বই',vid:'ভিডিও',ad:'কেনা-বেচা',dir:'ডিলার ও পাইকার',talk:'খামারি আড্ডা'};
+const FD_G={now:'সরাসরি উত্তর',price:'আজকের দর',mine:'আমার খামার',page:'অ্যাপের পাতা',dis:'রোগ ও লক্ষণ',tool:'খামার টুলস',guide:'পালন গাইড',book:'বই',vid:'ভিডিও',ad:'কেনা-বেচা',dir:'ডিলার ও পাইকার',talk:'খামারি পোস্ট'};
 const FD_W={now:9,price:1.6,mine:.8,page:1,dis:1,tool:.75,guide:.6,book:.5,vid:.4,ad:.5,dir:.6,talk:.2};
 // words that mean the same thing, in Bengali, English and Banglish: whichever is typed, all are looked for
 const FD_SYN=['ব্রয়লার বয়লার broiler boiler broilar','সোনালী শোনালি sonali shonali','কালার color colour','লেয়ার layer leyar','কক ককরেল cock kok cockerel','দেশি desi deshi','ফাওমি ফাউমি fayoumi faomi','হাঁস duck hash','কোয়েল quail koyel','বাচ্চা ডিওসি doc chick chicks baccha bacha bachcha','মুরগি murgi chicken hen','খাবার ফিড খাদ্য feed khabar','টিকা ভ্যাকসিন ভ্যাক্সিন vaccine tika','রোগ অসুখ অসুস্থ disease rog','ওষুধ ঔষধ মেডিসিন medicine osudh oshudh','ডিম egg eggs dim','পানি water pani','তাপ তাপমাত্রা temperature temp heat tap','ব্রুডিং ব্রুডার brooding brooder bruding','ওজন weight ojon','লাভ ক্ষতি লোকসান profit loss lav labh','বই পিডিএফ book books pdf boi','ভিডিও video videos','ডিলার dealer','পাইকার পাইকারি paikar','বিক্রি বিক্রয় বেচা sell sale bikri','কেনা কিনতে কিনব ক্রয় buy kinte kena','মৃত্যু মৃত্যুহার মারা মরা মরে মরছে death dead mara more','রানীক্ষেত নিউক্যাসল ranikhet newcastle','গামবোরো গাম্বোরো gumboro ibd','ককসিডিওসিস কক্সিডিওসিস আমাশয় coccidiosis amasha','করাইজা coryza','কলেরা cholera','পক্স বসন্ত pox','সিআরডি মাইকোপ্লাজমা crd mycoplasma','এফসিআর fcr','বাকি baki due','হিসাব hisab accounts','শেড ঘর shed','আলো light alo','লিটার তুষ litter','শীত শীতকাল শীতকালীন winter shit','গরম summer gorom','পাতলা ডায়রিয়া diarrhea patla','পায়খানা paykhana paikhana stool','জ্বর fever','শ্বাস নিঃশ্বাস breath shas','কাশি হাঁচি cough kashi','লাইভ live','চ্যাট chat','বার্তা মেসেজ message sms','লিডারবোর্ড leaderboard পয়েন্ট point','সেটিংস setting settings','প্রোফাইল profile','লগইন login','ফিডার পাত্র feeder','ভিটামিন vitamin','জায়গা space jayga','গাইড guide','টুলস টুল tools tool','ভেট ডাক্তার doctor vet daktar'].map(rgWords);
@@ -50,7 +50,7 @@ const FD_PAGES=[
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
  fdPage('handshake','ডিলার ও পাইকারের তালিকা','dir',null,'ব্যবসায়ী নম্বর যোগাযোগ'),
- fdPage('users','খামারি আড্ডা','comm',null,'পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
+ fdPage('users','খামারি পোস্ট','comm',null,'আড্ডা পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
  fdPage('chat','লাইভ চ্যাট','rchat',null,'কথা বলুন প্রশ্ন'),
  fdPage('chat','আমার বার্তা','inbox',null,'ব্যক্তিগত ইনবক্স inbox'),
  fdPage('trophy','লিডারবোর্ড','board',null,'সেরা রেটদাতা পয়েন্ট'),
@@ -140,7 +140,7 @@ const fdRow=(e,i)=>`<button class="fdrow" data-act="fdGo" data-i="${i}">${e.v?`<
 function fdHtml(){FD.res=[];const q=FD.q.trim();
  if(!q){const o=fdOld();return (o.length?`<div class="fdh"><b>আগে খুঁজেছেন</b><button data-act="fdWipe">মুছুন</button></div>${fdChips(o)}`:'')+`<div class="fdh"><b>এগুলো খুঁজে দেখুন</b></div>${fdChips(FD_TRY)}`}
  const l=fdRun(q),by=new Map();for(const e of l)(by.get(e.g)||by.set(e.g,[]).get(e.g)).push(e);
- if(!l.length)return NET.site.state==='loading'&&!NET.site.data?status('site','ফলাফল'):`<div class="card rgnone"><p>“${esc(q)}” নিয়ে কিছু পাওয়া যায়নি।</p><button class="btn gold" data-go="comm">খামারি আড্ডায় জিজ্ঞেস করুন</button></div>${fdChips(FD_TRY)}`;
+ if(!l.length)return NET.site.state==='loading'&&!NET.site.data?status('site','ফলাফল'):`<div class="card rgnone"><p>“${esc(q)}” নিয়ে কিছু পাওয়া যায়নি।</p><button class="btn gold" data-go="comm">খামারি পোস্টে জিজ্ঞেস করুন</button></div>${fdChips(FD_TRY)}`;
  return [...by].map(([g,a],n)=>{const max=FD.open[g]?60:n<2?5:3;return `<section class="card fdgrp"><h2>${FD_G[g]}</h2>${a.slice(0,max).map(e=>fdRow(e,FD.res.push(e)-1)).join('')}${a.length>max&&!FD.open[g]?`<button class="dsmore" data-act="fdMore" data-g="${g}">আরও ${bn(Math.min(a.length,60)-max)}টি দেখুন ›</button>`:''}</section>`}).join('')}
 const fdPaint=()=>fill('#fdres',fdHtml());
 const FD_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.800-3.800"/></svg>';

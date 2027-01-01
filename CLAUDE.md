@@ -127,7 +127,8 @@ Side-menu logout now also uploads the last entries first (`pfFlush`), like the p
 ## Community posts stay 30 days (owner, 26 Dec 2026; replaces the 7-day rule written further below)
 `KEEP_DAYS = 30` in `api/_community.js` (list, clean-up). The line "আর N দিন থাকবে · আপনার পোস্ট" under each post was removed (owner: unprofessional), also under "কিনতে চাই" posts, do not bring it back; older rows and their pictures are really deleted as before. The live chat stays at 7 days. Because one read gives at most 200 rows (answers included), the list is paged: `GET ?cm=1` = newest 200 + `next`; `&before=<next>` = the older page (edge cached 60 s); the app shows "আগের পোস্ট দেখুন" only when there is more, and a refresh keeps the older pages on screen. Deleting a post looks through all newer rows (`rowsFrom`), so no answer or picture is left behind; the admin card reads all pages. The legal pages (`privacy.html`, `delete-account.html`) say 7 days for chat and 30 for posts: keep them in step. Pictures live 4 times longer than before; the 70 % storage alert covers it.
 
-## The community is called "খামারি আড্ডা" (owner, 26 Dec 2026: he did not like "কমিউনিটি")
+## The community is called "খামারি পোস্ট" (owner, 1 Jan 2027; it was "খামারি আড্ডা" from 26 Dec 2026, older notes still say so)
+Everywhere on screens, in notifications, admin and legal pages. "আড্ডা" stays only as a search word in `FD_PAGES`. The rest of this note still holds.
 Screen title "ফসল নেক্সা খামারি আড্ডা"; Home card, side menu, notifications, leaderboard, admin card and legal pages say "খামারি আড্ডা". Names in the code (`comm`, `community/`, `_community.js`) are unchanged. Do not write "কমিউনিটি" on a screen again.
 
 ## Google profile picture beside every name (owner, 26 Dec 2026)
