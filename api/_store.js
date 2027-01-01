@@ -93,6 +93,16 @@ export async function getDocFields(path, fields) {
   return Array.isArray(rows) && rows[0] ? rows[0] : null;
 }
 
+/** Supabase only: a few top-level fields (as text) of the documents under `prefix`, without downloading the rest: [{ path, data }]. `where` / `order` = ready PostgREST parts,
+ *  values already URL-encoded by the caller. THROWS when it cannot be read. */
+export async function queryFields(prefix, fields, { where = '', order = '', limit = 100, offset = 0 } = {}) {
+  if (!isSupabase()) return [];
+  const sel = fields.filter((f) => /^[a-z]{1,8}$/i.test(f)).map((f) => `${f}:data->>${f}`).join(',');
+  const rows = await rest('GET', `?key=like.${likePrefix(prefix)}${where ? `&${where}` : ''}&select=key,${sel}&order=${order ? `${order},` : ''}key&limit=${limit}&offset=${offset}`, undefined, {}, prefix);
+  if (!Array.isArray(rows)) throw new Error('query failed');
+  return rows.map(({ key, ...data }) => ({ path: key, data }));
+}
+
 /** Supabase only: the documents with exactly these paths (one prefix = one project), missing ones are left out: [{ path, data }]. THROWS when it cannot be read. */
 export async function readDocsByKey(paths) {
   if (!isSupabase() || !paths.length) return [];
@@ -216,7 +226,7 @@ const EXCLUDED = /^(history|backups|meta|appuse|ratechat|community|cbk|pf|pfpic|
 
 /** Every data document of the current store as { path: data } (for the admin's "download everything" button). */
 export async function exportAll() {
-  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'pfpic/', 'gl/', 'community/', 'chatseen/', 'piccom/', 'quizans/', 'photodx/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
+  const docs = (await readDocs('', 5000, { skip: ['appuse/', 'cbk/', 'pf/', 'pfpic/', 'nettel/', 'gl/', 'community/', 'chatseen/', 'piccom/', 'quizans/', 'photodx/'] })).filter((d) => /\.json$/.test(d.path) && !EXCLUDED.test(d.path) && d.data);
   const out = {};
   docs.forEach((d) => { out[d.path] = d.data; });
   return out;

@@ -9,6 +9,7 @@ import communityHandler from './_community.js';
 import cloudBackup from './_cloudbk.js';
 import profileHandler from './_profile.js';
 import dirHandler from './_dir.js';
+import networkHandler from './_network.js';
 import dmHandler from './_dm.js';
 import wantedHandler from './_wanted.js';
 import picCommentHandler from './_piccom.js';
@@ -144,6 +145,7 @@ export default async function handler(req, res) {
   if (req.query?.av) return avatarHandler(req, res); // Google ছবি, নামের পাশে (see api/_avatar.js)
   if (req.query?.pt) return pointsHandler(req, res); // লিডারবোর্ড (see api/_points.js)
   if (req.query?.dir) return dirHandler(req, res); // ডিলার ও পাইকার তালিকা (see api/_dir.js)
+  if (req.query?.nw) return networkHandler(req, res); // ফসল নেক্সা নেটওয়ার্ক (see api/_network.js)
   if (req.query?.tr) return trustedHandler(req, res); // বিশ্বস্ত রেটদাতা (see api/_trusted.js)
   if (req.query?.pf) return profileHandler(req, res); // প্রোফাইল ও পিন (see api/_profile.js)
   if (req.query?.cb) return cloudBackup(req, res); // ক্লাউড ব্যাকআপ (see api/_cloudbk.js)
