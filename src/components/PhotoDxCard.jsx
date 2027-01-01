@@ -19,15 +19,15 @@ export default function PhotoDxCard({ adminKey }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 font-black text-slate-900"><Camera className="w-5 h-5 text-emerald-700" /> ছবি দিয়ে রোগ দেখা</div>
+        <div className="flex items-center gap-2 font-black text-slate-900"><Camera className="w-5 h-5 text-emerald-700" /> ছবি, ভিডিও ও বিবরণ দিয়ে রোগ দেখা</div>
         <button onClick={load} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 cursor-pointer">{state === 'load' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />} রিফ্রেশ</button>
       </div>
       {state === 'fail' && <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">হিসাব আনা যায়নি, আবার রিফ্রেশ করুন।</div>}
       {d && (
         <>
-          {!d.cf && !d.gemini && <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">এআই এখনো যুক্ত হয়নি, অ্যাপে ছবির ঘর দেখা যাবে না।</div>}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[['আজ (সীমা ' + bn(d.cap) + ')', d.today], ['৩০ দিনে', d.month], ['ভেটের সাথে মিলেছে', d.ok], ['মেলেনি', d.no]].map(([l, n]) => (
+          {!d.cf && !d.gemini && <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">এআই এখনো যুক্ত হয়নি, অ্যাপে এই ঘর দেখা যাবে না।</div>}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {[['আজ (সীমা ' + bn(d.cap) + ')', d.today], ['৩০ দিনে', d.month], ['ভিডিওসহ (৩০ দিন)', d.vids], ['বিবরণসহ (৩০ দিন)', d.notes], ['ভেটের সাথে মিলেছে', d.ok], ['মেলেনি', d.no]].map(([l, n]) => (
               <div key={l} className="rounded-xl bg-white border border-slate-200 p-3"><p className="text-xs font-bold text-slate-500">{l}</p><p className="text-xl font-black text-slate-900">{bn(n)}</p></div>
             ))}
           </div>

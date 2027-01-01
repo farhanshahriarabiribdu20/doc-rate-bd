@@ -2,13 +2,34 @@
 // ---------- রোগে সাহায্য: the website's disease guide data and rules (src/data/diseases.js) ----------
 const HBIRDS=[['ব্রয়লার','broiler'],['কালার বার্ড','color'],['সোনালী','sonali'],['কক','sonali'],['লেয়ার','layer'],['ফাওমি','fayoumi'],['দেশি','desi'],['হাঁস','']];
 // photos: only while this screen is used, never stored. ai = the answer for them (api/_photodx.js), aiSel = the signs it ticked
-const health={bird:-1,age:'',sel:new Set(),shown:false,open:'',photos:[],ai:null,aiSel:[],busy:false,on:null,pre:false};
-const HXMAX=3,HXLV={3:'বেশি মিল',2:'মাঝারি মিল',1:'কম মিল'};
+const health={bird:-1,age:'',sel:new Set(),shown:false,open:'',photos:[],vid:null,vb:false,note:'',ai:null,aiSel:[],busy:false,on:null,pre:false};
+const HXMAX=3,HXNOTE=600,HXLV={3:'বেশি মিল',2:'মাঝারি মিল',1:'কম মিল'};
 // the farmer's only running batch: bird and age are known already
 function hPre(){if(health.pre||health.bird>=0)return;health.pre=true;const l=db.batches.filter(b=>!b.closed&&stats(b).live>0);if(l.length!==1)return;const i=HBIRDS.findIndex(b=>b[0]===l[0].bird);if(i<0)return;health.bird=i;if(!health.age)health.age=String(stats(l[0]).age)}
-const hxBox=()=>health.on===false?'':`<div class="card hxc"><b class="hxt">${svg('camera')} ছবি দিয়ে রোগ দেখুন</b><p class="hxh">পায়খানা, মুখ-চোখ, পা বা মরা মুরগি কাটা অঙ্গ: কাছ থেকে, আলোতে</p>${health.photos.length?`<div class="chthumbs">${health.photos.map((u,i)=>`<div><img src="${esc(u)}" alt="ছবি ${bn(i+1)}"><button data-act="hxDrop" data-i="${i}" aria-label="ছবি ${bn(i+1)} সরান">${IC_X}</button></div>`).join('')}</div>`:''}
-<input id="hxf" class="phin" type="file" accept="image/*" multiple data-change="hxf">${health.photos.length<HXMAX?`<label class="photobtn hxp" for="hxf">${health.photos.length?`আরও ছবি দিন (${bn(health.photos.length)}/${bn(HXMAX)})`:'ছবি তুলুন বা বাছুন'}</label>`:''}${health.photos.length?`<button class="btn gold" data-act="hxGo" ${health.busy?'disabled':''}>${health.busy?'<i class="hxspin"></i> ছবি দেখা হচ্ছে…':'বিশ্লেষণ করুন'}</button>`:''}</div>`;
-const hxPaint=()=>fill('#hxbox',hxBox());
+// pictures, one video and the farmer's own words; the words' box is never redrawn while he types (hxPaint)
+const hxTile=(u,t,act,l,v)=>`<div${v?' class="hxv"':''}><img src="${esc(u)}" alt="${t}">${v?`<i>${svg('video')}</i>`:''}<button data-act="${act}" ${l} aria-label="${t} সরান">${IC_X}</button></div>`;
+const hxMed=()=>{const p=health.photos,v=health.vid;return `${p.length||v?`<div class="chthumbs">${p.map((u,i)=>hxTile(u,'ছবি '+bn(i+1),'hxDrop',`data-i="${i}"`)).join('')}${v?hxTile(v[0],'ভিডিও','hxDropV','',1):''}</div>`:''}
+<div class="hxad">${p.length<HXMAX?`<label class="photobtn hxp" for="hxf">${svg('camera')}${p.length?`আরও ছবি (${bn(p.length)}/${bn(HXMAX)})`:'ছবি দিন'}</label>`:''}${v?'':health.vb?'<span class="photobtn hxp"><i class="hxspin"></i> ভিডিও পড়া হচ্ছে…</span>':`<label class="photobtn hxp" for="hxvf">${svg('video')}ভিডিও দিন</label>`}</div>`};
+const hxBtn=()=>`<button class="btn gold" data-act="hxGo" ${health.busy||health.vb?'disabled':''}>${health.busy?'<i class="hxspin"></i> বিশ্লেষণ চলছে…':'বিশ্লেষণ করুন'}</button>`;
+const hxBox=()=>health.on===false?'':`<div class="card hxc"><b class="hxt">ছবি, ভিডিও বা লিখে রোগ দেখুন</b><p class="hxh">পায়খানা, মুখ-চোখ, পা বা মরা মুরগি কাটা অঙ্গ: কাছ থেকে, আলোতে</p>
+<input id="hxf" class="phin" type="file" accept="image/*" multiple data-change="hxf"><input id="hxvf" class="phin" type="file" accept="video/*" data-change="hxvf"><div id="hxm">${hxMed()}</div>
+<label class="hxnl" for="hxn">কী হয়েছে, নিজের ভাষায় লিখুন</label><textarea id="hxn" data-input="hxn" rows="3" maxlength="${HXNOTE}" placeholder="যেমন: ৩ দিন ধরে ঝিমাচ্ছে, খাবার কম খায়, শ্বাসে ঘড়ঘড় শব্দ, আজ ৫টা মরেছে">${esc(health.note)}</textarea><div id="hxg">${hxBtn()}</div></div>`;
+const hxPaint=()=>{if(health.on===false||!$('#hxm'))return fill('#hxbox',hxBox());fill('#hxm',hxMed());fill('#hxg',hxBtn())};
+// 4 sharp still frames of a video, cut on the phone: the video itself is never sent (a weak net, and the AI reads pictures only)
+const hxWait=(el,ev,ms)=>new Promise((ok,no)=>{const t=setTimeout(()=>end(no),ms),end=f=>{clearTimeout(t);el.removeEventListener(ev,y);el.removeEventListener('error',n);f()},y=()=>end(ok),n=()=>end(no);el.addEventListener(ev,y);el.addEventListener('error',n)});
+async function hxFrames(file){const v=document.createElement('video'),url=URL.createObjectURL(file);v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+ try{const meta=hxWait(v,'loadedmetadata',15000);v.src=url;v.load();await meta;
+  if(!v.videoWidth)throw 0;let len=v.duration;
+  if(!Number.isFinite(len)){const d=hxWait(v,'seeked',8000);v.currentTime=1e6;await d;len=Number.isFinite(v.duration)?v.duration:v.currentTime} // recorded without a length
+  if(!(len>0))throw 0;
+  const draw=(side)=>{const k=Math.min(1,side/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(v.videoWidth*k));c.height=Math.max(1,Math.round(v.videoHeight*k));c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);return c};
+  const sharp=()=>{const c=draw(160),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,w=c.width*4;let e=0,l=0,n=0;for(let i=w;i<d.length-4;i+=8){const g=d[i]+2*d[i+1]+d[i+2];e+=Math.abs(g-d[i+4]-2*d[i+5]-d[i+6])+Math.abs(g-d[i-w]-2*d[i-w+1]-d[i-w+2]);l+=g;n++}l/=n*4;return l<14?0:e/n}; // edges; a black frame = 0
+  const jpg=()=>{let u='';for(const [s,q] of [[760,.6],[640,.55],[560,.45],[440,.4]]){u=draw(s).toDataURL('image/jpeg',q);if(u.length<=90000)break}return u.length<=90000?u:''};
+  const out=[],end=Date.now()+40000;
+  for(let p=0;p<4;p++){let best=-1,pic='';for(let j=0;j<3;j++){if(Date.now()>end&&out.length)break;const s=hxWait(v,'seeked',6000);v.currentTime=Math.min(Math.max(0,len-.05),len*(p*3+j+.5)/12);try{await s}catch(e){continue}
+    await new Promise(r=>setTimeout(r,40));const q=sharp();if(q>best&&q>0){const u=jpg();if(u){best=q;pic=u}}}if(pic&&!out.includes(pic))out.push(pic)}
+  if(!out.length)throw 0;return out}
+ finally{v.removeAttribute('src');v.load();URL.revokeObjectURL(url)}}
 const hCount=g=>g.items.filter(([k])=>health.sel.has(k)).length;
 const hGroup=(g,i)=>{const n=hCount(g);return `<details class="card hgrp" ${n||(!i&&!health.sel.size)?'open':''}><summary>${g.title}<em class="hgn" data-g="${i}" ${n?'':'hidden'}>${bn(n)}</em></summary><div class="grid2">${g.items.map(([k,l])=>`<button class="small ${health.sel.has(k)?'on':''}" data-act="hsym" data-id="${k}" aria-pressed="${health.sel.has(k)}">${l}</button>`).join('')}</div></details>`};
 const hGroups=()=>DIS.SYMPTOM_GROUPS.map(hGroup).join('');
@@ -24,11 +45,13 @@ V.health=()=>{hPre();return head('রোগ শনাক্তকরণ ও স�
 LOAD.health=async()=>{if(health.on!==null)return;try{const {r,j}=await request('/api/rate-submissions?dx=1',{},12000);if(r.ok&&typeof j?.enabled==='boolean'&&health.on!==j.enabled){health.on=j.enabled;if(view==='health')hxPaint()}}catch(e){}};
 // what to do about one disease (also on the search result's own screen)
 const disBody=d=>`<div class="dbody"><p>${d.what}</p><b>এখন কী করবেন</b><ul>${d.todo.map(t=>`<li>${t}</li>`).join('')}</ul><b>🌿 প্রাকৃতিক ও সহায়ক যত্ন (আগে)</b><ul>${(d.natural||[]).map(t=>`<li>${t}</li>`).join('')}</ul><b>💊 ওষুধ (শুধু ডাক্তারের পরামর্শে)</b><ul>${(d.meds||[]).map(t=>`<li>${t}</li>`).join('')}</ul><p class="mut">${DIS.MED_NOTE}</p><b>ভবিষ্যতে ঠেকাতে</b><p>${d.prevent}</p></div>`;
+const hxKeys=(t,l,more='')=>l.length||more?`<div class="card"><b>${t}</b><div class="hxs">${l.map(k=>{const on=health.sel.has(k);return `<button class="${on?'on':''}" data-act="hxSign" data-id="${k}" aria-pressed="${on}">${on?'✓ ':''}${DIS.SYMPTOM_LABEL[k]}</button>`}).join('')}</div>${more}${l.length?'<p class="mut">ভুল মনে হলে চেপে বাদ দিন।</p>':''}</div>`:'';
 const hxSeen=()=>{const a=health.ai;if(!a)return '';
- if(a.kind==='other')return '<div class="card warn">এটা মুরগি বা পায়খানার ছবি মনে হচ্ছে না। কাছ থেকে পরিষ্কার ছবি দিন।</div>';
+ if(a.kind==='other')return '<div class="card warn">এটা মুরগি বা পায়খানার ছবি মনে হচ্ছে না। কাছ থেকে পরিষ্কার ছবি দিন।</div>'+hxKeys('আপনার লেখা থেকে',a.told||[]);
  const poor=a.poor?'<p class="late">⚠️ ছবি ঝাপসা বা অন্ধকার। কাছ থেকে, আলোতে আবার তুললে ধারণা ভালো হবে।</p>':'';
  if(a.healthy)return `<div class="card"><b>ছবিতে রোগের লক্ষণ চোখে পড়েনি</b>${poor}<p>মুরগি অসুস্থ মনে হলে উপরে লক্ষণ বেছে নিন বা ভেটকে দেখান।</p></div>`;
- return `<div class="card"><b>ছবিতে যা দেখা গেছে</b><div class="hxs">${a.signs.map(k=>{const on=health.sel.has(k);return `<button class="${on?'on':''}" data-act="hxSign" data-id="${k}" aria-pressed="${on}">${on?'✓ ':''}${DIS.SYMPTOM_LABEL[k]}</button>`}).join('')||'<span>আলাদা কোনো লক্ষণ ধরা পড়েনি</span>'}</div>${poor}<p class="mut">ভুল মনে হলে চেপে বাদ দিন।</p></div>`};
+ const told=hxKeys('আপনার লেখা থেকে',a.told||[]);
+ return (a.kind==='text'?'':hxKeys('ছবিতে যা দেখা গেছে',a.signs,(a.signs.length?'':'<p>আলাদা কোনো লক্ষণ ধরা পড়েনি</p>')+poor))+told};
 const hDanger=()=>!!health.ai&&!health.ai.poor&&health.ai.dis.some(d=>d.p>=40&&DIS.DISEASES.find(x=>x.id===d.id)?.danger);
 const hType=()=>health.bird<0?'':HBIRDS[health.bird][1];
 const hList=()=>{const sel=[...health.sel],age=Number(en(health.age))||0;return health.ai&&health.ai.dis.length?DIS.photoRank(health.ai.dis,sel,hType(),age,health.ai.poor):DIS.diagnose(sel,hType(),age)};
@@ -39,14 +62,14 @@ function healthResult(){
  if(!hType())return fill('#dyn','<div class="card">হাঁসের তথ্য এই গাইডে এখনো নেই। ভেট বা উপজেলা প্রাণিসম্পদ অফিসে দেখান।</div>');
  if(ai&&!sel.length&&!ai.dis.length)return fill('#dyn',hxSeen());
  const res=hList(),fb=ai&&ai.id?hxOld().find(x=>x.ai.id===ai.id)?.fb:0;
- fill('#dyn',hxSeen()+(res.length?`<h2>সম্ভাব্য সমস্যা (বেশি মিল আগে)</h2>`+(ai?'<p class="hxn">ছবি দেখে এআই-এর ধারণা, নিশ্চিত রোগ নির্ণয় নয়। ভেট দেখিয়ে নিশ্চিত হোন।</p>':'')+res.map((d,i)=>`<div class="card"><button class="dhead" data-act="hopen" data-id="${d.id}" aria-expanded="${health.open===d.id}"><b class="rank">${bn(i+1)}</b><span><b>${d.name}${d.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}</b><small>${d.alt}</small>${d.lv?`<em class="hxl l${d.lv}">${HXLV[d.lv]}</em>`:''}${d.matched.length?`<small>${bn(d.matched.length)}টি লক্ষণ মিলেছে: ${d.matched.map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</small>`:''}${d.ageNote?`<small class="late">⚠️ ${bn(d.ageNote)}</small>`:''}</span><b class="chev">${health.open===d.id?'▴':'▾'}</b></button>${health.open===d.id?disBody(d):''}</div>`).join('')
+ fill('#dyn',hxSeen()+(res.length?`<h2>সম্ভাব্য সমস্যা (বেশি মিল আগে)</h2>`+(ai?'<p class="hxn">এআই-এর ধারণা, নিশ্চিত রোগ নির্ণয় নয়। ভেট দেখিয়ে নিশ্চিত হোন।</p>':'')+res.map((d,i)=>`<div class="card"><button class="dhead" data-act="hopen" data-id="${d.id}" aria-expanded="${health.open===d.id}"><b class="rank">${bn(i+1)}</b><span><b>${d.name}${d.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}</b><small>${d.alt}</small>${d.lv?`<em class="hxl l${d.lv}">${HXLV[d.lv]}</em>`:''}${d.matched.length?`<small>${bn(d.matched.length)}টি লক্ষণ মিলেছে: ${d.matched.map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</small>`:''}${d.ageNote?`<small class="late">⚠️ ${bn(d.ageNote)}</small>`:''}</span><b class="chev">${health.open===d.id?'▴':'▾'}</b></button>${health.open===d.id?disBody(d):''}</div>`).join('')
   +`<button class="btn line" data-act="hxShare">ভেট বা টেকনিক্যাল অফিসারকে পাঠান</button>`+(ai&&ai.id?`<div class="card hxfb"><b>ভেট দেখানোর পর: মিলেছে?</b><div class="grid2"><button class="small ${fb===1?'on':''}" data-act="hxFb" data-v="1" aria-pressed="${fb===1}">মিলেছে</button><button class="small ${fb===2?'on':''}" data-act="hxFb" data-v="0" aria-pressed="${fb===2}">মেলেনি</button></div></div>`:'')
  :ai&&(ai.kind==='other'||ai.healthy)?'':'<div class="card">এই লক্ষণ দিয়ে নির্দিষ্ট কোনো সমস্যা মেলানো গেল না। আরও লক্ষণ বেছে নিন, অথবা সরাসরি ডাক্তারকে দেখান।</div>'));
 }
 PART.health=healthResult;
 const hxClear=()=>{health.aiSel.forEach(k=>health.sel.delete(k));health.aiSel=[];health.ai=null};
 const hxTop=()=>$('#halert')?.scrollIntoView({block:'start'});
-Object.assign(INPUT,{hage(el){health.age=el.value;if(health.shown)healthResult()}});
+Object.assign(INPUT,{hxn(el){health.note=el.value},hage(el){health.age=el.value;if(health.shown)healthResult()}});
 const mark=(el,on)=>{el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))};
 // one sign on or off, everywhere it is shown (the folds are not redrawn, so they stay as the farmer left them)
 function hToggle(k){health.sel.has(k)?health.sel.delete(k):health.sel.add(k);const on=health.sel.has(k),b=document.querySelector(`[data-act=hsym][data-id="${k}"]`);if(b)mark(b,on);
@@ -55,28 +78,30 @@ Object.assign(CHANGE,{
  hbird(el){health.bird=Number(el.value);health.open='';healthResult()},
  async hxf(el){const fs=[...el.files];el.value='';let bad=false;if(fs.length>HXMAX-health.photos.length)toast(`একবারে ${bn(HXMAX)}টি ছবি`);
   for(const f of fs){if(health.photos.length>=HXMAX)break;try{let u='';for(const [s,q] of [[1000,.75],[900,.65],[760,.6],[640,.5]]){u=await shrink(f,s,q);if(u.length<=190000)break}if(u.length>190000)throw 0;if(health.photos.length<HXMAX)health.photos.push(u)}catch(e){bad=true}}
-  if(bad)toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন');hxPaint()}
+  if(bad)toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন');hxPaint()},
+ async hxvf(el){const f=el.files[0];el.value='';if(!f||health.vb)return;health.vb=true;hxPaint();try{health.vid=await hxFrames(f)}catch(e){toast('ভিডিওটি পড়া যায়নি, অন্য ভিডিও বা ছবি দিন')}health.vb=false;hxPaint()}
 });
 Object.assign(A,{
  hsym(e){hToggle(e.dataset.id)},
  hxSign(e){hToggle(e.dataset.id)},
- hshow(){if(health.bird<0)throw 'আগে কোন পাখি তা বেছে নিন';if(!health.sel.size&&!health.ai)throw 'কী দেখছেন তা বেছে নিন';health.shown=true;healthResult();hxTop()},
+ hshow(){if(health.bird<0)throw 'আগে কোন পাখি তা বেছে নিন';if(!health.ai&&health.note.trim())for(const k of chSigns(health.note))if(!health.sel.has(k))hToggle(k);if(!health.sel.size&&!health.ai)throw 'কী দেখছেন তা বেছে নিন';health.shown=true;healthResult();hxTop()},
  hopen(e){health.open=health.open===e.dataset.id?'':e.dataset.id;healthResult()},
  hxDrop(e){if(health.busy)return;health.photos.splice(Number(e.dataset.i),1);hxPaint()},
- async hxGo(){if(health.busy)return;if(health.bird<0)return toast('আগে কোন পাখি তা বেছে নিন');if(!hType())return toast('হাঁসের ছবি এখনো দেখা যায় না');const a=dmAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন'),A.pfOpen();
+ hxDropV(){if(health.busy)return;health.vid=null;hxPaint()},
+ async hxGo(){if(health.busy||health.vb)return;const note=health.note.trim(),pics=health.photos.length||health.vid;if(!pics&&note.length<8)return toast(note?'আরেকটু বিস্তারিত লিখুন':'ছবি বা ভিডিও দিন, অথবা সমস্যাটা লিখুন');if(health.bird<0)return toast('আগে কোন পাখি তা বেছে নিন');if(!hType())return toast('হাঁসের রোগ এখনো দেখা যায় না');const a=dmAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন'),A.pfOpen();
   hxClear();const b=health.bird,age=en(health.age);health.busy=true;health.shown=false;health.open='';if(view==='health'){fill('#hgroups',hGroups());healthResult()}hxPaint();
-  const r=await postJSON('/api/rate-submissions?dx=1',{imgs:health.photos,bird:HBIRDS[b][1],age,sx:[...health.sel],dt:myDistrict(),gid:a.id,gauth:a.auth},75000);
+  const r=await postJSON('/api/rate-submissions?dx=1',{imgs:health.photos,vid:health.vid||[],note,bird:HBIRDS[b][1],age,sx:[...health.sel],dt:myDistrict(),gid:a.id,gauth:a.auth},75000);
   health.busy=false;
   if(!r.ok||!Array.isArray(r.signs)||!Array.isArray(r.dis)){hxPaint();return toast(r.error||'নেট সমস্যা, আবার চাপুন')}
-  health.ai={id:r.id,kind:r.kind,poor:!!r.poor,healthy:!!r.healthy,signs:r.signs.filter(k=>DIS.SYMPTOM_LABEL[k]),dis:r.dis};
-  health.aiSel=health.ai.signs.filter(k=>!health.sel.has(k));health.aiSel.forEach(k=>health.sel.add(k));health.shown=true;
-  if(r.kind!=='other')keep('fn_dx',[{t:Date.now(),b,age,ai:health.ai,sel:[...health.sel],top:hList()[0]?.name||'',fb:0},...hxOld()].slice(0,8));
-  if(view!=='health')return toast('ছবি দেখা শেষ, রোগ শনাক্তকরণে দেখুন');
+  health.ai={id:r.id,kind:r.kind,poor:!!r.poor,healthy:!!r.healthy,signs:r.signs.filter(k=>DIS.SYMPTOM_LABEL[k]),told:(r.told||[]).filter(k=>DIS.SYMPTOM_LABEL[k]),note,dis:r.dis};
+  health.aiSel=[...health.ai.signs,...health.ai.told].filter(k=>!health.sel.has(k));health.aiSel.forEach(k=>health.sel.add(k));health.shown=true;
+  if(r.kind!=='other'||health.ai.told.length)keep('fn_dx',[{t:Date.now(),b,age,ai:health.ai,sel:[...health.sel],top:hList()[0]?.name||'',fb:0},...hxOld()].slice(0,8));
+  if(view!=='health')return toast('বিশ্লেষণ শেষ, রোগ শনাক্তকরণে দেখুন');
   hxPaint();fill('#hgroups',hGroups());fill('#hxold',hxList());healthResult();hxTop()},
- hxOpen(e){const x=hxOld()[Number(e.dataset.i)];if(!x||health.busy)return;Object.assign(health,{bird:x.b,age:String(x.age||''),sel:new Set(x.sel),aiSel:x.ai.signs||[],ai:x.ai,photos:[],shown:true,open:''});render();hxTop()},
+ hxOpen(e){const x=hxOld()[Number(e.dataset.i)];if(!x||health.busy)return;Object.assign(health,{bird:x.b,age:String(x.age||''),sel:new Set(x.sel),aiSel:[...(x.ai.signs||[]),...(x.ai.told||[])],ai:x.ai,photos:[],vid:null,note:x.ai.note||'',shown:true,open:''});render();hxTop()},
  async hxFb(e){const id=health.ai?.id,a=dmAuth(),v=Number(e.dataset.v);if(!id||!a)return;const r=await postJSON('/api/rate-submissions?dx=1',{action:'fb',id,v,gid:a.id,gauth:a.auth});if(!r.ok)return toast(r.error||'নেট সমস্যা, আবার চাপুন');
   keep('fn_dx',hxOld().map(x=>x.ai.id===id?{...x,fb:v?1:2}:x));if(view==='health')healthResult();toast('ধন্যবাদ')},
- hxShare(){const res=hList(),s=[...health.sel].map(k=>DIS.SYMPTOM_LABEL[k]);fnShareText(`🐔 আমার মুরগির সমস্যা\nপাখি: ${HBIRDS[health.bird][0]}${en(health.age)?`, বয়স ${bn(en(health.age))} দিন`:''}${myDistrict()?`\nজেলা: ${myDistrict()}`:''}\n\nযা দেখা যাচ্ছে:\n${s.map(x=>'• '+x).join('\n')}\n\nঅ্যাপের ধারণা (নিশ্চিত নয়): ${res.slice(0,3).map(d=>d.name).join(', ')}\n\nকী করব জানাবেন।\n\nফসল নেক্সা অ্যাপ: ${PLAYLINK}`)}
+ hxShare(){const res=hList(),s=[...health.sel].map(k=>DIS.SYMPTOM_LABEL[k]);fnShareText(`🐔 আমার মুরগির সমস্যা\nপাখি: ${HBIRDS[health.bird][0]}${en(health.age)?`, বয়স ${bn(en(health.age))} দিন`:''}${myDistrict()?`\nজেলা: ${myDistrict()}`:''}\n\nযা দেখা যাচ্ছে:\n${s.map(x=>'• '+x).join('\n')}${health.note.trim()?`\n\nবিবরণ: ${health.note.trim()}`:''}\n\nঅ্যাপের ধারণা (নিশ্চিত নয়): ${res.slice(0,3).map(d=>d.name).join(', ')}\n\nকী করব জানাবেন।\n\nফসল নেক্সা অ্যাপ: ${PLAYLINK}`)}
 });
 
 // ---------- বই ----------

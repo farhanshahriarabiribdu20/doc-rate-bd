@@ -41,7 +41,7 @@ const FD_PAGES=[
  fdPage('clip','বাকির খাতা','ledger',null,'পাওনা দেনা টাকা কে কত পাবে'),
  fdPage('syringe','টিকার রিমাইন্ডার','vaccine',null,'ব্যাচ তারিখ ভ্যাকসিন'),
  fdPage('alarm','রিমাইন্ডার','remind',null,'আজকের কাজ মনে করিয়ে দেওয়া অ্যালার্ম reminder alarm'),
- fdPage('steth','রোগ শনাক্তকরণ ও সমাধান','health',null,'অসুখ লক্ষণ চিকিৎসা ওষুধ ডাক্তার ছবি দিয়ে রোগ পরীক্ষা photo'),
+ fdPage('steth','রোগ শনাক্তকরণ ও সমাধান','health',null,'অসুখ লক্ষণ চিকিৎসা ওষুধ ডাক্তার ছবি ভিডিও বিবরণ দিয়ে রোগ পরীক্ষা photo video'),
  fdPage('book','খামার পরিচালনা গাইড','guide',null,'পালন নিয়ম শেখা খামার guide'),
  fdPage('books','বই','books',null,'পড়ুন পিডিএফ গাইড'),
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
