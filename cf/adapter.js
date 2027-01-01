@@ -46,7 +46,7 @@ export async function runApi(name, ctx, extra = {}) {
   const { request, env } = ctx;
   const ctxWait = typeof ctx.waitUntil === 'function' ? (p) => ctx.waitUntil(p) : null;
   // handlers read configuration from process.env, as on Vercel
-  if (typeof process !== 'undefined') Object.assign(process.env, env);
+  if (typeof process !== 'undefined') for (const [k, v] of Object.entries(env)) if (typeof v === 'string') process.env[k] = v; // text settings only, never a binding
   const url = new URL(request.url);
   // the Android app's background check (plain Java, no browser) gets the short chat list: see jobList() in api/_chat.js
   if (name === 'rate-submissions' && url.search === '?chat=1' && /^Dalvik\//.test(request.headers.get('user-agent') || '')) url.searchParams.set('job', '1');
@@ -66,7 +66,7 @@ export async function runApi(name, ctx, extra = {}) {
   if (ip) headers['x-forwarded-for'] = ip; // the handlers' rate limits read this (a client-sent one is replaced)
   const query = {};
   for (const [k, v] of url.searchParams) query[k] = v;
-  const req = { method: request.method, url: url.pathname + url.search, query, headers, body: await readBody(request, maps), socket: { remoteAddress: ip || '' }, waitUntil: ctxWait };
+  const req = { method: request.method, url: url.pathname + url.search, query, headers, body: await readBody(request, maps), socket: { remoteAddress: ip || '' }, waitUntil: ctxWait, ai: env.AI && typeof env.AI.run === 'function' ? env.AI : null }; // ai = Workers AI binding (api/_photodx.js)
 
   let statusCode = 200;
   const out = new Headers();

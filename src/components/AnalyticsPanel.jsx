@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { RefreshCw, Loader2, BarChart3 } from 'lucide-react';
 import { fetchStats } from '../services/api';
 import AppUsageCard from './AppUsageCard';
+import PhotoDxCard from './PhotoDxCard';
 import ChatAdminCard from './ChatAdminCard';
 import CommunityAdminCard from './CommunityAdminCard';
 import DirAdminCard from './DirAdminCard';
@@ -75,6 +76,7 @@ export default function AnalyticsPanel({ adminKey, rates = [] }) {
   return (
     <div className="space-y-5">
       <AppUsageCard adminKey={adminKey} />
+      <PhotoDxCard adminKey={adminKey} />
       <ChatAdminCard adminKey={adminKey} />
       <CommunityAdminCard adminKey={adminKey} />
       <DirAdminCard adminKey={adminKey} />

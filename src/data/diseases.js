@@ -397,10 +397,10 @@ const withTreatment = (d) => ({ ...d, sx: { ...d.sx, ...Object.fromEntries(Objec
 export const DISEASES = [...OLD_DISEASES.map(withTreatment), ...NEW_DISEASES.map(withTreatment)];
 
 // birds without a list of their own: a disease counts when it fits one of the two nearest types
-const TYPE_AS = { color: ['broiler', 'sonali'], fayoumi: ['sonali', 'layer'] };
+const TYPE_AS = { color: ['broiler', 'sonali'], fayoumi: ['sonali', 'layer'], desi: ['sonali', 'layer'] };
 
-/** Ranked likely causes for the symptoms ticked. type = broiler | color | sonali | layer | fayoumi, age in days (0/empty = unknown). */
-export function diagnose(selected, type, age) {
+/** Ranked likely causes for the symptoms ticked. type = broiler | color | sonali | layer | fayoumi | desi, age in days (0/empty = unknown). */
+export function diagnose(selected, type, age, max = 5) {
   const sel = new Set(selected);
   const a = Number(age) || 0;
   const kinds = TYPE_AS[type] || [type];
@@ -418,7 +418,29 @@ export function diagnose(selected, type, age) {
     if (a && (a < d.age[0] || a > d.age[1])) { score *= 0.5; ageNote = `সাধারণত ${d.age[0]} থেকে ${d.age[1]} দিন বয়সে হয়, আপনার মুরগির বয়স এর বাইরে`; }
     out.push({ ...d, matched, total: Object.keys(d.sx).length, score, ageNote });
   }
-  return out.sort((x, y) => y.score - x.score).slice(0, 5);
+  return out.sort((x, y) => y.score - x.score).slice(0, max);
+}
+
+/** Photo + ticked signs together. ai = [{id,p}] from the picture (api/_photodx.js), p 0-90. lv: 3 = strong, 2 = middle, 1 = weak; never "certain". */
+export function photoRank(ai, selected, type, age, poor) {
+  const kinds = TYPE_AS[type] || [type];
+  const sel = new Set(selected);
+  const byGuide = diagnose(selected, type, age, 99);
+  const top = Math.max(0.25, byGuide.length ? byGuide[0].score : 0); // one weak tick alone must not look like a strong match
+  const a = Number(age) || 0;
+  const out = [];
+  for (const d of DISEASES) {
+    if (!kinds.some((t) => d.types.includes(t))) continue;
+    const p = (ai.find((x) => x.id === d.id)?.p || 0) / 100;
+    const g = byGuide.find((x) => x.id === d.id);
+    if (!p && !g) continue;
+    const late = a && (a < d.age[0] || a > d.age[1]);
+    const score = 0.6 * p * (late ? 0.6 : 1) + 0.4 * (g ? g.score / top : 0);
+    const matched = Object.keys(d.sx).filter((k) => sel.has(k));
+    const lv = !poor && !late && p >= 0.55 && matched.length >= 2 ? 3 : !poor && score >= 0.4 && (p || matched.length >= 2) ? 2 : 1;
+    out.push({ ...d, matched, score, lv, seen: p > 0, ageNote: late ? `সাধারণত ${d.age[0]} থেকে ${d.age[1]} দিন বয়সে হয়, আপনার মুরগির বয়স এর বাইরে` : '' });
+  }
+  return out.sort((x, y) => y.score - x.score).filter((x, i) => i === 0 || x.score >= 0.15).slice(0, 4);
 }
 
 /** True when the picture is an emergency: tell the farmer to call a vet and keep the disease from spreading. */
