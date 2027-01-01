@@ -38,7 +38,7 @@ LOAD.inbox=async()=>{DM.seenAtOpen=dmSeen();if(!dmAuth()){dmPaint();return}DM.st
  if(DM.state==='ok'&&DM.items.length){try{localStorage.setItem('fn_dm_seen',DM.items.reduce((m,x)=>x.mid>m?x.mid:m,dmSeen()))}catch(e){}DM.unread=0}
  dmPaint()};
 Object.assign(A,{
- dmWrite(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');const x=(DIR.items||[]).find(y=>y.id===e.dataset.id);if(!x)return;DM.to={id:x.id,n:x.n};DM.re='';DM.reText='';go('dmw')},
+ dmWrite(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');const x=(view==='netw'?NW.items:DIR.items||[]).find(y=>y.id===e.dataset.id);if(!x)return;DM.to={id:x.id,n:x.n};DM.re='';DM.reText='';go('dmw')},
  dmReply(e){const x=DM.items.find(y=>y.mid===e.dataset.id);if(!x)return;DM.to={id:x.f,n:x.fn||'ইউজার'};DM.re=x.mid;DM.reText='“'+x.text.slice(0,80)+(x.text.length>80?'…':'')+'”';go('dmw')},
  async dmSend(){const a=dmAuth();if(!a||!DM.to||DM.busy)return;const text=($('#dmText')||{}).value||'';if(text.trim().length<2)return toast('বার্তা লিখুন');
   DM.sp=!!($('#dmSp')||{}).checked;DM.busy=true;render();

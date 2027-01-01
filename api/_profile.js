@@ -26,6 +26,7 @@ import { ticketOk, ticketDrop } from './_google.js';
 import { dtOf } from './_dirlib.js';
 import { dropOrders } from './_orders.js';
 import { dirSync, dirDrop, DIR_TYPES } from './_dir.js';
+import { netSync } from './_network.js';
 
 const contactOf = (body) => {
   const ph = phoneAny(body.ph);
@@ -125,6 +126,7 @@ export default async function handler(req, res) {
       const next = { ...doc, ph: c.ph, dt: c.dt };
       await putDoc(path, next);
       if (doc.ls) await dirSync(body.id, next);
+      if (doc.nc === 1 && doc.ph !== c.ph) await netSync(body.id, next);
       return res.status(200).json({ success: true });
     }
     if (act === 'dir') {
@@ -142,7 +144,7 @@ export default async function handler(req, res) {
       const c = await check(path, doc, 'a', body.auth);
       if (c.r !== 'ok') return res.status(c.r === 'locked' ? 423 : 401).json({ success: false, error: c.r, wait: c.wait || 0, left: c.left ?? 0 });
       if (act === 'login') return res.status(200).json({ success: true, name: doc.n, type: doc.k, wp: doc.wp, b: doc.b || '', t: doc.t || 0 });
-      if (act === 'del') { await delDocs([path]); await avatarDrop(body.id); await dropOrders(body.id); if (doc.ls) await dirDrop(body.id); return res.status(200).json({ success: true }); }
+      if (act === 'del') { await delDocs([path]); await avatarDrop(body.id); await dropOrders(body.id); await netSync(body.id, null); if (doc.ls) await dirDrop(body.id); return res.status(200).json({ success: true }); }
       const b = typeof body.b === 'string' ? body.b : '';
       if (!b || b.length > MAX_B || !/^[A-Za-z0-9+/=_-]+$/.test(b)) return res.status(400).json({ success: false, error: 'bad data' });
       const t = Date.now();

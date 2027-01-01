@@ -10,6 +10,7 @@
 // Limits (memory, no writes): 15 messages a day and 3 to the same person a day per profile, 60 calls an hour per network; no links;
 // no repeated text; a message to somebody who is not in the directory is only allowed as a reply to a message in my own box.
 // Messages older than 30 days are deleted (10 % of sends and inbox reads clean the box that is being touched).
+import { netHas } from './_network.js';
 import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, delDocs, delDocsBefore, readDocsRange, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
@@ -92,6 +93,7 @@ export default async function dmHandler(req, res) {
       if (!allowed) allowed = await chatHas(to);
       if (!allowed) allowed = await wantedHas(to);
       if (!allowed) allowed = await interestHas(to);
+      if (!allowed) allowed = await netHas(to); // everybody who is visible in the network
       if (!allowed && re) { const orig = await getDoc(`${BOX(mine)}${re}.json`); allowed = !!orig && orig.f === to; }
       if (!allowed) return res.status(404).json({ success: false, error: 'not found' });
       const key = `${day()}:${mine}`;

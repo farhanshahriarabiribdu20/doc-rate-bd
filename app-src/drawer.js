@@ -9,6 +9,7 @@ const DR_ITEMS=[
  ['chat','#e1effa','লাইভ চ্যাট',{go:'rchat'},DR_ALL,0],
  ['users','#e6f4e1','খামারি পোস্ট',{go:'comm'},DR_ALL,0],
  ['pt_paikar','#fdeede','ডিলার ও পাইকার পোস্ট',{go:'tpost'},DR_ALL,0],
+ ['users','#e1effa','ফসল নেক্সা নেটওয়ার্ক',{go:'netw'},DR_ALL,0],
  ['handshake','#e6f4e1','ডিলার ও পাইকার তালিকা',{go:'dir'},DR_ALL,2],
  ['trophy','#fff3cf','লিডারবোর্ড',{go:'board'},DR_ALL,0],
  ['chat','#e1effa','আমার বার্তা',{go:'inbox'},DR_ALL,2],

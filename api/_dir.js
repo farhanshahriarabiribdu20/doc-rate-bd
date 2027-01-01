@@ -20,6 +20,7 @@ import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { clean, dtOf, phOf, pubId, maskPhone, authProfile } from './_dirlib.js';
+import { telPath } from './_network.js';
 
 const PATH = 'dir.json';
 const TRAP = 'dir-traps.json'; // who opened a trap row's number: [{ i, who, t }] (max 50)
@@ -87,16 +88,18 @@ async function reveal(req, res, body) {
   if (used >= REVEAL_MAX) return res.status(429).json({ success: false, error: 'limit' });
   const d = await load();
   const x = d.items.find((y) => y.i === String(body.to || ''));
-  if (!x || !isOpen(x)) return res.status(404).json({ success: false, error: 'not found' });
+  let p = x && isOpen(x) ? x.p : '';
+  if (!p && /^p-[a-f0-9]{16}$/.test(String(body.to || ''))) p = phOf((await getDoc(telPath(body.to)))?.p); // somebody of the network who said yes (api/_network.js)
+  if (!p) return res.status(404).json({ success: false, error: 'not found' });
   reveals.set(body.id, { day, n: used + 1 });
-  if (x.k) { // a trap row: remember who opened it (rare, 1 small write)
+  if (x?.k) { // a trap row: remember who opened it (rare, 1 small write)
     try {
       const t = (await getDoc(TRAP)) || { log: [] };
       t.log = [{ i: x.i, who: pubId(body.id), n: me.n || '', t: Date.now() }, ...(t.log || [])].slice(0, 50);
       await putDoc(TRAP, t);
     } catch (err) { console.error('trap log failed', err); }
   }
-  return res.status(200).json({ success: true, p: x.p, left: REVEAL_MAX - used - 1 });
+  return res.status(200).json({ success: true, p, left: REVEAL_MAX - used - 1 });
 }
 
 const selfHits = new Map(); // profile id -> [ms]: self-add changes in the last hour (memory only)

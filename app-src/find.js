@@ -50,6 +50,7 @@ const FD_PAGES=[
  fdPage('chick','বাচ্চা বিক্রি','chicks',null,'বাচ্চার পোস্ট কেনা'),
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
+ fdPage('users','ফসল নেক্সা নেটওয়ার্ক','netw',null,'সবাই সদস্য খামারি ডিলার পাইকার ডাক্তার চিকিৎসক কোম্পানি network'),
  fdPage('handshake','ডিলার ও পাইকারের তালিকা','dir',null,'ব্যবসায়ী নম্বর যোগাযোগ'),
  fdPage('users','খামারি পোস্ট','comm',null,'আড্ডা পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
  fdPage('pt_paikar','ডিলার ও পাইকার পোস্ট','tpost',null,'ব্যবসায়ী পোস্ট কিনব বেচব dealer paikar post'),
