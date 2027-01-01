@@ -625,11 +625,11 @@ export async function chatAdminAction(key, { ids, action, dev, ip, text, c }) {
 
 
 /** Admin: the app's community board (posts + answers of the last 30 days, all pages, with hidden device marks). Null when it cannot be read. */
-export async function fetchCommunityAdmin(key) {
+export async function fetchCommunityAdmin(key, board = '') {
   try {
     let out = null;
     for (let i = 0, before = ''; i < 25; i += 1) {
-      const res = await fetch(`/api/rate-submissions?cm=1&admin=1${before ? `&before=${before}` : ''}`, { headers: { 'x-admin-key': key }, cache: 'no-store' });
+      const res = await fetch(`/api/rate-submissions?cm=1&admin=1${board ? `&b=${board}` : ''}${before ? `&before=${before}` : ''}`, { headers: { 'x-admin-key': key }, cache: 'no-store' });
       const body = await json(res);
       if (!res.ok || !body?.success) return null;
       out = out ? { ...out, items: [...body.items, ...out.items] } : body;

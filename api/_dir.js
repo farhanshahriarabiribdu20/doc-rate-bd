@@ -39,6 +39,8 @@ async function load() {
   const d = await getDoc(PATH); // a failed read throws, it is never mistaken for an empty list
   return { items: Array.isArray(d?.items) ? d.items : [], bl: Array.isArray(d?.bl) ? d.bl.filter((x) => x && typeof x.i === 'string') : [] };
 }
+/** 'dealer' / 'paikar' when this (already checked) profile stands in the list, else ''. THROWS when the list cannot be read. */
+export const dirTypeOf = async (profileId) => { const i = pubId(profileId); const x = (await load()).items.find((r) => r.i === i); return x && DIR_TYPES.includes(x.t) ? x.t : ''; };
 const save = (d) => putDoc(PATH, { items: d.items, bl: d.bl });
 
 /** Called by api/_profile.js. `doc` = the stored profile ({n,k,ph,dt,ls}). Lists or updates the profile when it opted in and is a

@@ -2,8 +2,8 @@
 // A tile, tab, card or side-menu row shows the mark when its section has something newer than this phone last had it open (localStorage fn_app_seen); opening clears it.
 // Newest times: SRC.mkt = one shared answer for ads, "কিনতে চাই", খামারি পোস্ট, dealer list, ready price box and ready picture; the rest is loaded on Home anyway.
 // New app features: add {k:<section>, t:'YYYY-MM-DD'} to APP_NEW (7 days or until opened). Built-in books: their own `at`. Reads only. First run: only the last 24 h count.
-const APP_NEW=[{k:'guide',t:'2026-12-26'},{k:'health',t:'2027-01-01'}];
-SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0,...Object.fromEntries(['quick','pic','comm','wanted','dir'].map(k=>[k,ts(obj(j.more)[k])]))})};NET.mkt={data:null,state:'idle',at:0};
+const APP_NEW=[{k:'guide',t:'2026-12-26'},{k:'health',t:'2027-01-01'},{k:'tpost',t:'2027-01-02'}];
+SRC.mkt={u:'/api/market?latest=1',pick:j=>({latest:Number(j.latest)||0,...Object.fromEntries(['quick','pic','comm','tpost','wanted','dir'].map(k=>[k,ts(obj(j.more)[k])]))})};NET.mkt={data:null,state:'idle',at:0};
 const NM={seen:{}};
 try{NM.seen=JSON.parse(localStorage.getItem('fn_app_seen')||'{}')||{};if(!NM.seen._0){NM.seen._0=Date.now()-86400000;localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}}catch(e){NM.seen={_0:Date.now()-86400000}}
 const nmSeen=k=>NM.seen[k]||NM.seen._0||0;
@@ -12,12 +12,13 @@ function nmNewest(k){const m=NET.mkt.data||{};let t=0;const up=(...x)=>{for(cons
  else if(k==='books')up(...(NET.books.data||[]).map(x=>x.createdAt||0),...Object.values(BKS).map(b=>b.t0||0));
  else if(k==='sell')up(m.latest,m.wanted);
  else if(k==='comm')up(m.comm);
+ else if(k==='tpost')up(m.tpost);
  else if(k==='dir')up(m.dir);
  else if(k==='vids')up(...vdAll().map(v=>v.d));
  else if(k==='chicks')up(...chAds().map(x=>x.createdAt));
  for(const u of APP_NEW)if(u.k===k&&Date.now()-Date.parse(u.t)<7*864e5)up(Date.parse(u.t));
  return t}
-const NM_K=['rates','books','sell','comm','dir','chicks','guide','tools','vids'];
+const NM_K=['rates','books','sell','comm','tpost','dir','chicks','guide','tools','vids'];
 const nmIs=k=>{const t=nmNewest(k);return t>0&&t>nmSeen(k)};
 function nmMark(k){NM.seen[k]=Math.max(Date.now(),nmNewest(k));try{localStorage.setItem('fn_app_seen',JSON.stringify(NM.seen))}catch(e){}}
 const nmHere=()=>{let v=view;for(let i=0;v&&i<4;i++){if(NM_K.includes(v))return v;v=PARENT[v]}return ''};

@@ -3,6 +3,8 @@
 // and the rows plus their pictures are really deleted by a clean-up (daily cron + now and then on a post). Only with
 // STORE=supabase (small rows + pictures in the Supabase Storage bucket `images`; Vercel Blob is never used, so no budget kind).
 // Reached as /api/rate-submissions?cm=1.
+// TWO BOARDS with the same code (owner, 2 Jan 2027): "খামারি পোস্ট" (rows p-…) and "ডিলার ও পাইকার পোস্ট" (rows t-…, &b=t on GET, b:'t' on a new post).
+// The first letter of an id says which board it belongs to. On the second one only dealers, paikars and the admin write posts; everybody reads and comments.
 //   GET  (public)         newest 200 rows of the last 30 days (edge cached 15 s); `next` = there is more, asked for with &before=<next>
 //   POST (public)         {name, text, c, re, img (data URL), dev, website} -> one post, or an answer when `re` is a post id
 //                         {action:'vote', id, v:1|-1|0, dev} -> check an answer
@@ -12,6 +14,7 @@ import { phoneAny } from './_phone.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { award } from './_points.js';
 import { authProfile, pubId, dtOf } from './_dirlib.js';
+import { dirTypeOf } from './_dir.js';
 import { tagOf } from './_adminGoogle.js';
 import { getDoc, putDoc, delDocs, readDocsRange, readDocsBefore, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
@@ -25,7 +28,9 @@ const TOPICS = ['rate', 'dis', 'feed', 'sell', 'other'];
 const topicOf = (v) => (TOPICS.includes(v) ? v : 'other');
 const RESERVED_NAME = /admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i;
 const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|xyz|info|bd|me|top|click|link)\b)/i;
-const ID_RE = /^p-\d{13}-[a-f0-9]{6}$/;
+const ID_RE = /^[pt]-\d{13}-[a-f0-9]{6}$/;
+const BOARDS = ['p', 't'];
+const boardOf = (v) => (v === 't' ? 't' : 'p');
 const MAX_POST = 600;
 const MAX_REPLY = 300;
 const MAX_IMG_BYTES = 450 * 1024; // the app shrinks a picture to ~100-200 KB before sending
@@ -35,16 +40,16 @@ const clean = (v, max) => (typeof v === 'string' ? v.replace(/\r/g, '').replace(
 const hash = devHash;
 const ipHash = (s) => createHash('sha256').update(`fn-community:${s}`).digest('hex').slice(0, 8);
 const ipOf = (req) => String(req.headers?.['x-forwarded-for'] || req.headers?.['x-real-ip'] || 'unknown').split(',')[0].trim();
-const tsOf = (path) => Number(/p-(\d{13})-/.exec(path || '')?.[1]) || 0;
+const tsOf = (path) => Number(/[pt]-(\d{13})-/.exec(path || '')?.[1]) || 0;
 const idOf = (path) => path.slice(PREFIX.length);
-const keyAt = (ms) => `${PREFIX}p-${String(Math.max(0, ms)).padStart(13, '0')}`;
+const keyAt = (ms, b = 'p') => `${PREFIX}${b}-${String(Math.max(0, ms)).padStart(13, '0')}`;
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
 const contactOf = (body) => {
   const ph = phoneAny(body.ph);
   const dt = dtOf(body.dt);
   return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
-const KINDS = ['q', 'd', 'b']; // question / discussion / batch report (the app's post types); '' = plain post
+const KINDS = ['q', 'd', 'b', 'w', 's']; // question / discussion / batch report; dealers' board: wants to buy / sells (the app's post types); '' = plain post
 const kindOf = (v) => (KINDS.includes(v) ? v : '');
 const pub = (row) => ({ ...(row.data.pid ? { pid: row.data.pid } : {}), k: kindOf(row.data.k), pt: row.data.pt || '', lk: Object.keys(row.data.likes || {}).length, vn: row.data.vn || 0, id: idOf(row.path), t: tsOf(row.path), name: row.data.name, text: row.data.text, c: topicOf(row.data.c), re: row.data.re || '', img: row.data.img || '', who: row.data.dev || '', mod: !!row.data.mod, ph: row.data.ph || '', dt: row.data.dt || '', ...tally(row.data.voters) });
 
@@ -75,14 +80,16 @@ export async function purgeCommunity(maxBatches = 5) {
   if (!isSupabase()) return 0;
   let gone = 0;
   try {
-    const cutoff = keyAt(Date.now() - KEEP_DAYS * 864e5);
-    for (let i = 0; i < maxBatches; i += 1) {
-      const rows = await readDocsBefore(PREFIX, cutoff, 100);
-      if (!rows.length) break;
-      await delImages(rows.map((r) => r.data?.img).filter(Boolean));
-      await delDocs(rows.map((r) => r.path));
-      gone += rows.length;
-      if (rows.length < 100) break;
+    for (const b of BOARDS) {
+      const cutoff = keyAt(Date.now() - KEEP_DAYS * 864e5, b);
+      for (let i = 0; i < maxBatches; i += 1) {
+        const rows = await readDocsBefore(`${PREFIX}${b}-`, cutoff, 100);
+        if (!rows.length) break;
+        await delImages(rows.map((r) => r.data?.img).filter(Boolean));
+        await delDocs(rows.map((r) => r.path));
+        gone += rows.length;
+        if (rows.length < 100) break;
+      }
     }
   } catch (err) { console.error('community purge failed', err); }
   return gone;
@@ -91,9 +98,10 @@ export async function purgeCommunity(maxBatches = 5) {
 /** Every row from `id` on (an answer is always newer than its post), however busy the month was. */
 async function rowsFrom(id) {
   const out = [];
+  const board = `${PREFIX}${id[0]}-`;
   let after = `${PREFIX}${id.slice(0, 15)}`; // "p-" + 13-digit time: sorts just before the row itself
   for (let i = 0; i < 40; i += 1) {
-    const rows = await readDocsRange(PREFIX, { after, limit: 200 });
+    const rows = await readDocsRange(board, { after, limit: 200 });
     out.push(...rows);
     if (rows.length < 200) break;
     after = rows[rows.length - 1].path;
@@ -178,8 +186,9 @@ export default async function communityHandler(req, res) {
       const admin = !!req.query?.admin;
       if (admin && !(await requireAdmin(req, res))) return;
       const oldest = Date.now() - KEEP_DAYS * 864e5;
-      const before = ID_RE.test(String(req.query?.before || '')) ? `${PREFIX}${req.query.before}` : '';
-      const page = await readDocsRange(PREFIX, { limit: 200, before }); // oldest first
+      const board = boardOf(req.query?.b);
+      const before = ID_RE.test(String(req.query?.before || '')) && String(req.query.before)[0] === board ? `${PREFIX}${req.query.before}` : '';
+      const page = await readDocsRange(`${PREFIX}${board}-`, { limit: 200, before }); // oldest first
       const next = page.length === 200 && tsOf(page[0].path) >= oldest ? idOf(page[0].path) : '';
       const rows = page.filter((r) => r.data && typeof r.data.text === 'string' && tsOf(r.path) >= oldest);
       if (!admin) res.setHeader('Cache-Control', before ? 'public, s-maxage=60, stale-while-revalidate=60' : 'public, s-maxage=15, stale-while-revalidate=20');
@@ -206,13 +215,14 @@ export default async function communityHandler(req, res) {
         const text = clean(body.text, MAX_POST);
         if (!text) return res.status(400).json({ success: false, error: 'কিছু লিখুন' });
         const re = ID_RE.test(String(body.re || '')) ? String(body.re) : '';
-        const key = `${keyAt(Date.now())}-${randomBytes(3).toString('hex')}`;
+        const key = `${keyAt(Date.now(), boardOf(re ? re[0] : body.b))}-${randomBytes(3).toString('hex')}`;
         await putDoc(key, { name: 'অ্যাডমিন', text, c: topicOf(body.c), re, img: '', dev: '', ip: '', mod: true });
         return res.status(201).json({ success: true, id: idOf(key) });
       }
 
       if (body.website) return res.status(200).json({ success: true }); // honeypot
       const re = ID_RE.test(String(body.re || '')) ? String(body.re) : '';
+      const board = boardOf(re ? re[0] : body.b); // an answer stays on the board of its post
       const text = clean(body.text, re ? MAX_REPLY : MAX_POST);
       const name = clean(body.name, 30).replace(/\n/g, ' ');
       const devRaw = clean(body.dev, 40);
@@ -227,7 +237,7 @@ export default async function communityHandler(req, res) {
       const img = body.img ? decodeImage(body.img) : null;
       if (img?.error) return res.status(400).json({ success: false, error: img.error });
       const now = Date.now();
-      const recent = await readDocsRange(PREFIX, { limit: 200 });
+      const recent = await readDocsRange(`${PREFIX}${board}-`, { limit: 200 });
       const mine = recent.filter((r) => r.data && r.data.dev === dev);
       const net = recent.filter((r) => r.data && r.data.ip === ip); // whole network: far looser, many phones share one address
       if (mine.filter((r) => now - tsOf(r.path) < 60000).length >= 3 || net.filter((r) => now - tsOf(r.path) < 60000).length >= 15) return res.status(429).json({ success: false, error: 'একটু থামুন, এক মিনিটে অনেক লেখা হয়ে গেছে' });
@@ -241,18 +251,22 @@ export default async function communityHandler(req, res) {
         owner = parent.dev !== dev ? parent.dev : '';
       }
       const pf = body.gid && body.gauth ? await authProfile(body.gid, body.gauth) : null;
+      let tag = pf ? await tagOf(body.gid, pf.k) : '';
+      if (board === 't' && pf && !['admin', 'dealer', 'paikar'].includes(tag)) tag = (await dirTypeOf(body.gid)) || tag; // listed as a dealer / paikar with another profile type
+      if (board === 't' && !re && !['admin', 'dealer', 'paikar'].includes(tag)) return res.status(403).json({ success: false, code: 'TRADER', error: pf ? 'এখানে ডিলার ও পাইকাররা পোস্ট দেন। ডিলার ও পাইকারের তালিকায় আগে আপনার নাম যোগ করুন' : 'পোস্ট দিতে আগে লগইন করুন' });
       let url = '';
       if (img) {
         try { url = await putImage(`community/c.${EXT[img.type]}`, img.buf, img.type, 'community'); }
         catch (err) { console.error('community image failed', err); return res.status(502).json({ success: false, error: 'ছবি দেওয়া যায়নি, আবার চেষ্টা করুন বা ছবি ছাড়া লিখুন' }); }
       }
-      const key = `${keyAt(now)}-${randomBytes(3).toString('hex')}`;
-      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: await tagOf(body.gid, pf.k), pid: pubId(body.gid) } : {}) }); }
+      const key = `${keyAt(now, board)}-${randomBytes(3).toString('hex')}`;
+      try { await putDoc(key, { name, text, c: re ? 'other' : topicOf(body.c), re, img: url, dev, ip, ...contactOf(body), ...(re ? {} : { k: kindOf(body.k) }), ...(pf ? { pt: tag, pid: pubId(body.gid) } : {}) }); }
       catch (err) { if (url) await delImages([url]); throw err; }
       if (pf) await award(pf, body.gid, re ? 'answer' : 'post'); // leaderboard points (never throws)
       await later(req, () => (re
-        ? owner && notifyOne(owner, { title: 'আপনার পোস্টে উত্তর এসেছে', body: `${name}: ${text}`, open: 'comm', id: `cm-${re}` })
-        : notifyNew('comm', { title: '👥 নতুন খামারি পোস্ট', body: `${name}: ${text}`, dev })));
+        ? owner && notifyOne(owner, { title: 'আপনার পোস্টে উত্তর এসেছে', body: `${name}: ${text}`, open: board === 't' ? 'tpost' : 'comm', id: `cm-${re}` })
+        : board === 't' ? notifyNew('tpost', { title: '🚚 নতুন ডিলার ও পাইকার পোস্ট', body: `${name}: ${text}`, dev })
+          : notifyNew('comm', { title: '👥 নতুন খামারি পোস্ট', body: `${name}: ${text}`, dev })));
       if (Math.random() < 0.1) await purgeCommunity(1);
       return res.status(201).json({ success: true, id: idOf(key), who: dev });
     }
@@ -263,7 +277,7 @@ export default async function communityHandler(req, res) {
       const ids = (Array.isArray(body.ids) ? body.ids : []).filter((i) => ID_RE.test(String(i))).slice(0, 100);
       if (!ids.length) return res.status(400).json({ success: false, error: 'valid ids required' });
       // a deleted post takes its answers with it
-      const all = await rowsFrom([...ids].sort()[0]);
+      const all = (await Promise.all(BOARDS.map((b) => ids.filter((i) => i[0] === b).sort()[0]).filter(Boolean).map(rowsFrom))).flat();
       const gone = all.filter((r) => ids.includes(idOf(r.path)) || ids.includes(r.data?.re));
       const paths = [...new Set([...ids.map((i) => `${PREFIX}${i}`), ...gone.map((r) => r.path)])];
       await delImages(gone.map((r) => r.data?.img).filter(Boolean));
