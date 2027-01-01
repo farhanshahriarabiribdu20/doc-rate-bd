@@ -78,7 +78,7 @@ Object.assign(INPUT,{sq(el){sell.q=el.value;sellList()}});
 // ---------- post an ad ----------
 let draft=null, openedAt=0, posting=false;
 const pfOf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return{}}};
-const blankDraft=(kind='sell')=>({kind,name:pfOf().name||'',phone:/^01[3-9]\d{8}$/.test(pfOf().ph||'')?pfOf().ph:'',product:'broiler',customName:'',quantity:'',unit:'kg',age:'',ageUnit:'day',price:'',district:myDistrict()||pfOf().dt||'',location:'',details:'',photo:'',...store('fn_seller_profile',{})});
+const blankDraft=(kind='sell')=>({kind,name:pfOf().name||'',phone:/^01[3-9]\d{8}$/.test(pfOf().ph||'')?pfOf().ph:'',product:'broiler',customName:'',quantity:'',unit:'kg',age:'',ageUnit:'day',price:'',district:myDistrict()||bdOnly(pfOf().dt)||'',location:'',details:'',photo:'',...store('fn_seller_profile',{})});
 const opt=(l,sel)=>l.map(([v,t])=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`).join('');
 const dfield=(k,label,extra='')=>`<label for="p-${k}">${label}</label><input id="p-${k}" data-input="draft" data-k="${k}" value="${esc(draft[k]||'')}" ${extra}>`;
 const dselect=(k,label,options)=>`<label for="p-${k}">${label}</label><select id="p-${k}" data-change="draft" data-k="${k}">${options}</select>`;

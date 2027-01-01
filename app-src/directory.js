@@ -14,23 +14,24 @@ function dirCard(x){
  ${x.c?'':`<div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>`}
  ${x.c?`<div class="dirnum">${dirNum(x.id)}</div>`:''}
  <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}
-V.dir=()=>head('ডিলার ও পাইকারের তালিকা','handshake','home')+`<main><button class="btn gold dir-add" data-act="dirAddOpen">＋ আমার নাম যোগ করুন</button><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'সব জেলা')}</select></div>
+V.dir=()=>head('ডিলার ও পাইকারের তালিকা','handshake','home')+`<main><button class="btn gold dir-add" data-act="dirAddOpen">＋ আমার নাম যোগ করুন</button><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'সব জেলা')}<optgroup label="অন্য দেশ" id="dirCs" hidden></optgroup></select></div>
 <div id="dirtabs" class="chips scroll"></div><div id="dirtot"></div><div id="dirstat"></div><div id="dirlist"></div></main>`;
-function dirPaint(){const sl=document.getElementById('dirDist');if(sl&&sl.value!==DIR.d)sl.value=DIR.d;
+function dirPaint(){const og=document.getElementById('dirCs');if(og&&!DIR.d&&DIR.state==='ok'){const cs=[...new Set(DIR.items.map(x=>geoSplit(x.d)[0]).filter(c=>GEOBY[c]))];og.innerHTML=cs.map(c=>`<option>${c}</option>`).join('');og.hidden=!cs.length}
+ const sl=document.getElementById('dirDist');if(sl&&sl.value!==DIR.d)sl.value=DIR.d;
  fill('#dirtabs',[['all','সব'],['dealer','ডিলার'],['paikar','পাইকার']].map(t=>`<button class="small ${DIR.t===t[0]?'on':''}" data-act="dirTab" data-id="${t[0]}" aria-pressed="${DIR.t===t[0]}">${t[1]}</button>`).join(''));
  if(!DIR.enabled)return fill('#dirlist','<div class="card">তালিকা এখন চালু নেই। পরে আবার দেখুন।</div>');
  fill('#dirstat',DIR.state==='loading'?'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>':DIR.state==='fail'?'<button class="rtdot" data-act="dirLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  const list=DIR.items.filter(x=>DIR.t==='all'||x.t===DIR.t);
  fill('#dirtot',DIR.state==='ok'&&list.length?`<div class="dir-total">মোট <b>${bn(list.length)}</b> জন${DIR.d?' · '+esc(DIR.d):''}</div>`:'');
- fill('#dirlist',list.length?list.map(dirCard).join(''):(DIR.state==='ok'?empty('users',DIR.d?'এই জেলায় এখনো কেউ নেই':'এখনো কেউ নেই',`<button class="btn gold" data-act="dirAddOpen">আমার নাম যোগ করুন</button>`):''))}
+ fill('#dirlist',list.length?list.map(dirCard).join(''):(DIR.state==='ok'?empty('users',DIR.d?'এখানে এখনো কেউ নেই':'এখনো কেউ নেই',`<button class="btn gold" data-act="dirAddOpen">আমার নাম যোগ করুন</button>`):''))}
 PART.dir=dirPaint;
 async function dirLoad(){const d=DIR.d;DIR.busy=true;DIR.state='loading';DIR.items=[];dirPaint();
  try{const {r,j}=await request(DIR_URL+(d?'&d='+encodeURIComponent(d):'&all=1')+(DIR.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(d!==DIR.d)return;
   if(j.enabled===false){DIR.enabled=false;DIR.state='ok';return}
-  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,20),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}));DIR.state='ok';DIR.fresh=0}
+  DIR.items=arr(j.items).filter(x=>DIR_ID.test(x.id||'')&&DIR_TYPE[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,60),pm:txt(x.pm,16),co:txt(x.co,40),c:x.c?1:0,m:x.m?1:0,v:x.v?1:0,nw:x.nw===1}));DIR.state='ok';DIR.fresh=0}
  catch(e){if(d===DIR.d)DIR.state='fail'}finally{DIR.busy=false;if(view==='dir')dirPaint()}}
 LOAD.dir=()=>{DIR.enabled=true;DIR.t='all';DIR.items=[];DIR.state='idle';DIR.d='';dirLoad()};
-Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)?el.value:'';dirLoad()}});
+Object.assign(CHANGE,{dirdist(el){DIR.d=DISTRICTS.includes(el.value)||GEOBY[el.value]?el.value:'';dirLoad()}});
 Object.assign(A,{async dirTel(e){const a=dirAuth();if(!a)return toast('আগে প্রোফাইলে লগইন করুন');if(DIR.telBusy)return;const id=e.dataset.id,box=e.closest('.dirnum');DIR.telBusy=true;
   try{const r=await postJSON(DIR_URL,{action:'tel',id:a.id,auth:a.auth,to:id},15000);DIR.telBusy=false;
    if(r.status===429)return toast('আজকের জন্য নম্বর খোলার সীমা শেষ, কাল আবার চেষ্টা করুন');
@@ -46,7 +47,7 @@ const DIRF={row:null,busy:false,loaded:false};
 const dirPf=()=>{try{return JSON.parse(localStorage.getItem('fn_pf')||'null')||{}}catch(e){return {}}};
 V.diradd=()=>head('আমার নাম যোগ করুন','handshake','dir')+`<main><div class="card"><label for="daN">নাম</label><input id="daN" maxlength="40" autocomplete="name" value="${esc(DIRF.row?DIRF.row.n:(dirPf().name||''))}">
  <label for="daP">মোবাইল নম্বর</label><input id="daP" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX" value="${esc(DIRF.row?DIRF.row.p:(dirPf().ph||''))}">
- <label for="daD">জেলা</label><select id="daD">${districtOptions(DIRF.row?DIRF.row.d:(dirPf().dt||(typeof myDistrict==='function'?myDistrict():'')),'জেলা বাছুন')}</select>
+ <label for="daD">জেলা</label><select id="daD">${(x=>ownPlace(x)+districtOptions(x,'জেলা বাছুন'))(DIRF.row?DIRF.row.d:(dirPf().dt||myDistrict()))}</select>
  <div class="chips"><button class="small ${(DIRF.t||'dealer')==='dealer'?'on':''}" data-act="daType" data-id="dealer">ডিলার</button><button class="small ${DIRF.t==='paikar'?'on':''}" data-act="daType" data-id="paikar">পাইকার</button></div>
  <div id="daCoBox" ${(DIRF.t||'dealer')==='dealer'?'':'hidden'}><label for="daCo">কোন কোম্পানির ডিলার</label><input id="daCo" maxlength="40" placeholder="কোম্পানির নাম লিখুন" value="${esc(DIRF.row?DIRF.row.co||'':(dirPf().type==='dealer'&&dirPf().cn||''))}"></div>
  <label class="pfls"><input type="checkbox" id="daCl" ${DIRF.row&&!DIRF.row.cl&&daGot()==='1'?'':'checked'}> <span>তালিকায় আমার নম্বর সবাইকে দেখান (কল ও WhatsApp করতে পারবে)</span></label>
@@ -59,7 +60,7 @@ Object.assign(A,{
  dirAddOpen(){if(!dirAuth())return toast('আগে প্রোফাইলে লগইন করুন');DIRF.row=null;DIRF.t=dirPf().type==='paikar'?'paikar':'';go('diradd')},
  daType(e){DIRF.t=e.dataset.id==='paikar'?'paikar':'dealer';document.querySelectorAll('[data-act="daType"]').forEach(b=>b.classList.toggle('on',b.dataset.id===DIRF.t));const cb=document.getElementById('daCoBox');if(cb)cb.hidden=DIRF.t==='paikar'},
  async daSave(){const a=dirAuth();if(!a||DIRF.busy)return;const n=($('#daN')||{}).value||'',p=phAny(($('#daP')||{}).value||''),d=($('#daD')||{}).value||'';
-  if(n.trim().length<2)return toast('নাম লিখুন');if(!p)return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!DISTRICTS.includes(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
+  if(n.trim().length<2)return toast('নাম লিখুন');if(!p)return toast('সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)');if(!geoOk(d))return toast('জেলা বাছুন');const isP=DIRF.t==='paikar',co=isP?'':(($('#daCo')||{}).value||'').trim();if(!isP&&co.length<2)return toast('কোন কোম্পানির ডিলার তা লিখুন');
   const r0=!!($('#daCl')||{}).checked;DIRF.busy=true;
   try{const r=await postJSON(DIR_URL,{action:'self',...a,n:n.trim(),p,d,t:isP?'paikar':'dealer',co,cl:r0},15000);DIRF.busy=false;
    if(!r.ok)return toast(r.error||'এখন হলো না, আবার চেষ্টা করুন');

@@ -24,7 +24,7 @@ function boardPaint(){if(view!=='board')return;fill('#bdme',boardMe());
  fill('#bdlist',l.length?`<div class="card bdlist">${l.map(boardRow).join('')}</div>`:empty('trophy','এখনো কেউ পয়েন্ট পাননি। প্রথম হোন!',''))}
 async function boardLoad(){BD.state='loading';boardPaint();
  try{const {r,j}=await request(PT_URL+(BD.fresh?'&n='+Date.now():''),{},12000);if(!r.ok||!j||!j.success)throw 0;if(j.enabled===false){BD.enabled=false;BD.state='ok';return}
-  const cl=a=>(Array.isArray(a)?a:[]).slice(0,30).map(x=>({r:+x.r||0,i:String(x.i||''),n:txt(x.n,30),t:x.t,d:txt(x.d,20),p:+x.p||0}));
+  const cl=a=>(Array.isArray(a)?a:[]).slice(0,30).map(x=>({r:+x.r||0,i:String(x.i||''),n:txt(x.n,30),t:x.t,d:txt(x.d,60),p:+x.p||0}));
   BD.data={week:cl(j.week),total:cl(j.total)};BD.state='ok';BD.fresh=0}catch(e){BD.state='fail'}
  const a=ptAuth();if(a){try{const r=await postJSON(PT_URL,{action:'me',...a},12000);if(r.ok)BD.me={i:r.i,tot:+r.tot||0,w:+r.w||0,today:+r.today||0,rankTot:+r.rankTot||0,rankWk:+r.rankWk||0,cap:+r.cap||40}}catch(e){}}
  boardPaint()}

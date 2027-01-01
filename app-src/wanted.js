@@ -10,9 +10,9 @@ const wtName=()=>(typeof pfChatName==='function'&&pfChatName())||cmMe()||'';
 const wtBlank=()=>({name:wtName(),product:'broiler',customName:'',quantity:'',unit:'kg',price:'',district:(typeof myDistrict==='function'&&myDistrict())||pfOf().dt||'',details:'',photo:''});
 PARENT.wpost='sell';
 function wtParse(j){const all=arr(j.items).filter(m=>WT_ID.test(m.id||'')).map(m=>({id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,300),re:WT_ID.test(m.re||'')?m.re:'',
-  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
+  pt:CM_TAG[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,60),img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',cl:m.cl?1:0,
   product:PRODUCTS.some(p=>p[0]===m.pr)?m.pr:'other',customName:txt(m.cn,40),quantity:Number(m.q)||0,unit:UNITS[m.u]?m.u:'kg',price:Number(m.pc)||0,
-  createdAt:ts(m.t),district:txt(m.dt,20),location:'',sellerName:txt(m.name,30),details:txt(m.text,300),wt:1}));
+  createdAt:ts(m.t),district:txt(m.dt,60),location:'',sellerName:txt(m.name,30),details:txt(m.text,300),wt:1}));
  WT.posts=all.filter(m=>!m.re);WT.reps=new Map();all.filter(m=>m.re).sort((a,b)=>a.t-b.t).forEach(m=>{(WT.reps.get(m.re)||WT.reps.set(m.re,[]).get(m.re)).push(m)})}
 async function wtLoad(){if(WT.busy||!WT.enabled)return;WT.busy=true;if(!WT.posts.length)WT.state='loading';wtRepaint();
  try{const {r,j}=await request(WT_URL+(WT.bust?'&n='+Date.now():''),{},12000);WT.bust=false;if(!r.ok||!j||!j.success)throw 0;
@@ -54,7 +54,7 @@ V.wpost=()=>{WD=WD||wtBlank();return head(WD.ch?'বাচ্চার পোস
  <div id="wcustom" ${WD.product==='other'?'':'hidden'}>${wdField('customName','পণ্যের নাম','maxlength="40" placeholder="যেমন: কবুতর, কোয়েল"')}</div>
  <div class="grid2"><div>${wdField('quantity','পরিমাণ *','inputmode="decimal"')}</div><div><label for="w-unit">একক *</label><select id="w-unit" data-change="wd" data-k="unit">${wdOpt(Object.entries(UNITS).map(([k,u])=>[k,u[0]]),WD.unit)}</select></div></div>
  ${wdField('price','কত দামে কিনবেন ৳ (ফাঁকা = আলোচনা সাপেক্ষে)','inputmode="decimal"')}
- <label for="w-district">জেলা *</label><select id="w-district" data-change="wd" data-k="district">${districtOptions(WD.district,'জেলা বেছে নিন')}</select>
+ <label for="w-district">জেলা *</label><select id="w-district" data-change="wd" data-k="district">${ownPlace(WD.district)}${districtOptions(WD.district,'জেলা বেছে নিন')}</select>
  <label for="w-details">কী লাগবে, বিস্তারিত লিখুন</label><textarea id="w-details" class="plain" data-input="wd" data-k="details" maxlength="300" placeholder="${WD.ch?'যেমন: ব্রয়লার বাচ্চা, শুক্রবার লাগবে':'যেমন: ১.৮ কেজির মতো ওজন, কাল সকালে লাগবে'}">${esc(WD.details)}</textarea>
  <input id="wphoto" class="phin" type="file" accept="image/*" data-change="wphoto"><label class="photobtn" for="wphoto">${svg('camera')} ছবি দিন (ইচ্ছা হলে)</label><div id="wpreview">${wdPreview()}</div>${hp}</div>
  <div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="wtPost" id="wgo">পোস্ট করুন</button></main>`};

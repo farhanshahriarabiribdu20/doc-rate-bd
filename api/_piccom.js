@@ -207,14 +207,14 @@ export default async function picCommentHandler(req, res) {
           if (!row) {
             const pt = await tagOf(body.gid, pf.k);
             const name = clean(pf.n, 30);
-            await putDoc(key, { t: Date.now(), name, dt: clean(pf.dt, 20), ...(pt ? { pt } : {}), pid });
+            await putDoc(key, { t: Date.now(), name, dt: clean(pf.dt, 60), ...(pt ? { pt } : {}), pid });
             await putDoc(ptrKey(pic, pid), { t: Date.now() });
             const mark = `${pic}|${pid}`;
             if (owner && !told.has(mark)) {
               if (told.size > 5000) told.clear();
               told.add(mark);
               const who = pt === 'paikar' ? 'একজন পাইকার' : pt === 'dealer' ? 'একজন ডিলার' : 'একজন';
-              await later(req, () => notifyProfile(owner, { title: `${chick ? '🐥 আপনার বাচ্চার পোস্টে' : '🛒 আপনার বিজ্ঞাপনে'} ${who} আগ্রহী`, body: `${[name, clean(pf.dt, 20)].filter(Boolean).join(', ')}। নম্বর চাইতে চাপ দিন`, id: `ai-${pic}`, open: 'myads' }));
+              await later(req, () => notifyProfile(owner, { title: `${chick ? '🐥 আপনার বাচ্চার পোস্টে' : '🛒 আপনার বিজ্ঞাপনে'} ${who} আগ্রহী`, body: `${[name, clean(pf.dt, 60)].filter(Boolean).join(', ')}। নম্বর চাইতে চাপ দিন`, id: `ai-${pic}`, open: 'myads' }));
             }
           }
         } else await delDocs([key, ptrKey(pic, pid)]);

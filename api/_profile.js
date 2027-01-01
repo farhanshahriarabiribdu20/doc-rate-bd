@@ -23,12 +23,13 @@ import { avatarDrop } from './_avatar.js';
 import { noStore, parseBody } from './_lib.js';
 import { isGoogleAdmin } from './_adminGoogle.js';
 import { ticketOk, ticketDrop } from './_google.js';
+import { dtOf } from './_dirlib.js';
 import { dropOrders } from './_orders.js';
 import { dirSync, dirDrop, DIR_TYPES } from './_dir.js';
 
 const contactOf = (body) => {
   const ph = phoneAny(body.ph);
-  const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  const dt = dtOf(body.dt);
   return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 

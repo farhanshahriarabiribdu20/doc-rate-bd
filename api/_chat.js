@@ -14,7 +14,7 @@ import { decodeImage, EXT } from './_community.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { sendToAll, devHash } from './_push.js';
 import { sendChatFcm, sendFcm } from './_fcm.js';
-import { authProfileLite, pubId } from './_dirlib.js';
+import { authProfileLite, pubId, dtOf } from './_dirlib.js';
 import { tagOf, isAdminPhone } from './_adminGoogle.js';
 import { award } from './_points.js';
 
@@ -89,7 +89,7 @@ async function notify({ name, text, q, re, dev, recent }) {
 const tally = (voters) => { const v = Object.values(voters && typeof voters === 'object' ? voters : {}); return { up: v.filter((x) => x === 1).length, down: v.filter((x) => x === -1).length }; };
 const contactOf = (body) => {
   const ph = phoneAny(body.ph);
-  const dt = String(body.dt || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+  const dt = dtOf(body.dt);
   return { ...(ph ? { ph } : {}), ...(dt ? { dt } : {}) };
 };
 const REACTS = ['👍', '❤', '😂', '😮', '🙏'];

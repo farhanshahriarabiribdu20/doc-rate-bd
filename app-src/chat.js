@@ -100,7 +100,7 @@ const PIN_SVG=SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/>
 const TACK=SV('<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>',13);
 const QSV=[SV('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',15),SV('<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',15),SV('<path d="M5 12h14"/>',15)];
 function chatTel(m){const ph=PH_ANY.test(m.ph||'')?m.ph:'';return ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">${PH_SVG}</button>`:''}
-function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,20)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
+function chatMeta(m){const dt=m.dt?esc(String(m.dt).slice(0,60)):'',p=presBadge(m);return dt||p?`<div class="mm">${dt?`<span class="mdt">${PIN_SVG}${dt}</span>`:''}${p}</div>`:''}
 function chatBody(m,par){const qi=par?QUICK.indexOf(m.text):-1;if(qi>=0)return `<p class="qa k${qi}">${QSV[qi]}${esc(m.text.replace(/^\S+\s+/,''))}</p>`;return m.text?`<p>${chatText(m.text)}</p>`:''}
 function chatLine(m,byId,cont){const mine=m.pending||(m.who&&m.who===chatWho()),par=m.re&&byId.get(m.re);
  const pic=mine?'':cont?'<span class="mav sp"></span>':av(m.name,'mav',m.mod?'':avKey(m));
@@ -189,7 +189,7 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
   for(const e of raw)if(e.react&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.rxT[e.m]=Object.fromEntries(RX.filter(k=>e.r&&e.r[k]).map(k=>[k,pos(e.r[k])]));
   for(const e of raw)if(e.vote&&/^m-\d{13}-[a-f0-9]{6}$/.test(e.m||''))CHAT.tally[e.m]={up:pos(e.up),down:pos(e.down)};
   if(!last)CHAT.pin=j.pin&&typeof j.pin.text==='string'&&j.pin.text?{text:txt(j.pin.text,600)}:null;
-  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,dn:m.dn===1,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,CMAX),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,20),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
+  const add=raw.filter(m=>!m.vote&&!m.react&&!m.del&&!m.edit).map(m=>({ed:m.ed===true,dn:m.dn===1,img:/^https:\/\//.test(m.img||'')?txt(m.img,300):'',rx:m.rx&&typeof m.rx==='object'?Object.fromEntries(RX.filter(k=>m.rx[k]).map(k=>[k,pos(m.rx[k])])):{},c:TLAB[m.c]?m.c:'rate',mod:m.mod===true,id:m.id,t:ts(m.t),name:txt(m.name,30),text:txt(m.text,CMAX),q:m.q===true&&isAsk(m.text),re:/^m-\d{13}-[a-f0-9]{6}$/.test(m.re||'')?m.re:'',who:txt(m.who,8),ph:txt(m.ph,16),dt:txt(m.dt,60),pt:PTL[m.pt]?m.pt:'',pid:/^p-[a-f0-9]{16}$/.test(m.pid||'')?m.pid:'',rc:m.rc&&RCL[m.rc.k]&&Number(m.rc.p)>0?{k:m.rc.k,p:Number(m.rc.p),d:txt(m.rc.d,20)}:null,up:pos(m.up),down:pos(m.down)}));
   const have=new Set(CHAT.items.map(m=>m.id)),fresh=add.filter(m=>!have.has(m.id));
   // an own message that arrives through the list before the answer to its send: it replaces the waiting bubble (no double)
   for(const f of fresh){const w=CHAT.items.find(x=>x.pending&&!x.done&&x.text===f.text&&x.re===f.re&&(chatWho()?f.who===chatWho():f.name===x.name));if(w){w.done=true;CHAT.items=CHAT.items.filter(x=>x!==w)}}

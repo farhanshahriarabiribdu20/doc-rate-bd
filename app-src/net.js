@@ -127,8 +127,8 @@ const phAny=(v,cc='88')=>{let s=en(v||'').replace(/[^\d+]/g,'').replace(/^00/,'+
  const c=PH_CC.find(x=>x[0]===cc);if(!c)return PH_ANY.test('+'+s)?'+'+s:'';
  s=s.replace(/^0+/,'');if(s.length>c[3]&&s.startsWith(cc))s=s.slice(cc.length).replace(/^0+/,'');
  return s.length>=c[2]&&s.length<=c[3]?'+'+cc+s:''};
-const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&PH_ANY.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,20):''}}catch(e){return{ph:'',dt:''}}};
-const contactLine=m=>{const ph=PH_ANY.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,20)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
+const myContact=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return{ph:l&&PH_ANY.test(l.ph||'')?l.ph:'',dt:l&&l.dt?String(l.dt).slice(0,60):''}}catch(e){return{ph:'',dt:''}}};
+const contactLine=m=>{const ph=PH_ANY.test(m.ph||'')?m.ph:'',dt=m.dt?esc(String(m.dt).slice(0,60)):'';return ph||dt?`<span class="cline">${dt?`<i>📍 ${dt}</i>`:''}${ph?`<button class="telbtn" data-act="showTel" data-ph="${ph}" aria-label="ফোন নম্বর দেখুন">📞</button>`:''}</span>`:''};
 
 // names the chat/community servers refuse (same list as api/_chat.js RESERVED_NAME): checked here first so the name box opens at once
 const badName=n=>/admin|moderator|fosholnexa|ফসলনেক্সা|অ্যাডমিন|এডমিন|এ্যাডমিন|অ্যাডমীন|মডারেটর/i.test(String(n||""));

@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { getDoc, getDocFields } from './_store.js';
 
 export const clean = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
-export const dtOf = (v) => String(v || '').replace(/[^\p{L}\p{M} ]/gu, '').trim().slice(0, 20);
+// a person's place: a district of Bangladesh, or "region, country" (app-src/geo.js); no digits and no dots, so no numbers or links fit in
+export const dtOf = (v) => String(v || '').replace(/[^\p{L}\p{M} ,()'’-]/gu, '').replace(/ +/g, ' ').trim().slice(0, 60);
 export const phOf = phoneAny;
 /** Public id of a profile in the directory and the message boxes: the profile id itself is never published. */
 export const pubId = (profileId) => `p-${createHash('sha256').update(`fn-dir:${profileId}`).digest('hex').slice(0, 16)}`;

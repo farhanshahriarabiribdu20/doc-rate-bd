@@ -6,7 +6,7 @@ const ORGR=[['A','এ গ্রেড'],['M','মিডিয়াম'],['B+','
 const OR={d:null,list:null,state:'idle',busy:false},orB=k=>ORB.find(b=>b[0]===k)||(k==='sonali'?['sonali','সোনালী','chick_sonali']:['','বাচ্চা','chick']);
 const ORST={new:['অপেক্ষায়',''],ok:['নিশ্চিত','ok'],done:['ডেলিভারি হয়েছে','ok'],no:['বাতিল','no']};
 const orDay=(n)=>dhakaDay(Date.now()+n*864e5);
-const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:myContact().dt||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
+const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:bdOnly(myContact().dt)||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
 const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="${on===orNo?'orHome':'orPick'}" data-id="${b[0]}" ${on===orNo?'':`aria-pressed="${on(b[0])}"`}>${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`,orNo=()=>false;
 const orHome=()=>`${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button>`; // the first tab of the Home card, chHome() in chicks.js
 const orRow=k=>OR.d.rows.find(r=>r.b===k&&!r.off);

@@ -104,7 +104,7 @@ export default async function dmHandler(req, res) {
       if (sent.size > 20000) sent.clear();
       const mid = `${Date.now()}-${randomBytes(3).toString('hex')}`;
       await putDoc(`${BOX(to)}${mid}.json`, {
-        f: mine, fn: clean(me.n, 40), ft: await tagOf(body.id, me.k, [me.k]), fd: clean(me.dt, 20), text, t: Date.now(),
+        f: mine, fn: clean(me.n, 40), ft: await tagOf(body.id, me.k, [me.k]), fd: clean(me.dt, 60), text, t: Date.now(),
         ...(body.sp === true && phOf(me.ph) ? { ph: phOf(me.ph) } : {}), ...(re ? { re } : {}),
       });
       await later(req, () => notifyProfile(to));
