@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Ban, CalendarDays, Check, Loader2, MapPin, Phone, RefreshCw, Trash2, Truck, X } from 'lucide-react';
 import { ordersAdmin } from '../services/api';
 
-const BREED = { broiler: 'ব্রয়লার', layer: 'লেয়ার', cock: 'কক', color: 'কালার', classic: 'সোনালী ক্লাসিক', hybrid: 'সোনালী হাইব্রিড', sonali: 'সোনালী' }; // = ORDER_BREEDS in api/_orders.js (সোনালী: old orders)
+const BREED = { broiler: 'ব্রয়লার', layer: 'লেয়ার', cock: 'কক', color: 'কালার', classic: 'সোনালী ক্লাসিক', hybrid: 'সোনালী হাইব্রিড', desi: 'দেশি', sonali: 'সোনালী' }; // = ORDER_BREEDS in api/_orders.js (সোনালী: old orders)
 const GRADE = { A: 'এ গ্রেড', M: 'মিডিয়াম', 'B+': 'বি প্লাস' };
 const kind = (x) => [GRADE[x.g], x.c].filter(Boolean).join(' · ');
 const ST = { new: ['নতুন', 'bg-red-600 text-white'], ok: ['নিশ্চিত', 'bg-emerald-600 text-white'], done: ['ডেলিভারি হয়েছে', 'bg-slate-200 text-slate-700'], no: ['বাতিল', 'bg-slate-200 text-slate-600'] };

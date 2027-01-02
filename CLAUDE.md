@@ -253,8 +253,8 @@ Under the chick price stands ONE card "বাচ্চার বাজার" (`
 ### Chick order: new breed names, grade and company (owner, 1 Jan 2027)
 Breeds are now broiler, layer, `cock` কক, color, classic "সোনালী ক্লাসিক", hybrid "সোনালী হাইব্রিড" (plain `sonali` is no longer offered; old orders keep that name, never turn the key into কক). Each ordered breed needs a grade `g` A / M / B+ (`ORGR` = `GRADES` in `api/_orders.js` = `GRADE` in the admin panel) and a typed company `c` (2-40 letters); both are checked on the server and shown in "আমার অর্ডার", the admin card, the "কোন দিন কত লাগবে" list (split by breed + grade + company) and the notifications. Old orders have neither. No new APK.
 
-### Chick order: company = dropdown কাজী / আকিজ (owner, 2 Jan 2027; replaces the typed company above)
-`ORCO` in `app-src/order.js` = `COMPANIES` in `api/_orders.js` (keep in step; a new company = one word in both). The server refuses any other name. Older orders keep what was typed. No new APK.
+### Chick order: company dropdown কাজী / আকিজ / অন্যান্য কোম্পানি, breed দেশি (owner, 2 Jan 2027; replaces the typed company above)
+`ORCO` in `app-src/order.js` = the ready names (a new one = one word there); "অন্যান্য কোম্পানি" opens a box to type the name (`r.o`), the server takes any name of 2-40 letters. Seventh breed `desi` দেশি (`ORB`, `ORDER_BREEDS`, admin `BREED`; icon `chick_desi`, the same chick in dark brown). No new APK.
 
 ### Number of orders so far on Home (owner, 2 Jan 2027: "then other customers dare to order")
 `orSum()` in `app-src/order.js`, under the title of "বাচ্চার বাজার": "এ পর্যন্ত মোট N টি অর্ডার এসেছে", hidden at 0. N = `orderTotal()` in `api/_orders.js`: all order rows without the cancelled ones, plus `chickord-past.json` `{n}` (rows cleaned up after 180 days or with a deleted account). **Always the real number: never add to it or start it higher.** It travels as `on` in `GET ?chick=1` (Home reads it anyway): no extra request; unreadable = left out and the phone keeps the old one. Only the number is public, never who. No new function, no Blob, no new APK.
