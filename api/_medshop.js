@@ -175,7 +175,9 @@ async function addImage(b) {
   const real = buf && (m[1] === 'image/jpeg' ? buf[0] === 0xff && buf[1] === 0xd8 : buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP');
   if (!real || buf.length > 450000) return { error: 'ছবিটি নেওয়া যায়নি, অন্য ছবি দিন' };
   const img = await putImage(`med/m.${IMG_TYPE[m[1]]}`, buf, m[1], 'gallery');
-  if (MED_IMG.test(b.old || '') && !(await readShop()).meds.some((d) => d.img === b.old)) await delImages([b.old]).catch(() => {}); // replaced before it was ever saved
+  const s = await readShop(); const d = s.meds.find((x) => x.id === b.id); // a medicine that is already in the saved list gets its picture at once, without "save"
+  if (d) { const was = d.img; await putDoc(SHOP, { v: 6, ...s, meds: s.meds.map((x) => (x === d ? { ...x, img } : x)), t: Date.now() }); if (was) await delImages([was]).catch(() => {}); return { img, saved: true }; }
+  if (MED_IMG.test(b.old || '') && !s.meds.some((d) => d.img === b.old)) await delImages([b.old]).catch(() => {}); // replaced before it was ever saved
   return { img };
 }
 

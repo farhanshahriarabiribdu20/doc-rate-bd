@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ImagePlus, Loader2, Pill, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ImagePlus, Loader2, Plus, Trash2 } from 'lucide-react';
 
 const KINDS = { vit: 'ভিটামিন ও মিনারেল', liver: 'লিভার টনিক', kidney: 'কিডনি টনিক', gut: 'হজম ও প্রোবায়োটিক', elec: 'ইলেকট্রোলাইট', dis: 'জীবাণুনাশক', other: 'অন্যান্য' }; // = KIND_KEYS in api/_medshop.js, MEDK in app-src/medshop.js
 const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
@@ -29,7 +29,7 @@ export default function MedListEditor({ meds, setMeds, upload, usedIn, onRemove 
   const pick = async (d, file) => {
     if (!file) return;
     setBusy(d.id); setErr({});
-    try { const r = await upload(await small(file), d.img); if (r.img) edit(d.id, { img: r.img }); else setErr({ [d.id]: r.error }); } catch { setErr({ [d.id]: 'ছবিটি পড়া যায়নি, অন্য ছবি দিন' }); }
+    try { const r = await upload(await small(file), d); if (r.img) edit(d.id, { img: r.img }); else setErr({ [d.id]: r.error }); } catch { setErr({ [d.id]: 'ছবিটি পড়া যায়নি, অন্য ছবি দিন' }); }
     setBusy('');
   };
   const add = () => { const id = `d-${Date.now().toString(36)}`; setMeds((l) => [{ id, n: '', u: '', co: '', k: 'vit', w: '', p: '', img: '', off: 0 }, ...l]); setOpen(id); };
@@ -39,14 +39,22 @@ export default function MedListEditor({ meds, setMeds, upload, usedIn, onRemove 
       <button type="button" className={`${btn} w-full`} onClick={add} disabled={meds.length >= 150}><Plus className="w-4 h-4" /> নতুন ওষুধ</button>
       {meds.map((d) => (
         <div key={d.id} className="rounded-2xl border border-slate-200 bg-white p-3">
-          <button type="button" aria-expanded={open === d.id} onClick={() => setOpen(open === d.id ? '' : d.id)} className="w-full flex items-center gap-3 text-left cursor-pointer">
-            <span className="w-14 h-14 shrink-0 rounded-xl border border-slate-200 bg-white flex items-center justify-center overflow-hidden">{d.img ? <img src={d.img} alt="" className="w-full h-full object-contain" /> : <Pill className="w-6 h-6 text-slate-400" />}</span>
-            <span className="min-w-0 flex-1"><b className="block text-sm text-slate-900 break-words">{d.n || 'নতুন ওষুধ'} {d.u}</b><span className={`text-sm font-black ${d.off ? 'text-slate-500' : Number(d.p) ? 'text-emerald-700' : 'text-rose-700'}`}>{Number(d.p) ? `৳${bn(d.p)}` : 'দাম বসেনি'}{d.off ? ' · এখন নেই' : ''}</span></span>
-          </button>
+          <div className="flex items-center gap-3">
+            <label className={`relative w-20 h-20 shrink-0 rounded-xl border-2 flex flex-col items-center justify-center gap-1 overflow-hidden cursor-pointer bg-white ${d.img ? 'border-slate-200' : 'border-dashed border-emerald-600 text-emerald-800'}`}>
+              {d.img && <img src={d.img} alt="" className="w-full h-full object-contain" />}
+              {busy === d.id ? <span className="absolute inset-0 bg-white/80 flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-emerald-700" /></span>
+                : d.img ? <span className="absolute inset-x-0 bottom-0 bg-black/65 text-white text-[11px] font-bold text-center py-0.5">বদলান</span>
+                  : <><ImagePlus className="w-6 h-6" /><span className="text-xs font-black">ছবি দিন</span></>}
+              <input type="file" accept="image/*" className="sr-only" aria-label={`${d.n || 'নতুন ওষুধ'} ছবি`} disabled={!!busy} onChange={(e) => { pick(d, e.target.files[0]); e.target.value = ''; }} />
+            </label>
+            <button type="button" aria-expanded={open === d.id} onClick={() => setOpen(open === d.id ? '' : d.id)} className="min-w-0 flex-1 min-h-16 flex items-center gap-2 text-left cursor-pointer">
+              <span className="min-w-0 flex-1"><b className="block text-sm text-slate-900 break-words">{d.n || 'নতুন ওষুধ'} {d.u}</b><span className={`text-sm font-black ${d.off ? 'text-slate-500' : Number(d.p) ? 'text-emerald-700' : 'text-rose-700'}`}>{Number(d.p) ? `৳${bn(d.p)}` : 'দাম বসেনি'}{d.off ? ' · এখন নেই' : ''}</span></span>
+              <ChevronDown className={`w-5 h-5 shrink-0 text-slate-500 ${open === d.id ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+          {err[d.id] && <p role="alert" className="text-sm font-bold text-rose-700 mt-2">{err[d.id]}</p>}
           {open === d.id && (
             <div className="space-y-2.5 mt-3">
-              <label className={`${btn} ${busy ? 'opacity-50' : ''}`}>{busy === d.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />} {d.img ? 'ছবি বদলান' : 'ছবি দিন'}<input type="file" accept="image/*" className="sr-only" disabled={!!busy} onChange={(e) => { pick(d, e.target.files[0]); e.target.value = ''; }} /></label>
-              {err[d.id] && <p role="alert" className="text-sm font-bold text-rose-700">{err[d.id]}</p>}
               <label className={lab}>ওষুধের নাম<input className={box} maxLength={50} value={d.n} onChange={(e) => edit(d.id, { n: e.target.value })} /></label>
               <div className="grid grid-cols-2 gap-2 items-end">
                 <label className={lab}>মাপ<input className={box} maxLength={20} placeholder="১০০ গ্রাম" value={d.u} onChange={(e) => edit(d.id, { u: e.target.value })} /></label>
