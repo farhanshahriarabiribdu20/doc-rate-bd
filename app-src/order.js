@@ -7,10 +7,11 @@ const OR={d:null,list:null,state:'idle',busy:false},orB=k=>ORB.find(b=>b[0]===k)
 const ORST={new:['অপেক্ষায়',''],ok:['নিশ্চিত','ok'],done:['ডেলিভারি হয়েছে','ok'],no:['বাতিল','no']};
 const orDay=(n)=>dhakaDay(Date.now()+n*864e5);
 const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:bdOnly(myContact().dt)||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
-const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="${on===orNo?'orHome':'orPick'}" data-id="${b[0]}" ${on===orNo?'':`aria-pressed="${on(b[0])}"`}>${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`,orNo=()=>false;
+const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="orPick" data-id="${b[0]}" aria-pressed="${on(b[0])}">${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`;
 // how many orders so far (real ones, orderTotal() in api/_orders.js), for the trust of new customers; comes with the chick price, nothing at 0
 const orSum=()=>{const n=NET.chick.data&&NET.chick.data.on;return n?`<p class="orsum">${SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',16)}<span>এ পর্যন্ত মোট <b>${fmt(n)}</b>টি অর্ডার এসেছে</span></p>`:''};
-const orHome=()=>`${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button>`; // the first tab of the Home card, chHome() in chicks.js
+let HOB=''; // breed chosen on Home (one dropdown instead of six boxes, owner, 2 Jan 2027); more breeds are added in the form
+const orHome=()=>`<select id="hob" data-change="hob" aria-label="কোন বাচ্চা নেবেন"><option value="">কোন বাচ্চা নেবেন?</option>${ORB.map(b=>`<option value="${b[0]}" ${HOB===b[0]?'selected':''}>${b[1]}</option>`).join('')}</select><button class="btn gold" data-act="orHome">অর্ডার দিন</button>`; // the first tab of the Home card, chHome() in chicks.js
 const orRow=k=>OR.d.rows.find(r=>r.b===k&&!r.off);
 const orPrice=k=>{const c=NET.chick.data;return c&&!docOff()&&c.d===dhakaDay()&&c.r[k]?`<small>আজকের দর ৳${fmt(c.r[k])}</small>`:''};
 const orRows=()=>OR.d.rows.filter(r=>!r.off).map(r=>{const b=orB(r.b);return `<div class="orbox"><div class="orline">${img(b[2])}<label for="o-${r.b}"><b>${b[1]}</b>${orPrice(r.b)}</label><input id="o-${r.b}" data-input="orq" data-b="${r.b}" inputmode="numeric" maxlength="9" value="${esc(r.q)}" placeholder="কত পিস?"></div><span class="orlb">কোন গ্রেড? *</span><div class="orgr" role="group" aria-label="${b[1]}: গ্রেড">${ORGR.map(g=>`<button class="${r.g===g[0]?'on':''}" data-act="orGrade" data-b="${r.b}" data-id="${g[0]}" aria-pressed="${r.g===g[0]}">${g[1]}</button>`).join('')}</div><label class="orlb" for="oc-${r.b}">কোন কোম্পানির বাচ্চা? *</label><select id="oc-${r.b}" data-change="orc" data-b="${r.b}"><option value="">কোম্পানি বেছে নিন</option>${ORCO.map(c=>`<option ${r.c===c?'selected':''}>${c}</option>`).join('')}</select></div>`}).join('');
@@ -27,10 +28,10 @@ const orPaint=()=>{if(view==='order'){fill('#ormine',orMine())}};
 async function orCall(b){const a=dmAuth();if(!a)return {ok:false,error:'আগে প্রোফাইলে লগইন করুন'};const r=await postJSON('/api/gallery?ord=1',{...b,gid:a.id,gauth:a.auth},20000);if(r.ok&&Array.isArray(r.items))OR.list=r.items.filter(o=>o&&Array.isArray(o.items)&&isDate(o.day));return r}
 LOAD.order=async()=>{need('chick');if(!dmAuth())return;await orCall({action:'mine'});orPaint()};
 Object.assign(INPUT,{orq(el){const r=OR.d&&orRow(el.dataset.b);if(r)r.q=el.value},orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
-Object.assign(CHANGE,{orc(el){const r=OR.d&&orRow(el.dataset.b);if(r)r.c=el.value},orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
+Object.assign(CHANGE,{hob(el){HOB=ORB.some(b=>b[0]===el.value)?el.value:'';el.blur()},orc(el){const r=OR.d&&orRow(el.dataset.b);if(r)r.c=el.value},orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
 const orIn=()=>{if(dmAuth())return true;toast('আগে প্রোফাইলে লগইন করুন');A.pfOpen();return false};
 Object.assign(A,{
- orHome(e){if(!orIn())return;const k=e.dataset.id;if(!OR.d)OR.d=orBlank();if(k&&!orRow(k)){OR.d.rows=OR.d.rows.filter(r=>r.b!==k);OR.d.rows.push({b:k,q:''})}go('order')},
+ orHome(){if(!orIn())return;const k=HOB;HOB='';if(!OR.d)OR.d=orBlank();if(k&&!orRow(k)){OR.d.rows=OR.d.rows.filter(r=>r.b!==k&&(r.q||r.g||r.c));OR.d.rows.push({b:k,q:''})}go('order')},
  orMine(){if(!orIn())return;go('order');const top=()=>{const m=$('#ormine');if(view!=='order'||!m)return;if(m.firstChild)m.scrollIntoView({block:'start'})};if(OR.list)top();else orCall({action:'mine'}).then(r=>{orPaint();if(r.ok&&!OR.list.length)toast('এখনো কোনো অর্ডার দেননি');top()})},
  orPick(e){const k=e.dataset.id,r=OR.d.rows.find(x=>x.b===k);if(!r)OR.d.rows.push({b:k,q:''});else r.off=r.off?0:1;const on=!!orRow(k);e.classList.toggle('on',on);e.setAttribute('aria-pressed',on);fill('#orrows',orRows())}, // a breed taken off keeps its number
  orGrade(e){const r=OR.d&&orRow(e.dataset.b);if(!r)return;r.g=e.dataset.id;e.parentNode.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===e);x.setAttribute('aria-pressed',x===e)})},
