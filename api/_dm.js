@@ -7,6 +7,7 @@
 //   {action:'send',  id,auth,to,text,sp,cid,again?,tn}  -> {success,mid}   sp = also send my number; tn = the name I see for the receiver (only shown back to me)
 //   {action:'inbox', id,auth,out?}   -> {items (to me), marks, [sent (from me) when out]}   newest 200 each
 //   {action:'talk',  id,auth,with,after}  -> only what came to me after that message + how far the other one has read
+//   {action:'new',   id,auth,after}  -> only what came to me after that message (from anybody): the app asks once a minute on other screens
 //   {action:'seen'|'clear', id,auth,with,mid}  -> my mark for this person: read up to / conversation removed (for me only) up to
 //   {action:'del',   id,auth,mid}    -> hides one message in MY box;  {action:'unsend', id,auth,to,mid} -> takes my own message back for both
 // One message stays ONE row, in the receiver's box; the sender's side is a filtered read (field f). Marks: dm/seen/<me>-<other>.json {s,c}.
@@ -18,7 +19,7 @@ import { randomBytes } from 'node:crypto';
 import { getDoc, getDocFields, putDoc, delDocs, delDocsBefore, readDocs, readDocsRange, queryFields, isSupabase } from './_store.js';
 import { noStore, parseBody } from './_lib.js';
 import { isGoogleAdmin, tagOf } from './_adminGoogle.js';
-import { later, notifyProfile } from './_activity.js';
+import { later, notifyMessage, noteTopic } from './_activity.js';
 import { clean, phOf, pubId, authProfileLite } from './_dirlib.js';
 
 const KEEP_DAYS = 30;
@@ -86,11 +87,16 @@ export default async function dmHandler(req, res) {
       const names = sentRows && sentRows.some((r) => !r.data.tn) ? Object.fromEntries(((await getDoc('dir.json').catch(() => null))?.items || []).map((x) => [x.i, x.n])) : {};
       if (Math.random() < 0.05) await sweep(mine);
       return res.status(200).json({
-        success: true, enabled: true, me: mine, ...(adm ? { adm: 1 } : {}),
+        success: true, enabled: true, me: mine, nt: noteTopic(mine), ...(adm ? { adm: 1 } : {}),
         items: rows.filter(fresh).reverse().map(inRow),
         marks: Object.fromEntries(marks.filter((m) => m.data).map((m) => [midOf(m.path).slice(mine.length + 1), { s: m.data.s || '', c: m.data.c || '' }])),
         ...(sentRows ? { sent: sentRows.filter(fresh).map((r) => ({ mid: midOf(r.path), to: r.path.split('/')[1], tn: r.data.tn || names[r.path.split('/')[1]] || '', text: r.data.text, ph: r.data.ph || '', t: Number(r.data.t) })) } : {}),
       });
+    }
+
+    if (body.action === 'new') {
+      const after = MID_RE.test(String(body.after || '')) ? `${BOX(mine)}${body.after}.json` : '';
+      return res.status(200).json({ success: true, items: (await readDocsRange(BOX(mine), { after, limit: 200 })).filter(fresh).map(inRow) });
     }
 
     if (body.action === 'talk') {
@@ -104,7 +110,7 @@ export default async function dmHandler(req, res) {
       if (!other || !mid0) return res.status(400).json({ success: false, error: 'bad data' });
       const old = (await getDoc(SEEN(mine, other))) || {};
       const k = body.action === 'seen' ? 's' : 'c';
-      if (!(old[k] >= mid0)) await putDoc(SEEN(mine, other), { s: old.s || '', c: old.c || '', [k]: mid0 });
+      if (!(old[k] >= mid0)) await putDoc(SEEN(mine, other), { s: old.s || '', c: old.c || '', [k]: mid0, t: Date.now() });
       return res.status(200).json({ success: true });
     }
 
@@ -136,7 +142,8 @@ export default async function dmHandler(req, res) {
         const was = await queryFields(BOX(to), ['cid'], { where: `data->>f=eq.${mine}&data->>cid=eq.${cid}`, limit: 1 });
         if (was.length) return res.status(200).json({ success: true, mid: midOf(was[0].path) });
       }
-      const talking = (await queryFields(BOX(mine), ['f'], { where: `data->>f=eq.${to}`, limit: 1 })).length > 0; // he has written to me
+      const his = await queryFields(BOX(mine), ['f', 't'], { where: `data->>f=eq.${to}`, order: 'data->>t.desc', limit: 1 });
+      const talking = his.length > 0; // he has written to me
       // otherwise the receiver must be listed in the directory, have written in the live chat lately, ... or be visible in the network
       const allowed = talking || await dirHas(to) || await chatHas(to) || await wantedHas(to) || await interestHas(to) || await netHas(to);
       if (!allowed) return res.status(404).json({ success: false, error: 'not found' });
@@ -163,7 +170,15 @@ export default async function dmHandler(req, res) {
         f: mine, fn: clean(me.n, 40), ft: await tagOf(body.id, me.k, [me.k]), fd: clean(me.dt, 60), tn: clean(body.tn, 40), text, t: now,
         ...(ph ? { ph } : {}), ...(cid ? { cid } : {}),
       });
-      await later(req, () => notifyProfile(to));
+      await later(req, async () => {
+        // both are writing to each other right now: when his open conversation shows the message within seconds, his phone need not ring
+        const mark = await getDoc(SEEN(to, mine)).catch(() => null);
+        if (typeof req.waitUntil === 'function' && now - Math.max(Number(mark?.t) || 0, Number(his[0]?.data.t) || 0) < 120000) {
+          await new Promise((ok) => { setTimeout(ok, 7000); });
+          if ((await getDoc(SEEN(to, mine)).catch(() => null))?.s >= mid) return;
+        }
+        await notifyMessage(to, { from: mine, name: me.n, text });
+      });
       if (Math.random() < 0.05) await sweep(to);
       return res.status(200).json({ success: true, mid, ...(ph ? { ph } : {}) });
     }

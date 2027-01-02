@@ -2,14 +2,16 @@
 // feed prices, announcements) stays in _news.js, chat messages in _chat.js, sale ads in market.js.
 //   notifyNew(kind, ...)   to everybody: new community post, "কিনতে চাই" post, a rate sent by a farmer, a new dealer / paikar in the list
 //   notifyOne(mark, ...)   to ONE phone, at once, every time: somebody answered your post
-//   notifyProfile(pid)     to ONE profile, at once: a private message (no text and no name in it: the topic name is a public id)
+//   notifyProfile(pid)     to ONE profile, at once, on all its phones (Android + browser / iPhone)
+//   notifyMessage(pid, ..) a private message: who wrote and what, only through the profile's secret topic or the phone's own web push
 // Everybody-messages are held back so people do not switch the notifications off: one kind at most once per GAP, any two at least ANY_GAP apart (what the admin
 // announced counts too), DAY_MAX a day, none between 23:00 and 07:00. New sale ads (`sell`) follow the same rules since 28 Dec 2026. What was held back is counted and told with the next one ("আরও ৩টি"). The admin's auto switch turns them off.
 // Supabase only, no Blob. Cost: 2 small reads and 1 write (`activity-note.json`) per event. Never throws: posting must not fail because of a notification.
-import { getDoc, putDoc, isSupabase } from './_store.js';
+import { createHmac } from 'node:crypto';
+import { getDoc, putDoc, isSupabase, queryFields } from './_store.js';
 import { readNews, chicksOff } from './_news.js';
 import { sendFcm, quiet } from './_fcm.js';
-import { sendToAll } from './_push.js';
+import { sendToAll, devHash } from './_push.js';
 
 const PATH = 'activity-note.json'; // { last:{kind: ms}, wait:{kind: held back}, day, n }
 const MIN = 60000;
@@ -67,4 +69,35 @@ export async function notifyOne(mark, { title, body, open, id }) {
   ]);
 }
 
-export const notifyProfile = (pid, note = { title: '✉️ আপনার কাছে নতুন বার্তা এসেছে', body: 'কে লিখেছেন দেখতে চাপ দিন', id: 'dm', open: 'inbox' }) => sendFcm(`u-${pid}`, note, '', { ttl: PERSONAL_TTL });
+/** The phones a profile was last used on (the app's own usage pings): their one-way marks, newest first. Never throws. */
+async function marksOf(pid) {
+  try {
+    const rows = await queryFields('appuse/', ['p'], { where: `data->>p=eq.${pid}`, order: 'updated_at.desc', limit: 3 });
+    return rows.map((r) => devHash(r.path.slice(7, -5)));
+  } catch (err) { console.error('phones of a profile not read', err); return []; }
+}
+const PROFILE_RE = /^p-[a-f0-9]{16}$/;
+const webTo = (marks, note) => (marks.length ? sendToAll({ kind: 'chat', title: note.title, body: note.body, url: `/app#${note.open}`, tag: `fn-one-${note.id}`, budgetMs: 4000, only: (s) => marks.includes(s.d) }) : null);
+
+/** One profile. Its phones are reached by the profile's topic and by the phone's own one (joined at every start of the app), one message per phone. */
+export async function notifyProfile(pid, note) {
+  if (!PROFILE_RE.test(pid)) return;
+  const marks = await marksOf(pid);
+  await Promise.allSettled([sendFcm(`u-${pid}`, note, '', { ttl: PERSONAL_TTL, any: marks.map((m) => `u-${m}`) }), webTo(marks, note)]);
+}
+
+/** Secret topic of a profile: given only to its own logged-in phone (answer of `inbox`), so names and texts may go through it. The public id is no secret. */
+export const noteTopic = (pid) => `u-n${createHmac('sha256', String(process.env.SUPABASE_SERVICE_KEY || '')).update(`fn-note:${pid}`).digest('hex').slice(0, 30)}`;
+
+/** A private message. Phones that have not joined the secret topic yet get the same notification without name and text. */
+export async function notifyMessage(pid, { from, name, text }) {
+  if (!PROFILE_RE.test(pid)) return;
+  const marks = await marksOf(pid);
+  const secret = noteTopic(pid);
+  const note = { title: `✉️ ${clip(name, 40) || 'নতুন বার্তা'}`, body: clip(text, 140), id: `dm-${from}`, open: 'inbox' };
+  await Promise.allSettled([
+    sendFcm(secret, note, '', { ttl: PERSONAL_TTL }),
+    sendFcm(`u-${pid}`, { title: '✉️ আপনার কাছে নতুন বার্তা এসেছে', body: 'কে লিখেছেন দেখতে চাপ দিন', id: 'dm', open: 'inbox' }, secret, { ttl: PERSONAL_TTL, any: marks.map((m) => `u-${m}`) }),
+    webTo(marks, note)
+  ]);
+}
