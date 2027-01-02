@@ -70,9 +70,9 @@ function homeDyn(){const d=myDistrict(),sum=summary(todaysReports()[d]);
  const hubs=liveReady(),useAvg=!Object.keys(sum).length&&hubs.length>0,avgDate=useAvg?NET.site.data?.readyDate||'':'';
  const homeKey={broiler:'broilerMedium',sonali:'sonali',eggBrown:'eggBrown'};
  const homeVal=k=>useAvg?mean(hubs,homeKey[k],k==='eggBrown'):sum[k]&&sum[k].v;
- return `<a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener"><span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
-<a class="card item" href="${esc(follows().fb)}" target="_blank" rel="noopener"><span><b>ফেসবুক পেজ ফলো করুন</b><small>FosholNexa BD</small></span><b class="chev">›</b></a>
-<a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener"><span><b>▶ ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
+ return `<a class="card item wag" href="${WA_GROUP}" target="_blank" rel="noopener">${cico("wa")}<span><b>হোয়াটসঅ্যাপ গ্রুপে যোগ দিন</b><small>রেট ও বাজারের খবর</small></span><b class="chev">›</b></a>
+<a class="card item" href="${esc(follows().fb)}" target="_blank" rel="noopener">${cico("fb")}<span><b>ফেসবুক পেজ ফলো করুন</b><small>FosholNexa BD</small></span><b class="chev">›</b></a>
+<a class="card item yt" href="${esc(follows().yt)}" target="_blank" rel="noopener">${cico("yt")}<span><b>ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</b><small>খামারের ভিডিও ও বাজার বিশ্লেষণ</small></span><b class="chev">›</b></a>`}
 // "এখন N জন অ্যাপ ব্যবহার করছেন": the number of phones that pinged in the last 5 minutes (this phone included, so never below 1).
 // Hidden when it cannot be read or is older than 10 minutes: a failed read must not look like "nobody".
 function onlineBar(){const o=NET.online.data;if(!o||Date.now()-(NET.online.got||0)>600000)return '';
@@ -268,7 +268,7 @@ function dsTop(){if((document.activeElement||{}).id!=='dsq')DS.q='';DS.cat=DS.ne
 function dsList(){const s=NET.site.data,date=s?.reportDate||'';if(!s)return status('site','কোম্পানির দর');
  const raw=SITE.applyUserDocRates(s.docRates,liveNow()?.doc,s.updatedAt),skip=new Set([...RG_SKIP,...rgWords(BIRD_KW.doc+' বাচ্চার কোম্পানি chicks')]),q=rgWords(DS.q).filter(w=>!skip.has(w));
  const all=raw.map(x=>{const b=SITE.bnRate(x),g=dsGroup(x);return {r:b,g,v:pos(SITE.rateForRegion(x,docZone||'all')),h:rgWords([x.company,x.companyEn,x.breed,b.company,b.breed,DS_GROUPS.find(y=>y[0]===g)[2]].join(' '))}}).filter(x=>x.v);
- if(!all.length)return status('site','কোম্পানির দর')+'<div class="card">এখন কোনো বাচ্চার দর নেই।</div>';
+ if(!all.length)return status('site','কোম্পানির দর')+empty('chick','এখন কোনো বাচ্চার দর নেই');
  const l=all.filter(x=>(DS.cat==='all'||x.g===DS.cat)&&q.every(w=>x.h.some(y=>rgHit(w,y)))).sort((a,b)=>a.v-b.v),old=Math.round((Date.parse(dhakaDay())-Date.parse(date))/864e5),MAX=DS.cat==='all'&&!q.length?5:200;
  const today=date<dhakaDay()&&NET.chick.data?.d===dhakaDay()&&!q.length&&DS.cat==='all'?homeStrip():'';
  const z=ZONES.find(y=>y.id===docZone);
@@ -283,7 +283,7 @@ function docView_(){const site=NET.site.data;docCur=null;
  if(!site&&NET.site.state!=='fail')return status('site','কোম্পানির দর');
  const live=site?.reportDate||'',asked=docDay||live||dhakaDay(),{cols,state}=docDays(asked,live);
  const wait=state==='loading'?'':state==='fail'?dayFail:'';
- if(!cols.length)return status('site','কোম্পানির দর')+(wait||'<div class="card">এই তারিখে বা এর আগে সাইটে কোনো বাচ্চার দর জমা নেই।</div>');
+ if(!cols.length)return status('site','কোম্পানির দর')+(wait||empty('chick','এই তারিখে বা এর আগে সাইটে কোনো বাচ্চার দর জমা নেই'));
  const first=cols[0].date,isLive=first===live,rows=docRows(cols);docCur={cols,rows,isLive};
  const gap=docDay?(first!==docDay?`<div class="testbar warn"><b>${dt(docDay)} তারিখের দর জমা নেই।</b> তার আগের সর্বশেষ, ${dt(first)} তারিখ থেকে দেখানো হচ্ছে।</div>`:''):listCard(first);
  const stats=[['ব্রয়লার বাচ্চা',r=>r.category==='broiler'],['সোনালী ও কালার',r=>r.category==='sonali'],['লেয়ার বাচ্চা',r=>String(r.category).startsWith('layer')]].map(([label,is])=>{const v=rows.filter(x=>is(x.r)).map(x=>x.v);return statBox(label,v.length?money(Math.round(v.reduce((a,b)=>a+b,0)/v.length)):'—',v.length?`${money(Math.min(...v))} – ${money(Math.max(...v))}`:'')}).join('')+statBox('কোম্পানি ও জাত',bn(rows.length)+'টি',shortDay(first)+' তারিখ');
@@ -405,7 +405,7 @@ PART.urates=()=>{const t=arg==='doc'?'doc':'ready',d=myDistrict();if(t==='doc'&&
  const failed=status('ufeed','দর')+(t==='doc'?'':status('reports','জেলার দর'));
  fill('#dyn',failed+(areas.length?'<h2>জেলা অনুযায়ী</h2>'+areas.map(a=>card(a.name+' জেলা',bn(a.n)+' জন দিয়েছেন · '+whenAt(a.last),Object.fromEntries(Object.entries(a.sum).map(([k,s])=>[k,s.v])))).join(''):'')
  +(sent.length?`<h2>${t==='doc'?'বাচ্চার রেট':'মোকামের রেট'}</h2>`+sent.sort((a,b)=>b.t-a.t).map(r=>card(r.title,av(r.name||'ভিজিটর','cmav xs',avKey({pid:r.i}))+'<span>'+(r.name?esc(r.name):'একজন ভিজিটর')+(r.a?ADMB:'')+' · '+whenAt(r.t)+'</span>',r.vals)).join(''):'')
- +(!failed&&!areas.length&&!sent.length&&NET.ufeed.data?'<div class="card">আজ এখনো কেউ রেট দেননি। প্রথম রেটটি আপনি দিন।</div>':'')
+ +(!failed&&!areas.length&&!sent.length&&NET.ufeed.data?empty('drumstick','আজ এখনো কেউ রেট দেননি। প্রথম রেটটি আপনি দিন'):'')
  +`<p class="mut">${repNote}</p><button class="btn gold" data-go="send" data-arg="${t==='doc'?'chick':'district'}">রেট দিন</button>`)};
 LOAD.urates=()=>{need('chick');need('ufeed');need('reports')};
 
@@ -546,7 +546,7 @@ function streak(days){const set=new Set(days),prev=d=>new Date(Date.parse(d)-864
 V.givers=()=>head('সেরা রেটদাতা','users','rates','আমার অবস্থান')+`<main><div id="dyn" class="stack"></div></main>`;
 PART.givers=()=>{const s=contrib(),total=Number(s.total)||0,badge=[...BADGES].reverse().find(b=>total>=b[0]),next=BADGES.find(b=>total<b[0]),run=streak(Array.isArray(s.days)?s.days:[]),t=NET.top.data;
  fill('#dyn',`<div class="card"><h2>আমার অবস্থান</h2><p><b>${badge?badge[1]+' '+badge[2]:'এখনো রেট দেননি'}</b><br>এই ফোন থেকে মোট ${bn(total)}টি রেট${run>1?' · 🔥 টানা '+bn(run)+' দিন':''}</p>${next?`<p class="mut">আর ${bn(next[0]-total)}টি রেট দিলেই ${next[1]} ${next[2]} ব্যাজ।</p>`:''}</div>
-${status('top','তালিকা')}${t?`<h2>গত ${bn(t.days)} দিনের সেরা রেটদাতা</h2>${t.top.map((g,i)=>`<div class="card item ${g.who&&g.who===s.who?'me':''}"><b class="rank">${bn(i+1)}</b><span><b>${g.name?esc(g.name):'একজন ভিজিটর'}${g.who&&g.who===s.who?' (আপনি)':''}</b><small>আজ ${bn(g.today)}টি</small></span><b class="price">${bn(g.count)}টি</b></div>`).join('')||'<div class="card">এখনো কেউ নেই।</div>'}`:''}
+${status('top','তালিকা')}${t?`<h2>গত ${bn(t.days)} দিনের সেরা রেটদাতা</h2>${t.top.map((g,i)=>`<div class="card item ${g.who&&g.who===s.who?'me':''}"><b class="rank">${bn(i+1)}</b><span><b>${g.name?esc(g.name):'একজন ভিজিটর'}${g.who&&g.who===s.who?' (আপনি)':''}</b><small>আজ ${bn(g.today)}টি</small></span><b class="price">${bn(g.count)}টি</b></div>`).join('')||empty('trophy','এখনো কেউ নেই')}`:''}
 <button class="btn gold" data-go="send">রেট দিন</button>`)};
 LOAD.givers=()=>need('top');
 

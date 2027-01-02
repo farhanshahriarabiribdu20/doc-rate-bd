@@ -10,6 +10,7 @@ imgs={k:uri(IC+k+'.webp','webp') for k in ['bulb', 'mail', 'pill', 'chick_desi',
 # one family of line icons (24px grid, round caps) replaces the old clip-art; colour per icon, same stroke weight
 from urllib.parse import quote
 LINE={
+ 'parcel':('#a9713a','<g stroke="none"><path fill="#d9a066" d="M2.500 7.500 12 12.300V22L2.500 17z"/><path fill="#b97f45" d="M21.500 7.500 12 12.300V22l9.500-5z"/><path fill="#ecc08c" d="M12 2.500 2.500 7.500 12 12.300l9.500-4.800z"/><path fill="#fff3dc" d="M7 5.100 16.600 10v3.600l2-1V9L9.100 4z"/></g>'),
  'star':('#d97706','<path fill="#fbbf24" d="M12 2.800l2.800 5.900 6.400.8-4.700 4.400 1.200 6.300L12 17.100l-5.700 3.100 1.200-6.300-4.700-4.400 6.400-.8z"/>'),
  'broiler':('#c2410c','<circle cx="16" cy="7.2" r="2.6"/><path d="M14.8 4.8c.2-1.1 1.2-1.6 1.9-1M17.4 4.6c.4-.7 1.2-.8 1.7-.3"/><path d="M18.6 7.4l2.3.7-2.3.7"/><path d="M14.2 9.6c2.8 1 4.6 3.5 4.1 6.4-.5 2.5-3 3.6-6.3 3.6-4 0-7-2-7-5 0-2 1.6-3.2 3.6-3.2 1.8 0 3.5.3 5.6-1.8z"/><path d="M5 12.2c-1.2-.7-2-1.9-2.3-3.3M10 19.6v2.4M14 19.6v2.4M9 14.5c1.6 1.4 3.6 1.4 5 0"/>'),
  'sonali':('#a16207','<circle cx="16" cy="7.2" r="2.6"/><path d="M14.8 4.8c.2-1.1 1.2-1.6 1.9-1M17.4 4.6c.4-.7 1.2-.8 1.7-.3"/><path d="M18.6 7.4l2.3.7-2.3.7"/><path d="M14.2 9.6c2.8 1 4.6 3.5 4.1 6.4-.5 2.5-3 3.6-6.3 3.6-4 0-7-2-7-5 0-2 1.6-3.2 3.6-3.2 1.8 0 3.5.3 5.6-1.8z"/><path d="M5 12.2c-1.2-.7-2-1.9-2.3-3.3M10 19.6v2.4M14 19.6v2.4M9 14.5c1.6 1.4 3.6 1.4 5 0"/><path d="M7.5 16.5h.01M10 17.2h.01"/>'),
@@ -51,7 +52,7 @@ LINE={
  'cloud':('#0e7490','<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/>'),
 }
 for k,(c,body) in LINE.items():
-    if k not in ('inbox','wifioff','cloud','star'): continue
+    if k not in ('inbox','wifioff','cloud','star','parcel'): continue
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{body}</svg>'
     imgs[k]='data:image/svg+xml,'+quote(svg,safe="/:=' ")
 imgs['logo']='data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
@@ -89,7 +90,7 @@ def rate_rules():
 def tool_list():
     l=re.findall(r"\{ id: '(\w+)', label: '([^']+)', icon: \w+, desc: '([^']+)'",rd('../src/components/FarmTools.jsx'));assert len(l)>=12,'FarmTools.jsx: TOOLS not readable'
     return 'const FD_TOOLS='+json.dumps(l,ensure_ascii=False)+';\n'
-modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','geo.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','chatask.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','medshop.js','videos.js','today.js','quiz.js','directory.js','network.js','people.js','find.js','chatsearch.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js','ios.js','locate.js'])
+modules=site_data()+farm_data()+rate_rules()+tool_list()+''.join(rd(f)+'\n' for f in ['farm.js','net.js','geo.js','avatar.js','rates.js','birdplan.js','birdguide.js','market.js','more.js','bookread.js','bookbroiler.js','bookart.js','bookpics.js','chat.js','chatask.js','community.js','piccom.js','interest.js','booksoc.js','wanted.js','chicks.js','order.js','medshop.js','shop.js','videos.js','today.js','quiz.js','directory.js','network.js','people.js','find.js','chatsearch.js','board.js','admin.js','dm.js','weather.js','cloud.js','profile.js','drawer.js','newmark.js','polish.js','rateapp.js','ios.js','locate.js'])
 def own_books():
     # ids of the books built into the app (same rule as booksoc.js): likes, comments and the reader count accept them without an admin entry
     out=[]

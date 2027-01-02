@@ -7,13 +7,13 @@ const DIR_TYPE={dealer:'ডিলার / ব্যবসায়ী',paikar:'�
 const dirAuth=()=>{try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{id:l.id,auth:l.auth}:null}catch(e){return null}};
 // the numbers this phone has opened (memory only); opened = number + call + WhatsApp
 const DIRTEL={};
-const dirNum=id=>{const p=DIRTEL[id];return p?`<a class="dirp" href="tel:${esc(p)}">${esc(p)}</a><div class="dirb"><a class="btn" href="tel:${esc(p)}">📞 কল</a><button class="btn line" data-act="dirWa" data-id="${id}">WhatsApp</button></div>`:`<button class="btn line" data-act="dirTel" data-id="${id}">📞 নম্বর দেখুন</button>`};
+const dirNum=id=>{const p=DIRTEL[id];return p?`<a class="dirp" href="tel:${esc(p)}">${esc(p)}</a><div class="dirb"><a class="btn" href="tel:${esc(p)}">${svg("phone")}কল</a><button class="btn line" data-act="dirWa" data-id="${id}">WhatsApp</button></div>`:`<button class="btn line" data-act="dirTel" data-id="${id}">${svg("phone")}নম্বর দেখুন</button>`};
 function dirCard(x){
  return `<article class="card dircard"><div class="dirh">${av(x.n,'cmav sm',avKey({pid:x.id}))}<b class="nm">${esc(x.n)}${x.nw?' <em class="newb">নতুন</em>':''}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${DIR_TYPE[x.t]||''}</span>${x.co?`<small>🏢 ${esc(x.co)}</small>`:''}<small>📍 ${esc(x.d)}</small></div>
  ${x.c?'':`<div class="dirm"><small>📞 নম্বরের জন্য অ্যাডমিন প্যানেলে যোগাযোগ করুন: <a href="tel:${HOTLINE}"><b>${HOTLINE}</b></a></small></div>`}
  ${x.c?`<div class="dirnum">${dirNum(x.id)}</div>`:''}
- <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">💬 মেসেজ</button>`:''}</div></article>`}
+ <div class="dirb">${x.m?`<button class="btn gold" data-act="dmWrite" data-id="${x.id}">${IC_MSG}মেসেজ</button>`:''}</div></article>`}
 V.dir=()=>head('ডিলার ও পাইকারের তালিকা','handshake','home')+`<main><button class="btn gold dir-add" data-act="dirAddOpen">＋ আমার নাম যোগ করুন</button><div class="card dirsel"><select id="dirDist" data-change="dirdist" aria-label="জেলা">${districtOptions(DIR.d,'সব জেলা')}<optgroup label="অন্য দেশ" id="dirCs" hidden></optgroup></select></div>
 <div id="dirtabs" class="chips scroll"></div><div id="dirtot"></div><div id="dirstat"></div><div id="dirlist"></div></main>`;
 function dirPaint(){const og=document.getElementById('dirCs');if(og&&!DIR.d&&DIR.state==='ok'){const cs=[...new Set(DIR.items.map(x=>geoSplit(x.d)[0]).filter(c=>GEOBY[c]))];og.innerHTML=cs.map(c=>`<option>${c}</option>`).join('');og.hidden=!cs.length}

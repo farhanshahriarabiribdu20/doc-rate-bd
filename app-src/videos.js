@@ -15,8 +15,8 @@ const vdRow=(v,seen)=>`<button class="vdrow" data-act="vdOpen" data-id="${v.i}">
 function vdHome(){const l=vdAll().slice(0,8);return l.length?`<div class="card vdhome"><div class="lrow cardhead"><span><b>${img('video')}ভিডিও</b></span><button class="see" data-go="vids">সব দেখুন ›</button></div><div class="vdstrip">${l.map(v=>`<button data-act="vdOpen" data-id="${v.i}">${vdImg(v)}<b>${esc(v.t)}</b></button>`).join('')}</div></div>`:''}
 V.vids=()=>head('ভিডিও','video','home')+`<main><div class="chips vdchips">${[['all','সব'],...VDT].map(x=>`<button class="small ${VD.c===x[0]?'on':''}" data-act="vdTopic" data-id="${x[0]}">${x[1]}</button>`).join('')}</div><div id="vdlist" class="stack"></div><a class="btn line link" href="${esc(follows().yt)}" target="_blank" rel="noopener">ইউটিউব চ্যানেল সাবস্ক্রাইব করুন</a></main>`;
 PART.vids=()=>{const seen=vdSeen(),l=vdAll().filter(v=>VD.c==='all'||v.c===VD.c);
- if(!vdAll().length)return fill('#vdlist',status('vids','ভিডিও')||'<div class="card">এখনো কোনো ভিডিও নেই।</div>');
- if(VD.c!=='all'||VD.n>12)return fill('#vdlist',l.length?`<div class="card vdcard">${l.slice(0,VD.n).map(v=>vdRow(v,seen)).join('')}</div>${l.length>VD.n?'<button class="btn line" data-act="vdMore">আরও ভিডিও</button>':''}`:'<div class="card">এই বিষয়ে এখনো ভিডিও নেই।</div>');
+ if(!vdAll().length)return fill('#vdlist',status('vids','ভিডিও')||empty('video','এখনো কোনো ভিডিও নেই'));
+ if(VD.c!=='all'||VD.n>12)return fill('#vdlist',l.length?`<div class="card vdcard">${l.slice(0,VD.n).map(v=>vdRow(v,seen)).join('')}</div>${l.length>VD.n?'<button class="btn line" data-act="vdMore">আরও ভিডিও</button>':''}`:empty('video','এই বিষয়ে এখনো ভিডিও নেই'));
  // "সব": the newest three, then every topic with its newest three
  const sec=(t,k,a,n)=>a.length?`<div class="card vdcard"><div class="lrow cardhead"><span><b>${t}</b></span>${n>3?`<button class="see" data-act="vdTopic" data-id="${k}">সব ${bn(n)}টি ›</button>`:''}</div>${a.map(v=>vdRow(v,seen)).join('')}</div>`:'';
  const top=l.slice(0,3);fill('#vdlist',sec('নতুন ভিডিও','new',top,0)+VDT.map(([k,t])=>{const a=l.filter(v=>v.c===k);return sec(t,k,a.slice(0,3),a.length)}).join(''))};

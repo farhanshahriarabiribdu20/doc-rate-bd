@@ -94,7 +94,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
       {data && !shown.length && <p className="text-sm text-slate-600">এখানে কোনো অর্ডার নেই।</p>}
       {shown.map((o) => (
         <div key={o.id} className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-          <div className="flex items-start justify-between gap-2"><b className="text-base text-slate-900 break-words min-w-0">{o.n}</b><span className={`px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap ${(ST[o.st] || ST.new)[1]}`}>{(ST[o.st] || ST.new)[0]}</span></div>
+          <div className="flex items-start justify-between gap-2"><b className="text-base text-slate-900 break-words min-w-0">{o.n} <span className="text-xs text-slate-500 font-semibold">#{String(o.id).slice(-6).toUpperCase()}</span></b><span className={`px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap ${(ST[o.st] || ST.new)[1]}`}>{(ST[o.st] || ST.new)[0]}</span></div>
           <ul className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">
             {BIRD[o.b] && <li className="py-1 text-sm font-black text-emerald-800">{BIRD[o.b]} মুরগির জন্য</li>}
             {o.items.map((x, i) => <li key={`${x.id}-${i}`} className="flex justify-between gap-3 py-1 text-sm font-bold text-slate-900"><span className="break-words min-w-0">{x.n}<span className="block text-xs text-slate-600">{x.c ? `${bn(x.c)} মুরগির জন্য${x.k > 1 ? ` · ${bn(x.k)}টি` : ''}` : `${bn(x.k)}টি, ৳${bn(x.p)} করে`}</span>{x.l?.map((y) => <span key={y.n} className="block text-sm text-emerald-800">{y.n}: {bn(y.k)}টি</span>)}</span><span className="whitespace-nowrap">৳ {bn(x.p * x.k)}</span></li>)}

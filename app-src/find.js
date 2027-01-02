@@ -47,6 +47,7 @@ const FD_PAGES=[
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
  fdPage('market','কেনা-বেচা','sell',null,'বিক্রি কেনা বিজ্ঞাপন মার্কেট বাজার market মুরগি ডিম'),
  fdPage('chick','বাচ্চা অর্ডার দিন','order',null,'বুকিং booking order কিনব নেব আমার অর্ডার ব্রয়লার সোনালী লেয়ার কালার ক্লাসিক হাইব্রিড'),
+ fdPage('parcel','আমার অর্ডার','myord',null,'order অর্ডার ডেলিভারি ট্র্যাক কোথায় বাতিল'),
  fdPage('pill','মেডিসিন প্যাকেজ','medo',null,'ওষুধ ঔষধ ভিটামিন স্যালাইন ইলেকট্রোলাইট জীবাণুনাশক অর্ডার কিনব medicine package'),
  fdPage('chick','বাচ্চা বিক্রি','chicks',null,'বাচ্চার পোস্ট কেনা'),
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
@@ -168,7 +169,7 @@ Object.assign(A,{
 // ---- one found thing on a screen of its own: r: a disease, a: an ad, d: a dealer / paikar
 const fdOne=()=>{const [t,...r]=String(arg||'').split(':'),id=r.join(':');return [t,t==='r'?DIS.DISEASES.find(x=>x.id===id):t==='a'?[...NET.market.data||[],...NET.wanted.data||[]].find(x=>x.id===id):(NET.fdir.data||[]).find(x=>x.id===id)]};
 V.one=()=>{const [t,x]=fdOne();return head(t==='r'?(x?x.name:'রোগ'):t==='a'?'বিজ্ঞাপন':'ডিলার ও পাইকার',t==='r'?'steth':t==='a'?'market':'handshake','find')+'<main><div id="fdone" class="stack"></div></main>'};
-PART.one=()=>{const [t,x]=fdOne(),ch=t==='a'&&x&&x.product==='doc'&&x.kind!=='buy';if(!x)return fill('#fdone','<div class="card">এটি আর নেই।</div>');
+PART.one=()=>{const [t,x]=fdOne(),ch=t==='a'&&x&&x.product==='doc'&&x.kind!=='buy';if(!x)return fill('#fdone',empty('inbox','এটি আর নেই'));
  if(t==='d'&&!DIR.items.some(y=>y.id===x.id))DIR.items=[...DIR.items,x]; // "মেসেজ" looks there
  fill('#fdone',t==='r'?`<div class="card"><small>${x.alt}</small>${x.danger?' <em class="newb">দ্রুত ছড়ায়</em>':''}<p><b>লক্ষণ:</b> ${Object.keys(x.sx).map(k=>DIS.SYMPTOM_LABEL[k]).join(', ')}</p>${disBody(x)}</div><button class="btn" data-go="health">লক্ষণ মিলিয়ে দেখুন</button><div class="card warn dis-note">${DIS.DISCLAIMER}</div>`
   :t==='d'?dirCard(x)+listrow('dir','handshake','সব ডিলার ও পাইকার দেখুন'):(ch?chCard(x):adPost(x))+(ch?listrow('chicks','chick','সব বাচ্চার পোস্ট দেখুন'):listrow('sell','market','সব বিজ্ঞাপন দেখুন')));

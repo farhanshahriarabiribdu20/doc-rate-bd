@@ -90,10 +90,10 @@ function cmPaint(){const q=CM.q.trim().toLowerCase();
  fill('#cmtop',cmTopBox());
  fill('#cmstat',CM.state==='fail'&&!CM.items.length?'<button class="rtdot" data-act="cmLoad" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  if(!CM.enabled)return fill('#cmlist',`<div class="card">${CMB[CM.b].n} এখন চালু নেই। পরে আবার দেখুন।</div>`);
- if(CM.flt==='saved'){const sv=cmSaved().filter(x=>x.id[0]===CM.b);return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):'<div class="card">সংরক্ষিত কোনো পোস্ট নেই।</div>')}
+ if(CM.flt==='saved'){const sv=cmSaved().filter(x=>x.id[0]===CM.b);return fill('#cmlist',sv.length?sv.map(cmSavedCard).join(''):empty('chat','সংরক্ষিত কোনো পোস্ট নেই'))}
  // the newest chick ads stand between the posts, in time order (max 5, so they never crowd out the talk)
  const ads=CM.b==='p'&&CM.flt==='all'&&!q?chAds().slice(0,5):[],mix=[...posts.map(p=>[p.t,()=>cmPost(p,reps.get(p.id)||[])]),...ads.map(x=>[x.createdAt,()=>chCard(x)])].sort((a,b)=>b[0]-a[0]);
- fill('#cmlist',(mix.length?mix.map(x=>x[1]()).join(''):(CM.state==='ok'?`<div class="card">${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':CM.b==='t'&&!cmTrader()?'এখনো কোনো পোস্ট নেই।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
+ fill('#cmlist',(mix.length?mix.map(x=>x[1]()).join(''):(CM.state==='ok'?`<div class="emptyst">${img('chat')}<p>${CM.items.some(m=>!m.re)?'এই বিষয়ে এখনো কেউ লেখেননি।':CM.b==='t'&&!cmTrader()?'এখনো কোনো পোস্ট নেই।':'এখনো কেউ কিছু লেখেননি। প্রথম পোস্টটি আপনিই করুন।'}</p></div>`:''))+(CM.next?`<button class="btn line" data-act="cmOlder" ${CM.older?'disabled':''}>${CM.older?'আনা হচ্ছে…':'আগের পোস্ট দেখুন'}</button>`:''));
  cmWatch();if(ads.length)pcLoad()}
 // a background read must not repaint the box somebody is writing in
 PART.tpost=PART.comm=()=>{if(document.activeElement&&document.activeElement.id==='cmtext')return;cmPaint()};

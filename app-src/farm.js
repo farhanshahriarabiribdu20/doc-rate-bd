@@ -97,7 +97,7 @@ V.ledger=()=>{if(arg==='get'||arg==='pay')ledgerSide=arg;const side=ledgerSide,d
  const other=side=>sum(db.batches,b=>owed(b,side));
  return head('বাকির খাতা','money','batch','সব ব্যাচ মিলিয়ে')+`<main><div class="grid2">${['pay','get'].map(k=>`<button class="small two ${side===k?'on':''}" data-go="ledger" data-arg="${k}">${k==='pay'?'আমি দেব':'আমি পাব'}<b>${tk(other(k))}</b></button>`).join('')}</div>
 ${list.map(g=>`<div class="card"><div class="lrow">${img('money')}<span><b>${g.name?esc(g.name):'নাম লেখা হয়নি'}</b><small>${side==='pay'?'তাকে দিতে হবে':'তার কাছে পাবেন'}</small></span><b class="price">${tk(g.total)}</b></div>${g.items.map(i=>`<div class="row"><span>${esc(i.b.name)} · ${tk(i.p.due)}</span><button class="small done" data-act="settle" data-id="${i.b.id}" data-side="${side}" data-who="${esc(i.p.key)}">${d.verb}</button></div>`).join('')}</div>`).join('')||`<div class="card">${side==='pay'?'কাউকে কোনো বাকি নেই।':'কারো কাছে কোনো বাকি পাওনা নেই।'}</div>`}
-${total?`<button class="btn" data-act="shareLedger">তালিকা পাঠান</button>`:''}
+${total?`<button class="btn line" data-act="shareLedger">তালিকা পাঠান</button>`:''}
 <button class="btn gold" data-go="money" data-arg="${side==='pay'?'expense':'sale'}">${side==='pay'?'+ বাকিতে কেনা লিখুন':'+ বাকিতে বিক্রি লিখুন'}</button></main>`};
 let settling=null;
 A.settle=e=>{db.cur=e.dataset.id;save();settling={side:e.dataset.side,who:e.dataset.who};go('money',SIDE[e.dataset.side].settle)};
@@ -135,7 +135,7 @@ A.enableNotif=()=>{if(noteOff()){try{localStorage.setItem('fn_notif_pref','on')}
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
 // screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
-function openNew(k){if(k==='inbox')DM.auto=Date.now();if(k==='admorder'||k==='admmed'){if(!admOn())return false;go('profile');A.admOpen(null,k==='admmed'?'med':'orders');return true}if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','tpost','inbox','dir','netw','board','chicks','myads','sell','ints','order','medo'].includes(k)){if(k==='sell')sell.tab='sell';go(k)}else return false;return true}
+function openNew(k){if(k==='inbox')DM.auto=Date.now();if(k==='admorder'||k==='admmed'){if(!admOn())return false;go('profile');A.admOpen(null,k==='admmed'?'med':'orders');return true}if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','tpost','inbox','dir','netw','board','chicks','myads','sell','ints','order','medo'].includes(k)){if(k==='sell')sell.tab='sell';go(k==='order'||k==='medo'?'myord':k)}else return false;return true}
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(/^rates-(doc|ready)$/.test(k)){history.replaceState(null,'',location.pathname);go('rates',k.slice(6))}else if(['comm','tpost','wanted','inbox','dir','netw','board','chicks','myads','sell','ints','order','medo'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
 function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='rchat')go('rchat');else if(k==='sell')go('sell');else if(k==='feed')go('feed');else openNew(k)}catch(e){console.error(e)}}
 setTimeout(openFromNote,500);
