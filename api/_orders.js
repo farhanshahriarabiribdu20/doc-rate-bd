@@ -12,7 +12,7 @@ import { googleAdmins } from './_adminGoogle.js';
 import { later, notifyProfile } from './_activity.js';
 
 const PRE = 'chickord/';
-export const ORDER_BREEDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', cock: 'কক', color: 'কালার', classic: 'সোনালী ক্লাসিক', hybrid: 'সোনালী হাইব্রিড' }; // = ORB in app-src/order.js and the admin panel
+export const ORDER_BREEDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', cock: 'কক', color: 'কালার', classic: 'সোনালী ক্লাসিক', hybrid: 'সোনালী হাইব্রিড', desi: 'দেশি' }; // = ORB in app-src/order.js and the admin panel
 const nameOf = (b) => ORDER_BREEDS[b] || (b === 'sonali' ? 'সোনালী' : 'বাচ্চা'); // plain সোনালী: only in orders from before 1 Jan 2027
 const GRADES = { A: 'এ গ্রেড', M: 'মিডিয়াম', 'B+': 'বি প্লাস' }; // = ORGR in app-src/order.js and the admin panel
 const MIN_Q = 100; const MAX_Q = 500000; const MAX_DAYS = 90; const MAX_OPEN = 5;
@@ -31,7 +31,6 @@ const isDay = (d) => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && !N
 const own = (gid) => pubId(gid).slice(2);
 const idOf = (path) => path.slice(PRE.length, -5).replace('/o-', '-');
 const pathOf = (id) => { const m = /^([a-f0-9]{16})-([a-f0-9]{16})$/.exec(String(id || '')); return m ? `${PRE}${m[1]}/o-${m[2]}.json` : ''; };
-const COMPANIES = ['কাজী', 'আকিজ']; // = ORCO in app-src/order.js (owner, 2 Jan 2027); older orders may carry any typed name
 const lines = (items) => items.map((x) => `${nameOf(x.b)} ${bn(x.q)} পিস${x.g || x.c ? ` (${[GRADES[x.g], x.c].filter(Boolean).join(', ')})` : ''}`).join(', ');
 const row = (r) => { const { items, day, n, ph, dt, ad, note, st, t } = r.data; return { id: idOf(r.path), items, day, n, ph, dt, ad, note, st, t }; };
 const byNew = (a, b) => b.t - a.t;
@@ -54,7 +53,7 @@ async function create(req, res, b) {
   const few = items.find((x) => !Number.isInteger(x.q) || x.q < MIN_Q || x.q > MAX_Q);
   if (few) return bad(few.q > MAX_Q ? `${ORDER_BREEDS[few.b]}: পরিমাণ ঠিক করে লিখুন` : `${ORDER_BREEDS[few.b]}: কমপক্ষে ${bn(MIN_Q)} পিস অর্ডার দিতে হবে`);
   const noG = items.find((x) => !Object.hasOwn(GRADES, x.g)); if (noG) return bad(`${ORDER_BREEDS[noG.b]}: কোন গ্রেড তা বেছে নিন`);
-  const noC = items.find((x) => !COMPANIES.includes(x.c)); if (noC) return bad(`${ORDER_BREEDS[noC.b]}: কোম্পানি ${COMPANIES.join(' বা ')} বেছে নিন`);
+  const noC = items.find((x) => x.c.length < 2); if (noC) return bad(`${ORDER_BREEDS[noC.b]}: কোন কোম্পানির বাচ্চা তা বেছে নিন বা লিখুন`);
   if (!isDay(b.day) || b.day <= dhakaDay() || b.day > dhakaDay(Date.now() + MAX_DAYS * 86400e3)) return bad('কত তারিখে বাচ্চা নেবেন তা বেছে নিন');
   const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
   const dt = dtOf(b.dt); if (!dt) return bad('জেলা বেছে নিন');
