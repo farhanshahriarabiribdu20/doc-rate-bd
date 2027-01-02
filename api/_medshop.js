@@ -3,7 +3,7 @@
 //   GET (public, edge cached) -> { on, items }: packages with a price, only while the admin has switched the section on
 //   POST {action:'mine'|'new'|'cancel', gid, gauth, ...}: private like the chick orders. Admin phones also get `shop` (with what is not public yet)
 //   admin &admin=1: GET -> { shop, items (orders), bans }   POST {action:'shop', on, items} | {action:'st', id, st} | {action:'del'|'ban', id} | {action:'unban', b}
-// Doc med-shop.json {on, items:[{id,n,w,b:[birds],l:[contents],s:[{c birds,p price}]}]}; orders medord/<16 of the public id>/o-<cid>.json. Prices always come from the doc, never from the phone.
+// Doc med-shop.json {on, items:[{id,n,w,b:[birds],l:[contents],r:price for 1,000 birds,m:least birds}]}; orders medord/<16 of the public id>/o-<cid>.json. Prices always come from the doc, never from the phone.
 // NO ANTIBIOTICS in a package: the Drugs and Cosmetics Act 2023 forbids their sale without a prescription (abIn() refuses them).
 import { getDoc, getDocFields, putDoc, claimDoc, readDocs, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
@@ -15,12 +15,14 @@ import { BAN, own, phMark, readBans, isBanned, withHistory } from './_orders.js'
 import { DRUGS } from '../src/data/diseases.js';
 
 const PRE = 'medord/'; const SHOP = 'med-shop.json';
-const MAX_OPEN = 3; const MAX_K = 20; const STATES = ['new', 'ok', 'done', 'no'];
+const MAX_OPEN = 3; const STATES = ['new', 'ok', 'done', 'no'];
 const bn = (n) => Number(n).toLocaleString('bn-BD');
 const byNew = (a, b) => b.t - a.t;
 // birds a package is for; the farmer picks the bird first. = MEDB in app-src/medshop.js and BIRD in MedAdminPanel.jsx
 const BIRDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', color: 'কালার', sonali: 'সোনালী', cock: 'কক', desi: 'দেশি', fayoumi: 'ফাওমি' };
-const two = () => [{ c: 500, p: 0 }, { c: 1000, p: 0 }];
+// the farmer types his number of birds (owner, 2 Jan 2027), the price follows from the price for 1,000: the same sum as medP() in app-src/medshop.js
+const priceOf = (x, n) => Math.round((x.r * n) / 1000);
+const MIN = 100; const MAX_N = 100000;
 // every bird has packages of its own, with the days of its own life (owner, 2 Jan 2027). Names and order of the first six are his. Days: BIRD_TYPES in src/utils/farmCalc.js
 // (sale day, first egg); কক like সোনালী. Drafts until the admin saves his own list: no prices, so nothing of this is public
 const KINDS = ['start', 'batch', 'fcr', 'gut', 'winter', 'shed', 'egg'];
@@ -41,23 +43,26 @@ const NAMES = {
   cock: meat('১–৬৫', '৩০–৬০'), desi: meat('১–৯০', '৪৫–৮৫'), fayoumi: hens('১–১৬০', '৪২–১৪০', '১৬০'),
 };
 const nameFor = (k, b) => NAMES[b][k] || SAME[k];
-const DRAFT = Object.keys(BIRDS).flatMap((b) => KINDS.filter((k) => nameFor(k, b)).map((k) => ({ id: `k-${k}${b}`, n: nameFor(k, b), w: '', b: [b], l: LISTS[k], s: two() })));
+const DRAFT = Object.keys(BIRDS).flatMap((b) => KINDS.filter((k) => nameFor(k, b)).map((k) => ({ id: `k-${k}${b}`, n: nameFor(k, b), w: '', b: [b], l: LISTS[k], r: 0, m: MIN })));
 // a list saved earlier the same day (v below 3: one package for several birds) is split into one per bird. Prices, contents and names he typed himself stay; what he had removed stays removed
 const WAS = { start: ['বাচ্চা আসার প্যাকেজ', SAME.start], batch: ['পুরো ব্যাচের সাপোর্ট প্যাকেজ', NAMES.broiler.batch], fcr: [NAMES.broiler.fcr], gut: [SAME.gut], winter: ['শীতের প্যাকেজ', SAME.winter], shed: ['শেড পরিষ্কারের প্যাকেজ', SAME.shed], egg: ['লেয়ারের প্যাকেজ'] };
 const WAS_W = ['০ থেকে ৭ দিনের বাচ্চার জন্য', 'বাচ্চা থেকে বিক্রি পর্যন্ত', 'শীতের সময়ের জন্য', 'দুই ব্যাচের মাঝখানে', 'ডিম পাড়া মুরগির জন্য'];
+// before the free number of birds (v below 4) a package had fixed sizes `s` [{c birds,p price}]
+const rateOf = (x) => { const l = (x.s || []).filter((y) => y.p > 0 && y.c > 0); const y = l.find((z) => z.c === 1000) || l[l.length - 1]; return { r: y ? Math.round((y.p * 1000) / y.c) : 0, m: MIN }; };
+const free = ({ s, ...x }) => ({ ...x, ...(x.r === undefined ? rateOf({ s }) : {}) });
 const split = (items, v) => {
   const old = (k) => items.find((x) => x.id === (k === 'egg' ? 'k-layer' : `k-${k}`));
   const l = DRAFT.flatMap((d) => {
     const b = d.b[0]; const k = d.id.slice(2, -b.length); const x = old(k);
     if (!x) return v ? [] : ['fcr', 'gut'].includes(k) ? [d] : []; // the first list had no weight and gut package yet
     if (k === 'egg' ? b === 'layer' && x.b?.length && !x.b.includes(b) : x.b?.length && !x.b.includes(b)) return [];
-    return [{ ...d, n: WAS[k].includes(x.n) ? d.n : x.n, w: WAS_W.includes(x.w) ? '' : x.w || '', l: x.l, s: x.s }];
+    return [{ ...d, n: WAS[k].includes(x.n) ? d.n : x.n, w: WAS_W.includes(x.w) ? '' : x.w || '', l: x.l, ...rateOf(x) }];
   });
   const std = [...KINDS.map((k) => `k-${k}`), 'k-layer'];
   return [...l, ...items.filter((x) => !std.includes(x.id)).map((x) => (x.b?.length ? x : { ...x, b: Object.keys(BIRDS) }))];
 };
-const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: d.v >= 3 ? d.items : split(d.items, d.v) } : { on: false, items: DRAFT }; };
-const priced = (items) => items.map((x) => ({ ...x, s: x.s.filter((y) => y.p > 0) })).filter((x) => x.s.length);
+const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: (d.v >= 3 ? d.items : split(d.items, d.v)).map(free) } : { on: false, items: DRAFT }; };
+const priced = (items) => items.filter((x) => x.r > 0);
 
 const norm = (s) => String(s).normalize('NFC').toLowerCase();
 const AB = [...Object.values(DRUGS).filter((d) => d.ab).flatMap((d) => [...d.n.split(' + '), ...d.b.map((b) => b.replace(/\(.*/, '').trim())]),
@@ -89,10 +94,13 @@ async function create(req, res, b) {
   if (!Object.hasOwn(BIRDS, String(b.b))) return bad('কোন মুরগির জন্য তা বেছে নিন');
   const want = Array.isArray(b.items) ? b.items : [];
   if (!want.length || want.length > 12 || new Set(want.map((x) => x?.id)).size !== want.length) return bad('কোন প্যাকেজ নেবেন তা বেছে নিন');
-  const items = want.map((x) => { const p = open.find((y) => y.id === x?.id && y.b.includes(b.b)); const s = p?.s.find((y) => y.c === Number(x.c)); return s ? { id: p.id, n: p.n, c: s.c, p: s.p, k: Number(x.k) } : null; });
+  const n = Number(b.n); if (!Number.isInteger(n) || n < 1 || n > MAX_N) return bad('কয়টা মুরগি তা ঠিক করে লিখুন');
+  // c = birds, p = the price for them; k (number of packages) is only above 1 in orders from before the free number
+  const found = want.map((x) => open.find((y) => y.id === x?.id && y.b.includes(b.b)));
   const fresh = { code: 'SHOP', shop: { on: shop.on, items: open } };
-  if (items.some((x) => !x)) return bad('প্যাকেজের তালিকা বদলেছে, আবার বেছে নিন', 409, fresh);
-  if (items.some((x) => !Number.isInteger(x.k) || x.k < 1 || x.k > MAX_K)) return bad('কয়টা প্যাকেজ লাগবে তা ঠিক করুন');
+  if (found.some((x) => !x)) return bad('প্যাকেজের তালিকা বদলেছে, আবার বেছে নিন', 409, fresh);
+  const few = found.find((x) => n < x.m); if (few) return bad(`${few.n}: কমপক্ষে ${bn(few.m)} মুরগির জন্য নিতে হবে`);
+  const items = found.map((x) => ({ id: x.id, n: x.n, c: n, p: priceOf(x, n), k: 1 }));
   const sum = items.reduce((a, x) => a + x.p * x.k, 0);
   if (sum !== Number(b.sum)) return bad('দাম বদলেছে। নতুন দাম দেখে আবার অর্ডার দিন।', 409, fresh);
   const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
@@ -120,20 +128,14 @@ function readList(raw) {
   if (!Array.isArray(raw) || raw.length > 90) return { error: 'সর্বোচ্চ ৯০টি প্যাকেজ রাখা যায়' };
   const items = [];
   for (const r of raw) {
-    const x = { id: /^k-[a-z0-9]{3,16}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 60), w: clean(r?.w, 60), b: Object.keys(BIRDS).filter((y) => Array.isArray(r?.b) && r.b.includes(y)), l: (Array.isArray(r?.l) ? r.l : []).map((y) => clean(y, 80)).filter(Boolean).slice(0, 12), s: [] };
+    const x = { id: /^k-[a-z0-9]{3,16}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 60), w: clean(r?.w, 60), b: Object.keys(BIRDS).filter((y) => Array.isArray(r?.b) && r.b.includes(y)), l: (Array.isArray(r?.l) ? r.l : []).map((y) => clean(y, 80)).filter(Boolean).slice(0, 12), r: Math.round(Number(r?.r)) || 0, m: Math.round(Number(r?.m)) || MIN };
     if (!x.id || items.some((y) => y.id === x.id)) return { error: 'আবার চেষ্টা করুন' };
     if (x.n.length < 3) return { error: 'প্যাকেজের নাম লিখুন' };
     if (!x.b.length) return { error: `${x.n}: কোন কোন মুরগির জন্য তা বেছে নিন` };
     const at = `${x.b.map((y) => BIRDS[y]).join(', ')}, ${x.n}`; // the same name stands under several birds
     if (!x.l.length) return { error: `${at}: ভেতরে কী কী আছে লিখুন` };
-    for (const y of Array.isArray(r.s) ? r.s.slice(0, 4) : []) {
-      const c = Number(y?.c); const p = Number(y?.p) || 0;
-      if (!Number.isInteger(c) || c < 10 || c > 100000) return { error: `${at}: কত মুরগির জন্য তা ঠিক করে লিখুন` };
-      if (p < 0 || p > 500000 || x.s.some((z) => z.c === c)) return { error: `${at}: মুরগির সংখ্যা ও দাম দেখে নিন` };
-      x.s.push({ c, p: Math.round(p) });
-    }
-    if (!x.s.length) return { error: `${at}: অন্তত একটা মাপ দিন` };
-    x.s.sort((a, b) => a.c - b.c);
+    if (x.r < 0 || x.r > 500000) return { error: `${at}: দাম ঠিক করে লিখুন` };
+    if (x.m < 1 || x.m > 10000) return { error: `${at}: কমপক্ষে কত মুরগি তা ঠিক করে লিখুন` };
     const ab = abIn(x); if (ab) return { error: `${at}: "${ab}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই প্যাকেজে রাখা যাবে না।` };
     items.push(x);
   }
@@ -149,7 +151,7 @@ export async function medHandler(req, res) {
     if (req.method === 'POST' && b.action === 'shop') {
       const r = readList(b.items); if (r.error) return res.status(400).json({ success: false, error: r.error });
       if (b.on && !priced(r.items).length) return res.status(400).json({ success: false, error: 'আগে অন্তত একটা প্যাকেজের দাম বসান' });
-      await putDoc(SHOP, { v: 3, on: !!b.on, items: r.items, t: Date.now() });
+      await putDoc(SHOP, { v: 4, on: !!b.on, items: r.items, t: Date.now() });
     } else if (req.method === 'POST' && b.action === 'unban') {
       await putDoc(BAN, { list: (await readBans()).filter((x) => x.i !== b.b) });
     } else if (req.method === 'POST') {
