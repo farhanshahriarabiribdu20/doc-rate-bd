@@ -5488,6 +5488,8 @@ async function chatDelDo(id){const r=await postJSON(CHAT_URL,{action:'del',id,de
  CHAT.items=CHAT.items.filter(x=>x.id!==id);PART.rchat();toast('মুছে ফেলা হয়েছে')}
 
 // Live chat: what counts as a question, and today's price under a price question (owner, 1 Jan 2027). Everything happens on the phone.
+// Nothing is shown by itself under a question any more, neither the price card nor the "অ্যাপেই দেখুন" links (owner, 2 Jan 2027: "very irritating"); true brings both back.
+const SHOW_CHAT_AUTO=false;
 const CA_W=s=>new Set(rgWords(s));
 const CA_KOTO=/^(কত|কতো|কতটা|কতটুকু|কতটুক|কতদিন|কতগুলা|কতগুলো|কতক্ষন|koto|kto|koto)$/,CA_KI=/^(কি|কিরকম|কেমন|ki|kemon)$/;
 const CA_HOW=CA_W('কিভাবে কীভাবে কিবাবে কেমনে কেমতে কোথায় কোতায় কোথা কেন kivabe kibhabe kothay keno');
@@ -5535,16 +5537,16 @@ function caRows(a){const now=dhakaDay(),o=[];
  const rep=todaysReports(),ds=a.d?summary(rep[a.d]):{},al=adm.size?{}:summary(Object.values(rep).flat());
  for(const k of fs){if(ds[k])o.push([FIELD[k]+'|'+a.d,ds[k].v,u,ds[k].n]);if(al[k]&&al[k].n>=3)o.push([FIELD[k]+'|সারা দেশ',al[k].v,u,al[k].n])}
  return o}
-function caCard(m){const a=caRate(m);if(!a||a.age||m.pending)return '';const r=caRows(a),off=a.kind==='chick'&&docOff();
+function caCard(m){if(!SHOW_CHAT_AUTO)return '';const a=caRate(m);if(!a||a.age||m.pending)return '';const r=caRows(a),off=a.kind==='chick'&&docOff();
  if(!r.length&&!off)return ''; // no price of today: nothing at all (owner, 2 Jan 2027: the "not yet" box was irritating)
  const t=a.kind==='chick'?(a.bird?CA_NM[a.bird]+' ':'')+'বাচ্চা':a.kind==='egg'?'ডিম':a.bird?CA_NM[a.bird]+' (রেডি)':'রেডি মুরগি';
  return `<div class="caBox"><div class="caHd">আজকের দর · ${t}</div>${r.length?r.map(x=>`<div class="caRw"><span>${esc(x[0].split('|')[0])}${x[0].includes('|')?`<small>${esc(x[0].split('|')[1])}${x[3]?' · '+bn(x[3])+' জনের দেওয়া':''}</small>`:''}</span><b>৳${fmt(Math.round(x[1]*100)/100)}<small>/${x[2]}</small></b></div>`).join(''):'<div class="caNo">আজ বাচ্চার দর নেই</div>'}${r.length&&a.kind!=='egg'?`<button class="caGo" data-act="caGo" data-id="${a.kind==='chick'?'doc':'ready'}">সব দর দেখুন ›</button>`:''}</div>`}
 A.caGo=e=>go('rates',e.dataset.id);
 // a price question is settled when today's price stands under it; one of an earlier day needs no answer any more
-const caDone=m=>{const a=caRate(m);return !!a&&(a.age>0||caRows(a).length>0)};
+const caDone=m=>{const a=caRate(m);return !!a&&(a.age>0||SHOW_CHAT_AUTO&&caRows(a).length>0)};
 // the prices are read only when today's list holds such a question, again after 3 minutes (edge copies, no writes)
 let caAt=0;
-function caLoad(){const ks=new Set(CHAT.items.flatMap(m=>{const a=caRate(m);return a&&!a.age?caNeeds(a):[]}));if(!ks.size)return;
+function caLoad(){if(!SHOW_CHAT_AUTO)return;const ks=new Set(CHAT.items.flatMap(m=>{const a=caRate(m);return a&&!a.age?caNeeds(a):[]}));if(!ks.size)return;
  const old=Date.now()-caAt>180000;if(old)caAt=Date.now();ks.forEach(k=>{const n=NET[k];if(!n.at||(n.state==='fail'&&Date.now()-n.at>30000)||(old&&Date.now()-n.at>60000))need(k,{force:true,quiet:true})})}
 // ---- help that is already in the app, under a question that is not about today's price (owner, 1 Jan 2027): the signs to compare, the disease, the
 // guide chapter or the book. Only links; nothing is claimed in the chat itself. Each rule: [key, one of these words, and one of these, ...]; "=" = the exact word
@@ -5578,7 +5580,7 @@ function chLink(x,k){const [t,v]=[x.slice(0,2),x.slice(3)],b=k||fdMyBird();
  if(t==='pg')return v==='order'?['chick','বাচ্চা অর্ডার দিন','']:['feed','ফিডের দাম',''];
  if(t==='bk')return BKS[v]&&['books',BKS[v].t,'বই'];
  const c=gbChapters(b).find(y=>y[0]===v);return c&&[c[1],`${GB_LAB[b]}: ${c[2]}`,'পালন গাইড']}
-function chHelp(m){if(m.pending||m.re||m.rc||m.mod||caRate(m))return '';const {l,k}=chLinks(m.text),r=l.map(x=>[x,chLink(x,k)]).filter(x=>x[1]);
+function chHelp(m){if(!SHOW_CHAT_AUTO||m.pending||m.re||m.rc||m.mod||caRate(m))return '';const {l,k}=chLinks(m.text),r=l.map(x=>[x,chLink(x,k)]).filter(x=>x[1]);
  return r.length?`<div class="caBox chBox"><div class="caHd">অ্যাপেই দেখুন</div>${r.map(([x,y])=>`<button class="chRw" data-act="chOpen" data-x="${esc(x)}" data-k="${k}">${img(IMG[y[0]]?y[0]:'book')}<span><b>${esc(y[1])}</b>${y[2]?`<small>${esc(y[2])}</small>`:''}</span><i class="chev">›</i></button>`).join('')}</div>`:''}
 A.chOpen=e=>{const x=e.dataset.x,t=x.slice(0,2),v=x.slice(3),k=GB_LAB[e.dataset.k]?e.dataset.k:'',b=k||fdMyBird();
  if(t==='sx'){const i=k?HBIRDS.findIndex(y=>y[1]===k):-1;if(i>=0)health.bird=i;health.sel=new Set(v.split(','));health.ai=null;hqReset();health.aiSel=[];health.shown=false;health.open='';return go('health')}
