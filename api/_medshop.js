@@ -91,7 +91,10 @@ const AB = [...Object.values(DRUGS).filter((d) => d.ab).flatMap((d) => [...d.n.s
   'অ্যান্টিবায়োটিক', 'এন্টিবায়োটিক', 'antibiotic', 'কলিস্টিন', 'colistin', 'অ্যাজিথ্রো', 'এজিথ্রো', 'azithro', 'সিপ্রো', 'cipro', 'এনরো', 'enro', 'ফসফোমাইসিন', 'fosfomycin', 'জেন্টামাইসিন', 'gentamicin', 'অক্সিটেট্রা', 'oxytetra', 'টেট্রাসাইক্লিন', 'tetracycline', 'doxycycline', 'amoxicillin', 'tylosin', 'tiamulin', 'tilmicosin', 'florfenicol', 'neomycin', 'lincomycin', 'erythromycin', 'levofloxacin', 'লেভোফ্লক্সাসিন',
   'flox', 'ফ্লক্স', 'mycin', 'মাইসিন', 'সাইক্লিন', 'cycline', 'সিলিন', 'cillin', 'সালফাড', 'সালফাক', 'sulphad', 'sulfad', 'sulphac', 'sulfac', 'sulpha-', 'renamox', 'রেনামক্স', 'renamycin', 'রেনামাইসিন', 'enrocin', 'এনরোসিন', 'renaflor', 'রেনাফ্লোর',
   'gentaren', 'জেন্টারেন', 'neoren', 'নিওরেন', 'lincoren', 'লিনকোরেন', 'renagard', 'রেনাগার্ড', 'mycostop', 'মাইকোস্টপ', 'tilmisin', 'টিলমিসিন', 'renatrim', 'রেনাট্রিম', 'micronid', 'মাইক্রোনিড', 'sultrik', 'সালট্রিক', 'renaquine', 'রেনাকুইন', 'doxivet', 'ডক্সিভেট'].map(norm);
-const isAb = (n) => { const t = norm(n || ''); return AB.some((w) => w.length > 3 && t.includes(w)); };
+// spelled in another way, or with spaces and signs between the letters: compared once more with the letters only
+const bare = (s) => norm(s).replace(/[^\p{L}\p{M}]/gu, '');
+const AB2 = [...AB.filter((w) => !w.endsWith('-')).map(bare), 'amox', 'namox', 'মক্স', 'মোক্স', 'মকস', 'মোকস', 'এমক্সি', 'অ্যামক্সি'];
+const isAb = (n) => { const t = norm(n || ''); const u = bare(n || ''); return AB.some((w) => w.length > 3 && t.includes(w)) || AB2.some((w) => w.length > 3 && u.includes(w)); };
 /** The name that holds an antibiotic, or undefined. */
 const abIn = (x) => [...x.l.map((y) => y.n), x.n, x.w].find(isAb);
 const abMed = (d) => [d.n, d.u, d.w].some(isAb);

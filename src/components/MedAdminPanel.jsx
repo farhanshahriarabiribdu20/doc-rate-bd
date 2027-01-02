@@ -54,6 +54,17 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
   const named = (x) => x.l.filter((y) => y.m || y.n);
   const left = (x) => named(x).filter((y) => !priceOf(y) || !Number(y.c)).length;
   const ready = (x) => named(x).length > 0 && !left(x);
+  // what keeps a package away from the farmers, in words
+  const why = (x) => {
+    const l = named(x);
+    if (!l.length) return ['কোনো ওষুধ বাছা হয়নি'];
+    const name = (y) => { const d = form.meds.find((z) => z.id === y.m); return d ? label(d) : y.n; };
+    const part = (t, f) => { const g = l.filter(f).map(name); return g.length ? [`${t}: ${g.join(', ')}`] : []; };
+    const has = (y) => form.meds.some((d) => d.id === y.m);
+    return [...part('তালিকা থেকে বেছে দিন', (y) => !has(y)), ...part('ওষুধের তালিকায় দাম নেই', (y) => has(y) && !priceOf(y)), ...part('কয়টা মুরগির জন্য তা লেখা নেই', (y) => has(y) && !Number(y.c))];
+  };
+  const mineP = packs.filter((x) => x.b.some((k) => OPEN.includes(k)));
+  const hidden = mineP.filter((x) => !ready(x)).length;
   const total = (x, n) => named(x).reduce((a, y) => a + Math.ceil(n / y.c) * priceOf(y), 0); // = priceOf() in api/_medshop.js
   const upload = async (image, d) => { const r = await medAdmin(adminKey, { action: 'img', image, id: d.id, old: d.img }); if (r.img) showToast(r.saved ? '✅ ছবি বসেছে' : 'ছবি উঠেছে, এবার নাম ও দাম দিয়ে সেভ করুন'); return r.img ? { img: r.img } : { error: r.error || 'ছবি ওঠেনি, আবার চেষ্টা করুন' }; };
   // the same medicines for the same kind of package of every other bird
@@ -115,7 +126,9 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
             <p className="text-sm font-black text-slate-800">{on ? 'অ্যাপে সবাই দেখছে' : 'এখন শুধু আপনি দেখছেন'}</p>
             <button type="button" disabled={!!busy} onClick={() => save(!on)} className={`${btn} ${on ? '' : '!bg-emerald-600 !text-white !border-emerald-600'}`}>{on ? 'বন্ধ করুন' : 'সবার জন্য চালু করুন'}</button>
           </div>
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">{[['meds', `ওষুধের তালিকা (${bn(form.meds.length)})`], ['packs', 'প্যাকেজ']].map(([k, t]) => <button key={k} type="button" aria-pressed={part === k} onClick={() => setPart(k)} className={`min-h-11 rounded-lg text-sm font-black cursor-pointer ${part === k ? 'bg-emerald-700 text-white' : 'text-slate-700'}`}>{t}</button>)}</div>
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">{[['meds', `ওষুধের তালিকা (${bn(form.meds.length)})`], ['packs', `প্যাকেজ (${bn(mineP.length - hidden)}/${bn(mineP.length)})`]].map(([k, t]) => <button key={k} type="button" aria-pressed={part === k} onClick={() => setPart(k)} className={`min-h-11 rounded-lg text-sm font-black cursor-pointer ${part === k ? 'bg-emerald-700 text-white' : 'text-slate-700'}`}>{t}</button>)}</div>
+          {hidden > 0 && <button type="button" onClick={() => setPart('packs')} className="w-full text-left rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-black text-rose-800 cursor-pointer">{bn(hidden)}টি প্যাকেজ খামারিরা দেখছে না, তথ্য বাকি{part === 'packs' ? '' : ' ›'}</button>}
+          {!mineP.length && <button type="button" onClick={() => setPart('packs')} className="w-full text-left rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-black text-rose-800 cursor-pointer">কোনো প্যাকেজ নেই, নতুন প্যাকেজ বানান{part === 'packs' ? '' : ' ›'}</button>}
           {part === 'meds' && <MedListEditor meds={form.meds} setMeds={(fn) => setForm((f) => ({ ...f, meds: fn(f.meds) }))} upload={upload} usedIn={(id) => packs.filter((x) => x.l.some((y) => y.m === id)).map((x) => x.n)} onRemove={(id) => setForm((f) => ({ meds: f.meds.filter((d) => d.id !== id), items: f.items.map((x) => ({ ...x, l: x.l.filter((y) => y.m !== id) })) }))} />}
           {part === 'packs' && <>
           {OPEN.length === 1 && <p className="text-sm font-black text-emerald-800">{BIRD[bird]} মুরগির প্যাকেজ</p>}
@@ -125,7 +138,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
           })}</select></label>}
           {packs.map((x, i) => (x.b.includes(bird) || !x.b.length) && (
             <details key={x.id} className="rounded-2xl border border-slate-200 bg-white p-3.5">
-              <summary className="min-h-8 text-sm font-black text-slate-800 cursor-pointer">{x.n || 'নতুন প্যাকেজ'} <span className={`font-bold ${ready(x) ? 'text-emerald-700' : 'text-rose-700'}`}>· {ready(x) ? `১,০০০ মুরগি ৳${bn(total(x, 1000))}` : left(x) < named(x).length ? `${bn(left(x))}টির দাম বাকি` : 'দাম বসেনি'}</span></summary>
+              <summary className="min-h-8 text-sm font-black text-slate-800 cursor-pointer">{x.n || 'নতুন প্যাকেজ'} <span className={`font-bold ${ready(x) ? 'text-emerald-700' : 'text-rose-700'}`}>· {ready(x) ? `১,০০০ মুরগি ৳${bn(total(x, 1000))}` : 'দেখা যাচ্ছে না'}</span>{!ready(x) && why(x).map((t) => <span key={t} className="block mt-1 text-xs font-bold text-rose-700">{t}</span>)}</summary>
               <div className="space-y-2.5 mt-3">
                 <label className="block text-xs font-black text-slate-700">প্যাকেজের নাম<input className={box} maxLength={60} value={x.n} onChange={(e) => edit(i, { n: e.target.value })} /></label>
                 {OPEN.length > 1 && <div className="text-xs font-black text-slate-700">কোন কোন মুরগির জন্য<div className="flex flex-wrap gap-2 mt-1">{Object.entries(BIRD).filter(([k]) => OPEN.includes(k)).map(([k, t]) => {
@@ -141,7 +154,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
                       <button type="button" aria-label="ওষুধ বাদ দিন" className={`${btn} w-11 !px-0 shrink-0`} onClick={() => edit(i, { l: x.l.filter((_, h) => h !== j) })}><Trash2 className="w-4 h-4" /></button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 items-end">
-                      <label className="block text-xs font-black text-slate-700">১টায় কত মুরগি<input className={box} inputMode="numeric" maxLength={6} value={y.c} onChange={(e) => row(i, j, { c: en(e.target.value) })} /></label>
+                      <label className="block text-xs font-black text-slate-700">১টা কয়টা মুরগির জন্য<input className={`${box} ${Number(y.c) ? '' : '!border-rose-400 !bg-rose-50'}`} inputMode="numeric" maxLength={6} value={y.c} onChange={(e) => row(i, j, { c: en(e.target.value) })} /></label>
                       <p className={`min-h-11 flex items-center text-sm font-black ${priceOf(y) ? 'text-emerald-700' : 'text-rose-700'}`}>{priceOf(y) ? `১টার দাম ৳${bn(priceOf(y))}` : y.m ? 'তালিকায় দাম বসান' : ''}</p>
                     </div>
                   </div>
