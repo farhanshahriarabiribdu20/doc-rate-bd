@@ -2,7 +2,7 @@ import { normalizeGrade } from '../data/grades';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X, Lock, ShieldCheck, Plus, Trash2, Download, Upload, RotateCcw, Check, Settings,
-  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3, PlaySquare, HelpCircle, ShoppingCart
+  Bird, Phone, MessageSquareText, CloudUpload, LogOut, ChevronDown, ChevronUp, CalendarClock, Egg, AlertTriangle, ClipboardPaste, Undo2, History, Megaphone, Eye, EyeOff, FileSpreadsheet, Inbox, ImagePlus, Store, Wheat, BellRing, BookOpen, BarChart3, PlaySquare, HelpCircle, Pill, ShoppingCart
 } from 'lucide-react';
 import WhatsAppPastePanel from './WhatsAppPastePanel';
 import VersionHistoryPanel from './VersionHistoryPanel';
@@ -18,7 +18,8 @@ import PicCommentsCard from './PicCommentsCard';
 import VideosAdminPanel from './VideosAdminPanel';
 import QuizAdminPanel from './QuizAdminPanel';
 import OrdersAdminPanel from './OrdersAdminPanel';
-import { ordersAdmin } from '../services/api';
+import MedAdminPanel from './MedAdminPanel';
+import { ordersAdmin, medAdmin } from '../services/api';
 import BooksAdminPanel from './BooksAdminPanel';
 import FeedAdminPanel from './FeedAdminPanel';
 import { fetchFeeds } from '../services/feed';
@@ -118,10 +119,12 @@ function AdminModalContent({
   const [needCode, setNeedCode] = useState(false);
 
   const [newOrders, setNewOrders] = useState(0);
+  const [newMed, setNewMed] = useState(0);
+  const countMed = (items) => setNewMed(items.filter((o) => o.st === 'new').length);
   const countOrders = (items) => setNewOrders(items.filter((o) => o.st === 'new').length);
   // the app opens the orders directly from a notification: /fn-admin.html#orders (app-src/admin.js)
-  const wantsOrders = () => appMode && window.location.hash.startsWith('#orders');
-  const [activeTab, setActiveTab] = useState(() => (wantsOrders() ? 'orders' : HOME_TAB)); // 'doc' | 'ready' | 'submissions' | 'feedback' | 'settings'
+  const wantsTab = () => (appMode && (/^#(orders|med)\d/.exec(window.location.hash) || [])[1]) || '';
+  const [activeTab, setActiveTab] = useState(() => wantsTab() || HOME_TAB); // 'doc' | 'ready' | 'submissions' | 'feedback' | 'settings'
   const [toast, setToast] = useState({ msg: '', type: 'ok' });
   const [publishing, setPublishing] = useState(false);
 
@@ -233,8 +236,9 @@ function AdminModalContent({
   }, [adminKey, logout, showToast]);
 
   useEffect(() => { if (adminKey) ordersAdmin(adminKey).then((r) => r.data && countOrders(r.data.items)); }, [adminKey]);
+  useEffect(() => { if (adminKey) medAdmin(adminKey).then((r) => r.data && countMed(r.data.items)); }, [adminKey]);
   useEffect(() => {
-    const f = () => { if (wantsOrders()) setActiveTab('orders'); };
+    const f = () => { if (wantsTab()) setActiveTab(wantsTab()); };
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -839,6 +843,7 @@ function AdminModalContent({
               ...(SHOW_RATE_TABS ? [{ id: 'doc', icon: Bird, t: 'বাচ্চার দর (DOC)' }, { id: 'ready', icon: Egg, t: 'রেডি মুরগি ও ডিম' }] : []),
               { id: 'submissions', icon: Inbox, t: 'ইউজার রেট', n: subs.length },
               { id: 'orders', icon: ShoppingCart, t: 'বাচ্চার অর্ডার', n: newOrders },
+              { id: 'med', icon: Pill, t: 'মেডিসিন ও প্যাকেজ', n: newMed },
               { id: 'notify', icon: BellRing, t: 'নোটিফিকেশন পাঠান' },
               { id: 'quiz', icon: HelpCircle, t: 'আজকের প্রশ্ন' },
               { id: 'gallery', icon: ImagePlus, t: 'রেট চার্ট ও ছবি' },
@@ -1147,6 +1152,7 @@ function AdminModalContent({
             )}
 
             {activeTab === 'orders' && <OrdersAdminPanel adminKey={adminKey} showToast={showToast} onItems={countOrders} />}
+            {activeTab === 'med' && <MedAdminPanel adminKey={adminKey} showToast={showToast} onItems={countMed} />}
             {activeTab === 'quiz' && <QuizAdminPanel adminKey={adminKey} showToast={showToast} />}
             {activeTab === 'videos' && <VideosAdminPanel adminKey={adminKey} showToast={showToast} />}
 

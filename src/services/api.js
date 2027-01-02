@@ -573,6 +573,15 @@ export async function ordersAdmin(key, body) {
   } catch { return { data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
+/** Medicine packages and their orders: no body = all, {action:'shop', on, items} | {action:'st'|'del'|'ban'|'unban', id, st} (api/_medshop.js). */
+export async function medAdmin(key, body) {
+  try {
+    const res = await fetch(`/api/gallery?med=1&admin=1&t=${Date.now()}`, body ? { method: 'POST', headers: adminHeaders(key), body: JSON.stringify(body) } : { headers: adminHeaders(key), cache: 'no-store' });
+    const d = await json(res);
+    return { data: res.ok && d?.success === true && Array.isArray(d.items) && d.shop ? d : null, error: d?.error || '' };
+  } catch { return { data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
 /** Today's ready-bird / egg country price typed by the admin: { r, p, d, t } or null. */
 export async function fetchReadyQuick() {
   try {

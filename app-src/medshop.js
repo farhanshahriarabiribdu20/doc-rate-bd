@@ -1,0 +1,48 @@
+// ---------- মেডিসিন প্যাকেজ (owner, 2 Jan 2027: third tab of the chick card on Home) ----------
+// Packages by bird / age / number of birds, written by the admin (api/_medshop.js); the order is private, like the chick orders. While the section is off only an admin phone sees it.
+// No antibiotics and no doses here.
+const medPick=l=>arr(l).filter(x=>/^k-[a-z0-9]{3,12}$/.test(x&&x.id||'')).map(x=>({id:x.id,n:txt(x.n,50),w:txt(x.w,60),l:(Array.isArray(x.l)?x.l:[]).map(y=>txt(y,80)).filter(Boolean),s:arr(x.s).map(y=>({c:pos(y.c),p:pos(y.p)})).filter(y=>y.c)})).filter(x=>x.n&&x.s.length);
+SRC.med={u:'/api/gallery?med=1',pick:j=>({on:j.on===true,items:j.on===true?medPick(j.items):[]})};NET.med={data:null,state:'idle',at:0};
+{const w=WATCH.home;WATCH.home=()=>[...w(),'med'];EVERY.med=600000}
+{const p=LOAD.home;LOAD.home=()=>{p&&p();need('med',{quiet:true})}}
+const MO={d:null,list:null,busy:false,adm:null,at:0,home:''};
+const medOff=()=>!(NET.med.data&&NET.med.data.on);
+const medL=()=>medOff()?(admOn()&&MO.adm)||[]:NET.med.data.items;
+const medS=x=>x.s.filter(s=>s.p);
+const medHome=()=>{const l=medL();return `${medOff()?'<p class="ormin">এখন শুধু আপনি দেখছেন। অ্যাডমিন প্যানেলে দাম বসিয়ে চালু করলে সবাই দেখবে।</p>':''}<select id="hmed" data-change="hmed" aria-label="কোন প্যাকেজ নেবেন"><option value="">কোন প্যাকেজ নেবেন?</option>${l.map(x=>`<option value="${x.id}" ${MO.home===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select><button class="btn gold" data-act="medHome">অর্ডার দিন</button>`};
+// an admin phone asks for the list that is not public yet
+{const p0=PART.home;PART.home=()=>{p0();if(admOn()&&medOff()&&NET.med.state==='ok'&&Date.now()-MO.at>60000){MO.at=Date.now();medCall({action:'mine'}).then(()=>{if(view==='home'&&!['hob','hmed'].includes((document.activeElement||{}).id))fill('#homeChick',chHome())})}}}
+const medBlank=()=>{const o=orBlank();return {cid:o.cid,sel:{},ph:o.ph,dt:o.dt,ad:o.ad,note:''}};
+const medSel=()=>medL().filter(x=>MO.d.sel[x.id]).map(x=>{const v=MO.d.sel[x.id],s=x.s.find(y=>y.c===v.c&&y.p);return s?{id:x.id,c:s.c,k:v.k,p:s.p}:null}).filter(Boolean);
+const medSumN=()=>medSel().reduce((a,x)=>a+x.p*x.k,0);
+const medRows=()=>medL().map(x=>{const v=MO.d.sel[x.id];return `<div class="card medbox${v?' on':''}"><div class="medt">${img('pill')}<span><b>${esc(x.n)}</b>${x.w?`<small>${esc(x.w)}</small>`:''}</span></div><ul class="medl">${x.l.map(y=>`<li>${esc(y)}</li>`).join('')}</ul><div class="medsz" role="group" aria-label="${esc(x.n)}: কত মুরগির জন্য">${x.s.map(s=>`<button class="${v&&v.c===s.c?'on':''}" data-act="medPick" data-id="${x.id}" data-c="${s.c}" aria-pressed="${!!v&&v.c===s.c}" ${s.p?'':'disabled'}>${fmt(s.c)} মুরগির জন্য<b>${s.p?'৳ '+fmt(s.p):'দাম বসেনি'}</b></button>`).join('')}</div>${v?`<div class="medk"><span>কয়টা প্যাকেজ?</span><button data-act="medK" data-id="${x.id}" data-n="-1" aria-label="একটা কমান">−</button><b>${bn(v.k)}</b><button data-act="medK" data-id="${x.id}" data-n="1" aria-label="একটা বাড়ান">+</button></div>`:''}</div>`}).join('');
+const medTotal=()=>{const n=medSumN();return n?`<span>মোট দাম</span><b>৳ ${fmt(n)}</b>`:''};
+const medCard=o=>{const s=ORST[o.st]||ORST.new;return `<div class="card orc"><div class="lrow"><b>${dayClock(o.t)}</b><em class="orst ${s[1]}">${s[0]}</em></div>${o.items.map(x=>`<div class="orit">${img('pill')}<span>${esc(x.n)}<small>${fmt(x.c)} মুরগির জন্য${x.k>1?` · ${bn(x.k)}টি`:''}</small></span><b>৳ ${fmt(x.p*x.k)}</b></div>`).join('')}${o.items.length>1?`<small>মোট ৳ ${fmt(o.sum)}</small>`:''}<small>${esc([o.ad,o.dt].filter(Boolean).join(', '))}</small>${o.st==='new'?`<button class="see orx" data-act="medCancel" data-id="${o.id}">অর্ডার বাতিল করুন</button>`:''}</div>`};
+const medMine=()=>MO.list&&MO.list.length?`<h2>আমার অর্ডার</h2>${MO.list.slice(0,30).map(medCard).join('')}`:'';
+const medForm=()=>{const d=MO.d;return `<div class="card"><div class="grid2"><div><label for="o-dt" style="margin-top:0">জেলা *</label><select id="o-dt" data-change="mdf" data-k="dt">${districtOptions(d.dt,'জেলা বেছে নিন')}</select></div><div><label for="o-ph" style="margin-top:0">মোবাইল নম্বর *</label><input id="o-ph" type="tel" maxlength="20" data-input="mdf" data-k="ph" value="${esc(d.ph)}" placeholder="01XXXXXXXXX"></div></div>
+ <label for="o-ad">এলাকা বা খামারের ঠিকানা *</label><input id="o-ad" maxlength="100" data-input="mdf" data-k="ad" value="${esc(d.ad)}" placeholder="থানা, বাজার বা গ্রাম">
+ <label for="o-note">আর কিছু বলার থাকলে</label><textarea id="o-note" class="plain" maxlength="300" data-input="mdf" data-k="note">${esc(d.note)}</textarea></div>
+ <p class="ornote">মুরগি অসুস্থ হলে আগে পশু চিকিৎসক দেখান। এগুলো রোগের চিকিৎসা নয়।</p><div class="card medsum" id="medsum">${medTotal()}</div><div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="medSend" id="go">অর্ডার দিন</button>`};
+const medKey=()=>medL().length?'y':NET.med.state;
+V.medo=()=>{if(!MO.d)MO.d=medBlank();MO.key=medKey();const l=medL();return head('মেডিসিন প্যাকেজ','pill','home')+`<main>${l.length?`<div id="medrows" class="stack">${medRows()}</div>${medForm()}`:NET.med.state==='ok'?empty('pill','এখন কোনো প্যাকেজ নেই'):status('med','প্যাকেজ')}<div id="medmine" class="stack">${medMine()}</div></main>`};
+// only what the farmer does not type in is painted again; the list arriving late draws the whole screen once
+PART.medo=()=>{if(!MO.d)return;if(MO.key!==medKey())return render();if($('#medrows')){fill('#medrows',medRows());fill('#medsum',medTotal())}fill('#medmine',medMine())};
+async function medCall(b){const a=dmAuth();if(!a)return {ok:false,error:'আগে প্রোফাইলে লগইন করুন'};const r=await postJSON('/api/gallery?med=1',{...b,gid:a.id,gauth:a.auth},20000);
+ if(r.ok&&Array.isArray(r.items))MO.list=r.items.filter(o=>o&&Array.isArray(o.items));if(r.shop){if(r.code==='SHOP'&&!medOff())NET.med.data={on:r.shop.on===true,items:medPick(r.shop.items)};else if(r.code!=='SHOP')MO.adm=medPick(r.shop.items)}return r}
+LOAD.medo=async()=>{need('med');if(!dmAuth())return;const had=medL().length;await medCall({action:'mine'});if(view!=='medo')return;if(!had!==!medL().length)render();else fill('#medmine',medMine())};
+Object.assign(INPUT,{mdf(el){if(MO.d)MO.d[el.dataset.k]=el.value}});
+Object.assign(CHANGE,{hmed(el){MO.home=el.value;el.blur()},mdf(el){if(MO.d)MO.d[el.dataset.k]=el.value}});
+Object.assign(A,{
+ medHome(){if(!orIn())return;const x=medL().find(y=>y.id===MO.home);MO.home='';if(!MO.d)MO.d=medBlank();if(x&&!MO.d.sel[x.id]&&medS(x)[0])MO.d.sel[x.id]={c:medS(x)[0].c,k:1};go('medo');if(x){const i=medL().indexOf(x),e=$('#medrows')?.children[i];if(e&&i)e.scrollIntoView({block:'center'})}},
+ medMine(){if(!orIn())return;go('medo');medCall({action:'mine'}).then(r=>{if(view!=='medo')return;fill('#medmine',medMine());if(r.ok&&!MO.list.length)toast('এখনো কোনো অর্ডার দেননি');const m=$('#medmine');if(m&&m.firstChild)m.scrollIntoView({block:'start'})})},
+ medPick(e){const s=MO.d.sel,id=e.dataset.id,c=Number(e.dataset.c);if(s[id]&&s[id].c===c)delete s[id];else s[id]={c,k:s[id]?s[id].k:1};PART.medo()},
+ medK(e){const v=MO.d.sel[e.dataset.id];if(!v)return;v.k+=Number(e.dataset.n);if(v.k<1)delete MO.d.sel[e.dataset.id];else if(v.k>20)v.k=20;PART.medo()},
+ medCancel(e){const id=e.dataset.id;if(confirmKey!=='md'+id)return askYesNo('md'+id,{title:'অর্ডার বাতিল করবেন?',text:'এই অর্ডারটি আর পাঠানো হবে না।',yes:'বাতিল করুন',no:'না, থাকুন',danger:true},()=>A.medCancel(e));confirmKey=null;
+  medCall({action:'cancel',id}).then(r=>{if(view==='medo')fill('#medmine',medMine());toast(r.ok?'অর্ডার বাতিল হয়েছে':r.error||'বাতিল হয়নি, আবার চেষ্টা করুন')})},
+ async medSend(){if(MO.busy)return;const d=MO.d;if(!orIn())return;const l=medSel();if(!l.length)throw 'কোন প্যাকেজ নেবেন তা বেছে নিন';
+  if(!d.dt)throw 'জেলা বেছে নিন';const ph=phAny(d.ph);if(!ph)throw 'সঠিক মোবাইল নম্বর দিন';if(d.ad.trim().length<2)throw 'এলাকা বা ঠিকানা লিখুন';
+  MO.busy=true;const b=$('#go');b.disabled=true;b.textContent='পাঠানো হচ্ছে…';$('#err').hidden=true;
+  const r=await medCall({action:'new',cid:d.cid,items:l.map(x=>({id:x.id,c:x.c,k:x.k})),sum:medSumN(),ph,dt:d.dt,ad:d.ad,note:d.note});MO.busy=false;
+  if(r.ok){keep('fn_order_ad',d.ad.trim());MO.d=null;if(view==='medo'){render();$('#medmine').scrollIntoView({block:'start'})}toast('অর্ডার পাওয়া গেছে, আমরা ফোন করব');return}
+  const m=r.error||'অর্ডার গেছে কি না বোঝা যায়নি। আবার চাপুন, একই অর্ডার দুবার হবে না।';if(view!=='medo')return toast(m);if(r.code==='SHOP')render();const g=$('#go');if(g){g.disabled=false;g.textContent='অর্ডার দিন';showError(m)}else toast(m)}
+});

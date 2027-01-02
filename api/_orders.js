@@ -17,18 +17,18 @@ const nameOf = (b) => ORDER_BREEDS[b] || (b === 'sonali' ? 'সোনালী' 
 const GRADES = { A: 'এ গ্রেড', M: 'মিডিয়াম', 'B+': 'বি প্লাস' }; // = ORGR in app-src/order.js and the admin panel
 const MIN_Q = 100; const MAX_Q = 500000; const MAX_DAYS = 90; const MAX_OPEN = 5;
 // against fake orders (owner, 31 Dec 2026): until the first delivery one open order (no limit on its pieces)
-const BAN = 'chickord-ban.json'; // { list: [{ i: 16 of the public profile id, p: one-way mark of the number, n, e: last 2 digits, t }] }; the number itself is not kept
-const phMark = (ph) => createHash('sha256').update(`fn-ord-ph:${ph}`).digest('hex').slice(0, 24);
-const readBans = async () => { const d = await getDoc(BAN); return Array.isArray(d?.list) ? d.list : []; };
+export const BAN = 'chickord-ban.json'; // { list: [{ i: 16 of the public profile id, p: one-way mark of the number, n, e: last 2 digits, t }] }; the number itself is not kept
+export const phMark = (ph) => createHash('sha256').update(`fn-ord-ph:${ph}`).digest('hex').slice(0, 24);
+export const readBans = async () => { const d = await getDoc(BAN); return Array.isArray(d?.list) ? d.list : []; };
 // the number alone blocks only people who never took a delivery: somebody may have typed a real customer's number into a fake order
-const isBanned = (bans, i, ph, served) => bans.some((x) => x.i === i || (!served && x.p === phMark(ph)));
+export const isBanned = (bans, i, ph, served) => bans.some((x) => x.i === i || (!served && x.p === phMark(ph)));
 const total = (o) => o.items.reduce((s, x) => s + x.q, 0);
 const STATES = ['new', 'ok', 'done', 'no'];
 const bn = (n) => Number(n).toLocaleString('bn-BD');
 const dhakaDay = (ms = Date.now()) => new Date(ms + 6 * 3600e3).toISOString().slice(0, 10);
 const dayText = (d) => new Date(`${d}T12:00:00+06:00`).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
 const isDay = (d) => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
-const own = (gid) => pubId(gid).slice(2);
+export const own = (gid) => pubId(gid).slice(2);
 const idOf = (path) => path.slice(PRE.length, -5).replace('/o-', '-');
 const pathOf = (id) => { const m = /^([a-f0-9]{16})-([a-f0-9]{16})$/.exec(String(id || '')); return m ? `${PRE}${m[1]}/o-${m[2]}.json` : ''; };
 const lines = (items) => items.map((x) => `${nameOf(x.b)} ${bn(x.q)} পিস${x.g || x.c ? ` (${[GRADES[x.g], x.c].filter(Boolean).join(', ')})` : ''}`).join(', ');
@@ -75,17 +75,15 @@ async function create(req, res, b) {
   return res.status(200).json({ success: true, items: mine });
 }
 
-/** Every order with what is known about the buyer: `h` {done, no, max pieces delivered}, `pc` = profile made at, `fl` = reasons to look twice, `bl` = blocked. */
-async function adminList() {
-  const [rows, bans] = await Promise.all([readDocs(PRE, 2000), readBans()]);
-  const list = rows.filter((r) => r.data).map((r) => ({ ...row(r), pc: Number(r.data.pc) || 0 }));
+/** What is known about each buyer, also used for the medicine orders (api/_medshop.js). `total` = the size of one order. */
+export function withHistory(list, bans, total) {
   const who = {}; const phones = {};
   for (const o of list) {
     const i = o.id.slice(0, 16); const w = (who[i] ||= { done: 0, no: 0, max: 0 });
     if (o.st === 'done') { w.done += 1; w.max = Math.max(w.max, total(o)); } else if (o.st === 'no') w.no += 1;
     (phones[o.ph] ||= new Set()).add(i);
   }
-  const items = list.map((o) => {
+  return list.map((o) => {
     const i = o.id.slice(0, 16); const h = who[i]; const fl = [];
     if (phones[o.ph].size > 1) fl.push(`একই নম্বর ${bn(phones[o.ph].size)}টি প্রোফাইলে`);
     if (h.no >= 2 && h.no > h.done) fl.push(`আগে ${bn(h.no)}টি অর্ডার বাতিল`);
@@ -93,7 +91,12 @@ async function adminList() {
     if (o.pc && o.t - o.pc < 86400e3) fl.push('প্রোফাইল খোলার দিনই অর্ডার');
     return { ...o, h, fl, bl: isBanned(bans, i, o.ph, h.done > 0) };
   });
-  return { success: true, enabled: true, today: dhakaDay(), items: items.sort(byNew), bans: bans.map(({ i, n, e, t }) => ({ i, n, e, t })) };
+}
+/** Every order with what is known about the buyer: `h` {done, no, max pieces delivered}, `pc` = profile made at, `fl` = reasons to look twice, `bl` = blocked. */
+async function adminList() {
+  const [rows, bans] = await Promise.all([readDocs(PRE, 2000), readBans()]);
+  const list = rows.filter((r) => r.data).map((r) => ({ ...row(r), pc: Number(r.data.pc) || 0 }));
+  return { success: true, enabled: true, today: dhakaDay(), items: withHistory(list, bans, total).sort(byNew), bans: bans.map(({ i, n, e, t }) => ({ i, n, e, t })) };
 }
 
 export async function ordersHandler(req, res) {

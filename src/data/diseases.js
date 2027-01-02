@@ -352,7 +352,7 @@ const NEW_DISEASES = [
 // ---- medicines (owner, 2 Jan 2027: under each disease the medicines that are sold in Bangladesh) ----
 // Names only, never a dose. Brands: Bangladesh National Veterinary Formulary 2023 (DGDA), MedEx, Square, Opsonin, ACI, Arogga (read 2 Jan 2027).
 // ab = antibiotic, egg = not for hens whose eggs are eaten, w = warning. Colistin, azithromycin and fosfomycin are BANNED for animals by DGDA; furazolidone is not allowed either: never add them.
-const DRUGS = {
+export const DRUGS = {
   amox: { n: 'অ্যামোক্সিসিলিন', ab: 1, b: ['Moxacil-Vet (Square)', 'Moxilin Vet DS (ACME)', 'Fimox Vet (Popular)'] },
   dox: { n: 'ডক্সিসাইক্লিন', ab: 1, egg: 1, b: ['Doxacil-Vet (Square)', 'Doxy-A Vet (ACME)', 'Doxivet (Renata)'] },
   tylo: { n: 'টাইলোসিন', ab: 1, egg: 1, b: ['Tam-Vet (Square)', 'Tylovet (ACME)', 'Tylorest Vet (Incepta)'] },
