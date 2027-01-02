@@ -23,6 +23,7 @@ import { later, notifyMessage, noteTopic } from './_activity.js';
 import { clean, phOf, pubId, authProfileLite } from './_dirlib.js';
 
 const KEEP_DAYS = 30;
+const ASK_TEL = 'আপনার মোবাইল নম্বরটি দেবেন? ফোনে কথা বলতে চাই।'; // = DM_ASK in app-src/dm.js: may go to several people one after the other
 const BOX = (pid) => `dm/${pid}/`;
 const PUB_RE = /^p-[a-f0-9]{16}$/;
 const MID_RE = /^\d{13}-[a-f0-9]{6}$/;
@@ -158,7 +159,7 @@ export default async function dmHandler(req, res) {
       } else {
         if (st.n >= 15) return res.status(429).json({ success: false, error: 'আজকের জন্য বার্তা পাঠানোর সীমা শেষ। কাল আবার পাঠান।' });
         if ((st.to[to] || 0) >= 3) return res.status(429).json({ success: false, error: 'উনি উত্তর দিলে আবার লিখতে পারবেন।' });
-        if (st.last === text) return res.status(400).json({ success: false, error: 'একই বার্তা আবার পাঠানো যাবে না' });
+        if (st.last === text && text !== ASK_TEL) return res.status(400).json({ success: false, error: 'একই বার্তা আবার পাঠানো যাবে না' });
         st.n += 1; st.to[to] = (st.to[to] || 0) + 1; st.last = text;
       }
       st.at.push(now);

@@ -20,14 +20,15 @@ import { randomBytes } from 'node:crypto';
 import { getDoc, putDoc, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { clean, dtOf, phOf, pubId, maskPhone, authProfile } from './_dirlib.js';
-import { netTel } from './_network.js';
+import { netTel, profileTel } from './_network.js';
+import { isGoogleAdmin } from './_adminGoogle.js';
 
 const PATH = 'dir.json';
 const TRAP = 'dir-traps.json'; // who opened a trap row's number: [{ i, who, t }] (max 50)
 const MAX = 3000;
 export const DIR_TYPES = ['dealer', 'paikar'];
 const dayKey = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-const reveals = new Map(); // profile id -> { day, n }: numbers opened today (memory only, no writes)
+const reveals = new Map(); // profile id -> { day, who: Set }: whose numbers were opened today (memory only, no writes)
 const REVEAL_MAX = 25;
 const ID_RE = /^[pm]-[a-f0-9]{16}$/;
 /** May this row's number be opened? Only when its owner said so: `cl` on a profile row was always a tick of that person; on a row added by
@@ -78,20 +79,25 @@ export async function dirSync(profileId, doc, show) {
 
 export const dirDrop = (profileId) => dirSync(profileId, null);
 
-/** POST {action:'tel', id, auth, to}: a logged-in profile opens ONE number (only when its owner allowed it), at most 25 a day. */
+/** POST {action:'tel', id, auth, to}: a logged-in profile opens ONE number (only when its owner allowed it), of at most 25 people a day.
+ *  The admin gets every member's number without a limit: he runs the app and has to reach them (owner, 2 Jan 2027). */
 async function reveal(req, res, body) {
   const me = await authProfile(body.id, body.auth);
   if (!me) return res.status(401).json({ success: false, error: 'login' });
   const day = dayKey();
-  const r = reveals.get(body.id);
-  const used = r && r.day === day ? r.n : 0;
-  if (used >= REVEAL_MAX) return res.status(429).json({ success: false, error: 'limit' });
+  const to = String(body.to || '');
+  const was = reveals.get(body.id);
+  const who = was && was.day === day ? was.who : new Set();
+  const adm = await isGoogleAdmin(body.id).catch(() => false);
+  if (!adm && who.size >= REVEAL_MAX && !who.has(to)) return res.status(429).json({ success: false, error: 'limit' });
   const d = await load();
-  const x = d.items.find((y) => y.i === String(body.to || ''));
+  const x = d.items.find((y) => y.i === to);
   let p = x && isOpen(x) ? x.p : '';
-  if (!p && /^p-[a-f0-9]{16}$/.test(String(body.to || ''))) p = await netTel(body.to); // somebody of the network who said yes (api/_network.js)
+  if (!p && /^p-[a-f0-9]{16}$/.test(to)) p = await netTel(to) || (adm ? await profileTel(to) : ''); // somebody of the network who said yes (api/_network.js)
   if (!p) return res.status(404).json({ success: false, error: 'not found' });
-  reveals.set(body.id, { day, n: used + 1 });
+  who.add(to);
+  if (reveals.size > 5000) reveals.clear();
+  reveals.set(body.id, { day, who });
   if (x?.k) { // a trap row: remember who opened it (rare, 1 small write)
     try {
       const t = (await getDoc(TRAP)) || { log: [] };
@@ -99,7 +105,7 @@ async function reveal(req, res, body) {
       await putDoc(TRAP, t);
     } catch (err) { console.error('trap log failed', err); }
   }
-  return res.status(200).json({ success: true, p, left: REVEAL_MAX - used - 1 });
+  return res.status(200).json({ success: true, p, left: Math.max(0, REVEAL_MAX - who.size) });
 }
 
 const selfHits = new Map(); // profile id -> [ms]: self-add changes in the last hour (memory only)

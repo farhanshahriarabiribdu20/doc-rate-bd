@@ -1405,6 +1405,9 @@ body .uish:has(+.uigrp>#pfNet:only-child:empty),body .uish:has(+.uigrp>#pfNet:on
 body .stack>.card.item:has(+.card.item){border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:calc(-1px - var(--uigap,12px))}body .stack>.card.item+.card.item{border-top-left-radius:0;border-top-right-radius:0}
 body .emptyst:not(:last-child){padding:22px 20px}
 body .stack{--uigap:10px}
+/* call button in a private conversation */
+#dmcall{flex:none;order:8;display:flex}#dmcall a,#dmcall button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}#dmcall a.on{background:#fff;color:var(--ui-g)}#dmcall svg{width:22px;height:22px}
+.dmgive{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:10px;background:var(--ui-g);color:#fff;font:700 14.5px 'Noto Sans Bengali',sans-serif;padding:0 14px}.dmgive svg{width:18px;height:18px;flex:none}
 </style>
 </head>
 <body>
