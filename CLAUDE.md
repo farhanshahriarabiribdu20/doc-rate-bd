@@ -256,6 +256,9 @@ Breeds are now broiler, layer, `cock` কক, color, classic "সোনালী
 ### Chick order: company dropdown কাজী / আকিজ / অন্যান্য কোম্পানি, breed দেশি (owner, 2 Jan 2027; replaces the typed company above)
 `ORCO` in `app-src/order.js` = the ready names (a new one = one word there); "অন্যান্য কোম্পানি" opens a box to type the name (`r.o`), the server takes any name of 2-40 letters. Seventh breed `desi` দেশি (`ORB`, `ORDER_BREEDS`, admin `BREED`; icon `chick_desi`, the same chick in dark brown). No new APK.
 
+### Admin orders: filter by date (owner, 2 Jan 2027)
+`OrderDateFilter.jsx`, used by both order sections. Chick orders: switch "ডেলিভারির তারিখ" (default) / "অর্ডারের তারিখ", then a dropdown with only the days that have orders (numbers beside them) and "আজ থেকে ৭ দিন" / "শেষ ৭ দিন". The status chips' numbers and "কোন দিন কত বাচ্চা লাগবে" follow the chosen date; new / confirmed orders stand by delivery day, the nearest first. Medicine orders have no delivery day: order date only. Browser side only, no new request, no new APK.
+
 ### Number of orders so far on Home (owner, 2 Jan 2027: "then other customers dare to order")
 `orSum()` in `app-src/order.js`, under the title of "বাচ্চার বাজার": "এ পর্যন্ত মোট N টি অর্ডার এসেছে", hidden at 0. N = `orderTotal()` in `api/_orders.js`: all order rows without the cancelled ones, plus `chickord-past.json` `{n}` (rows cleaned up after 180 days or with a deleted account). **Always the real number: never add to it or start it higher.** It travels as `on` in `GET ?chick=1` (Home reads it anyway): no extra request; unreadable = left out and the phone keeps the old one. Only the number is public, never who. No new function, no Blob, no new APK.
 
