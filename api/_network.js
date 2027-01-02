@@ -1,6 +1,7 @@
 // "ফসল নেক্সা নেটওয়ার্ক" (owner, 2 Jan 2027): everybody with a profile in the app, by kind, place and name. Reached as /api/rate-submissions?nw=1 (no new function). Supabase only, no Blob.
 //   GET                                                   -> {total, counts:{farmer:n,...}}   only numbers, public, edge cached 10 min
 //   POST {action:'list', id, auth, t, d, q, p}            -> {items:[{id,n,t,d,co,j,c,v,me}], more}   30 a page, newest first; login needed, so nobody outside can copy the list
+//   POST {action:'people', id, auth, q, p}                -> {items:[{id,n,t,d,a,me}], more}   live chat "who is active": a = seconds since last seen in the app; active first
 //   POST {action:'mine', id, auth}                        -> {show, tel, can, asked, dir}   can 1 = a kind whose number may be shown
 //   POST {action:'set',  id, auth, show:0|1, tel:0|1}     my own row: hide me / show my number
 //   POST {action:'hide', id, auth, to}                    admin Gmail only: take a false name out (that person can not put himself back)
@@ -40,7 +41,7 @@ async function everybody(fresh) {
   if (!fresh && Date.now() - all.at < 300000) return all.rows;
   const rows = [];
   for (let offset = 0; offset < 20000; offset += 1000) {
-    const r = await queryFields('pf/', ['k'], { where: 'data->>nh=is.null', limit: 1000, offset });
+    const r = await queryFields('pf/', ['k', 'n', 'dt', 'c'], { where: 'data->>nh=is.null', limit: 1000, offset });
     rows.push(...r); if (r.length < 1000) break;
   }
   all = { at: Date.now(), rows };
@@ -72,6 +73,27 @@ async function list(req, res, body) {
   return res.status(200).json({ success: true, items, more: rows.length > PAGE });
 }
 
+// when each logged-in person was last in the app (the usage pings, appuse/<phone>.json with p = public id), 20 s in memory
+let seen = { at: 0, map: new Map() };
+async function lastSeen() {
+  if (Date.now() - seen.at < 20000) return seen.map;
+  const rows = await queryFields('appuse/', ['p'], { where: 'data->>p=not.is.null', order: 'updated_at.desc', limit: 1000, when: true });
+  const map = new Map();
+  for (const r of rows) { const t = Date.parse(r.updatedAt) || 0; if (t > (map.get(r.data.p) || 0)) map.set(r.data.p, t); }
+  seen = { at: Date.now(), map };
+  return map;
+}
+async function people(req, res, body) {
+  if (tooMany(`a${body.id}`, 400)) return res.status(429).json({ success: false, error: 'একটু পরে আবার দেখুন' });
+  const q = clean(body.q, 30).toLowerCase(); const p = Math.max(0, Math.min(600, Math.round(Number(body.p) || 0))); const now = Date.now();
+  const [rows, last] = await Promise.all([everybody(), lastSeen()]);
+  const l = rows.filter((r) => r.data.n && (!q || String(r.data.n).toLowerCase().includes(q)))
+    .map((r) => { const i = pubId(idOf(r.path)); return { i, r, t: idOf(r.path) === body.id ? now : last.get(i) || 0 }; })
+    .sort((a, b) => b.t - a.t || (Number(b.r.data.c) || 0) - (Number(a.r.data.c) || 0));
+  const items = l.slice(p * PAGE, (p + 1) * PAGE).map(({ i, r, t }) => ({ id: i, n: clean(r.data.n, 40), t: TYPES.includes(r.data.k) ? r.data.k : 'visitor', d: dtOf(r.data.dt), ...(t ? { a: Math.max(0, Math.round((now - t) / 1000)) } : {}), ...(idOf(r.path) === body.id ? { me: 1 } : {}) }));
+  return res.status(200).json({ success: true, items, more: l.length > (p + 1) * PAGE });
+}
+
 export default async function networkHandler(req, res) {
   noStore(res);
   if (!isSupabase()) return res.status(200).json({ success: true, enabled: false });
@@ -87,6 +109,7 @@ export default async function networkHandler(req, res) {
     const body = parseBody(req) || {};
     if (!(await authProfileLite(body.id, body.auth))) return res.status(401).json({ success: false, error: 'আগে প্রোফাইলে লগইন করুন' });
     if (body.action === 'list') return await list(req, res, body);
+    if (body.action === 'people') return await people(req, res, body);
     const path = `pf/${body.id}.json`;
     if (body.action === 'mine' || body.action === 'set') {
       const doc = await getDoc(path);

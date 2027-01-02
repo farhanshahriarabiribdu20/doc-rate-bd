@@ -1271,6 +1271,16 @@ main.chatmain #dmlog{flex:1 1 auto}#dmlog .crow .msg{min-width:84px;max-width:82
 .dmtel{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-top:4px;font-weight:700;color:#0f5223}.msg.me .dmtel{color:#fff}.dmbad{min-height:36px;padding:4px 12px;border:0;border-radius:18px;background:#fff;color:#b3261e;font-weight:700;font-size:12.5px}
 body[data-v=dmw] .csendbtn{flex:none}
 main.chatmain .cpill #dmText{min-height:44px;height:44px;margin:0;padding:11px 0;line-height:22px;resize:none;font-weight:400;font-size:15.5px}.head.dmhead #dmsub{color:#d9efdd;opacity:1}
+/* ===== live chat: who is active, top right + list (owner, 2 Jan 2027) ===== */
+.head #cact{order:8;flex:none;margin-left:auto;padding:0}.head #cact+.back,.head:has(#cact) .back[data-act=menuOpen]{margin-left:0}
+#cact button{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-height:44px;padding:2px 0;border:0;background:none;color:#fff;box-shadow:none;line-height:1.35;white-space:nowrap}
+#cact b{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700}#cact small{font-size:12px;font-weight:500;color:#d5ecd9}
+#cact i,.ppsum i,.ppav i{width:9px;height:9px;border-radius:50%;background:#35d05f;flex:none}
+body[data-v=rchat] .head{gap:10px}body[data-v=rchat] .head>div:not(#cact){min-width:0;flex:1}body[data-v=rchat] .head h1{font-size:17px;line-height:1.3;text-wrap:balance}
+.ppsum{display:flex;gap:10px}.ppsum span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:14px;background:#fff;border:1px solid #edf3ee;font-size:14px;color:#44503f}.ppsum b{font-size:18px;color:#14231a}.ppsum:empty{display:none}
+.pph{margin:6px 2px 0;font-size:15px}.pphid{margin:0 4px;font-size:13px;color:#5d6d62}
+.pprow .ppav{position:relative;flex:none;display:block}.pprow .ppav i{position:absolute;right:0;bottom:1px;width:13px;height:13px;border:2px solid #fff;background:#1fa34a}
+.pprow .dmrx em{font-style:normal;font-weight:600;color:#16803a}.pprow .ppmsg{flex:none;color:#16478a;font-size:13px}.pprow .ppmsg svg{display:block;width:24px;height:24px}div.pprow .ppmsg{color:#66756b}
 </style>
 </head>
 <body>
@@ -1413,7 +1423,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 function speak(){const ls=gbSpeech();try{const v=speechSynthesis.getVoices().find(v=>/^bn/i.test(v.lang));if(!v)return toast('এই ফোন বা ব্রাউজারে বাংলা কণ্ঠ পাওয়া যায়নি');stopSpeak();ls.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;speechSynthesis.speak(u)})}catch(e){toast('এখানে পড়ে শোনানো যাচ্ছে না')}}
 V.backup=()=>head('সেটিংস','clip')+`<main>${keptCard()}<button class="card item" data-act="pfOpen">${img('user')}<span><b>আমার প্রোফাইল</b><small>${typeof PF==='object'&&PF.local?esc(PF.local.name):'Google দিয়ে লগইন করুন'}</small></span><b class="chev">›</b></button><div id="cbBox">${typeof cbCard==='function'?cbCard():''}</div><div class="card"><h2>অক্ষরের আকার</h2><button class="btn ${bigOn()?'':'line'}" data-act="bigText" aria-pressed="${bigOn()}" style="margin-top:8px">${bigOn()?'✓ বড় অক্ষর চালু (বন্ধ করতে চাপুন)':'বড় অক্ষর চালু করুন'}</button></div><div class="card"><label for="nm" style="margin:0">আপনার নাম (ইচ্ছা হলে)</label><input id="nm" value="${esc(db.name)}" maxlength="30"><button class="btn line" data-act="name" style="margin-top:8px">নাম সেভ করুন</button></div>${typeof cbOld==='function'?cbOld():''}</main>`;
 const NAV=[['home','হোম','home'],['rchat','লাইভ চ্যাট','chat'],['rates','বাজার দর','tag'],['sell','কেনা-বেচা','shop'],['tools','টুলস','tools']];
-const PARENT={order:'home',chicks:'home',chpost:'chicks',guide:'home',read:'books',readc:'read',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',tpost:'home',dir:'home',netw:'home',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',ints:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
+const PARENT={order:'home',chicks:'home',chpost:'chicks',guide:'home',read:'books',readc:'read',topic:'guide',new:'batch',money:'batch',report:'batch',feed:'rates',urates:'rates',send:'rates',givers:'rates',comm:'home',tpost:'home',dir:'home',netw:'home',people:'rchat',board:'home',dmw:'dir',diradd:'dir',inbox:'home',post:'sell',myads:'sell',ints:'sell',analysis:'batch',sellnow:'batch',ledger:'batch',vaccine:'batch'};
 const IC_BIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
 const IC_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const IC_BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.300 21a2 2 0 0 0 3.400 0"/></svg>';
@@ -3070,10 +3080,12 @@ async function postJSON(u,body,ms=25000){
  }catch(e){return {ok:false,status:0,error:''}}}
 // ---------- কতজন অ্যাপ ব্যবহার করছেন (অ্যাডমিন প্যানেলের জন্য) ----------
 // every 2 minutes while the app is in front; only a random number made on this phone is sent. The tools page does the same.
+// a logged-in phone says who it is (checked on the server), for the list of active people in the live chat
+function pingWho(){try{const l=JSON.parse(localStorage.getItem('fn_pf')||'null');return l&&l.id&&l.auth?{gid:l.id,gauth:l.auth}:{}}catch(e){return {}}}
 function appPing(){if(document.hidden||window.fnAway)return;let id;
  try{id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}
   const last=Number(localStorage.getItem('fn_app_ping'))||0;if(Date.now()-last<115000&&Date.now()>=last)return;localStorage.setItem('fn_app_ping',String(Date.now()))}catch(e){return}
- postJSON('/api/live-visitors',{action:'app',id,src:window.FNApp?'apk':'web'},10000)}
+ postJSON('/api/live-visitors',{action:'app',id,src:window.FNApp?'apk':'web',...pingWho()},10000)}
 setTimeout(appPing,1500);setInterval(appPing,15000);document.addEventListener('visibilitychange',appPing);
 // one chick company's rate and one mokam's rates, with the website's own field names (its rate rules read them),
 // the same for today's list and an earlier day's
@@ -5210,8 +5222,8 @@ setTimeout(noteMute,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
-V.rchat=()=>head('ফসল নেক্সা লাইভ চ্যাট','chat','rates','')+`<main class="chatmain">
-<div id="cpush"></div><div id="cact"></div><div id="cpin"></div><div id="ctabs" class="ctabs"></div><div id="cstat"></div><div id="clist" class="chat"></div><div id="cform"></div></main>`;
+V.rchat=()=>head('ফসল নেক্সা লাইভ চ্যাট','chat','rates','').replace('</header>',`<div id="cact">${presPill()}</div></header>`)+`<main class="chatmain">
+<div id="cpush"></div><div id="cpin"></div><div id="ctabs" class="ctabs"></div><div id="cstat"></div><div id="clist" class="chat"></div><div id="cform"></div></main>`;
 const chatClock=t=>{const d=new Date(t+6*3600e3),h=d.getUTCHours(),mn=d.getUTCMinutes(),p=h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকাল':h<20?'সন্ধ্যা':'রাত';return `${p} ${bn((h%12)||12)}:${bn(String(mn).padStart(2,'0'))}`};
 const chatDayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'});
 const chatDay=t=>{const k=chatDayKey(t);return k===chatDayKey(Date.now())?'আজ':k===chatDayKey(Date.now()-864e5)?'গতকাল':new Date(t).toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'long'})};
@@ -5233,7 +5245,10 @@ const PRES_ON=300;
 function presAge(w){const P=CHAT.pres;if(!P||!w)return -1;const a=P.m[w];return a==null?-1:a+(Date.now()-P.at)/1000}
 function presAgo(a){if(a<0)return 'কিছুদিন আগে';const m=Math.floor(a/60);if(m<1)return 'এইমাত্র';if(m<60)return bn(m)+' মিনিট আগে';const h=Math.floor(m/60);if(h<24)return bn(h)+' ঘণ্টা আগে';return bn(Math.floor(h/24))+' দিন আগে'}
 function presBadge(m){if(m.mod)return '<span class="pdot on" title="এখন অ্যাক্টিভ"></span>';const a=presAge(m.who),on=a>=0&&a<=PRES_ON;return `<span class="pdot ${on?'on':''}"></span><small class="pst ${on?'on':''}">${on?'এখন অ্যাক্টিভ':presAgo(a)+' অ্যাক্টিভ ছিলেন'}</small>`}
-function presPaint(){const P=CHAT.pres;if(!P)return fill('#cact','');const me=chatWho();const n=Object.entries(P.m).filter(([w,a])=>w!==me&&a+(Date.now()-P.at)/1000<=PRES_ON).length+1;fill('#cact',`<div class="pact"><span class="pdot on"></span>${bn(n)} জন অ্যাক্টিভ</div>`)}
+const presOn=()=>{const P=CHAT.pres;if(!P)return 0;const me=chatWho();return Object.entries(P.m).filter(([w,a])=>w!==me&&a+(Date.now()-P.at)/1000<=PRES_ON).length+1};
+// top right, beside the menu: active now + everybody; a tap opens the list (people.js)
+const presPill=()=>{const n=presOn(),t=NW.cnt&&NW.cnt.total;return n||t?`<button data-go="people" aria-label="কে কে অ্যাক্টিভ আছেন">${n?`<b><i></i>${bn(n)} অ্যাক্টিভ</b>`:''}${t?`<small>মোট ${bn(t)} জন</small>`:''}</button>`:''};
+function presPaint(){if(view==='rchat')fill('#cact',presPill())}
 async function presLoad(){try{const {r,j}=await request(CHAT_URL+'&presence=1',{},8000);if(!r.ok||!j||!j.success||!Array.isArray(j.list))return;const m={};for(const e of j.list)if(Array.isArray(e)&&typeof e[0]==='string'&&e[1]>=0)m[e[0].slice(0,8)]=e[1];CHAT.pres={m,at:Date.now()};presPaint();if(view==='rchat'&&$('#clist')&&CHAT.items.length)fill('#clist',chatList())}catch(e){}}
 const SV=(d,w=13)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PIN_SVG=SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',12),PH_SVG=SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',15);
@@ -5340,7 +5355,7 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
  catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
 function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway){chatLoad();caLoad();if(!CHAT.presAt||Date.now()-CHAT.presAt>60000){CHAT.presAt=Date.now();presLoad()}if(CHAT.items.some(m=>m.who&&m.who===chatWho())&&(!CHAT.seenAt||Date.now()-CHAT.seenAt>20000)){CHAT.seenAt=Date.now();seenLoad()}}CHAT.timer=setTimeout(chatTick,Date.now()-(CHAT.hot||0)<60000?2500:5000)} // 2.5 s for a minute after any message (people are talking), else 5 s
 document.addEventListener('visibilitychange',()=>{if(view==='rchat'&&!document.hidden)chatTick()});
-LOAD.rchat=()=>{CHAT.presAt=0;CHAT.seenAt=0;CHAT.sentSeen='';CHAT.seen=null;cpushState();CHAT.thread='';CHAT.newN=0;CHAT.rcOpen=false;CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
+LOAD.rchat=()=>{nwCount();CHAT.presAt=0;CHAT.seenAt=0;CHAT.sentSeen='';CHAT.seen=null;cpushState();CHAT.thread='';CHAT.newN=0;CHAT.rcOpen=false;CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rchat')chatTick()});
 Object.assign(CHANGE,{async chatphoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;
  try{let u=await shrink(f,900,.7);if(u.length>560000)u=await shrink(f,700,.55);if(u.length>560000)return toast('ছবিটি অনেক বড়, অন্য ছবি দিন');CHAT.photo=u;cForm()}catch(e){toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন')}}});
@@ -6424,7 +6439,7 @@ const NW_LAB={farmer:'খামারি',dealer:'ডিলার / ব্যব
 const nwHome=()=>`<button class="hmc hmcm chatTop nwbox" data-go="netw"><span class="hm2">${['farmer','dealer','paikar','vet'].map(k=>img('pt_'+k)).join('')}</span><b>ফসল নেক্সা নেটওয়ার্ক<i id="nwcnt">${nwCnt()}</i></b></button>`;
 const nwCnt=()=>NW.cnt&&NW.cnt.total?bn(NW.cnt.total)+' জন':'';
 async function nwCount(){if(NW.cnt&&Date.now()-NW.cat<18e5)return;if(Date.now()-NW.cat<60000)return;NW.cat=Date.now();
- try{const {r,j}=await request(NW_URL,{},12000);if(!r.ok||!j||!j.enabled)return;NW.cnt={total:Number(j.total)||0,counts:obj(j.counts)};const e=document.getElementById('nwcnt');if(e)e.textContent=nwCnt();if(view==='netw')nwTabs()}catch(e){}}
+ try{const {r,j}=await request(NW_URL,{},12000);if(!r.ok||!j||!j.enabled)return;NW.cnt={total:Number(j.total)||0,counts:obj(j.counts)};const e=document.getElementById('nwcnt');if(e)e.textContent=nwCnt();presPaint();if(view==='netw')nwTabs()}catch(e){}}
 const nwDay=t=>t>1.6e12?longDay(new Date(t+216e5).toISOString().slice(0,10)):'';
 const nwCard=x=>`<article class="card dircard nwc"><div class="dirh">${av(x.n,'cmav sm',avKey({pid:x.id}))}<b class="nm">${esc(x.n)}${x.me?' <small>(আপনি)</small>':''}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${NW_LAB[x.t]}</span>${x.co?`<small>🏢 ${esc(x.co)}</small>`:''}${x.d?`<small>📍 ${esc(x.d)}</small>`:''}</div>${nwDay(x.j)?`<div class="dirm"><small>যুক্ত হয়েছেন ${nwDay(x.j)}</small></div>`:''}
@@ -6465,6 +6480,32 @@ Object.assign(A,{
  nwHide(e){const id=e.dataset.id,x=NW.items.find(y=>y.id===id),key='nwhide:'+id;if(!x)return;if(confirmKey!==key){askYesNo(key,{title:x.n+'-কে লুকাবেন?',text:'নেটওয়ার্কে আর দেখা যাবে না। তাঁর প্রোফাইল ও হিসাব থাকবে।',yes:'হ্যাঁ, লুকান',danger:1},()=>A.nwHide(e));return}confirmKey='';
   postJSON(NW_URL,{action:'hide',...dirAuth(),to:id},20000).then(r=>{if(!r.ok)return toast(r.error||'এখন হলো না');NW.items=NW.items.filter(y=>y.id!==id);nwPaint();toast('লুকানো হয়েছে')})}
 });
+
+// ---------- who is active (owner, 2 Jan 2027): opened from the live chat's top right corner ----------
+// POST ?nw=1 {action:'people'} (api/_network.js): members of the network, those in the app now first, then by when they were last seen. A tap = private message.
+// Whoever hid himself in the network is not in it. Needs the login, like the network. Read again every minute while the screen is open and in front.
+const PPL={items:[],state:'idle',more:false,p:0,q:'',n:0,at:0,timer:0,next:false};
+const pplAge=x=>x.me?0:x.a<0?-1:x.a+(Date.now()-x.at)/1000,pplOn=x=>{const a=pplAge(x);return a>=0&&a<=PRES_ON};
+V.people=()=>head('কে কে অ্যাক্টিভ আছেন','chat','rchat')+(dirAuth()?`<main><div id="ppsum" class="ppsum"></div><input id="ppq" type="search" data-input="ppq" maxlength="30" placeholder="নাম লিখে খুঁজুন" aria-label="নাম লিখে খুঁজুন" value="${esc(PPL.q)}"><div id="pplist" class="stack"></div><div id="ppmore"></div></main>`:`<main>${empty('users','তালিকা দেখতে প্রোফাইলে লগইন করুন','<button class="btn gold" data-act="pfOpen">লগইন করুন</button>')}</main>`);
+const pplRow=x=>{const on=pplOn(x),a=pplAge(x),tag=dmTag(x.t);return `<${x.me?'div':`button data-act="dmWrite" data-id="${x.id}"`} class="dmrow pprow"><span class="ppav">${av(x.n,'cmav',avKey({pid:x.id}))}${on?'<i></i>':''}</span><span class="dmrm"><span class="dmrt"><b>${esc(x.n)}</b>${tag}</span><span class="dmrx">${[x.d?esc(x.d):'',on?'<em>এখন অ্যাক্টিভ</em>':a>=0?presAgo(a):''].filter(Boolean).join(' · ')}</span></span><span class="ppmsg">${x.me?'আপনি':CI.dm}</span></${x.me?'div':'button'}>`};
+function pplPaint(){if(view!=='people'||!dirAuth())return;
+ const on=PPL.items.filter(pplOn),off=PPL.items.filter(x=>!pplOn(x)),n=Math.max(presOn(),on.length),t=NW.cnt&&NW.cnt.total,hid=PPL.q.trim()||PPL.state!=='ok'||PPL.more&&!off.length?0:n-on.length;
+ fill('#ppsum',`${n?`<span class="on"><i></i><b>${bn(n)}</b> জন অ্যাক্টিভ</span>`:''}${t?`<span>মোট <b>${bn(t)}</b> জন</span>`:''}`);
+ const box=l=>`<div class="card dmrows">${l.map(pplRow).join('')}</div>`;
+ fill('#pplist',(on.length?'<h2 class="pph">এখন অ্যাক্টিভ</h2>'+box(on):'')+(hid>0?`<p class="pphid">আরও ${bn(hid)} জন অ্যাক্টিভ, নাম দেখা যাচ্ছে না</p>`:'')+(off.length?'<h2 class="pph">অন্যরা</h2>'+box(off):'')||(PPL.state==='ok'?empty('users','এই নামে কেউ নেই'):''));
+ fill('#ppmore',PPL.state==='loading'?'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>':PPL.state==='fail'?'<button class="rtdot" data-act="pplRetry" aria-label="আবার আনুন">↻ আবার আনুন</button>':PPL.more?'<button class="btn line" data-act="pplMore">আরও দেখুন</button>':'')}
+PART.people=pplPaint;
+// quiet = the minute's refresh: the list stays as it is until the answer is there, and a failure changes nothing
+async function pplLoad(next,quiet){const a=dirAuth();if(!a)return;const no=++PPL.n,p=next?PPL.p+1:0,q=PPL.q.trim();if(!quiet){if(!next)PPL.items=[];PPL.state='loading';PPL.more=false;pplPaint()}
+ const r=await postJSON(NW_URL,{action:'people',...a,q,p},15000);if(no!==PPL.n)return;
+ if(!r.ok||!Array.isArray(r.items)){if(quiet)return;PPL.state='fail';PPL.next=next;if(r.status===401)toast('আবার লগইন করুন');return pplPaint()}
+ const at=Date.now(),l=arr(r.items).filter(x=>DM_ID.test(x.id||'')&&DM_TAG[x.t]).map(x=>({id:x.id,n:txt(x.n,40),t:x.t,d:txt(x.d,60),a:Number.isFinite(x.a)&&x.a>=0?x.a:-1,at,me:x.me?1:0}));
+ if(!next)PPL.items=[];const had=new Set(PPL.items.map(x=>x.id));PPL.items.push(...l.filter(x=>!had.has(x.id)));PPL.p=p;PPL.more=!!r.more;PPL.state='ok';PPL.at=at;pplPaint()}
+function pplTick(){clearTimeout(PPL.timer);if(view!=='people')return;if(!document.hidden&&!window.fnAway&&Date.now()-PPL.at>=60000&&PPL.state==='ok'){PPL.at=Date.now();presLoad().then(pplPaint);if(!PPL.p)pplLoad(false,true);else pplPaint()}PPL.timer=setTimeout(pplTick,5000)}
+LOAD.people=()=>{nwCount().then(pplPaint);if(!CHAT.pres||Date.now()-CHAT.pres.at>60000)presLoad().then(pplPaint);if(!navSkip||!PPL.items.length){if(!navSkip&&PPL.q){PPL.q='';const i=$('#ppq');if(i)i.value=''}pplLoad()}else pplPaint();pplTick()};
+let ppT=0;
+Object.assign(INPUT,{ppq(el){PPL.q=el.value;clearTimeout(ppT);ppT=setTimeout(()=>{if(view==='people')pplLoad()},500)}});
+Object.assign(A,{pplMore(){if(PPL.state==='ok')pplLoad(true)},pplRetry(){pplLoad(PPL.next)}});
 
 // ---------- one search bar for the whole app (owner, 29 Dec 2026) ----------
 // The bar sits in the Home header; a tap opens `find`, where results come while typing. Everything is searched on the phone, in what the app has already loaded, plus four
@@ -6518,6 +6559,7 @@ const FD_PAGES=[
  fdPage('chick','বাচ্চা বিক্রি','chicks',null,'বাচ্চার পোস্ট কেনা'),
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
+ fdPage('chat','কে কে অ্যাক্টিভ আছেন','people',null,'অনলাইন লাইভ চ্যাট active online'),
  fdPage('users','ফসল নেক্সা নেটওয়ার্ক','netw',null,'সবাই সদস্য খামারি ডিলার পাইকার ডাক্তার চিকিৎসক কোম্পানি network'),
  fdPage('handshake','ডিলার ও পাইকারের তালিকা','dir',null,'ব্যবসায়ী নম্বর যোগাযোগ'),
  fdPage('users','খামারি পোস্ট','comm',null,'আড্ডা পোস্ট আলোচনা প্রশ্ন কমিউনিটি community group'),
@@ -6840,7 +6882,7 @@ function dmMenu(mid){const x=DM.to&&dmMsgs(DM.to.id).find(y=>y.mid===mid);if(!x)
  document.addEventListener('contextmenu',e=>{const m=at(e.target);if(m){e.preventDefault();dmMenu(m)}})}
 Object.assign(INPUT,{dmt(el){if(DM.to)DM.draft[DM.to.id]=el.value;dmGrow();if(el.value.length>=DM_MAX)toast(`এক বার্তায় সর্বোচ্চ ${bn(DM_MAX)} অক্ষর`)}});
 Object.assign(A,{
- dmWrite(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');const x=(view==='netw'?NW.items:DIR.items||[]).find(y=>y.id===e.dataset.id);if(!x)return;DM.to={id:x.id,n:x.n};go('dmw')},
+ dmWrite(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');const x=(view==='people'?PPL.items:view==='netw'?NW.items:DIR.items||[]).find(y=>y.id===e.dataset.id);if(!x)return;DM.to={id:x.id,n:x.n};go('dmw')},
  dmOpen(e){const p=e.dataset.id;if(!DM_ID.test(p))return;DM.to={id:p,n:dmWho(p).n};go('dmw')},
  dmSend(){const t=$('#dmText');if(!t||!DM.to)return;const text=t.value.trim();if(!text)return t.focus();if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');
   t.value='';DM.draft[DM.to.id]='';dmGrow();t.focus();dmAdd(text,false)},

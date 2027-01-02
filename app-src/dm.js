@@ -106,7 +106,7 @@ function dmMenu(mid){const x=DM.to&&dmMsgs(DM.to.id).find(y=>y.mid===mid);if(!x)
  document.addEventListener('contextmenu',e=>{const m=at(e.target);if(m){e.preventDefault();dmMenu(m)}})}
 Object.assign(INPUT,{dmt(el){if(DM.to)DM.draft[DM.to.id]=el.value;dmGrow();if(el.value.length>=DM_MAX)toast(`এক বার্তায় সর্বোচ্চ ${bn(DM_MAX)} অক্ষর`)}});
 Object.assign(A,{
- dmWrite(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');const x=(view==='netw'?NW.items:DIR.items||[]).find(y=>y.id===e.dataset.id);if(!x)return;DM.to={id:x.id,n:x.n};go('dmw')},
+ dmWrite(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');const x=(view==='people'?PPL.items:view==='netw'?NW.items:DIR.items||[]).find(y=>y.id===e.dataset.id);if(!x)return;DM.to={id:x.id,n:x.n};go('dmw')},
  dmOpen(e){const p=e.dataset.id;if(!DM_ID.test(p))return;DM.to={id:p,n:dmWho(p).n};go('dmw')},
  dmSend(){const t=$('#dmText');if(!t||!DM.to)return;const text=t.value.trim();if(!text)return t.focus();if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');
   t.value='';DM.draft[DM.to.id]='';dmGrow();t.focus();dmAdd(text,false)},

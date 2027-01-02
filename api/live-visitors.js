@@ -3,6 +3,7 @@ import { readFresh, writeFresh } from './_fresh.js';
 import { isSupabase, putDoc, readDocs, readDocsSince, delDocs } from './_store.js';
 import { allow } from './_budget.js';
 import { runDue } from './_sched.js';
+import { senderId } from './_dirlib.js';
 
 // "Live visitors" = how many browsers pinged in the last two minutes.
 // A heartbeat needs a fast shared store, and Vercel Blob is not made for that (the free plan only
@@ -180,7 +181,8 @@ async function readViews(now) {
 
 // ---------- farmer app: how many people are using it ----------
 // While the app is open and in front it sends { action:'app', id, src } every 2 minutes. `id` is a random number
-// made on the phone (no name, phone number or IP is stored).
+// made on the phone (no name, phone number or IP is stored). A logged-in phone also sends gid + gauth: after the check the row carries `p` = the
+// one-way public id of the profile, for "who is active" in the live chat (api/_network.js, action 'people').
 //  - STORE=supabase: one row per phone, doc "appuse/<id>.json", overwritten by each ping (free, never Blob).
 //    Rows quiet for 60 days are removed when the admin looks. They are left out of the site backup (_store.js).
 //  - otherwise: kept in this instance's memory only (approximate); nothing is written to Blob.
@@ -193,7 +195,7 @@ const APP_IDS_PER_IP = 400; // new ids per hour from one address (mobile network
 const appSeen = new Map(); // id -> { t, src }
 const appIps = new Map(); // ip -> { since, ids:Set } (memory only, to slow down made-up ids)
 
-async function appPing(id, src, ip, now) {
+async function appPing(id, src, ip, now, who) {
   const hit = appSeen.get(id);
   if (hit && now - hit.t < APP_REPEAT_MS) return;
   let from = appIps.get(ip);
@@ -203,7 +205,7 @@ async function appPing(id, src, ip, now) {
   if (appSeen.size >= MEMORY_MAX && !appSeen.has(id)) appSeen.clear();
   appSeen.set(id, { t: now, src });
   if (isSupabase()) {
-    try { await putDoc(`${APP_PREFIX}${id}.json`, { s: src }); } catch (err) { appSeen.delete(id); throw err; }
+    try { const p = await senderId(who.gid, who.gauth); await putDoc(`${APP_PREFIX}${id}.json`, { s: src, ...(p ? { p } : {}) }); } catch (err) { appSeen.delete(id); throw err; }
   }
 }
 
@@ -298,7 +300,7 @@ export default async function handler(req, res) {
       runDue(req); // timed jobs start with the app's own traffic (see api/_sched.js)
       if (typeof b.id !== 'string' || !APP_ID_RE.test(b.id)) return res.status(400).json({ success: false });
       const ip = String(req.headers?.['x-forwarded-for'] || 'x').split(',')[0].trim().slice(0, 64);
-      try { await appPing(b.id, b.src === 'apk' ? 'apk' : 'web', ip, now); } catch (err) { console.error('app ping failed:', err); }
+      try { await appPing(b.id, b.src === 'apk' ? 'apk' : 'web', ip, now, b); } catch (err) { console.error('app ping failed:', err); }
       return res.status(200).json({ success: true });
     }
     if (b && b.action === 'view' && VIEW_KINDS.includes(b.kind)) {

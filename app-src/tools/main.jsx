@@ -34,7 +34,9 @@ function appPing() {
     if (Date.now() - last < 115000 && Date.now() >= last) return;
     localStorage.setItem('fn_app_ping', String(Date.now()));
   } catch { return; }
-  fetch('/api/live-visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'app', id, src: window.FNApp ? 'apk' : 'web' }) }).catch(() => {});
+  let who = {};
+  try { const l = JSON.parse(localStorage.getItem('fn_pf') || 'null'); if (l?.id && l?.auth) who = { gid: l.id, gauth: l.auth }; } catch { /* not logged in */ }
+  fetch('/api/live-visitors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'app', id, src: window.FNApp ? 'apk' : 'web', ...who }) }).catch(() => {});
 }
 setTimeout(appPing, 1500);
 setInterval(appPing, 15000);
