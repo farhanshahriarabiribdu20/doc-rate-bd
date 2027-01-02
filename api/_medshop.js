@@ -21,28 +21,42 @@ const byNew = (a, b) => b.t - a.t;
 // birds a package is for; the farmer picks the bird first. = MEDB in app-src/medshop.js and BIRD in MedAdminPanel.jsx
 const BIRDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', color: 'কালার', sonali: 'সোনালী', cock: 'কক', desi: 'দেশি', fayoumi: 'ফাওমি' };
 const two = () => [{ c: 500, p: 0 }, { c: 1000, p: 0 }];
-// names and order are the owner's (2 Jan 2027). Drafts until the admin saves his own list: no prices, so nothing of this is public
-const DRAFT = [
-  { id: 'k-start', n: 'বাচ্চা আসার প্যাকেজ (১–৭ দিন)', w: '', l: ['গ্লুকোজ', 'ইলেকট্রোলাইট', 'ভিটামিন সি', 'মাল্টিভিটামিন', 'জীবাণুনাশক'], s: two() },
-  { id: 'k-batch', n: 'পুরো ব্যাচের প্যাকেজ (১–৩৫ দিন)', w: '', l: ['মাল্টিভিটামিন', 'লিভার টনিক', 'প্রোবায়োটিক', 'পানি পরিষ্কারের উপকরণ'], s: two() },
-  { id: 'k-fcr', n: 'ওজন বৃদ্ধি ও FCR প্যাকেজ (১৫–৩০ দিন)', w: '', l: ['অ্যামাইনো অ্যাসিড', 'এনজাইম', 'মাল্টিভিটামিন', 'মিনারেল'], s: two() },
-  { id: 'k-gut', n: 'হজম ও গাট কেয়ার প্যাকেজ', w: '', l: ['প্রোবায়োটিক', 'প্রিবায়োটিক', 'এনজাইম', 'অ্যাসিডিফায়ার'], s: two() },
-  { id: 'k-winter', n: 'শীতের ঠান্ডা সাপোর্ট প্যাকেজ', w: '', l: ['ভিটামিন এ, ডি৩, ই', 'ভিটামিন সি', 'জীবাণুনাশক'], s: two() },
-  { id: 'k-shed', n: 'শেড পরিষ্কার ও জীবাণুনাশক প্যাকেজ', w: '', l: ['ডিটারজেন্ট', 'জীবাণুনাশক', 'ফুটবাথের জীবাণুনাশক', 'চুন'], s: two() },
-  { id: 'k-layer', n: 'লেয়ারের প্যাকেজ', w: 'ডিম পাড়া মুরগির জন্য', l: ['ক্যালসিয়াম', 'ভিটামিন ডি৩', 'মাল্টিভিটামিন'], s: two() },
-];
-// a list saved before these names (no `v`): the first names become the new ones, the two new packages are added; whatever he typed himself (name, contents, prices) stays
-const OLD_N = { 'k-start': 'বাচ্চা আসার প্যাকেজ', 'k-batch': 'পুরো ব্যাচের সাপোর্ট প্যাকেজ', 'k-winter': 'শীতের প্যাকেজ', 'k-shed': 'শেড পরিষ্কারের প্যাকেজ' };
-const OLD_W = ['০ থেকে ৭ দিনের বাচ্চার জন্য', 'বাচ্চা থেকে বিক্রি পর্যন্ত', 'শীতের সময়ের জন্য', 'দুই ব্যাচের মাঝখানে'];
-const upgrade = (items) => {
-  const l = items.map((x) => (x.n === OLD_N[x.id] ? { ...x, n: DRAFT.find((d) => d.id === x.id).n, w: OLD_W.includes(x.w) ? '' : x.w } : x));
-  for (const d of DRAFT) if (['k-fcr', 'k-gut'].includes(d.id) && !l.some((x) => x.id === d.id) && l.length < 12) l.push(d);
-  const at = (x) => { const k = DRAFT.findIndex((d) => d.id === x.id); return k < 0 ? 99 : k; };
-  return l.sort((a, b) => at(a) - at(b));
+// every bird has packages of its own, with the days of its own life (owner, 2 Jan 2027). Names and order of the first six are his. Days: BIRD_TYPES in src/utils/farmCalc.js
+// (sale day, first egg); কক like সোনালী. Drafts until the admin saves his own list: no prices, so nothing of this is public
+const KINDS = ['start', 'batch', 'fcr', 'gut', 'winter', 'shed', 'egg'];
+const LISTS = {
+  start: ['গ্লুকোজ', 'ইলেকট্রোলাইট', 'ভিটামিন সি', 'মাল্টিভিটামিন', 'জীবাণুনাশক'],
+  batch: ['মাল্টিভিটামিন', 'লিভার টনিক', 'প্রোবায়োটিক', 'পানি পরিষ্কারের উপকরণ'],
+  fcr: ['অ্যামাইনো অ্যাসিড', 'এনজাইম', 'মাল্টিভিটামিন', 'মিনারেল'],
+  gut: ['প্রোবায়োটিক', 'প্রিবায়োটিক', 'এনজাইম', 'অ্যাসিডিফায়ার'],
+  winter: ['ভিটামিন এ, ডি৩, ই', 'ভিটামিন সি', 'জীবাণুনাশক'],
+  shed: ['ডিটারজেন্ট', 'জীবাণুনাশক', 'ফুটবাথের জীবাণুনাশক', 'চুন'],
+  egg: ['ক্যালসিয়াম', 'ভিটামিন ডি৩', 'মাল্টিভিটামিন'],
 };
-// packages saved before the birds came (same day) are for all birds
-const withBirds = (x) => ({ ...x, b: Array.isArray(x.b) && x.b.length ? x.b : x.id === 'k-layer' ? ['layer'] : Object.keys(BIRDS) });
-const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: (d.v ? d.items : upgrade(d.items)).map(withBirds) } : { on: false, items: DRAFT.map(withBirds) }; };
+const SAME = { start: 'বাচ্চা আসার প্যাকেজ (১–৭ দিন)', gut: 'হজম ও গাট কেয়ার প্যাকেজ', winter: 'শীতের ঠান্ডা সাপোর্ট প্যাকেজ', shed: 'শেড পরিষ্কার ও জীবাণুনাশক প্যাকেজ' };
+const meat = (b, f) => ({ batch: `পুরো ব্যাচের প্যাকেজ (${b} দিন)`, fcr: `ওজন বৃদ্ধি ও FCR প্যাকেজ (${f} দিন)` });
+const hens = (b, f, e) => ({ batch: `ডিমে আসার আগ পর্যন্ত প্যাকেজ (${b} দিন)`, fcr: `বাড়ন্ত মুরগির ওজন প্যাকেজ (${f} দিন)`, egg: `ডিম ও খোসার প্যাকেজ (${e} দিন থেকে)` });
+const NAMES = {
+  broiler: meat('১–৩৫', '১৫–৩০'), layer: hens('১–১৪০', '৪২–১২০', '১৪০'), color: meat('১–৫০', '২০–৪৫'), sonali: meat('১–৬৫', '৩০–৬০'),
+  cock: meat('১–৬৫', '৩০–৬০'), desi: meat('১–৯০', '৪৫–৮৫'), fayoumi: hens('১–১৬০', '৪২–১৪০', '১৬০'),
+};
+const nameFor = (k, b) => NAMES[b][k] || SAME[k];
+const DRAFT = Object.keys(BIRDS).flatMap((b) => KINDS.filter((k) => nameFor(k, b)).map((k) => ({ id: `k-${k}${b}`, n: nameFor(k, b), w: '', b: [b], l: LISTS[k], s: two() })));
+// a list saved earlier the same day (v below 3: one package for several birds) is split into one per bird. Prices, contents and names he typed himself stay; what he had removed stays removed
+const WAS = { start: ['বাচ্চা আসার প্যাকেজ', SAME.start], batch: ['পুরো ব্যাচের সাপোর্ট প্যাকেজ', NAMES.broiler.batch], fcr: [NAMES.broiler.fcr], gut: [SAME.gut], winter: ['শীতের প্যাকেজ', SAME.winter], shed: ['শেড পরিষ্কারের প্যাকেজ', SAME.shed], egg: ['লেয়ারের প্যাকেজ'] };
+const WAS_W = ['০ থেকে ৭ দিনের বাচ্চার জন্য', 'বাচ্চা থেকে বিক্রি পর্যন্ত', 'শীতের সময়ের জন্য', 'দুই ব্যাচের মাঝখানে', 'ডিম পাড়া মুরগির জন্য'];
+const split = (items, v) => {
+  const old = (k) => items.find((x) => x.id === (k === 'egg' ? 'k-layer' : `k-${k}`));
+  const l = DRAFT.flatMap((d) => {
+    const b = d.b[0]; const k = d.id.slice(2, -b.length); const x = old(k);
+    if (!x) return v ? [] : ['fcr', 'gut'].includes(k) ? [d] : []; // the first list had no weight and gut package yet
+    if (k === 'egg' ? b === 'layer' && x.b?.length && !x.b.includes(b) : x.b?.length && !x.b.includes(b)) return [];
+    return [{ ...d, n: WAS[k].includes(x.n) ? d.n : x.n, w: WAS_W.includes(x.w) ? '' : x.w || '', l: x.l, s: x.s }];
+  });
+  const std = [...KINDS.map((k) => `k-${k}`), 'k-layer'];
+  return [...l, ...items.filter((x) => !std.includes(x.id)).map((x) => (x.b?.length ? x : { ...x, b: Object.keys(BIRDS) }))];
+};
+const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: d.v >= 3 ? d.items : split(d.items, d.v) } : { on: false, items: DRAFT }; };
 const priced = (items) => items.map((x) => ({ ...x, s: x.s.filter((y) => y.p > 0) })).filter((x) => x.s.length);
 
 const norm = (s) => String(s).normalize('NFC').toLowerCase();
@@ -103,23 +117,24 @@ async function adminList() {
 
 /** The admin's list, checked. Returns { items } or { error }. */
 function readList(raw) {
-  if (!Array.isArray(raw) || raw.length > 12) return { error: 'সর্বোচ্চ ১২টি প্যাকেজ রাখা যায়' };
+  if (!Array.isArray(raw) || raw.length > 90) return { error: 'সর্বোচ্চ ৯০টি প্যাকেজ রাখা যায়' };
   const items = [];
   for (const r of raw) {
-    const x = { id: /^k-[a-z0-9]{3,12}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 50), w: clean(r?.w, 60), b: Object.keys(BIRDS).filter((y) => Array.isArray(r?.b) && r.b.includes(y)), l: (Array.isArray(r?.l) ? r.l : []).map((y) => clean(y, 80)).filter(Boolean).slice(0, 12), s: [] };
+    const x = { id: /^k-[a-z0-9]{3,16}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 60), w: clean(r?.w, 60), b: Object.keys(BIRDS).filter((y) => Array.isArray(r?.b) && r.b.includes(y)), l: (Array.isArray(r?.l) ? r.l : []).map((y) => clean(y, 80)).filter(Boolean).slice(0, 12), s: [] };
     if (!x.id || items.some((y) => y.id === x.id)) return { error: 'আবার চেষ্টা করুন' };
     if (x.n.length < 3) return { error: 'প্যাকেজের নাম লিখুন' };
     if (!x.b.length) return { error: `${x.n}: কোন কোন মুরগির জন্য তা বেছে নিন` };
-    if (!x.l.length) return { error: `${x.n}: ভেতরে কী কী আছে লিখুন` };
+    const at = `${x.b.map((y) => BIRDS[y]).join(', ')}, ${x.n}`; // the same name stands under several birds
+    if (!x.l.length) return { error: `${at}: ভেতরে কী কী আছে লিখুন` };
     for (const y of Array.isArray(r.s) ? r.s.slice(0, 4) : []) {
       const c = Number(y?.c); const p = Number(y?.p) || 0;
-      if (!Number.isInteger(c) || c < 10 || c > 100000) return { error: `${x.n}: কত মুরগির জন্য তা ঠিক করে লিখুন` };
-      if (p < 0 || p > 500000 || x.s.some((z) => z.c === c)) return { error: `${x.n}: মুরগির সংখ্যা ও দাম দেখে নিন` };
+      if (!Number.isInteger(c) || c < 10 || c > 100000) return { error: `${at}: কত মুরগির জন্য তা ঠিক করে লিখুন` };
+      if (p < 0 || p > 500000 || x.s.some((z) => z.c === c)) return { error: `${at}: মুরগির সংখ্যা ও দাম দেখে নিন` };
       x.s.push({ c, p: Math.round(p) });
     }
-    if (!x.s.length) return { error: `${x.n}: অন্তত একটা মাপ দিন` };
+    if (!x.s.length) return { error: `${at}: অন্তত একটা মাপ দিন` };
     x.s.sort((a, b) => a.c - b.c);
-    const ab = abIn(x); if (ab) return { error: `${x.n}: "${ab}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই প্যাকেজে রাখা যাবে না।` };
+    const ab = abIn(x); if (ab) return { error: `${at}: "${ab}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই প্যাকেজে রাখা যাবে না।` };
     items.push(x);
   }
   return { items };
@@ -134,7 +149,7 @@ export async function medHandler(req, res) {
     if (req.method === 'POST' && b.action === 'shop') {
       const r = readList(b.items); if (r.error) return res.status(400).json({ success: false, error: r.error });
       if (b.on && !priced(r.items).length) return res.status(400).json({ success: false, error: 'আগে অন্তত একটা প্যাকেজের দাম বসান' });
-      await putDoc(SHOP, { v: 2, on: !!b.on, items: r.items, t: Date.now() });
+      await putDoc(SHOP, { v: 3, on: !!b.on, items: r.items, t: Date.now() });
     } else if (req.method === 'POST' && b.action === 'unban') {
       await putDoc(BAN, { list: (await readBans()).filter((x) => x.i !== b.b) });
     } else if (req.method === 'POST') {

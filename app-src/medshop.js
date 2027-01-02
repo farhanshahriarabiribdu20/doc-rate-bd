@@ -3,7 +3,7 @@
 // The bird is chosen first, then only its packages are shown (owner, 2 Jan 2027). No antibiotics and no doses here.
 const MEDB=[['broiler','ব্রয়লার'],['layer','লেয়ার'],['color','কালার'],['sonali','সোনালী'],['cock','কক'],['desi','দেশি'],['fayoumi','ফাওমি']]; // = BIRDS in api/_medshop.js and the admin panel
 const medBn=b=>(MEDB.find(x=>x[0]===b)||['',''])[1];
-const medPick=l=>arr(l).filter(x=>/^k-[a-z0-9]{3,12}$/.test(x&&x.id||'')).map(x=>({id:x.id,n:txt(x.n,50),w:txt(x.w,60),b:(Array.isArray(x.b)?x.b:[]).filter(medBn),l:(Array.isArray(x.l)?x.l:[]).map(y=>txt(y,80)).filter(Boolean),s:arr(x.s).map(y=>({c:pos(y.c),p:pos(y.p)})).filter(y=>y.c)})).filter(x=>x.n&&x.s.length);
+const medPick=l=>arr(l).filter(x=>/^k-[a-z0-9]{3,16}$/.test(x&&x.id||'')).map(x=>({id:x.id,n:txt(x.n,60),w:txt(x.w,60),b:(Array.isArray(x.b)?x.b:[]).filter(medBn),l:(Array.isArray(x.l)?x.l:[]).map(y=>txt(y,80)).filter(Boolean),s:arr(x.s).map(y=>({c:pos(y.c),p:pos(y.p)})).filter(y=>y.c)})).filter(x=>x.n&&x.s.length);
 SRC.med={u:'/api/gallery?med=1',pick:j=>({on:j.on===true,items:j.on===true?medPick(j.items):[]})};NET.med={data:null,state:'idle',at:0};
 {const w=WATCH.home;WATCH.home=()=>[...w(),'med'];EVERY.med=600000}
 {const p=LOAD.home;LOAD.home=()=>{p&&p();need('med',{quiet:true})}}

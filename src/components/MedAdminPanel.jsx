@@ -5,6 +5,8 @@ import { medAdmin } from '../services/api';
 const ST = { new: ['নতুন', 'bg-red-600 text-white'], ok: ['নিশ্চিত', 'bg-emerald-600 text-white'], done: ['ডেলিভারি হয়েছে', 'bg-slate-200 text-slate-700'], no: ['বাতিল', 'bg-slate-200 text-slate-600'] };
 const FILTERS = [['new', 'নতুন'], ['ok', 'নিশ্চিত'], ['done', 'ডেলিভারি'], ['no', 'বাতিল'], ['all', 'সব']];
 const BIRD = { broiler: 'ব্রয়লার', layer: 'লেয়ার', color: 'কালার', sonali: 'সোনালী', cock: 'কক', desi: 'দেশি', fayoumi: 'ফাওমি' }; // = BIRDS in api/_medshop.js
+// standard packages: k-<kind><bird>, so the same kind of another bird can be found
+const kindOf = (id) => id.replace(new RegExp(`(${Object.keys(BIRD).join('|')})$`), '');
 const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
 const en = (v) => String(v).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^0-9]/g, '');
 const at = (t) => new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
@@ -22,6 +24,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [f, setF] = useState('new');
+  const [bird, setBird] = useState('broiler');
   const [err, setErr] = useState('');
   const put = (d, withForm) => { setData(d); onItems(d.items); if (withForm) setForm(toForm(d.shop.items)); };
   const load = () => { setFailed(false); setBusy('load'); medAdmin(adminKey).then((r) => { setBusy(''); if (r.data) put(r.data, !form); else setFailed(true); }); };
@@ -39,6 +42,13 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
     if (r.data) { put(r.data, true); showToast(on === data.shop.on ? '✅ সেভ হয়েছে' : on ? '✅ চালু হয়েছে, ২-৩ মিনিটে সবাই দেখবে' : 'বন্ধ করা হয়েছে'); } else setErr(r.error || 'সেভ হয়নি, আবার চেষ্টা করুন');
   };
   const edit = (i, patch) => setForm(form.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  // the same prices for the same kind of package of every other bird
+  const copyPrices = (x) => {
+    const same = form.filter((y) => y.id !== x.id && kindOf(y.id) === kindOf(x.id));
+    if (!window.confirm(`এই দাম ও মাপ ${same.map((y) => y.b.map((k) => BIRD[k]).join(', ')).join(', ')}: সবগুলোর একই ধরনের প্যাকেজে বসাবেন?`)) return;
+    setForm(form.map((y) => (same.includes(y) ? { ...y, s: x.s.map((z) => ({ ...z })) } : y)));
+    showToast('দাম বসেছে, এবার সেভ করুন');
+  };
   const size = (i, j, patch) => edit(i, { s: form[i].s.map((y, k) => (k === j ? { ...y, ...patch } : y)) });
   const items = data?.items || [];
   const shown = items.filter((o) => f === 'all' || o.st === f);
@@ -92,11 +102,15 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
             <p className="text-sm font-black text-slate-800">{on ? 'অ্যাপে সবাই দেখছে' : 'এখন শুধু আপনি দেখছেন'}</p>
             <button type="button" disabled={!!busy} onClick={() => save(!on)} className={`${btn} ${on ? '' : '!bg-emerald-600 !text-white !border-emerald-600'}`}>{on ? 'বন্ধ করুন' : 'সবার জন্য চালু করুন'}</button>
           </div>
-          {form.map((x, i) => (
+          <label className="block text-xs font-black text-slate-700">কোন মুরগির প্যাকেজ<select className={box} value={bird} onChange={(e) => setBird(e.target.value)}>{Object.entries(BIRD).map(([k, t]) => {
+            const l = form.filter((x) => x.b.includes(k));
+            return <option key={k} value={k}>{t} ({bn(l.length)}টির মধ্যে {bn(l.filter((x) => x.s.some((y) => y.p)).length)}টির দাম বসেছে)</option>;
+          })}</select></label>
+          {form.map((x, i) => (x.b.includes(bird) || !x.b.length) && (
             <details key={x.id} className="rounded-2xl border border-slate-200 bg-white p-3.5">
               <summary className="min-h-8 text-sm font-black text-slate-800 cursor-pointer">{x.n || 'নতুন প্যাকেজ'} <span className={`font-bold ${x.s.some((y) => y.p) ? 'text-emerald-700' : 'text-rose-700'}`}>· {x.s.some((y) => y.p) ? x.s.filter((y) => y.p).map((y) => `৳${bn(y.p)}`).join(', ') : 'দাম বসেনি'}</span></summary>
               <div className="space-y-2.5 mt-3">
-                <label className="block text-xs font-black text-slate-700">প্যাকেজের নাম<input className={box} maxLength={50} value={x.n} onChange={(e) => edit(i, { n: e.target.value })} /></label>
+                <label className="block text-xs font-black text-slate-700">প্যাকেজের নাম<input className={box} maxLength={60} value={x.n} onChange={(e) => edit(i, { n: e.target.value })} /></label>
                 <div className="text-xs font-black text-slate-700">কোন কোন মুরগির জন্য<div className="flex flex-wrap gap-2 mt-1">{Object.entries(BIRD).map(([k, t]) => {
                   const has = x.b.includes(k);
                   return <button key={k} type="button" aria-pressed={has} onClick={() => edit(i, { b: has ? x.b.filter((y) => y !== k) : [...x.b, k] })} className={`min-h-10 px-3.5 rounded-full border text-xs font-black cursor-pointer ${has ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>{t}</button>;
@@ -112,7 +126,8 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
                     </React.Fragment>
                   ))}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {x.s.some((y) => y.p) && form.some((y) => y.id !== x.id && kindOf(y.id) === kindOf(x.id)) && <button type="button" className={btn} onClick={() => copyPrices(x)}>একই দাম অন্য মুরগিতেও বসান</button>}
                   {x.s.length < 4 && <button type="button" className={btn} onClick={() => edit(i, { s: [...x.s, { c: '', p: '' }] })}><Plus className="w-3.5 h-3.5" /> আরেকটা মাপ</button>}
                   <button type="button" className={btn} onClick={() => window.confirm('প্যাকেজটি বাদ দেবেন?') && setForm(form.filter((_, k) => k !== i))}><Trash2 className="w-3.5 h-3.5" /> প্যাকেজ বাদ দিন</button>
                 </div>
@@ -121,7 +136,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
           ))}
           {err && <p role="alert" className="text-sm font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3">{err}</p>}
           <div className="flex flex-wrap gap-2">
-            {form.length < 12 && <button type="button" className={btn} onClick={() => setForm([...form, { id: `k-${Date.now().toString(36)}`, n: '', w: '', b: [], l: '', s: [{ c: '500', p: '' }, { c: '1000', p: '' }] }])}><Plus className="w-3.5 h-3.5" /> নতুন প্যাকেজ</button>}
+            {form.length < 90 && <button type="button" className={btn} onClick={() => setForm([...form, { id: `k-${Date.now().toString(36)}`, n: '', w: '', b: [bird], l: '', s: [{ c: '500', p: '' }, { c: '1000', p: '' }] }])}><Plus className="w-3.5 h-3.5" /> নতুন প্যাকেজ</button>}
             <button type="button" disabled={!!busy} onClick={() => save(on)} className={`${btn} flex-1 !bg-emerald-600 !text-white !border-emerald-600`}>{busy === 'save' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} সেভ করুন</button>
           </div>
         </div>
