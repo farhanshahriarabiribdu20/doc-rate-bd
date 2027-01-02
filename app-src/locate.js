@@ -44,3 +44,4 @@ const pfGpsBtn=c=>c==='বাংলাদেশ'&&locGps()?`<button type="button
 function locTry(){try{if(myDistrict()||(PF.local&&PF.local.dt)||Date.now()-Number(store('fn_loc_ask',0))<7*864e5)return;
  if(!raFree()||document.querySelector('#locbox,#iosbox'))return setTimeout(locTry,4000);locOpen()}catch(e){}}
 setTimeout(locTry,2500);
+pbStart(); // a link to a paid book (paidbook.js)

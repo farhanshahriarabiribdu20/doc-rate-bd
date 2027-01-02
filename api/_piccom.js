@@ -174,7 +174,7 @@ export default async function picCommentHandler(req, res) {
       let chick = false;
       let owner = ''; // the seller's public id: he is told about a comment
       if (!PIC_RE.test(pic)) return bad(400, book ? 'বইটি পাওয়া যায়নি' : 'ছবিটি পাওয়া যায়নি');
-      const exists = async () => (ad ? ((await getDoc('market/listings.json'))?.items || []).some((i) => { if (i.id !== pic || i.status !== 'live' || !(i.expiresAt > Date.now())) return false; owner = i.pr || i.pi || ''; chick = !!i.cb; return true; }) : false) || ownBook(pic) || (quiz ? ((await getDoc('quiz.json'))?.items || []).map((i) => ({ id: quizPic(i.id) })) : book ? (await getDoc('books.json'))?.books || [] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
+      const exists = async () => (ad ? ((await getDoc('market/listings.json'))?.items || []).some((i) => { if (i.id !== pic || i.status !== 'live' || !(i.expiresAt > Date.now())) return false; owner = i.pr || i.pi || ''; chick = !!i.cb; return true; }) : false) || ownBook(pic) || (quiz ? ((await getDoc('quiz.json'))?.items || []).map((i) => ({ id: quizPic(i.id) })) : book ? [...((await getDoc('books.json'))?.books || []), ...((await getDoc('paidbooks.json'))?.books || [])] : (await getDoc('gallery/index.json'))?.images || []).some((i) => i.id === pic);
 
       if (body.action === 'like') {
         const key = `${PREFIX}l-${pic}-${dev}.json`;

@@ -133,7 +133,7 @@ const pfSet=(m,e)=>{PF.err=e||'';PF.busy=false;if(view==='profile')render()};
 async function pfFinish(l,d,msg){PF.v={name:'',phone:'',rec:'',mob:'',dist:''}; // after a successful register / login / recovery: remember the profile, put the accounts back if any
  pfSave(l);PF.g=null;PF.state='ok';PF.mode='menu';PF.err='';PF.busy=false;
  if(d){if(cbHasData())keepAside(JSON.stringify(db),'replaced');db=d}
- if(!db.name)db.name=l.name;const ok=save();toast(msg);if(ok&&d)go('home');else render();return ok}
+ if(!db.name)db.name=l.name;const ok=save();toast(msg);if(ok&&pbBack())return ok;if(ok&&d)go('home');else render();return ok}
 Object.assign(A,{
  pfSkip(){LG.skip=1;PF.mode='menu';PF.err='';document.body.classList.remove('gated');go('home')},
  async pfFill(){if(PF.busy||!PF.local)return;const ph=pfMobV(),dt=pfDistV(),bad=m=>fill('#pfMsg',pfNote(m));

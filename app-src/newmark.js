@@ -9,7 +9,7 @@ try{NM.seen=JSON.parse(localStorage.getItem('fn_app_seen')||'{}')||{};if(!NM.see
 const nmSeen=k=>NM.seen[k]||NM.seen._0||0;
 function nmNewest(k){const m=NET.mkt.data||{};let t=0;const up=(...x)=>{for(const v of x)if(v>t&&v<Date.now()+864e5)t=v};
  if(k==='rates'){const d=NET.site.data,f=NET.feed.data,r=NET.reports.data,c=NET.chick.data;up(d&&d.updatedAt?Date.parse(d.updatedAt)||0:0,f&&f.at||0,m.quick,m.pic,c&&Object.keys(c.r||{}).length?c.t:0);if(r&&r.date===dhakaDay())for(const l of Object.values(r.d))for(const x of l)up(x.t)}
- else if(k==='books')up(...(NET.books.data||[]).map(x=>x.createdAt||0),...Object.values(BKS).map(b=>b.t0||0));
+ else if(k==='books')up(...(NET.books.data||[]).map(x=>x.createdAt||0),...Object.values(BKS).map(b=>b.t0||0),...PBK.map(b=>b.createdAt||0));
  else if(k==='sell')up(m.latest,m.wanted);
  else if(k==='comm')up(m.comm);
  else if(k==='tpost')up(m.tpost);

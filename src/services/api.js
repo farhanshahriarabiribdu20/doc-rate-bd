@@ -367,7 +367,7 @@ export async function fetchBooks(fresh = false) {
   try {
     const res = await fetch(`/api/gallery?books=1${fresh ? `&t=${Date.now()}` : ''}`, fresh ? { cache: 'no-store' } : { cache: 'no-cache' });
     const body = await json(res);
-    return res.ok && body?.success && Array.isArray(body.books) ? { books: body.books, v: Number(body.v) || 0 } : null;
+    return res.ok && body?.success && Array.isArray(body.books) ? { books: body.books, paid: Array.isArray(body.paid) ? body.paid : [], v: Number(body.v) || 0 } : null;
   } catch { return null; }
 }
 
@@ -580,6 +580,15 @@ export async function medAdmin(key, body) {
     const d = await json(res);
     return { data: res.ok && d?.success === true && Array.isArray(d.items) && d.shop ? d : null, img: res.ok && d?.success ? d.img || '' : '', saved: !!d?.saved, error: d?.error || '' };
   } catch { return { data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
+}
+
+/** Paid books: no body = {pay, books, orders}, otherwise an action of api/_paidbooks.js. `r` = the whole answer. */
+export async function paidAdmin(key, body) {
+  try {
+    const res = await fetch(`/api/gallery?pb=1&admin=1&t=${Date.now()}`, body ? { method: 'POST', headers: adminHeaders(key), body: JSON.stringify(body) } : { headers: adminHeaders(key), cache: 'no-store' });
+    const d = await json(res); const ok = res.ok && d?.success === true;
+    return { ok, r: d || {}, data: ok && Array.isArray(d.orders) ? d : null, error: d?.error || '' };
+  } catch { return { ok: false, r: {}, data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 
 /** Today's ready-bird / egg country price typed by the admin: { r, p, d, t } or null. */
