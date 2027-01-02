@@ -4,7 +4,7 @@ import { putImage, delImages, signBookUpload, delBookFile } from './_store.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { videosHandler } from './_videos.js';
 import { quizHandler } from './_quiz.js';
-import { ordersHandler } from './_orders.js';
+import { ordersHandler, orderTotal } from './_orders.js';
 import { readHist, saveHist } from './_readyHist.js';
 import { randomBytes } from 'node:crypto';
 import { noStore, parseBody, requireAdmin, sanitizeFeeds } from './_lib.js';
@@ -46,8 +46,9 @@ async function chickHandler(req, res) {
   if (req.method === 'GET') {
     res.setHeader('Cache-Control', 'public, s-maxage=30, stale-while-revalidate=120');
     // a note that could not be read is left out (never sent as empty): the app then keeps the one it has
-    const [data, note] = await Promise.all([readFresh(CHICK_PATH), readFresh(NOTE_PATH).catch(() => undefined)]);
-    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, off: data?.off || '', ...(note === undefined ? {} : { note: note?.text || '' }) });
+    // (the same for `on`, the number of chick orders so far)
+    const [data, note, on] = await Promise.all([readFresh(CHICK_PATH), readFresh(NOTE_PATH).catch(() => undefined), orderTotal().catch(() => undefined)]);
+    return res.status(200).json({ success: true, r: data?.r || {}, p: data?.p || {}, d: data?.d || '', t: Number(data?.t) || 0, off: data?.off || '', ...(note === undefined ? {} : { note: note?.text || '' }), ...(on === undefined ? {} : { on }) });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await requireAdmin(req, res))) return;

@@ -4,7 +4,7 @@
 //   GET  (admin) &admin=1 -> { items, today }     POST (admin) &admin=1 {action:'st', id, st:'new'|'ok'|'done'|'no'} | {action:'del', id} | {action:'ban', id} | {action:'unban', b}
 // One row per order chickord/<16 of the public profile id>/o-<cid>.json {items,day,n,ph,dt,ad,note,st,t,u}; `cid` comes from the phone, so a repeated send is the same order.
 import { createHash } from 'node:crypto';
-import { getDoc, getDocFields, putDoc, claimDoc, readDocs, delDocs, isSupabase } from './_store.js';
+import { getDoc, getDocFields, putDoc, claimDoc, readDocs, countDocs, delDocs, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { authProfileLite, pubId, clean, dtOf } from './_dirlib.js';
 import { phoneAny } from './_phone.js';
@@ -140,12 +140,29 @@ export async function ordersHandler(req, res) {
   return res.status(200).json({ success: true, enabled: true, items: await mineOf(b.gid) });
 }
 
+// The public total on Home ("এ পর্যন্ত মোট N টি অর্ডার", owner, 2 Jan 2027): real orders only, cancelled ones and those the admin deleted are not counted.
+// PAST {n} = orders whose rows were cleaned up (180 days, account deleted): a number only, so the total does not fall. One minute in memory. THROWS when it cannot be read.
+const PAST = 'chickord-past.json';
+let sum = { at: 0, n: 0 };
+export async function orderTotal() {
+  if (!isSupabase()) return 0;
+  if (Date.now() - sum.at < 60000) return sum.n;
+  const [all, no, past] = await Promise.all([countDocs(PRE), countDocs(PRE, { st: 'no' }), getDoc(PAST)]);
+  sum = { at: Date.now(), n: Math.max(0, all - no) + (Number(past?.n) || 0) };
+  return sum.n;
+}
+async function dropRows(l) {
+  await delDocs(l.map((r) => r.path));
+  const n = l.filter((r) => r.data && r.data.st !== 'no').length;
+  if (n) await putDoc(PAST, { n: (Number((await getDoc(PAST))?.n) || 0) + n });
+}
+
 /** The account was deleted: its orders (name, number, address) go too. Never throws. */
 export async function dropOrders(profileId) {
-  try { const l = await readDocs(`${PRE}${own(profileId)}/`, 500); if (l.length) await delDocs(l.map((r) => r.path)); } catch (err) { console.error('orders delete failed', err); }
+  try { const l = await readDocs(`${PRE}${own(profileId)}/`, 500); if (l.length) await dropRows(l); } catch (err) { console.error('orders delete failed', err); }
 }
 /** Daily: orders whose day is more than 180 days ago. Never throws. */
 export async function purgeOrders() {
   if (!isSupabase()) return;
-  try { const end = dhakaDay(Date.now() - 180 * 86400e3); const l = (await readDocs(PRE, 5000)).filter((r) => r.data?.day < end); if (l.length) await delDocs(l.slice(0, 200).map((r) => r.path)); } catch (err) { console.error('orders clean-up failed', err); }
+  try { const end = dhakaDay(Date.now() - 180 * 86400e3); const l = (await readDocs(PRE, 5000)).filter((r) => r.data?.day < end); if (l.length) await dropRows(l.slice(0, 200)); } catch (err) { console.error('orders clean-up failed', err); }
 }
