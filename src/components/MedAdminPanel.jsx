@@ -55,7 +55,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
   const left = (x) => named(x).filter((y) => !priceOf(y) || !Number(y.c)).length;
   const ready = (x) => named(x).length > 0 && !left(x);
   const total = (x, n) => named(x).reduce((a, y) => a + Math.ceil(n / y.c) * priceOf(y), 0); // = priceOf() in api/_medshop.js
-  const upload = async (image, old) => { const r = await medAdmin(adminKey, { action: 'img', image, old }); return r.img ? { img: r.img } : { error: r.error || 'ছবি ওঠেনি, আবার চেষ্টা করুন' }; };
+  const upload = async (image, d) => { const r = await medAdmin(adminKey, { action: 'img', image, id: d.id, old: d.img }); if (r.img) showToast(r.saved ? '✅ ছবি বসেছে' : 'ছবি উঠেছে, এবার নাম ও দাম দিয়ে সেভ করুন'); return r.img ? { img: r.img } : { error: r.error || 'ছবি ওঠেনি, আবার চেষ্টা করুন' }; };
   // the same medicines for the same kind of package of every other bird
   const copyList = (x) => {
     const to = packs.filter((y) => y.b.some((k) => OPEN.includes(k)) && y.id !== x.id && kindOf(y.id) === kindOf(x.id));
