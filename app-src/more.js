@@ -207,7 +207,7 @@ function exitToast(){let t=document.getElementById('exitToast');if(!t){t=documen
 window.fnBack=()=>{if(admBack())return true;
  const dr=document.getElementById('drawer');if(dr&&!dr.hidden&&typeof drawerClose==='function'){drawerClose();return true}
  if(document.getElementById('locbox')){A.locX();return true}if(document.getElementById('iosbox')){iosX();return true}const ab=document.getElementById('askbox');if(ab){ab.remove();confirmKey=null;return true}
- if(document.getElementById('pcSheet')){pcClose();return true}if(document.getElementById('bkShare')){bkShareX();return true}
+ if(document.getElementById('cmenu')){chatMenuClose();return true}if(document.getElementById('pcSheet')){pcClose();return true}if(document.getElementById('bkShare')){bkShareX();return true}
  if(ask){closeAsk();return true}if(gate){gate=null;paint();return true}if(shot){shot=null;paint();return true}if(pic){pic='';paintPic();return true}
  if(view==='rchat'&&typeof CHAT==='object'){if(CHAT.thread){A.chatThreadX();return true}if(CHAT.rcOpen){A.chatMore();return true}}
  if(document.body.classList.contains('gated'))return false;

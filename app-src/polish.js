@@ -11,7 +11,7 @@ window.empty=(ic,msg,btn)=>`<div class="emptyst">${img(ic||'inbox')}<p>${msg}</p
  // light haptic on buttons
  document.addEventListener('click',e=>{if(e.target.closest('button,.tile,.dr-item'))buzz(8)},{passive:true});
  // pull down on any screen = always refresh it: rate screens force a re-read (CDN copy), other screens re-run their loader
- function fnPull(){if(view==='rchat'||view==='vid'||document.querySelector('#askbox,.vclose'))return;
+ function fnPull(){if(view==='rchat'||view==='dmw'||view==='vid'||document.querySelector('#askbox,.vclose'))return;
   // pull = refresh the whole app: every source this phone has already loaded is read again (still the CDN copies, no cache skipping), then the open screen reloads
   if(typeof dropFailed==='function')dropFailed();
   const ks=new Set(typeof WATCH==='object'&&WATCH[view]?WATCH[view]():[]);
