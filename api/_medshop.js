@@ -2,6 +2,7 @@
 // He keeps no stock: an order comes here, a licensed dealer packs it with his own bill, the owner delivers.
 //   GET (public, edge cached) -> { on, items, meds }: packages and single medicines with a price, only while the admin has switched the section on
 //   POST {action:'mine'|'new'|'cancel', gid, gauth, ...}: private like the chick orders. Admin phones also get `shop` (with what is not public yet)
+//     'new' with add:<id of my waiting order> puts the medicines into that order
 //   admin &admin=1: GET -> { shop, items (orders), bans }   POST {action:'shop', on, meds, items} | {action:'img', image, old} | {action:'st', id, st} | {action:'del'|'ban', id} | {action:'unban', b}
 // Doc med-shop.json {on, meds:[{id,n,u pack size,co company,k kind,w use,p price of one,img,off 1 = not available now}], items:[{id,n,w,b:[birds],l:[{m medicine id,n,c birds one pack is enough for}]}]}
 // orders medord/<16 of the public id>/o-<cid>.json. Prices always come from the doc, never from the phone.
@@ -105,11 +106,11 @@ const row = (r) => { const { b, items, sum, n, ph, dt, ad, note, st, t } = r.dat
 const mineOf = async (gid) => (await readDocs(`${PRE}${own(gid)}/`, 100)).filter((r) => r.data).map(row).sort(byNew);
 const lines = ({ b, items }) => (BIRDS[b] ? `${BIRDS[b]}: ` : '') + items.map((x) => (x.c ? `${x.n} (${bn(x.c)} মুরগি)${x.k > 1 ? ` x ${bn(x.k)}` : ''}` : `${x.n} ${bn(x.k)}টি`)).join(', ');
 
-async function tellAdmin(o) {
-  const body = `${o.n} (${o.dt}): ${lines(o)}, ৳${bn(o.sum)}`;
-  const jobs = (await googleAdmins().catch(() => [])).map((a) => notifyProfile(pubId(a.id), { title: '💊 নতুন মেডিসিন অর্ডার', body, id: 'medorder', open: 'admmed' }));
+async function tellAdmin(o, added) { // added = the new total when more came into a waiting order (o.items = only what is new)
+  const body = `${o.n} (${o.dt}): ${lines(o)}, ${added ? 'এখন মোট ' : ''}৳${bn(o.sum)}`; const title = added ? '💊 অর্ডারে আরও ওষুধ যোগ হয়েছে' : '💊 নতুন মেডিসিন অর্ডার';
+  const jobs = (await googleAdmins().catch(() => [])).map((a) => notifyProfile(pubId(a.id), { title, body, id: 'medorder', open: 'admmed' }));
   const token = process.env.TELEGRAM_BOT_TOKEN; const chat = process.env.TELEGRAM_ADMIN_CHAT_ID; // the owner's own chat, never the public channel
-  if (token && chat) jobs.push(fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: `💊 নতুন মেডিসিন অর্ডার\n${body}\n📞 ${o.ph}\n📍 ${o.ad}, ${o.dt}`, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }));
+  if (token && chat) jobs.push(fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: `${title}\n${body}\n📞 ${o.ph}\n📍 ${o.ad}, ${o.dt}`, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }));
   await Promise.allSettled(jobs);
 }
 
@@ -134,6 +135,19 @@ async function create(req, res, b) {
   const items = [...found.map((x) => ({ id: x.id, n: x.n, c: n, p: priceOf(x, n), k: 1, l: packs(x, n) })), ...one.map((d, i) => ({ id: d.id, n: label(d), c: 0, p: d.p, k: ones[i].k }))];
   const sum = items.reduce((a, x) => a + x.p * x.k, 0);
   if (sum !== Number(b.sum)) return bad('দাম বদলেছে। নতুন দাম দেখে আবার অর্ডার দিন।', 409, fresh);
+  if (b.add) { // more medicines into the order that is still waiting: no address again, no second order
+    const to = pathOf(b.add); const o = to && String(b.add).startsWith(own(b.gid)) ? await getDoc(to) : null;
+    if (o?.more?.includes(b.cid)) return res.status(200).json({ success: true, items: mine }); // sent again
+    if (isBanned(bans, own(b.gid), o?.ph || '', mine.some((x) => x.st === 'done'))) return bad('আপনার অর্ডার নেওয়া যাচ্ছে না। দরকার হলে 01790220686 নম্বরে ফোন করুন।', 403);
+    if (!o || o.st !== 'new') return bad('আগের অর্ডারটি আর অপেক্ষায় নেই। দেখে আবার অর্ডার দিন।', 409, { code: 'GONE', items: mine });
+    const all = o.items.map((x) => ({ ...x }));
+    for (const x of items) { const was = all.find((y) => y.id === x.id && y.c === x.c && y.p === x.p && y.k + x.k <= 99); if (was) was.k += x.k; else all.push(x); }
+    if (all.length > 60) return bad('এক অর্ডারে সর্বোচ্চ ৬০ রকম ওষুধ রাখা যায়');
+    const next = { ...o, b: o.b || (want.length ? b.b : ''), items: all, sum: o.sum + sum, note: clean([o.note, clean(b.note, 300)].filter(Boolean).join(' · '), 600), more: [...(o.more || []), b.cid].slice(-30), u: Date.now() };
+    await putDoc(to, next);
+    await later(req, () => tellAdmin({ ...next, items }, next.sum));
+    return res.status(200).json({ success: true, items: mine.map((x) => (x.id === b.add ? row({ path: to, data: next }) : x)) });
+  }
   const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
   const dt = dtOf(b.dt); if (!dt) return bad('জেলা বেছে নিন');
   const ad = clean(b.ad, 100); if (ad.length < 2) return bad('এলাকা বা ঠিকানা লিখুন');
