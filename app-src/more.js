@@ -117,7 +117,7 @@ Object.assign(A,{
 // book list: three looks of the same cards (CSS only, .bkv-*), the choice stays on the phone
 const BKVIEWS=[['card','কার্ড'],['grid','গ্রিড'],['list','তালিকা']];
 let bkView=store('fn_app_book_view','card');if(!BKVIEWS.some(l=>l[0]===bkView))bkView='card';
-V.books=()=>head('বই','books','home','বিনামূল্যে পিডিএফ')+`<main><div class="laybar" role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${BKVIEWS.map(l=>`<button class="small ${bkView===l[0]?'on':''}" data-act="bkview" data-id="${l[0]}" aria-pressed="${bkView===l[0]}">${l[1]}</button>`).join('')}</div><div id="dyn" class="stack bkv-${bkView}"></div></main>`;
+V.books=()=>head('বই','books','home','বিনামূল্যে পিডিএফ')+`<main><div id="pbl" class="stack"></div><div class="laybar" role="group" aria-label="দেখার ধরন"><span>দেখার ধরন</span>${BKVIEWS.map(l=>`<button class="small ${bkView===l[0]?'on':''}" data-act="bkview" data-id="${l[0]}" aria-pressed="${bkView===l[0]}">${l[1]}</button>`).join('')}</div><div id="dyn" class="stack bkv-${bkView}"></div></main>`;
 A.bkview=e=>{bkView=e.dataset.id;keep('fn_app_book_view',bkView);document.querySelectorAll('[data-act=bkview]').forEach(b=>{const on=b===e;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});const d=$('#dyn');if(d)d.className='stack bkv-'+bkView};
 const sizeText=kb=>!kb?'':kb>=1024?bn((kb/1024).toFixed(1))+' MB':bn(Math.round(kb))+' KB';
 // a book that is built into the app (bookread.js) opens here; the others are still a PDF file

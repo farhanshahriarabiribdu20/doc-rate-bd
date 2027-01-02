@@ -109,6 +109,7 @@ function fdLive(){const o=[],s=NET.site.data,add=(...a)=>o.push(fdE(...a)),span=
  for(const r of db.reminders.filter(r=>!r.done))add('mine','alarm',r.title,dt(r.date)+(r.batch?' · '+r.batch:''),'রিমাইন্ডার',()=>go('remind'),{w:-.3});
  // videos, books that are a PDF
  for(const v of vdAll())add('vid','video',v.t,VDN[v.c],'ভিডিও',()=>A.vdOpen({dataset:{id:v.i}}),{b:fdNorm(VDN[v.c]),v:v.i});
+ for(const b of pbAll())add('book','books',b.title,b.author,'বই পেইড',()=>go('pbook',b.id),{b:fdNorm(b.desc)});
  for(const b of NET.books.data||[])if(!bkKey(b.title))add('book','books',b.title,b.author,'বই',()=>go('books'),{b:fdNorm(b.desc)});
  // ads, "কিনতে চাই", people, posts
  for(const it of [...NET.market.data||[],...NET.wanted.data||[]].filter(x=>!reported().includes(x.id))){const ch=it.product==='doc'&&it.kind!=='buy',n=ch?chName(it):prodName(it);

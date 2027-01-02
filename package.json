@@ -13,6 +13,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@vercel/blob": "^2.9.0",
     "lucide-react": "^1.73.0",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "read-excel-file": "^9.3.20",

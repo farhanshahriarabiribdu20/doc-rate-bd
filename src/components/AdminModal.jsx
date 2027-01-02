@@ -19,7 +19,8 @@ import VideosAdminPanel from './VideosAdminPanel';
 import QuizAdminPanel from './QuizAdminPanel';
 import OrdersAdminPanel from './OrdersAdminPanel';
 import MedAdminPanel from './MedAdminPanel';
-import { ordersAdmin, medAdmin } from '../services/api';
+import PaidBooksPanel from './PaidBooksPanel';
+import { ordersAdmin, medAdmin, paidAdmin } from '../services/api';
 import BooksAdminPanel from './BooksAdminPanel';
 import FeedAdminPanel from './FeedAdminPanel';
 import { fetchFeeds } from '../services/feed';
@@ -120,10 +121,12 @@ function AdminModalContent({
 
   const [newOrders, setNewOrders] = useState(0);
   const [newMed, setNewMed] = useState(0);
+  const [newPaid, setNewPaid] = useState(0);
+  const countPaid = (items) => setNewPaid(items.filter((o) => o.st === 'new').length);
   const countMed = (items) => setNewMed(items.filter((o) => o.st === 'new').length);
   const countOrders = (items) => setNewOrders(items.filter((o) => o.st === 'new').length);
   // the app opens the orders directly from a notification: /fn-admin.html#orders (app-src/admin.js)
-  const wantsTab = () => (appMode && (/^#(orders|med)\d/.exec(window.location.hash) || [])[1]) || '';
+  const wantsTab = () => (appMode && (/^#(orders|med|pbook)\d/.exec(window.location.hash) || [])[1]) || '';
   const [activeTab, setActiveTab] = useState(() => wantsTab() || HOME_TAB); // 'doc' | 'ready' | 'submissions' | 'feedback' | 'settings'
   const [toast, setToast] = useState({ msg: '', type: 'ok' });
   const [publishing, setPublishing] = useState(false);
@@ -237,6 +240,7 @@ function AdminModalContent({
 
   useEffect(() => { if (adminKey) ordersAdmin(adminKey).then((r) => r.data && countOrders(r.data.items)); }, [adminKey]);
   useEffect(() => { if (adminKey) medAdmin(adminKey).then((r) => r.data && countMed(r.data.items)); }, [adminKey]);
+  useEffect(() => { if (adminKey) paidAdmin(adminKey).then((r) => r.data && countPaid(r.data.orders)); }, [adminKey]);
   useEffect(() => {
     const f = () => { if (wantsTab()) setActiveTab(wantsTab()); };
     window.addEventListener('hashchange', f);
@@ -844,6 +848,7 @@ function AdminModalContent({
               { id: 'submissions', icon: Inbox, t: 'ইউজার রেট', n: subs.length },
               { id: 'orders', icon: ShoppingCart, t: 'বাচ্চার অর্ডার', n: newOrders },
               { id: 'med', icon: Pill, t: 'মেডিসিন ও প্যাকেজ', n: newMed },
+              { id: 'pbook', icon: BookOpen, t: 'পেইড বই', n: newPaid },
               { id: 'notify', icon: BellRing, t: 'নোটিফিকেশন পাঠান' },
               { id: 'quiz', icon: HelpCircle, t: 'আজকের প্রশ্ন' },
               { id: 'gallery', icon: ImagePlus, t: 'রেট চার্ট ও ছবি' },
@@ -1152,6 +1157,7 @@ function AdminModalContent({
             )}
 
             {activeTab === 'orders' && <OrdersAdminPanel adminKey={adminKey} showToast={showToast} onItems={countOrders} />}
+            {activeTab === 'pbook' && <PaidBooksPanel adminKey={adminKey} showToast={showToast} onItems={countPaid} />}
             {activeTab === 'med' && <MedAdminPanel adminKey={adminKey} showToast={showToast} onItems={countMed} />}
             {activeTab === 'quiz' && <QuizAdminPanel adminKey={adminKey} showToast={showToast} />}
             {activeTab === 'videos' && <VideosAdminPanel adminKey={adminKey} showToast={showToast} />}

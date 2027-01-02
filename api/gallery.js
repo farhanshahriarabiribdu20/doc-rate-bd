@@ -1,5 +1,6 @@
 import { dropPicture } from './_piccom.js';
 import { OWN_BOOKS } from './_ownBooks.js';
+import { paidBooksHandler, paidPublic } from './_paidbooks.js';
 import { putImage, delImages, signBookUpload, delBookFile } from './_store.js';
 import { readFresh, writeFresh } from './_fresh.js';
 import { videosHandler } from './_videos.js';
@@ -177,7 +178,7 @@ async function booksHandler(req, res) {
     let counts = {};
     try { const d = await readFresh(DL_PATH); counts = d?.counts && typeof d.counts === 'object' ? d.counts : {}; } catch { /* a failed read only hides the numbers */ }
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
-    return res.status(200).json({ success: true, books: books.map((b) => ({ ...b, downloads: Number(counts[b.id]) || 0 })), own: Object.fromEntries(OWN_BOOKS.map(({ id }) => [id, Number(counts[id]) || 0])), v }); // own = readers of books built into the app
+    return res.status(200).json({ success: true, books: books.map((b) => ({ ...b, downloads: Number(counts[b.id]) || 0 })), own: Object.fromEntries(OWN_BOOKS.map(({ id }) => [id, Number(counts[id]) || 0])), paid: await paidPublic(), v }); // own = readers of books built into the app
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
 
@@ -345,6 +346,7 @@ export default async function handler(req, res) {
     if (req.query?.vids) return await videosHandler(req, res);
     if (req.query?.ord) return await ordersHandler(req, res);
     if (req.query?.med) return await medHandler(req, res);
+    if (req.query?.pb) return await paidBooksHandler(req, res);
     if (req.query?.quiz) return await quizHandler(req, res);
     if (req.query?.books) return await booksHandler(req, res);
     if (req.query?.push) return await pushHandler(req, res);

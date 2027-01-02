@@ -12,10 +12,11 @@ const fileName = (title) => `${String(title || 'book').replace(/[\\/:*?"<>|]+/g,
 /** Books the admin published. The PDF can be downloaded after the visitor confirms following our Facebook page + YouTube channel. */
 export default function BooksSection({ settings, emptyNote = '' }) {
   const [books, setBooks] = useState([]);
+  const [paid, setPaid] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [gateFor, setGateFor] = useState(null);
-  useEffect(() => { let on = true; fetchBooks().then((r) => { if (on) { if (r) setBooks(r.books); setLoaded(true); } }); return () => { on = false; }; }, []);
-  if (!books.length) {
+  useEffect(() => { let on = true; fetchBooks().then((r) => { if (on) { if (r) { setBooks(r.books); setPaid(r.paid); } setLoaded(true); } }); return () => { on = false; }; }, []);
+  if (!books.length && !paid.length) {
     return emptyNote && loaded ? <section id="books" className="bg-white border border-dashed border-slate-300 rounded-3xl p-6 text-center text-sm font-bold text-slate-600">📚 {emptyNote}</section> : null;
   }
 
@@ -40,10 +41,24 @@ export default function BooksSection({ settings, emptyNote = '' }) {
         <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center"><BookOpen className="w-5 h-5" /></span>
         <div>
           <h2 className="font-black text-slate-900 text-base sm:text-lg leading-tight">📚 আমাদের বই</h2>
-          <p className="text-[11px] sm:text-xs text-slate-500 font-semibold">বিনামূল্যে পিডিএফ ডাউনলোড করুন</p>
+          <p className="text-[11px] sm:text-xs text-slate-500 font-semibold">{paid.length ? 'পেইড ও ফ্রি বই' : 'বিনামূল্যে পিডিএফ ডাউনলোড করুন'}</p>
         </div>
       </div>
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+        {paid.map((b) => (
+          <article key={b.id} className="flex gap-3.5 rounded-2xl border border-amber-300 bg-amber-50/50 p-3 sm:p-4">
+            <div className="w-24 sm:w-28 shrink-0 aspect-[3/4] rounded-xl overflow-hidden bg-emerald-100 border border-emerald-200 shadow-md flex items-center justify-center">
+              {b.cover || b.smp?.[0] ? <img src={b.cover || b.smp[0]} alt={b.title} loading="lazy" className="w-full h-full object-cover" /> : <BookOpen className="w-8 h-8 text-emerald-700" />}
+            </div>
+            <div className="min-w-0 flex flex-col flex-1">
+              <h3 className="font-black text-slate-900 text-sm sm:text-base leading-snug line-clamp-3"><NewBadge t={b.createdAt} className="mr-1" />{b.title}</h3>
+              {b.author && <p className="text-xs font-bold text-emerald-800 mt-0.5">{b.author}</p>}
+              {b.desc && <p className="text-xs text-slate-600 mt-1.5 leading-relaxed line-clamp-3">{b.desc}</p>}
+              <div className="mt-auto pt-3"><p className="text-lg font-black text-slate-900">৳ {bnNum(b.price)}</p>
+                <a href={`/app?pb=${encodeURIComponent(b.id)}`} className="mt-1.5 inline-flex items-center min-h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs sm:text-sm">নমুনা দেখুন ও কিনুন</a></div>
+            </div>
+          </article>
+        ))}
         {books.map((b) => (
           <article key={b.id} className="flex gap-3.5 rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-emerald-50/40 p-3 sm:p-4">
             <div className="w-24 sm:w-28 shrink-0 aspect-[3/4] rounded-xl overflow-hidden bg-emerald-100 border border-emerald-200 shadow-md flex items-center justify-center">

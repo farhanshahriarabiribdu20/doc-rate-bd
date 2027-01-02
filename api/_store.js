@@ -327,7 +327,7 @@ export async function storeUsage() {
         if (items.length < 1000) return;
       }
     };
-    try { await walk(BUCKET, '', 0); await walk(BOOKS_BUCKET, '', 0); } catch (err) { o.ok = false; o.error = String(err?.message || err).slice(0, 100); }
+    try { await walk(BUCKET, '', 0); await walk(BOOKS_BUCKET, '', 0); await walk(PAID_BUCKET, '', 0); } catch (err) { o.ok = false; o.error = String(err?.message || err).slice(0, 100); }
     out.push(o);
   }
   return out;
@@ -418,6 +418,41 @@ export async function delBookFile(url) {
   try {
     await fetch(`${sbBase(route)}/storage/v1/object/${BOOKS_BUCKET}`, { method: 'DELETE', headers: { ...sbAuth(route), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [decodeURIComponent(url.slice(i + BOOKS_MARK.length).split('?')[0])] }), signal: AbortSignal.timeout(TIMEOUT_MS) });
   } catch { /* ignore */ }
+}
+
+// ---------- PDFs of paid books: a PRIVATE bucket, no public address (api/_paidbooks.js) ----------
+const PAID_BUCKET = 'paidbooks';
+const PAID_ROUTE = 'books/'; // the second project when it is set up, like the free PDFs
+async function paidPost(path, body) {
+  const r = await fetch(`${sbBase(PAID_ROUTE)}/storage/v1/${path}`, { method: 'POST', headers: { ...sbAuth(PAID_ROUTE), 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(TIMEOUT_MS) });
+  return { ok: r.ok, status: r.status, text: await r.text().catch(() => '') };
+}
+const paidUrl = (rel) => (/^https?:/.test(rel) ? rel : `${sbBase(PAID_ROUTE)}/storage/v1${rel.startsWith('/') ? '' : '/'}${rel}`);
+/** One-time upload address: { uploadUrl, file }. */
+export async function signPaidUpload() {
+  const file = `paid-${Date.now().toString(36)}-${randomBytes(8).toString('hex')}.pdf`;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const r = await paidPost(`object/upload/sign/${PAID_BUCKET}/${file}`, {});
+    if (r.ok) { const rel = JSON.parse(r.text).url; if (!rel) throw new Error('Supabase sign: no url'); return { uploadUrl: paidUrl(rel), file }; }
+    if (attempt === 0 && /bucket not found/i.test(r.text)) {
+      const m = await paidPost('bucket', { id: PAID_BUCKET, name: PAID_BUCKET, public: false, file_size_limit: 52428800 });
+      if (m.ok || m.status === 409 || /already exists|Duplicate/i.test(m.text)) continue;
+    }
+    throw new Error(`Supabase sign ${r.status}: ${r.text.slice(0, 160)}`);
+  }
+  throw new Error('Supabase sign failed');
+}
+/** A download address that stops working after 10 minutes. */
+export async function signPaidDownload(file) {
+  const r = await paidPost(`object/sign/${PAID_BUCKET}/${file}`, { expiresIn: 600 });
+  const rel = r.ok ? JSON.parse(r.text).signedURL : '';
+  if (!rel) throw new Error(`Supabase download sign ${r.status}: ${r.text.slice(0, 160)}`);
+  return paidUrl(rel);
+}
+/** Never throws. */
+export async function delPaidFile(file) {
+  if (!file || !supabaseReady()) return;
+  try { await fetch(`${sbBase(PAID_ROUTE)}/storage/v1/object/${PAID_BUCKET}`, { method: 'DELETE', headers: { ...sbAuth(PAID_ROUTE), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [file] }), signal: AbortSignal.timeout(TIMEOUT_MS) }); } catch { /* a leftover file is private and harmless */ }
 }
 
 /** Removes pictures by address (Supabase Storage or Vercel Blob). Never throws; a leftover picture is harmless. */

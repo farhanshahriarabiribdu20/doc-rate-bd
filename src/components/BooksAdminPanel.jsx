@@ -9,7 +9,7 @@ const input = 'w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-wh
 const MAX_PDF = 50 * 1024 * 1024; // Supabase free plan limit per file
 
 /** PUT a file to a signed Supabase address, with progress (0-100). */
-function putFile(url, file, onProgress) {
+export function putFile(url, file, onProgress) {
   return new Promise((resolve, reject) => {
     const fd = new FormData();
     fd.append('cacheControl', '31536000');

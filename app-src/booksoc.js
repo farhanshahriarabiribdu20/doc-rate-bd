@@ -10,7 +10,7 @@ const BSI={wa:'<svg viewBox="0 0 24 24"><path d="M4 20l1.200-4.100A8 8 0 1 1 8.3
 Object.keys(BKS).forEach(k=>{if(!['broiler30','winter','broiler'].includes(k))BKS[k].soc=`b-${k.padEnd(6,'0')}-000001`;BKS[k].t0=Date.parse(BKS[k].at||'')||0});
 // a book is marked for a week (other things two days): the list is short and people come back to it slowly
 const bkNew=t=>t>0&&Date.now()-t<7*864e5?' <em class="newb">নতুন</em>':'';
-const bkOf=(id,k)=>{const o=id&&Object.keys(BKS).find(x=>BKS[x].soc===id);if(o){id='';k=o}const b=(NET.books.data||[]).find(x=>id?x.id===id:bkKey(x.title)===k);return b||(BKS[k]?{id:'',title:BKS[k].t,cover:BKS[k].cov==='logo'?'':IMG[BKS[k].cov]||''}:null)};
+const bkOf=(id,k)=>{const o=id&&Object.keys(BKS).find(x=>BKS[x].soc===id);if(o){id='';k=o}const b=(NET.books.data||[]).find(x=>id?x.id===id:bkKey(x.title)===k);if(!b){const p=pbOf(id);if(p)return {id,title:p.title,cover:p.cover||p.smp[0]||'',sub:'নমুনা পৃষ্ঠা দেখুন ফসল নেক্সায়',link:PBAPK?PLAYLINK:pbLink(id),txt:`📕 ${p.title}\n\nবইয়ের নমুনা পৃষ্ঠা দেখুন:\n${PBAPK?PLAYLINK:pbLink(id)}`}}return b||(BKS[k]?{id:'',title:BKS[k].t,cover:BKS[k].cov==='logo'?'':IMG[BKS[k].cov]||''}:null)};
 const bkShBtn=(id,k)=>`<button data-act="bkShare" data-id="${id}" data-k="${k||''}" aria-label="শেয়ার">${CMI.share}<span>শেয়ার</span></button>`;
 function bkBarIn(id,sh){const p=PC.on&&PC.pics[id],on=!!pcLikes()[id];
  return `<div class="pcbar bksocb">${p?`<button class="${on?'on':''}" data-act="pcLike" data-id="${id}" aria-pressed="${on}" aria-label="লাইক">${CMI.like}<span>লাইক</span>${p.lk?`<i>${bn(p.lk)}</i>`:''}</button><button data-act="pcOpen" data-id="${id}" aria-label="কমেন্ট">${CMI.cmt}<span>কমেন্ট</span>${p.items.length?`<i>${bn(p.items.length)}</i>`:''}</button>`:''}${sh||bkShBtn(id)}</div>`}
@@ -30,7 +30,7 @@ async function bkPoster(b){try{for(const w of[500,700])await document.fonts.load
  x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=40;x.shadowOffsetY=14;x.drawImage(cv,(W-w)/2,y0,w,h);x.restore();
  x.fillStyle='#fff';font(700,58);const lines=[];let l='';for(const t of b.title.split(/\s+/)){const n=l?l+' '+t:t;if(x.measureText(n).width>W-130&&l){lines.push(l);l=t}else l=n}if(l)lines.push(l);
  let y=930;lines.slice(0,2).forEach((t,i)=>{x.fillText(i===1&&lines.length>2?t+'…':t,W/2,y,W-110);y+=78});
- font(500,42);x.fillStyle='#cfe9d5';x.fillText('বিনামূল্যে পড়ুন ফসল নেক্সা অ্যাপে',W/2,y+4,W-110);
+ font(500,42);x.fillStyle='#cfe9d5';x.fillText(b.sub||'বিনামূল্যে পড়ুন ফসল নেক্সা অ্যাপে',W/2,y+4,W-110);
  x.fillStyle='#ffc928';x.fillRect(0,H-190,W,190);x.fillStyle='#0a3d19';font(700,50);x.fillText('Play Store-এ লিখুন: FosholNexa',W/2,H-104,W-90);font(500,36);x.fillText('fosholnexa.com',W/2,H-46);return c}
 // the share sheet: a book, or anything with {title, txt, poster(), file} (question of the day)
 function bkShOpen(b){bkShareX();bkSh=b;const s=document.createElement('div');s.id='bkShare';
@@ -42,7 +42,7 @@ Object.assign(A,{
  bkShareX(){bkShareX()},
  async bkShGo(e){const b=bkSh,k=e.dataset.id;if(!b||bkShBusy)return;
   if(k==='wa'){openExt('https://wa.me/?text='+encodeURIComponent(bkShText(b)));return bkShareX()}
-  if(k==='fb'){openExt('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(PLAYLINK));return bkShareX()}
+  if(k==='fb'){openExt('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(b.link||PLAYLINK));return bkShareX()}
   if(k==='copy'){chatCopyStr(bkShText(b));return bkShareX()}
   bkShBusy=true;e.disabled=true;
   try{const c=b.poster?await b.poster():await bkPoster(b),name=b.file||'fosholnexa-boi.png';
