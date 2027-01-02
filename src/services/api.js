@@ -578,7 +578,7 @@ export async function medAdmin(key, body) {
   try {
     const res = await fetch(`/api/gallery?med=1&admin=1&t=${Date.now()}`, body ? { method: 'POST', headers: adminHeaders(key), body: JSON.stringify(body) } : { headers: adminHeaders(key), cache: 'no-store' });
     const d = await json(res);
-    return { data: res.ok && d?.success === true && Array.isArray(d.items) && d.shop ? d : null, error: d?.error || '' };
+    return { data: res.ok && d?.success === true && Array.isArray(d.items) && d.shop ? d : null, img: res.ok && d?.success ? d.img || '' : '', error: d?.error || '' };
   } catch { return { data: null, error: 'ইন্টারনেট সংযোগ চেক করুন' }; }
 }
 

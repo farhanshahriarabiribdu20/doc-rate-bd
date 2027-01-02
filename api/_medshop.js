@@ -1,11 +1,13 @@
 // Medicine packages of the app (owner, 2 Jan 2027): /api/gallery?med=1 (no new function, Supabase only, Vercel Blob is never used).
 // He keeps no stock: an order comes here, a licensed dealer packs it with his own bill, the owner delivers.
-//   GET (public, edge cached) -> { on, items }: packages with a price, only while the admin has switched the section on
+//   GET (public, edge cached) -> { on, items, meds }: packages and single medicines with a price, only while the admin has switched the section on
 //   POST {action:'mine'|'new'|'cancel', gid, gauth, ...}: private like the chick orders. Admin phones also get `shop` (with what is not public yet)
-//   admin &admin=1: GET -> { shop, items (orders), bans }   POST {action:'shop', on, items} | {action:'st', id, st} | {action:'del'|'ban', id} | {action:'unban', b}
-// Doc med-shop.json {on, items:[{id,n,w,b:[birds],l:[{n medicine with pack size,p price of one pack,c birds one pack is enough for}]}]}; orders medord/<16 of the public id>/o-<cid>.json. Prices always come from the doc, never from the phone.
+//   admin &admin=1: GET -> { shop, items (orders), bans }   POST {action:'shop', on, meds, items} | {action:'img', image, old} | {action:'st', id, st} | {action:'del'|'ban', id} | {action:'unban', b}
+// Doc med-shop.json {on, meds:[{id,n,u pack size,co company,k kind,w use,p price of one,img,off 1 = not available now}], items:[{id,n,w,b:[birds],l:[{m medicine id,n,c birds one pack is enough for}]}]}
+// orders medord/<16 of the public id>/o-<cid>.json. Prices always come from the doc, never from the phone.
 // NO ANTIBIOTICS in a package: the Drugs and Cosmetics Act 2023 forbids their sale without a prescription (abIn() refuses them).
-import { getDoc, getDocFields, putDoc, claimDoc, readDocs, delDocs, isSupabase } from './_store.js';
+import { createHash } from 'crypto';
+import { getDoc, getDocFields, putDoc, claimDoc, readDocs, delDocs, putImage, delImages, isSupabase } from './_store.js';
 import { noStore, parseBody, requireAdmin } from './_lib.js';
 import { authProfileLite, pubId, clean, dtOf } from './_dirlib.js';
 import { phoneAny } from './_phone.js';
@@ -64,22 +66,41 @@ const split = (items, v) => {
   const std = [...KINDS.map((k) => `k-${k}`), 'k-layer'];
   return [...l, ...items.filter((x) => !std.includes(x.id)).map((x) => (x.b?.length ? x : { ...x, b: Object.keys(BIRDS) }))];
 };
-const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: (d.v >= 3 ? d.items : split(d.items, d.v)).map(each) } : { on: false, items: DRAFT.map(each) }; };
-const priced = (items) => items.filter((x) => isOpen(x) && x.l.length && x.l.every((y) => y.p > 0 && y.c > 0) && !abIn(x));
+// one list of medicines (owner, 2 Jan 2027): a package only points to them, so a price, a picture or "not available" counts everywhere.
+// Before v 6 name and price stood inside each package; the names of the offered bird's packages become the first list, other birds' names stay as they are
+const KIND_KEYS = ['vit', 'liver', 'kidney', 'gut', 'elec', 'dis', 'other']; // = MEDK in app-src/medshop.js and KINDS in MedListEditor.jsx
+const label = (d) => d.n + (d.u ? ` ${d.u}` : '');
+const link = (items) => {
+  const meds = [];
+  for (const x of items.filter(isOpen)) for (const y of x.l) if (!meds.some((d) => d.n === y.n)) meds.push({ id: `d-${createHash('sha1').update(y.n).digest('hex').slice(0, 8)}`, n: y.n, u: '', co: '', k: 'other', w: '', p: items.flatMap((z) => z.l).find((z) => z.n === y.n && z.p)?.p || 0, img: '', off: 0 });
+  return { meds, items: items.map((x) => ({ ...x, l: x.l.map((y) => ({ m: meds.find((d) => d.n === y.n)?.id || '', n: y.n, c: y.c })) })) };
+};
+/** What a phone gets: packages with the names and prices filled in; all = also what has no price yet (admin phones). */
+const view = (s, all) => {
+  const items = s.items.filter(isOpen).map((x) => { const l = x.l.map((y) => { const d = s.meds.find((z) => z.id === y.m); return { n: d ? label(d) : y.n, p: d?.p || 0, c: y.c, ...(d?.off ? { off: 1 } : {}) }; }); return { ...x, l, ...(l.some((y) => y.off) ? { off: 1 } : {}) }; });
+  return { on: s.on, items: all ? items : priced(items), meds: all ? s.meds : s.meds.filter((d) => d.p > 0 && !abMed(d)) };
+};
+const readShop = async () => { const d = await getDoc(SHOP);
+  if (!d || !Array.isArray(d.items)) return { on: false, ...link(DRAFT.map(each)) };
+  return d.v >= 6 ? { on: !!d.on, meds: d.meds, items: d.items } : { on: !!d.on, ...link((d.v >= 3 ? d.items : split(d.items, d.v)).map(each)) };
+};
+const priced = (items) => items.filter((x) => x.l.length && x.l.every((y) => y.p > 0 && y.c > 0) && !abIn(x));
 
 const norm = (s) => String(s).normalize('NFC').toLowerCase();
 const AB = [...Object.values(DRUGS).filter((d) => d.ab).flatMap((d) => [...d.n.split(' + '), ...d.b.map((b) => b.replace(/\(.*/, '').trim())]),
   'অ্যান্টিবায়োটিক', 'এন্টিবায়োটিক', 'antibiotic', 'কলিস্টিন', 'colistin', 'অ্যাজিথ্রো', 'এজিথ্রো', 'azithro', 'সিপ্রো', 'cipro', 'এনরো', 'enro', 'ফসফোমাইসিন', 'fosfomycin', 'জেন্টামাইসিন', 'gentamicin', 'অক্সিটেট্রা', 'oxytetra', 'টেট্রাসাইক্লিন', 'tetracycline', 'doxycycline', 'amoxicillin', 'tylosin', 'tiamulin', 'tilmicosin', 'florfenicol', 'neomycin', 'lincomycin', 'erythromycin', 'levofloxacin', 'লেভোফ্লক্সাসিন',
   'flox', 'ফ্লক্স', 'mycin', 'মাইসিন', 'সাইক্লিন', 'cycline', 'সিলিন', 'cillin', 'সালফাড', 'সালফাক', 'sulphad', 'sulfad', 'sulphac', 'sulfac', 'sulpha-', 'renamox', 'রেনামক্স', 'renamycin', 'রেনামাইসিন', 'enrocin', 'এনরোসিন', 'renaflor', 'রেনাফ্লোর',
   'gentaren', 'জেন্টারেন', 'neoren', 'নিওরেন', 'lincoren', 'লিনকোরেন', 'renagard', 'রেনাগার্ড', 'mycostop', 'মাইকোস্টপ', 'tilmisin', 'টিলমিসিন', 'renatrim', 'রেনাট্রিম', 'micronid', 'মাইক্রোনিড', 'sultrik', 'সালট্রিক', 'renaquine', 'রেনাকুইন', 'doxivet', 'ডক্সিভেট'].map(norm);
+const isAb = (n) => { const t = norm(n || ''); return AB.some((w) => w.length > 3 && t.includes(w)); };
 /** The name that holds an antibiotic, or undefined. */
-const abIn = (x) => [...x.l.map((y) => y.n), x.n, x.w].find((n) => { const t = norm(n); return AB.some((w) => w.length > 3 && t.includes(w)); });
+const abIn = (x) => [...x.l.map((y) => y.n), x.n, x.w].find(isAb);
+const abMed = (d) => [d.n, d.u, d.w].some(isAb);
 
 const idOf = (path) => path.slice(PRE.length, -5).replace('/o-', '-');
 const pathOf = (id) => { const m = /^([a-f0-9]{16})-([a-f0-9]{16})$/.exec(String(id || '')); return m ? `${PRE}${m[1]}/o-${m[2]}.json` : ''; };
 const row = (r) => { const { b, items, sum, n, ph, dt, ad, note, st, t } = r.data; return { id: idOf(r.path), b: b || '', items, sum, n, ph, dt, ad, note, st, t }; };
 const mineOf = async (gid) => (await readDocs(`${PRE}${own(gid)}/`, 100)).filter((r) => r.data).map(row).sort(byNew);
-const lines = ({ b, items }) => (BIRDS[b] ? `${BIRDS[b]}: ` : '') + items.map((x) => `${x.n} (${bn(x.c)} মুরগি)${x.k > 1 ? ` x ${bn(x.k)}` : ''}`).join(', ');
+const lines = ({ b, items }) => (BIRDS[b] ? `${BIRDS[b]}: ` : '') + items.map((x) => (x.c ? `${x.n} (${bn(x.c)} মুরগি)${x.k > 1 ? ` x ${bn(x.k)}` : ''}` : `${x.n} ${bn(x.k)}টি`)).join(', ');
 
 async function tellAdmin(o) {
   const body = `${o.n} (${o.dt}): ${lines(o)}, ৳${bn(o.sum)}`;
@@ -95,17 +116,19 @@ async function create(req, res, b) {
   const [pf, age, bans, shop, mine, adm] = await Promise.all([authProfileLite(b.gid, b.gauth), getDocFields(`pf/${b.gid}.json`, ['c']), readBans(), readShop(), mineOf(b.gid), isGoogleAdmin(b.gid)]);
   const path = `${PRE}${own(b.gid)}/o-${b.cid}.json`;
   if (mine.some((x) => x.id === idOf(path))) return res.status(200).json({ success: true, items: mine }); // the same order sent again
-  const open = priced(shop.items);
+  const open = view(shop);
   if (!shop.on && !adm) return bad('এখন মেডিসিন অর্ডার নেওয়া হচ্ছে না', 409);
-  if (!OPEN.includes(b.b)) return bad('কোন মুরগির জন্য তা বেছে নিন');
-  const want = Array.isArray(b.items) ? b.items : [];
-  if (!want.length || want.length > 12 || new Set(want.map((x) => x?.id)).size !== want.length) return bad('কোন প্যাকেজ নেবেন তা বেছে নিন');
-  const n = Number(b.n); if (!Number.isInteger(n) || n < 1 || n > MAX_N) return bad('কয়টা মুরগি তা ঠিক করে লিখুন');
-  // c = birds, p = the price for them, l = what is in it with the number of packs (from 2 Jan 2027); k (number of packages) is only above 1 in orders from before the free number
-  const found = want.map((x) => open.find((y) => y.id === x?.id && y.b.includes(b.b)));
-  const fresh = { code: 'SHOP', shop: { on: shop.on, items: open } };
-  if (found.some((x) => !x)) return bad('প্যাকেজের তালিকা বদলেছে, আবার বেছে নিন', 409, fresh);
-  const items = found.map((x) => ({ id: x.id, n: x.n, c: n, p: priceOf(x, n), k: 1, l: packs(x, n) }));
+  const want = Array.isArray(b.items) ? b.items : []; const ones = Array.isArray(b.meds) ? b.meds : [];
+  if (want.length + ones.length < 1 || want.length > 12 || ones.length > 40 || [want, ones].some((l) => new Set(l.map((x) => x?.id)).size !== l.length)) return bad('কোন ওষুধ নেবেন তা বেছে নিন');
+  if (want.length && !OPEN.includes(b.b)) return bad('কোন মুরগির জন্য তা বেছে নিন');
+  const n = Number(b.n); if (want.length && (!Number.isInteger(n) || n < 1 || n > MAX_N)) return bad('কয়টা মুরগি তা ঠিক করে লিখুন');
+  if (ones.some((x) => !Number.isInteger(x?.k) || x.k < 1 || x.k > 99)) return bad('কোন ওষুধ কয়টা নেবেন তা ঠিক করে দিন');
+  // packages: c = birds, p = the price for them, l = what is in it with the number of packs; single medicines: c 0, p = price of one, k = how many (k above 1 on a package only in old orders)
+  const found = want.map((x) => open.items.find((y) => y.id === x?.id && y.b.includes(b.b) && !y.off));
+  const one = ones.map((x) => open.meds.find((d) => d.id === x.id && !d.off));
+  const fresh = { code: 'SHOP', shop: open };
+  if ([...found, ...one].some((x) => !x)) return bad('তালিকা বদলেছে, কোনো ওষুধ এখন নেই। দেখে আবার অর্ডার দিন।', 409, fresh);
+  const items = [...found.map((x) => ({ id: x.id, n: x.n, c: n, p: priceOf(x, n), k: 1, l: packs(x, n) })), ...one.map((d, i) => ({ id: d.id, n: label(d), c: 0, p: d.p, k: ones[i].k }))];
   const sum = items.reduce((a, x) => a + x.p * x.k, 0);
   if (sum !== Number(b.sum)) return bad('দাম বদলেছে। নতুন দাম দেখে আবার অর্ডার দিন।', 409, fresh);
   const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
@@ -117,7 +140,7 @@ async function create(req, res, b) {
   if (!served && going) return bad('আপনার একটি মেডিসিন অর্ডার চলছে। প্রথম ডেলিভারি নেওয়ার পর একসাথে কয়েকটি অর্ডার দিতে পারবেন।', 429);
   if (going >= MAX_OPEN) return bad(`একসাথে সর্বোচ্চ ${bn(MAX_OPEN)}টি অর্ডার রাখা যায়। আগের একটি শেষ হলে আবার দিন।`, 429);
   const now = Date.now();
-  const o = { b: b.b, items, sum, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now, pc: Number(age?.c) || 0 };
+  const o = { b: want.length ? b.b : '', items, sum, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now, pc: Number(age?.c) || 0 };
   if (await claimDoc(path, o)) { mine.unshift(row({ path, data: o })); await later(req, () => tellAdmin(o)); }
   return res.status(200).json({ success: true, items: mine });
 }
@@ -128,18 +151,46 @@ async function adminList() {
   return { success: true, enabled: true, shop, items: withHistory(list, bans, (o) => o.sum).sort(byNew), bans: bans.map(({ i, n, e, t }) => ({ i, n, e, t })) };
 }
 
-/** The admin's list, checked. Returns { items } or { error }. */
-function readList(raw) {
+/** The admin's medicines, checked. Returns { meds } or { error }. */
+function readMeds(raw) {
+  if (!Array.isArray(raw) || raw.length > 150) return { error: 'সর্বোচ্চ ১৫০টি ওষুধ রাখা যায়' };
+  const meds = [];
+  for (const r of raw) {
+    const d = { id: /^d-[a-z0-9]{6,12}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 50), u: clean(r?.u, 20), co: clean(r?.co, 40), k: KIND_KEYS.includes(r?.k) ? r.k : 'other', w: clean(r?.w, 200), p: Math.round(Number(r?.p)) || 0, img: MED_IMG.test(r?.img || '') ? r.img : '', off: r?.off ? 1 : 0 };
+    if (!d.id || meds.some((y) => y.id === d.id)) return { error: 'আবার চেষ্টা করুন' };
+    if (d.n.length < 2) return { error: 'ওষুধের তালিকা: নাম লিখুন' };
+    if (meds.some((y) => label(y) === label(d))) return { error: `ওষুধের তালিকা: "${label(d)}" দুবার আছে` };
+    if (d.p < 0 || d.p > 100000) return { error: `${label(d)}: দাম ঠিক করে লিখুন` };
+    if (abMed(d)) return { error: `"${label(d)}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই তালিকায় রাখা যাবে না।` };
+    meds.push(d);
+  }
+  return { meds };
+}
+
+// pictures: one file each, shrunk by the admin's browser; only our own addresses are kept
+const MED_IMG = /^https?:\/\/[^\s"'<>]+\/med\/[\w.-]+$/;
+const IMG_TYPE = { 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+async function addImage(b) {
+  const m = /^data:(image\/(?:jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.image || '')); const buf = m && Buffer.from(m[2], 'base64');
+  const real = buf && (m[1] === 'image/jpeg' ? buf[0] === 0xff && buf[1] === 0xd8 : buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP');
+  if (!real || buf.length > 450000) return { error: 'ছবিটি নেওয়া যায়নি, অন্য ছবি দিন' };
+  const img = await putImage(`med/m.${IMG_TYPE[m[1]]}`, buf, m[1], 'gallery');
+  if (MED_IMG.test(b.old || '') && !(await readShop()).meds.some((d) => d.img === b.old)) await delImages([b.old]).catch(() => {}); // replaced before it was ever saved
+  return { img };
+}
+
+/** The admin's packages, checked. Returns { items } or { error }. */
+function readList(raw, meds) {
   if (!Array.isArray(raw) || raw.length > 90) return { error: 'সর্বোচ্চ ৯০টি প্যাকেজ রাখা যায়' };
   const items = [];
   for (const r of raw) {
-    const x = { id: /^k-[a-z0-9]{3,16}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 60), w: clean(r?.w, 60), b: Object.keys(BIRDS).filter((y) => Array.isArray(r?.b) && r.b.includes(y)), l: (Array.isArray(r?.l) ? r.l : []).slice(0, 15).map((y) => ({ n: clean(y?.n, 60), p: Math.round(Number(y?.p)) || 0, c: Math.round(Number(y?.c)) || 0 })).filter((y) => y.n) };
+    const x = { id: /^k-[a-z0-9]{3,16}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 60), w: clean(r?.w, 60), b: Object.keys(BIRDS).filter((y) => Array.isArray(r?.b) && r.b.includes(y)), l: (Array.isArray(r?.l) ? r.l : []).slice(0, 15).map((y) => { const d = meds.find((z) => z.id === y?.m); return { m: d ? d.id : '', n: d ? label(d) : y?.m ? '' : clean(y?.n, 60), c: Math.round(Number(y?.c)) || 0 }; }).filter((y) => y.n) };
     if (!x.id || items.some((y) => y.id === x.id)) return { error: 'আবার চেষ্টা করুন' };
     if (x.n.length < 3) return { error: 'প্যাকেজের নাম লিখুন' };
     if (!x.b.length) return { error: `${x.n}: কোন কোন মুরগির জন্য তা বেছে নিন` };
     const at = `${x.b.map((y) => BIRDS[y]).join(', ')}, ${x.n}`; // the same name stands under several birds
     if (!x.l.length) return { error: `${at}: ভেতরে কী কী আছে লিখুন` };
-    const odd = x.l.find((y) => y.p < 0 || y.p > 100000 || y.c < 0 || y.c > 100000); if (odd) return { error: `${at}, ${odd.n}: দাম আর মুরগির সংখ্যা ঠিক করে লিখুন` };
+    const odd = x.l.find((y) => y.c < 0 || y.c > 100000); if (odd) return { error: `${at}, ${odd.n}: ১টায় কত মুরগি তা ঠিক করে লিখুন` };
     const ab = isOpen(x) && abIn(x); if (ab) return { error: `${at}: "${ab}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই প্যাকেজে রাখা যাবে না।` };
     items.push(x);
   }
@@ -153,9 +204,14 @@ export async function medHandler(req, res) {
   if (req.query?.admin) {
     if (!(await requireAdmin(req, res))) return undefined;
     if (req.method === 'POST' && b.action === 'shop') {
-      const r = readList(b.items); if (r.error) return res.status(400).json({ success: false, error: r.error });
-      if (b.on && !priced(r.items).length) return res.status(400).json({ success: false, error: 'আগে অন্তত একটা প্যাকেজের সব ওষুধের দাম বসান' });
-      await putDoc(SHOP, { v: 5, on: !!b.on, items: r.items, t: Date.now() });
+      const g = readMeds(b.meds); const r = g.error ? g : readList(b.items, g.meds); if (r.error) return res.status(400).json({ success: false, error: r.error });
+      const next = { on: !!b.on, meds: g.meds, items: r.items }; const open = view(next);
+      if (b.on && !open.items.length && !open.meds.length) return res.status(400).json({ success: false, error: 'আগে অন্তত একটা ওষুধের দাম বসান' });
+      const gone = (await readShop()).meds.map((d) => d.img).filter((u) => u && !g.meds.some((d) => d.img === u));
+      await putDoc(SHOP, { v: 6, ...next, t: Date.now() });
+      if (gone.length) await delImages(gone).catch((err) => console.error('medicine pictures delete failed', err));
+    } else if (req.method === 'POST' && b.action === 'img') {
+      const r = await addImage(b); return res.status(r.error ? 400 : 200).json({ success: !r.error, ...r });
     } else if (req.method === 'POST' && b.action === 'unban') {
       await putDoc(BAN, { list: (await readBans()).filter((x) => x.i !== b.b) });
     } else if (req.method === 'POST') {
@@ -177,9 +233,9 @@ export async function medHandler(req, res) {
     return res.status(200).json(await adminList());
   }
   if (req.method === 'GET') {
-    const s = await readShop();
+    const s = view(await readShop());
     res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
-    return res.status(200).json({ success: true, on: s.on, items: s.on ? priced(s.items) : [] });
+    return res.status(200).json({ success: true, on: s.on, items: s.on ? s.items : [], meds: s.on ? s.meds : [] });
   }
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
   if (!(await authProfileLite(b.gid, b.gauth))) return res.status(401).json({ success: false, code: 'LOGIN', error: 'আগে প্রোফাইলে লগইন করুন' });
@@ -190,7 +246,7 @@ export async function medHandler(req, res) {
     if (o.st === 'ok' || o.st === 'done') return res.status(409).json({ success: false, error: 'অর্ডার নিশ্চিত হয়ে গেছে। বাতিল করতে ফোন করুন।' });
     if (o.st === 'new') await putDoc(path, { ...o, st: 'no', u: Date.now() });
   } else if (b.action !== 'mine') return res.status(400).json({ success: false, error: 'unknown action' });
-  const shop = (await isGoogleAdmin(b.gid)) ? await readShop() : null;
+  const shop = (await isGoogleAdmin(b.gid)) ? view(await readShop(), true) : null;
   return res.status(200).json({ success: true, enabled: true, items: await mineOf(b.gid), ...(shop ? { shop } : {}) });
 }
 
