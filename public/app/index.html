@@ -6219,12 +6219,14 @@ Object.assign(A,{
 // Packages by bird / age / number of birds, written by the admin (api/_medshop.js); the order is private, like the chick orders. While the section is off only an admin phone sees it.
 // The bird is chosen first, then only its packages are shown (owner, 2 Jan 2027). No antibiotics and no doses here.
 const MEDB=[['broiler','ব্রয়লার'],['layer','লেয়ার'],['color','কালার'],['sonali','সোনালী'],['cock','কক'],['desi','দেশি'],['fayoumi','ফাওমি']]; // = BIRDS in api/_medshop.js and the admin panel
+const MED_OPEN=['broiler']; // only broiler for now (owner, 2 Jan 2027) = OPEN in api/_medshop.js; old orders still know the other names
+const medOne=MED_OPEN.length===1?MED_OPEN[0]:''; // one bird = nothing to choose
 const medBn=b=>(MEDB.find(x=>x[0]===b)||['',''])[1];
-const medPick=l=>arr(l).filter(x=>/^k-[a-z0-9]{3,16}$/.test(x&&x.id||'')).map(x=>({id:x.id,n:txt(x.n,60),w:txt(x.w,60),b:(Array.isArray(x.b)?x.b:[]).filter(medBn),l:arr(x.l).map(y=>({n:txt(y&&y.n,60),p:pos(y&&y.p),c:pos(y&&y.c)})).filter(y=>y.n)})).filter(x=>x.n&&x.l.length);
+const medPick=l=>arr(l).filter(x=>/^k-[a-z0-9]{3,16}$/.test(x&&x.id||'')).map(x=>({id:x.id,n:txt(x.n,60),w:txt(x.w,60),b:(Array.isArray(x.b)?x.b:[]).filter(medBn),l:arr(x.l).map(y=>({n:txt(y&&y.n,60),p:pos(y&&y.p),c:pos(y&&y.c)})).filter(y=>y.n)})).filter(x=>x.n&&x.l.length&&x.b.some(b=>MED_OPEN.includes(b)));
 SRC.med={u:'/api/gallery?med=1',pick:j=>({on:j.on===true,items:j.on===true?medPick(j.items):[]})};NET.med={data:null,state:'idle',at:0};
 {const w=WATCH.home;WATCH.home=()=>[...w(),'med'];EVERY.med=600000}
 {const p=LOAD.home;LOAD.home=()=>{p&&p();need('med',{quiet:true})}}
-const MO={d:null,list:null,busy:false,adm:null,at:0,home:'',hb:''};
+const MO={d:null,list:null,busy:false,adm:null,at:0,home:'',hb:medOne};
 const medOff=()=>!(NET.med.data&&NET.med.data.on);
 const medL=()=>medOff()?(admOn()&&MO.adm)||[]:NET.med.data.items;
 // every medicine has its own price and whole packs are counted by themselves (owner, 2 Jan 2027) = packs() / priceOf() in api/_medshop.js
@@ -6233,11 +6235,11 @@ const medK=(y,n)=>Math.ceil(n/y.c);
 const medP=(x,n)=>x.l.reduce((a,y)=>a+medK(y,n)*y.p,0);
 const medLines=l=>`<ul class="medq">${l.map(y=>`<li><span>${esc(y.n)}</span>${y.k?`<em>${fmt(y.k)}টি</em><b>৳ ${fmt(y.k*y.p)}</b>`:''}</li>`).join('')}</ul>`;
 const medFor=b=>b?medL().filter(x=>x.b.includes(b)):[];
-const medBirds=sel=>`<option value="">কোন মুরগির জন্য?</option>${MEDB.filter(b=>medFor(b[0]).length).map(b=>`<option value="${b[0]}" ${sel===b[0]?'selected':''}>${b[1]}</option>`).join('')}`;
-const medHome=()=>{const l=medFor(MO.hb);return `${medOff()?'<p class="ormin">এখন শুধু আপনি দেখছেন। অ্যাডমিন প্যানেলে দাম বসিয়ে চালু করলে সবাই দেখবে।</p>':''}<select id="hmedb" data-change="hmedb" aria-label="কোন মুরগির জন্য">${medBirds(MO.hb)}</select>${l.length?`<select id="hmed" data-change="hmed" aria-label="কোন প্যাকেজ নেবেন"><option value="">কোন প্যাকেজ নেবেন?</option>${l.map(x=>`<option value="${x.id}" ${MO.home===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:''}<button class="btn gold" data-act="medHome">অর্ডার দিন</button>`};
+const medBirds=sel=>`<option value="">কোন মুরগির জন্য?</option>${MEDB.filter(b=>MED_OPEN.includes(b[0])&&medFor(b[0]).length).map(b=>`<option value="${b[0]}" ${sel===b[0]?'selected':''}>${b[1]}</option>`).join('')}`;
+const medHome=()=>{const l=medFor(MO.hb);return `${medOff()?'<p class="ormin">এখন শুধু আপনি দেখছেন। অ্যাডমিন প্যানেলে দাম বসিয়ে চালু করলে সবাই দেখবে।</p>':''}${medOne?'':`<select id="hmedb" data-change="hmedb" aria-label="কোন মুরগির জন্য">${medBirds(MO.hb)}</select>`}${l.length?`<select id="hmed" data-change="hmed" aria-label="কোন প্যাকেজ নেবেন"><option value="">${medOne?medBn(medOne)+' মুরগির প্যাকেজ':'কোন প্যাকেজ নেবেন?'}</option>${l.map(x=>`<option value="${x.id}" ${MO.home===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:''}<button class="btn gold" data-act="medHome">অর্ডার দিন</button>`};
 // an admin phone asks for the list that is not public yet
 {const p0=PART.home;PART.home=()=>{p0();if(admOn()&&medOff()&&NET.med.state==='ok'&&Date.now()-MO.at>60000){MO.at=Date.now();medCall({action:'mine'}).then(()=>{if(view==='home'&&!['hob','hmed','hmedb'].includes((document.activeElement||{}).id))fill('#homeChick',chHome())})}}}
-const medBlank=()=>{const o=orBlank();return {cid:o.cid,b:'',q:'',sel:{},ph:o.ph,dt:o.dt,ad:o.ad,note:''}};
+const medBlank=()=>{const o=orBlank();return {cid:o.cid,b:medOne,q:'',sel:{},ph:o.ph,dt:o.dt,ad:o.ad,note:''}};
 // the farmer types how many birds he has (owner, 2 Jan 2027); every price on the screen is for that number. 0 = nothing usable typed
 const medN=()=>{const n=Number(en(MO.d.q).replace(/[,\s]/g,''));return Number.isInteger(n)&&n>0&&n<=100000?n:0};
 const medSel=()=>{const n=medN();return n?medFor(MO.d.b).filter(x=>MO.d.sel[x.id]&&medOk(x)):[]};
@@ -6251,7 +6253,7 @@ const medForm=()=>{const d=MO.d;return `<div class="card"><div class="grid2"><di
  <label for="o-note">আর কিছু বলার থাকলে</label><textarea id="o-note" class="plain" maxlength="300" data-input="mdf" data-k="note">${esc(d.note)}</textarea></div>
  <p class="ornote">মুরগি অসুস্থ হলে আগে পশু চিকিৎসক দেখান। এগুলো রোগের চিকিৎসা নয়।</p><div class="card medsum" id="medsum">${medTotal()}</div><div id="err" class="card warn" hidden role="alert"></div><button class="btn gold" data-act="medSend" id="go">অর্ডার দিন</button>`};
 const medKey=()=>medL().length?'y':NET.med.state;
-V.medo=()=>{if(!MO.d)MO.d=medBlank();MO.key=medKey();const l=medL();return head('মেডিসিন প্যাকেজ','pill','home')+`<main>${l.length?`<div class="card"><label for="m-b" style="margin-top:0">কোন মুরগির জন্য? *</label><select id="m-b" data-change="medb">${medBirds(MO.d.b)}</select><div id="medq" ${MO.d.b?'':'hidden'}><label for="m-n">কয়টা মুরগি? *</label><input id="m-n" data-input="medq" inputmode="numeric" maxlength="9" value="${esc(MO.d.q)}" placeholder="যেমন: ৭৫০"></div></div><div id="medrows" class="stack">${medRows()}</div><div id="medform" class="stack" ${MO.d.b?'':'hidden'}>${medForm()}</div>`:NET.med.state==='ok'?empty('pill','এখন কোনো প্যাকেজ নেই'):status('med','প্যাকেজ')}<div id="medmine" class="stack">${medMine()}</div></main>`};
+V.medo=()=>{if(!MO.d)MO.d=medBlank();MO.key=medKey();const l=medL();return head('মেডিসিন প্যাকেজ','pill','home')+`<main>${l.length?`<div class="card">${medOne?'':`<label for="m-b" style="margin-top:0">কোন মুরগির জন্য? *</label><select id="m-b" data-change="medb">${medBirds(MO.d.b)}</select>`}<div id="medq" ${MO.d.b?'':'hidden'}><label for="m-n" ${medOne?'style="margin-top:0"':''}>কয়টা ${medOne?medBn(medOne)+' ':''}মুরগি? *</label><input id="m-n" data-input="medq" inputmode="numeric" maxlength="9" value="${esc(MO.d.q)}" placeholder="যেমন: ৭৫০"></div></div><div id="medrows" class="stack">${medRows()}</div><div id="medform" class="stack" ${MO.d.b?'':'hidden'}>${medForm()}</div>`:NET.med.state==='ok'?empty('pill','এখন কোনো প্যাকেজ নেই'):status('med','প্যাকেজ')}<div id="medmine" class="stack">${medMine()}</div></main>`};
 // only what the farmer does not type in is painted again; the list arriving late draws the whole screen once
 PART.medo=()=>{if(!MO.d)return;if(MO.key!==medKey())return render();if($('#medrows')){fill('#medrows',medRows());fill('#medsum',medTotal())}fill('#medmine',medMine())};
 async function medCall(b){const a=dmAuth();if(!a)return {ok:false,error:'আগে প্রোফাইলে লগইন করুন'};const r=await postJSON('/api/gallery?med=1',{...b,gid:a.id,gauth:a.auth},20000);
