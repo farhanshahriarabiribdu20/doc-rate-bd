@@ -28,7 +28,7 @@ const orPaint=()=>{if(view==='order'){fill('#ormine',orMine())}};
 async function orCall(b){const a=dmAuth();if(!a)return {ok:false,error:'আগে প্রোফাইলে লগইন করুন'};const r=await postJSON('/api/gallery?ord=1',{...b,gid:a.id,gauth:a.auth},20000);if(r.ok&&Array.isArray(r.items))OR.list=r.items.filter(o=>o&&Array.isArray(o.items)&&isDate(o.day));return r}
 LOAD.order=async()=>{need('chick');if(!dmAuth())return;await orCall({action:'mine'});orPaint()};
 Object.assign(INPUT,{ocx(el){const r=OR.d&&orRow(el.dataset.b);if(r&&r.o)r.c=el.value},orq(el){const r=OR.d&&orRow(el.dataset.b);if(r)r.q=el.value},orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
-Object.assign(CHANGE,{hob(el){HOB=ORB.some(b=>b[0]===el.value)?el.value:'';el.blur()},orc(el){const r=OR.d&&orRow(el.dataset.b),x=document.getElementById('ox-'+el.dataset.b);if(!r||!x)return;r.o=el.value==='+'?1:0;r.c=r.o?x.value:el.value;x.hidden=!r.o;if(r.o)x.focus()},orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
+Object.assign(CHANGE,{hob(el){HCT='o';HOB=ORB.some(b=>b[0]===el.value)?el.value:'';el.blur()},orc(el){const r=OR.d&&orRow(el.dataset.b),x=document.getElementById('ox-'+el.dataset.b);if(!r||!x)return;r.o=el.value==='+'?1:0;r.c=r.o?x.value:el.value;x.hidden=!r.o;if(r.o)x.focus()},orf(el){if(OR.d)OR.d[el.dataset.k]=el.value}});
 const orIn=()=>{if(dmAuth())return true;toast('আগে প্রোফাইলে লগইন করুন');A.pfOpen();return false};
 Object.assign(A,{
  orHome(){if(!orIn())return;const k=HOB;HOB='';if(!OR.d)OR.d=orBlank();if(k&&!orRow(k)){OR.d.rows=OR.d.rows.filter(r=>r.b!==k&&(r.q||r.g||r.c));OR.d.rows.push({b:k,q:''})}go('order')},
