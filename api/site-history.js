@@ -4,6 +4,7 @@ import { purgePicComments } from './_piccom.js';
 import { purgeQuiz } from './_quiz.js';
 import { purgePhotoDx } from './_photodx.js';
 import { purgeOrders } from './_orders.js';
+import { purgeMed } from './_medshop.js';
 import { getDoc, putDoc, listDocs, delDocs, exportAll, migrateFromBlob, storeStatus, storeUsage } from './_store.js';
 import { count, getMeter } from './_budget.js';
 import { timingSafeEqual } from 'node:crypto';
@@ -132,6 +133,7 @@ export default async function handler(req, res) {
       lastCronCheck = Date.now();
       const communityGone = await purgeCommunity(); // community posts + pictures older than 30 days (never throws)
       await purgePicComments(); // likes + comments of rate pictures older than 30 days (never throws)
+      await purgeMed(); // medicine orders after 180 days (never throws)
       await purgeOrders(); // chick orders 180 days after their day (never throws)
       await purgePhotoDx(); // rows of the photo disease check older than 90 days (never throws)
       await purgeQuiz(); // answers of questions older than a week, totals kept (never throws)

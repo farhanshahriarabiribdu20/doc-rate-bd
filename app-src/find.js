@@ -47,6 +47,7 @@ const FD_PAGES=[
  fdPage('video','ভিডিও','vids',null,'ইউটিউব youtube'),
  fdPage('market','কেনা-বেচা','sell',null,'বিক্রি কেনা বিজ্ঞাপন মার্কেট বাজার market মুরগি ডিম'),
  fdPage('chick','বাচ্চা অর্ডার দিন','order',null,'বুকিং booking order কিনব নেব আমার অর্ডার ব্রয়লার সোনালী লেয়ার কালার ক্লাসিক হাইব্রিড'),
+ fdPage('pill','মেডিসিন প্যাকেজ','medo',null,'ওষুধ ঔষধ ভিটামিন স্যালাইন ইলেকট্রোলাইট জীবাণুনাশক অর্ডার কিনব medicine package'),
  fdPage('chick','বাচ্চা বিক্রি','chicks',null,'বাচ্চার পোস্ট কেনা'),
  fdPage('phone','আমার আগ্রহ','ints',null,'কেনা পাইকার নম্বর আগ্রহী interested'),
  fdPage('cart','আমার বিজ্ঞাপন','myads',null,'পোস্ট বিক্রি'),
@@ -67,7 +68,7 @@ const fdMyBird=()=>{const b=batch();return b&&GB_LAB[VAC_TYPE[b.bird]]&&b.bird!=
 const fdSetBird=k=>{gbK=k;try{localStorage.setItem('fn_guide_bird',k)}catch(e){}};
 // ---- what is built into the app: made once
 function fdStatic(){const o=[];
- for(const [ic,t,g,a,w,s] of FD_PAGES)o.push(fdE('page',ic,t,s,w,()=>go(g,a)));
+ for(const [ic,t,g,a,w,s] of FD_PAGES)if(g!=='medo'||medL().length)o.push(fdE('page',ic,t,s,w,()=>go(g,a)));
  o.push(fdE('page','user','আমার প্রোফাইল','','অ্যাকাউন্ট নাম মোবাইল নম্বর লগইন লগআউট',()=>A.pfOpen()));
  o.push(fdE('page','tool','খামার টুলস','','ক্যালকুলেটর হিসাব calculator',()=>A.openTools()));
  o.push(fdE('page','market','বিক্রির বিজ্ঞাপন দিন','','মুরগি ডিম বেচতে চাই পোস্ট',()=>{sell.tab='sell';go('sell');A.newAd({dataset:{id:'sell'}})}));

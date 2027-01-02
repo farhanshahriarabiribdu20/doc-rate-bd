@@ -1,0 +1,167 @@
+// Medicine packages of the app (owner, 2 Jan 2027): /api/gallery?med=1 (no new function, Supabase only, Vercel Blob is never used).
+// He keeps no stock: an order comes here, a licensed dealer packs it with his own bill, the owner delivers.
+//   GET (public, edge cached) -> { on, items }: packages with a price, only while the admin has switched the section on
+//   POST {action:'mine'|'new'|'cancel', gid, gauth, ...}: private like the chick orders. Admin phones also get `shop` (with what is not public yet)
+//   admin &admin=1: GET -> { shop, items (orders), bans }   POST {action:'shop', on, items} | {action:'st', id, st} | {action:'del'|'ban', id} | {action:'unban', b}
+// Doc med-shop.json {on, items:[{id,n,w,l:[contents],s:[{c birds,p price}]}]}; orders medord/<16 of the public id>/o-<cid>.json. Prices always come from the doc, never from the phone.
+// NO ANTIBIOTICS in a package: the Drugs and Cosmetics Act 2023 forbids their sale without a prescription (abIn() refuses them).
+import { getDoc, getDocFields, putDoc, claimDoc, readDocs, delDocs, isSupabase } from './_store.js';
+import { noStore, parseBody, requireAdmin } from './_lib.js';
+import { authProfileLite, pubId, clean, dtOf } from './_dirlib.js';
+import { phoneAny } from './_phone.js';
+import { googleAdmins, isGoogleAdmin } from './_adminGoogle.js';
+import { later, notifyProfile } from './_activity.js';
+import { BAN, own, phMark, readBans, isBanned, withHistory } from './_orders.js';
+import { DRUGS } from '../src/data/diseases.js';
+
+const PRE = 'medord/'; const SHOP = 'med-shop.json';
+const MAX_OPEN = 3; const MAX_K = 20; const STATES = ['new', 'ok', 'done', 'no'];
+const bn = (n) => Number(n).toLocaleString('bn-BD');
+const byNew = (a, b) => b.t - a.t;
+const two = () => [{ c: 500, p: 0 }, { c: 1000, p: 0 }];
+// drafts until the admin saves his own list: no prices, so nothing of this is public
+const DRAFT = [
+  { id: 'k-start', n: 'বাচ্চা আসার প্যাকেজ', w: '০ থেকে ৭ দিনের বাচ্চার জন্য', l: ['গ্লুকোজ', 'ইলেকট্রোলাইট', 'ভিটামিন সি', 'মাল্টিভিটামিন', 'জীবাণুনাশক'], s: two() },
+  { id: 'k-batch', n: 'পুরো ব্যাচের সাপোর্ট প্যাকেজ', w: 'বাচ্চা থেকে বিক্রি পর্যন্ত', l: ['মাল্টিভিটামিন', 'লিভার টনিক', 'প্রোবায়োটিক', 'পানি পরিষ্কারের উপকরণ'], s: two() },
+  { id: 'k-winter', n: 'শীতের প্যাকেজ', w: 'শীতের সময়ের জন্য', l: ['ভিটামিন এ, ডি৩, ই', 'ভিটামিন সি', 'জীবাণুনাশক'], s: two() },
+  { id: 'k-shed', n: 'শেড পরিষ্কারের প্যাকেজ', w: 'দুই ব্যাচের মাঝখানে', l: ['ডিটারজেন্ট', 'জীবাণুনাশক', 'ফুটবাথের জীবাণুনাশক', 'চুন'], s: two() },
+  { id: 'k-layer', n: 'লেয়ারের প্যাকেজ', w: 'ডিম পাড়া মুরগির জন্য', l: ['ক্যালসিয়াম', 'ভিটামিন ডি৩', 'মাল্টিভিটামিন'], s: two() },
+];
+const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: d.items } : { on: false, items: DRAFT }; };
+const priced = (items) => items.map((x) => ({ ...x, s: x.s.filter((y) => y.p > 0) })).filter((x) => x.s.length);
+
+const norm = (s) => String(s).normalize('NFC').toLowerCase();
+const AB = [...Object.values(DRUGS).filter((d) => d.ab).flatMap((d) => [...d.n.split(' + '), ...d.b.map((b) => b.replace(/\(.*/, '').trim())]),
+  'অ্যান্টিবায়োটিক', 'এন্টিবায়োটিক', 'antibiotic', 'কলিস্টিন', 'colistin', 'অ্যাজিথ্রো', 'এজিথ্রো', 'azithro', 'সিপ্রো', 'cipro', 'এনরো', 'enro', 'ফসফোমাইসিন', 'fosfomycin', 'জেন্টামাইসিন', 'gentamicin', 'অক্সিটেট্রা', 'oxytetra', 'টেট্রাসাইক্লিন', 'tetracycline', 'doxycycline', 'amoxicillin', 'tylosin', 'tiamulin', 'tilmicosin', 'florfenicol', 'neomycin', 'lincomycin', 'erythromycin', 'levofloxacin', 'লেভোফ্লক্সাসিন'].map((w) => [norm(w), w]);
+const abIn = (x) => { const t = norm([x.n, x.w, ...x.l].join(' | ')); return (AB.find(([w]) => w.length > 3 && t.includes(w)) || [])[1]; };
+
+const idOf = (path) => path.slice(PRE.length, -5).replace('/o-', '-');
+const pathOf = (id) => { const m = /^([a-f0-9]{16})-([a-f0-9]{16})$/.exec(String(id || '')); return m ? `${PRE}${m[1]}/o-${m[2]}.json` : ''; };
+const row = (r) => { const { items, sum, n, ph, dt, ad, note, st, t } = r.data; return { id: idOf(r.path), items, sum, n, ph, dt, ad, note, st, t }; };
+const mineOf = async (gid) => (await readDocs(`${PRE}${own(gid)}/`, 100)).filter((r) => r.data).map(row).sort(byNew);
+const lines = (items) => items.map((x) => `${x.n} (${bn(x.c)} মুরগি)${x.k > 1 ? ` x ${bn(x.k)}` : ''}`).join(', ');
+
+async function tellAdmin(o) {
+  const body = `${o.n} (${o.dt}): ${lines(o.items)}, ৳${bn(o.sum)}`;
+  const jobs = (await googleAdmins().catch(() => [])).map((a) => notifyProfile(pubId(a.id), { title: '💊 নতুন মেডিসিন অর্ডার', body, id: 'medorder', open: 'admmed' }));
+  const token = process.env.TELEGRAM_BOT_TOKEN; const chat = process.env.TELEGRAM_ADMIN_CHAT_ID; // the owner's own chat, never the public channel
+  if (token && chat) jobs.push(fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: `💊 নতুন মেডিসিন অর্ডার\n${body}\n📞 ${o.ph}\n📍 ${o.ad}, ${o.dt}`, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }));
+  await Promise.allSettled(jobs);
+}
+
+async function create(req, res, b) {
+  const bad = (error, code = 400, more = {}) => res.status(code).json({ success: false, error, ...more });
+  if (!/^[a-f0-9]{16}$/.test(b.cid || '')) return bad('আবার চেষ্টা করুন');
+  const [pf, age, bans, shop, mine, adm] = await Promise.all([authProfileLite(b.gid, b.gauth), getDocFields(`pf/${b.gid}.json`, ['c']), readBans(), readShop(), mineOf(b.gid), isGoogleAdmin(b.gid)]);
+  const path = `${PRE}${own(b.gid)}/o-${b.cid}.json`;
+  if (mine.some((x) => x.id === idOf(path))) return res.status(200).json({ success: true, items: mine }); // the same order sent again
+  const open = priced(shop.items);
+  if (!shop.on && !adm) return bad('এখন মেডিসিন অর্ডার নেওয়া হচ্ছে না', 409);
+  const want = Array.isArray(b.items) ? b.items : [];
+  if (!want.length || want.length > 12 || new Set(want.map((x) => x?.id)).size !== want.length) return bad('কোন প্যাকেজ নেবেন তা বেছে নিন');
+  const items = want.map((x) => { const p = open.find((y) => y.id === x?.id); const s = p?.s.find((y) => y.c === Number(x.c)); return s ? { id: p.id, n: p.n, c: s.c, p: s.p, k: Number(x.k) } : null; });
+  const fresh = { code: 'SHOP', shop: { on: shop.on, items: open } };
+  if (items.some((x) => !x)) return bad('প্যাকেজের তালিকা বদলেছে, আবার বেছে নিন', 409, fresh);
+  if (items.some((x) => !Number.isInteger(x.k) || x.k < 1 || x.k > MAX_K)) return bad('কয়টা প্যাকেজ লাগবে তা ঠিক করুন');
+  const sum = items.reduce((a, x) => a + x.p * x.k, 0);
+  if (sum !== Number(b.sum)) return bad('দাম বদলেছে। নতুন দাম দেখে আবার অর্ডার দিন।', 409, fresh);
+  const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
+  const dt = dtOf(b.dt); if (!dt) return bad('জেলা বেছে নিন');
+  const ad = clean(b.ad, 100); if (ad.length < 2) return bad('এলাকা বা ঠিকানা লিখুন');
+  const served = mine.some((x) => x.st === 'done');
+  if (isBanned(bans, own(b.gid), ph, served)) return bad('আপনার অর্ডার নেওয়া যাচ্ছে না। দরকার হলে 01790220686 নম্বরে ফোন করুন।', 403);
+  const going = mine.filter((x) => x.st === 'new' || x.st === 'ok').length; // the same rule as for chicks: one until the first delivery
+  if (!served && going) return bad('আপনার একটি মেডিসিন অর্ডার চলছে। প্রথম ডেলিভারি নেওয়ার পর একসাথে কয়েকটি অর্ডার দিতে পারবেন।', 429);
+  if (going >= MAX_OPEN) return bad(`একসাথে সর্বোচ্চ ${bn(MAX_OPEN)}টি অর্ডার রাখা যায়। আগের একটি শেষ হলে আবার দিন।`, 429);
+  const now = Date.now();
+  const o = { items, sum, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now, pc: Number(age?.c) || 0 };
+  if (await claimDoc(path, o)) { mine.unshift(row({ path, data: o })); await later(req, () => tellAdmin(o)); }
+  return res.status(200).json({ success: true, items: mine });
+}
+
+async function adminList() {
+  const [rows, bans, shop] = await Promise.all([readDocs(PRE, 2000), readBans(), readShop()]);
+  const list = rows.filter((r) => r.data).map((r) => ({ ...row(r), pc: Number(r.data.pc) || 0 }));
+  return { success: true, enabled: true, shop, items: withHistory(list, bans, (o) => o.sum).sort(byNew), bans: bans.map(({ i, n, e, t }) => ({ i, n, e, t })) };
+}
+
+/** The admin's list, checked. Returns { items } or { error }. */
+function readList(raw) {
+  if (!Array.isArray(raw) || raw.length > 12) return { error: 'সর্বোচ্চ ১২টি প্যাকেজ রাখা যায়' };
+  const items = [];
+  for (const r of raw) {
+    const x = { id: /^k-[a-z0-9]{3,12}$/.test(r?.id || '') ? r.id : '', n: clean(r?.n, 50), w: clean(r?.w, 60), l: (Array.isArray(r?.l) ? r.l : []).map((y) => clean(y, 80)).filter(Boolean).slice(0, 12), s: [] };
+    if (!x.id || items.some((y) => y.id === x.id)) return { error: 'আবার চেষ্টা করুন' };
+    if (x.n.length < 3) return { error: 'প্যাকেজের নাম লিখুন' };
+    if (!x.l.length) return { error: `${x.n}: ভেতরে কী কী আছে লিখুন` };
+    for (const y of Array.isArray(r.s) ? r.s.slice(0, 4) : []) {
+      const c = Number(y?.c); const p = Number(y?.p) || 0;
+      if (!Number.isInteger(c) || c < 10 || c > 100000) return { error: `${x.n}: কত মুরগির জন্য তা ঠিক করে লিখুন` };
+      if (p < 0 || p > 500000 || x.s.some((z) => z.c === c)) return { error: `${x.n}: মুরগির সংখ্যা ও দাম দেখে নিন` };
+      x.s.push({ c, p: Math.round(p) });
+    }
+    if (!x.s.length) return { error: `${x.n}: অন্তত একটা মাপ দিন` };
+    x.s.sort((a, b) => a.c - b.c);
+    const ab = abIn(x); if (ab) return { error: `${x.n}: "${ab}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই প্যাকেজে রাখা যাবে না।` };
+    items.push(x);
+  }
+  return { items };
+}
+
+export async function medHandler(req, res) {
+  noStore(res);
+  if (!isSupabase()) return res.status(200).json({ success: true, enabled: false, on: false, items: [] });
+  const b = req.method === 'POST' ? parseBody(req) || {} : {};
+  if (req.query?.admin) {
+    if (!(await requireAdmin(req, res))) return undefined;
+    if (req.method === 'POST' && b.action === 'shop') {
+      const r = readList(b.items); if (r.error) return res.status(400).json({ success: false, error: r.error });
+      if (b.on && !priced(r.items).length) return res.status(400).json({ success: false, error: 'আগে অন্তত একটা প্যাকেজের দাম বসান' });
+      await putDoc(SHOP, { on: !!b.on, items: r.items, t: Date.now() });
+    } else if (req.method === 'POST' && b.action === 'unban') {
+      await putDoc(BAN, { list: (await readBans()).filter((x) => x.i !== b.b) });
+    } else if (req.method === 'POST') {
+      const path = pathOf(b.id); const o = path ? await getDoc(path) : null;
+      if (!o) return res.status(404).json({ success: false, error: 'অর্ডারটি পাওয়া যায়নি' });
+      if (b.action === 'ban') { // one list for chicks and medicine
+        const i = b.id.slice(0, 16);
+        await putDoc(BAN, { list: [{ i, p: phMark(o.ph), n: o.n, e: o.ph.slice(-2), t: Date.now() }, ...(await readBans()).filter((x) => x.i !== i)].slice(0, 500) });
+        for (const r of [...await readDocs(`${PRE}${i}/`, 100), ...await readDocs(`chickord/${i}/`, 100)]) if (r.data?.st === 'new') await putDoc(r.path, { ...r.data, st: 'no', u: Date.now() });
+      } else if (b.action === 'del') await delDocs([path]);
+      else if (b.action === 'st' && STATES.includes(b.st)) {
+        if (o.st !== b.st) {
+          await putDoc(path, { ...o, st: b.st, u: Date.now() });
+          const t = { ok: '✅ আপনার মেডিসিন অর্ডার নিশ্চিত হয়েছে', no: 'আপনার মেডিসিন অর্ডার বাতিল হয়েছে' }[b.st];
+          if (t) await later(req, () => notifyProfile(`p-${b.id.slice(0, 16)}`, { title: t, body: lines(o.items), id: 'medorder', open: 'medo' }));
+        }
+      } else return res.status(400).json({ success: false, error: 'unknown action' });
+    } else if (req.method !== 'GET') return res.status(405).json({ success: false, error: 'Method not allowed' });
+    return res.status(200).json(await adminList());
+  }
+  if (req.method === 'GET') {
+    const s = await readShop();
+    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=300');
+    return res.status(200).json({ success: true, on: s.on, items: s.on ? priced(s.items) : [] });
+  }
+  if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Method not allowed' });
+  if (!(await authProfileLite(b.gid, b.gauth))) return res.status(401).json({ success: false, code: 'LOGIN', error: 'আগে প্রোফাইলে লগইন করুন' });
+  if (b.action === 'new') return create(req, res, b);
+  if (b.action === 'cancel') {
+    const path = pathOf(b.id); const o = path && b.id.startsWith(own(b.gid)) ? await getDoc(path) : null;
+    if (!o) return res.status(404).json({ success: false, error: 'অর্ডারটি পাওয়া যায়নি' });
+    if (o.st === 'ok' || o.st === 'done') return res.status(409).json({ success: false, error: 'অর্ডার নিশ্চিত হয়ে গেছে। বাতিল করতে ফোন করুন।' });
+    if (o.st === 'new') await putDoc(path, { ...o, st: 'no', u: Date.now() });
+  } else if (b.action !== 'mine') return res.status(400).json({ success: false, error: 'unknown action' });
+  const shop = (await isGoogleAdmin(b.gid)) ? await readShop() : null;
+  return res.status(200).json({ success: true, enabled: true, items: await mineOf(b.gid), ...(shop ? { shop } : {}) });
+}
+
+/** The account was deleted: its orders go too. Never throws. */
+export async function dropMed(profileId) {
+  try { const l = await readDocs(`${PRE}${own(profileId)}/`, 500); if (l.length) await delDocs(l.map((r) => r.path)); } catch (err) { console.error('medicine orders delete failed', err); }
+}
+/** Daily: orders older than 180 days. Never throws. */
+export async function purgeMed() {
+  if (!isSupabase()) return;
+  try { const end = Date.now() - 180 * 86400e3; const l = (await readDocs(PRE, 5000)).filter((r) => r.data?.t < end).slice(0, 200); if (l.length) await delDocs(l.map((r) => r.path)); } catch (err) { console.error('medicine orders clean-up failed', err); }
+}
