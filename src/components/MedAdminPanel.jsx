@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Ban, Check, Loader2, MapPin, Phone, Plus, RefreshCw, Save, Trash2, Truck, X } from 'lucide-react';
 import MedListEditor from './MedListEditor';
 import { medAdmin } from '../services/api';
+import OrderDateFilter, { byDate } from './OrderDateFilter';
 
 const ST = { new: ['নতুন', 'bg-red-600 text-white'], ok: ['নিশ্চিত', 'bg-emerald-600 text-white'], done: ['ডেলিভারি হয়েছে', 'bg-slate-200 text-slate-700'], no: ['বাতিল', 'bg-slate-200 text-slate-600'] };
 const FILTERS = [['new', 'নতুন'], ['ok', 'নিশ্চিত'], ['done', 'ডেলিভারি'], ['no', 'বাতিল'], ['all', 'সব']];
@@ -28,6 +29,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [f, setF] = useState('new');
+  const [when, setWhen] = useState({ by: 't', d: '' });
   const [bird, setBird] = useState(OPEN[0]);
   const [part, setPart] = useState('meds');
   const [err, setErr] = useState('');
@@ -75,7 +77,8 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
     showToast('তালিকা বসেছে, এবার সেভ করুন');
   };
   const items = data?.items || [];
-  const shown = items.filter((o) => f === 'all' || o.st === f);
+  const dated = byDate(items, when);
+  const shown = dated.filter((o) => f === 'all' || o.st === f);
   const on = !!data?.shop.on;
   return (
     <div className="space-y-4">
@@ -85,9 +88,10 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
       </div>
       {failed && <p className="text-sm font-bold text-rose-700">তথ্য আনা যায়নি। আবার রিফ্রেশ করুন।</p>}
       {!data && !failed && <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />}
+      {items.length > 0 && <OrderDateFilter items={items} v={when} set={setWhen} />}
       {data && (
         <div className="flex flex-wrap gap-2">{FILTERS.map(([k, t]) => {
-          const n = k === 'all' ? items.length : items.filter((o) => o.st === k).length;
+          const n = k === 'all' ? dated.length : dated.filter((o) => o.st === k).length;
           return <button key={k} type="button" onClick={() => setF(k)} aria-pressed={f === k} className={`min-h-10 px-3.5 rounded-full text-xs font-black cursor-pointer ${f === k ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t} {n > 0 && bn(n)}</button>;
         })}</div>
       )}

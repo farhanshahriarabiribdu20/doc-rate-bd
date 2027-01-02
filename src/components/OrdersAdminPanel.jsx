@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Ban, CalendarDays, Check, Loader2, MapPin, Phone, RefreshCw, Trash2, Truck, X } from 'lucide-react';
 import { ordersAdmin } from '../services/api';
+import OrderDateFilter, { byDate } from './OrderDateFilter';
 
 const BREED = { broiler: 'ব্রয়লার', layer: 'লেয়ার', cock: 'কক', color: 'কালার', classic: 'সোনালী ক্লাসিক', hybrid: 'সোনালী হাইব্রিড', desi: 'দেশি', sonali: 'সোনালী' }; // = ORDER_BREEDS in api/_orders.js (সোনালী: old orders)
 const GRADE = { A: 'এ গ্রেড', M: 'মিডিয়াম', 'B+': 'বি প্লাস' };
@@ -21,6 +22,7 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState('');
   const [f, setF] = useState('new');
+  const [when, setWhen] = useState({ by: 'day', d: '' });
   const put = (d) => { setData(d); onItems(d.items); };
   const load = () => { setFailed(false); setBusy('load'); ordersAdmin(adminKey).then((r) => { setBusy(''); if (r.data) put(r.data); else setFailed(true); }); };
   useEffect(load, [adminKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -31,10 +33,12 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
     if (r.data) { put(r.data); showToast(msg); } else showToast(r.error || 'সেভ হয়নি', 'error');
   };
   const items = data?.items || [];
-  const shown = items.filter((o) => f === 'all' || o.st === f);
+  const dated = byDate(items, when);
+  const shown = dated.filter((o) => f === 'all' || o.st === f);
+  if (when.by === 'day' && (f === 'new' || f === 'ok')) shown.sort((a, b) => a.day.localeCompare(b.day)); // what is due first stands first
   // what has to be delivered from today on, per day and breed + grade + company
   const need = {};
-  items.filter((o) => (o.st === 'new' || o.st === 'ok') && o.day >= data.today).forEach((o) => { const d = (need[o.day] ||= {}); o.items.forEach((x) => { const k = [BREED[x.b] || x.b, kind(x)].filter(Boolean).join(' · '); d[k] = (d[k] || 0) + x.q; }); });
+  dated.filter((o) => (o.st === 'new' || o.st === 'ok') && o.day >= data.today).forEach((o) => { const d = (need[o.day] ||= {}); o.items.forEach((x) => { const k = [BREED[x.b] || x.b, kind(x)].filter(Boolean).join(' · '); d[k] = (d[k] || 0) + x.q; }); });
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
@@ -43,6 +47,7 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
       </div>
       {failed && <p className="text-sm font-bold text-rose-700">অর্ডার আনা যায়নি। আবার রিফ্রেশ করুন।</p>}
       {!data && !failed && <Loader2 className="w-5 h-5 animate-spin text-emerald-600" />}
+      {data && <OrderDateFilter items={items} v={when} set={setWhen} delivery />}
       {Object.keys(need).length > 0 && (
         <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-3 space-y-2">
           <p className="text-sm font-black text-slate-800">কোন দিন কত বাচ্চা লাগবে (নতুন ও নিশ্চিত)</p>
@@ -53,7 +58,7 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
       )}
       {data && (
         <div className="flex flex-wrap gap-2">{FILTERS.map(([k, t]) => {
-          const n = k === 'all' ? items.length : items.filter((o) => o.st === k).length;
+          const n = k === 'all' ? dated.length : dated.filter((o) => o.st === k).length;
           return <button key={k} type="button" onClick={() => setF(k)} aria-pressed={f === k} className={`min-h-10 px-3.5 rounded-full text-xs font-black cursor-pointer ${f === k ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}`}>{t} {n > 0 && bn(n)}</button>;
         })}</div>
       )}
