@@ -102,7 +102,8 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
           <ul className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">
             {BIRD[o.b] && <li className="py-1 text-sm font-black text-emerald-800">{BIRD[o.b]} মুরগির জন্য</li>}
             {o.items.map((x, i) => <li key={`${x.id}-${i}`} className="flex justify-between gap-3 py-1 text-sm font-bold text-slate-900"><span className="break-words min-w-0">{x.n}<span className="block text-xs text-slate-600">{x.c ? `${bn(x.c)} মুরগির জন্য${x.k > 1 ? ` · ${bn(x.k)}টি` : ''}` : `${bn(x.k)}টি, ৳${bn(x.p)} করে`}</span>{x.l?.map((y) => <span key={y.n} className="block text-sm text-emerald-800">{y.n}: {bn(y.k)}টি</span>)}</span><span className="whitespace-nowrap">৳ {bn(x.p * x.k)}</span></li>)}
-            <li className="flex justify-between gap-3 py-1 text-sm font-black text-slate-900 border-t border-amber-200"><span>মোট</span><span>৳ {bn(o.sum)}</span></li>
+            {o.dl > 0 && <li className="flex justify-between gap-3 py-1 text-sm font-bold text-slate-900 border-t border-amber-200"><span>ডেলিভারি চার্জ</span><span>৳ {bn(o.dl)}</span></li>}
+            <li className="flex justify-between gap-3 py-1 text-sm font-black text-slate-900 border-t border-amber-200"><span>মোট</span><span>৳ {bn(o.sum + (o.dl || 0))}</span></li>
           </ul>
           <p className="flex items-start gap-2 text-sm text-slate-700"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-emerald-700" /> <span className="break-words min-w-0">{[o.ad, o.dt].filter(Boolean).join(', ')}</span></p>
           {o.note && <p className="text-sm text-slate-700 bg-slate-50 rounded-lg p-2 break-words whitespace-pre-wrap">{o.note}</p>}

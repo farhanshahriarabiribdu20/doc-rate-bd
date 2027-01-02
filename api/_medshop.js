@@ -102,12 +102,16 @@ const abMed = (d) => [d.n, d.u, d.w].some(isAb);
 
 const idOf = (path) => path.slice(PRE.length, -5).replace('/o-', '-');
 const pathOf = (id) => { const m = /^([a-f0-9]{16})-([a-f0-9]{16})$/.exec(String(id || '')); return m ? `${PRE}${m[1]}/o-${m[2]}.json` : ''; };
-const row = (r) => { const { b, items, sum, n, ph, dt, ad, note, st, t } = r.data; return { id: idOf(r.path), b: b || '', items, sum, n, ph, dt, ad, note, st, t }; };
+const row = (r) => { const { b, items, sum, dl, n, ph, dt, ad, note, st, t } = r.data; return { id: idOf(r.path), b: b || '', items, sum, dl: dl || 0, n, ph, dt, ad, note, st, t }; };
 const mineOf = async (gid) => (await readDocs(`${PRE}${own(gid)}/`, 100)).filter((r) => r.data).map(row).sort(byNew);
 const lines = ({ b, items }) => (BIRDS[b] ? `${BIRDS[b]}: ` : '') + items.map((x) => (x.c ? `${x.n} (${bn(x.c)} মুরগি)${x.k > 1 ? ` x ${bn(x.k)}` : ''}` : `${x.n} ${bn(x.k)}টি`)).join(', ');
 
+// delivery charge (owner, 2 Jan 2027), by the district of the order: = medDl() in app-src/medshop.js. Kept on the order as `dl`; `sum` stays the medicines alone; orders from before have none
+const charge = (dt) => (dt === 'ঢাকা' ? 65 : 135);
+const due = (o) => o.sum + (o.dl || 0);
+
 async function tellAdmin(o, added) { // added = the new total when more came into a waiting order (o.items = only what is new)
-  const body = `${o.n} (${o.dt}): ${lines(o)}, ${added ? 'এখন মোট ' : ''}৳${bn(o.sum)}`; const title = added ? '💊 অর্ডারে আরও ওষুধ যোগ হয়েছে' : '💊 নতুন মেডিসিন অর্ডার';
+  const body = `${o.n} (${o.dt}): ${lines(o)}, ${added ? 'এখন মোট ' : ''}৳${bn(due(o))}${o.dl ? ` (ডেলিভারি ৳${bn(o.dl)} সহ)` : ''}`; const title = added ? '💊 অর্ডারে আরও ওষুধ যোগ হয়েছে' : '💊 নতুন মেডিসিন অর্ডার';
   const jobs = (await googleAdmins().catch(() => [])).map((a) => notifyProfile(pubId(a.id), { title, body, id: 'medorder', open: 'admmed' }));
   const token = process.env.TELEGRAM_BOT_TOKEN; const chat = process.env.TELEGRAM_ADMIN_CHAT_ID; // the owner's own chat, never the public channel
   if (token && chat) jobs.push(fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: `${title}\n${body}\n📞 ${o.ph}\n📍 ${o.ad}, ${o.dt}`, disable_web_page_preview: true }), signal: AbortSignal.timeout(8000) }));
@@ -151,13 +155,14 @@ async function create(req, res, b) {
   const ph = phoneAny(b.ph); if (!ph) return bad('সঠিক মোবাইল নম্বর দিন');
   const dt = dtOf(b.dt); if (!dt) return bad('জেলা বেছে নিন');
   const ad = clean(b.ad, 100); if (ad.length < 2) return bad('এলাকা বা ঠিকানা লিখুন');
+  const dl = charge(dt); if (Number(b.dl) !== dl) return bad(`এই ঠিকানায় ডেলিভারি চার্জ ৳${bn(dl)}। অ্যাপটি পুরো বন্ধ করে আবার খুলে অর্ডার দিন।`, 409); // a page from before the charge: he must see it first
   const served = mine.some((x) => x.st === 'done');
   if (isBanned(bans, own(b.gid), ph, served)) return bad('আপনার অর্ডার নেওয়া যাচ্ছে না। দরকার হলে 01790220686 নম্বরে ফোন করুন।', 403);
   const going = mine.filter((x) => x.st === 'new' || x.st === 'ok').length; // the same rule as for chicks: one until the first delivery
   if (!served && going) return bad('আপনার একটি মেডিসিন অর্ডার চলছে। প্রথম ডেলিভারি নেওয়ার পর একসাথে কয়েকটি অর্ডার দিতে পারবেন।', 429);
   if (going >= MAX_OPEN) return bad(`একসাথে সর্বোচ্চ ${bn(MAX_OPEN)}টি অর্ডার রাখা যায়। আগের একটি শেষ হলে আবার দিন।`, 429);
   const now = Date.now();
-  const o = { b: want.length ? b.b : '', items, sum, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now, pc: Number(age?.c) || 0 };
+  const o = { b: want.length ? b.b : '', items, sum, dl, n: clean(pf.n, 40) || 'নাম নেই', ph, dt, ad, note: clean(b.note, 300), st: 'new', t: now, u: now, pc: Number(age?.c) || 0 };
   if (await claimDoc(path, o)) { mine.unshift(row({ path, data: o })); await later(req, () => tellAdmin(o)); }
   return res.status(200).json({ success: true, items: mine });
 }
