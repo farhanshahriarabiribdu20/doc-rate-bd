@@ -4,6 +4,7 @@ import { medAdmin } from '../services/api';
 
 const ST = { new: ['নতুন', 'bg-red-600 text-white'], ok: ['নিশ্চিত', 'bg-emerald-600 text-white'], done: ['ডেলিভারি হয়েছে', 'bg-slate-200 text-slate-700'], no: ['বাতিল', 'bg-slate-200 text-slate-600'] };
 const FILTERS = [['new', 'নতুন'], ['ok', 'নিশ্চিত'], ['done', 'ডেলিভারি'], ['no', 'বাতিল'], ['all', 'সব']];
+const BIRD = { broiler: 'ব্রয়লার', layer: 'লেয়ার', color: 'কালার', sonali: 'সোনালী', cock: 'কক', desi: 'দেশি', fayoumi: 'ফাওমি' }; // = BIRDS in api/_medshop.js
 const bn = (n) => Number(n || 0).toLocaleString('bn-BD');
 const en = (v) => String(v).replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^0-9]/g, '');
 const at = (t) => new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Dhaka' });
@@ -61,6 +62,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
         <div key={o.id} className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
           <div className="flex items-start justify-between gap-2"><b className="text-base text-slate-900 break-words min-w-0">{o.n}</b><span className={`px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap ${(ST[o.st] || ST.new)[1]}`}>{(ST[o.st] || ST.new)[0]}</span></div>
           <ul className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">
+            {BIRD[o.b] && <li className="py-1 text-sm font-black text-emerald-800">{BIRD[o.b]} মুরগির জন্য</li>}
             {o.items.map((x) => <li key={x.id} className="flex justify-between gap-3 py-1 text-sm font-bold text-slate-900"><span className="break-words min-w-0">{x.n}<span className="block text-xs text-slate-600">{bn(x.c)} মুরগির জন্য · {bn(x.k)}টি</span></span><span className="whitespace-nowrap">৳ {bn(x.p * x.k)}</span></li>)}
             <li className="flex justify-between gap-3 py-1 text-sm font-black text-slate-900 border-t border-amber-200"><span>মোট</span><span>৳ {bn(o.sum)}</span></li>
           </ul>
@@ -95,6 +97,10 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
               <summary className="min-h-8 text-sm font-black text-slate-800 cursor-pointer">{x.n || 'নতুন প্যাকেজ'} <span className={`font-bold ${x.s.some((y) => y.p) ? 'text-emerald-700' : 'text-rose-700'}`}>· {x.s.some((y) => y.p) ? x.s.filter((y) => y.p).map((y) => `৳${bn(y.p)}`).join(', ') : 'দাম বসেনি'}</span></summary>
               <div className="space-y-2.5 mt-3">
                 <label className="block text-xs font-black text-slate-700">প্যাকেজের নাম<input className={box} maxLength={50} value={x.n} onChange={(e) => edit(i, { n: e.target.value })} /></label>
+                <div className="text-xs font-black text-slate-700">কোন কোন মুরগির জন্য<div className="flex flex-wrap gap-2 mt-1">{Object.entries(BIRD).map(([k, t]) => {
+                  const has = x.b.includes(k);
+                  return <button key={k} type="button" aria-pressed={has} onClick={() => edit(i, { b: has ? x.b.filter((y) => y !== k) : [...x.b, k] })} className={`min-h-10 px-3.5 rounded-full border text-xs font-black cursor-pointer ${has ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-slate-700'}`}>{t}</button>;
+                })}</div></div>
                 <label className="block text-xs font-black text-slate-700">কাদের বা কখনের জন্য<input className={box} maxLength={60} value={x.w} onChange={(e) => edit(i, { w: e.target.value })} /></label>
                 <label className="block text-xs font-black text-slate-700">ভেতরে কী কী আছে (এক লাইনে একটা)<textarea className={box} rows={5} value={x.l} onChange={(e) => edit(i, { l: e.target.value })} /></label>
                 <div className="grid grid-cols-[1fr_1fr_2.75rem] gap-2 items-center text-xs font-black text-slate-700"><span>কত মুরগির জন্য</span><span>দাম ৳</span><span />
@@ -115,7 +121,7 @@ export default function MedAdminPanel({ adminKey, showToast, onItems }) {
           ))}
           {err && <p role="alert" className="text-sm font-bold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3">{err}</p>}
           <div className="flex flex-wrap gap-2">
-            {form.length < 12 && <button type="button" className={btn} onClick={() => setForm([...form, { id: `k-${Date.now().toString(36)}`, n: '', w: '', l: '', s: [{ c: '500', p: '' }, { c: '1000', p: '' }] }])}><Plus className="w-3.5 h-3.5" /> নতুন প্যাকেজ</button>}
+            {form.length < 12 && <button type="button" className={btn} onClick={() => setForm([...form, { id: `k-${Date.now().toString(36)}`, n: '', w: '', b: [], l: '', s: [{ c: '500', p: '' }, { c: '1000', p: '' }] }])}><Plus className="w-3.5 h-3.5" /> নতুন প্যাকেজ</button>}
             <button type="button" disabled={!!busy} onClick={() => save(on)} className={`${btn} flex-1 !bg-emerald-600 !text-white !border-emerald-600`}>{busy === 'save' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} সেভ করুন</button>
           </div>
         </div>
