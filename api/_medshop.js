@@ -20,6 +20,9 @@ const bn = (n) => Number(n).toLocaleString('bn-BD');
 const byNew = (a, b) => b.t - a.t;
 // birds a package is for; the farmer picks the bird first. = MEDB in app-src/medshop.js and BIRD in MedAdminPanel.jsx
 const BIRDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', color: 'কালার', sonali: 'সোনালী', cock: 'কক', desi: 'দেশি', fayoumi: 'ফাওমি' };
+// only broiler for now (owner, 2 Jan 2027); packages of the other birds stay stored, unseen. = MED_OPEN in app-src/medshop.js and OPEN in MedAdminPanel.jsx
+const OPEN = ['broiler'];
+const isOpen = (x) => x.b.some((y) => OPEN.includes(y));
 // every medicine has its own price (owner, 2 Jan 2027). Packs are not opened: k = whole packs for n birds, the same sums as medK() / medP() in app-src/medshop.js
 const packs = (x, n) => x.l.map((y) => ({ n: y.n, k: Math.ceil(n / y.c), p: y.p }));
 const priceOf = (x, n) => packs(x, n).reduce((a, y) => a + y.k * y.p, 0);
@@ -62,7 +65,7 @@ const split = (items, v) => {
   return [...l, ...items.filter((x) => !std.includes(x.id)).map((x) => (x.b?.length ? x : { ...x, b: Object.keys(BIRDS) }))];
 };
 const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: (d.v >= 3 ? d.items : split(d.items, d.v)).map(each) } : { on: false, items: DRAFT.map(each) }; };
-const priced = (items) => items.filter((x) => x.l.length && x.l.every((y) => y.p > 0 && y.c > 0));
+const priced = (items) => items.filter((x) => isOpen(x) && x.l.length && x.l.every((y) => y.p > 0 && y.c > 0) && !abIn(x));
 
 const norm = (s) => String(s).normalize('NFC').toLowerCase();
 const AB = [...Object.values(DRUGS).filter((d) => d.ab).flatMap((d) => [...d.n.split(' + '), ...d.b.map((b) => b.replace(/\(.*/, '').trim())]),
@@ -94,7 +97,7 @@ async function create(req, res, b) {
   if (mine.some((x) => x.id === idOf(path))) return res.status(200).json({ success: true, items: mine }); // the same order sent again
   const open = priced(shop.items);
   if (!shop.on && !adm) return bad('এখন মেডিসিন অর্ডার নেওয়া হচ্ছে না', 409);
-  if (!Object.hasOwn(BIRDS, String(b.b))) return bad('কোন মুরগির জন্য তা বেছে নিন');
+  if (!OPEN.includes(b.b)) return bad('কোন মুরগির জন্য তা বেছে নিন');
   const want = Array.isArray(b.items) ? b.items : [];
   if (!want.length || want.length > 12 || new Set(want.map((x) => x?.id)).size !== want.length) return bad('কোন প্যাকেজ নেবেন তা বেছে নিন');
   const n = Number(b.n); if (!Number.isInteger(n) || n < 1 || n > MAX_N) return bad('কয়টা মুরগি তা ঠিক করে লিখুন');
@@ -137,7 +140,7 @@ function readList(raw) {
     const at = `${x.b.map((y) => BIRDS[y]).join(', ')}, ${x.n}`; // the same name stands under several birds
     if (!x.l.length) return { error: `${at}: ভেতরে কী কী আছে লিখুন` };
     const odd = x.l.find((y) => y.p < 0 || y.p > 100000 || y.c < 0 || y.c > 100000); if (odd) return { error: `${at}, ${odd.n}: দাম আর মুরগির সংখ্যা ঠিক করে লিখুন` };
-    const ab = abIn(x); if (ab) return { error: `${at}: "${ab}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই প্যাকেজে রাখা যাবে না।` };
+    const ab = isOpen(x) && abIn(x); if (ab) return { error: `${at}: "${ab}" অ্যান্টিবায়োটিক। প্রেসক্রিপশন ছাড়া এটা বিক্রি আইনে নিষেধ, তাই প্যাকেজে রাখা যাবে না।` };
     items.push(x);
   }
   return { items };
