@@ -30,19 +30,21 @@ export const quiet = (ms = Date.now()) => { const h = new Date(ms + 6 * 3600e3).
 const MUTE = 'u-mute-all';
 
 /** data: strings only (title, body, d = sender mark, to = mark of the person whose question was answered).
+ *  any: more topics that also get it (one message per phone, at most 5 topics in all together with the left-out ones).
  *  except: phones that joined this topic are left out. ttl: seconds Firebase keeps it for a phone that is offline. key: only the newest of this key is kept. */
-export async function sendFcm(topic, data, except = '', { ttl = 6 * 3600, key = '' } = {}) {
+export async function sendFcm(topic, data, except = '', { ttl = 6 * 3600, key = '', any = [] } = {}) {
   try {
     const raw = process.env.FCM_SERVICE_ACCOUNT;
     if (!raw) return false;
     const sa = JSON.parse(raw);
     const tok = await accessToken(sa);
     const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, String(v ?? '')]));
+    const one = (t) => `'${t}' in topics`;
     const not = [topic === 'news' || topic === 'market' ? MUTE : '', except].filter(Boolean);
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: { ...(not.length ? { condition: [`'${topic}' in topics`, ...not.map((t) => `!('${t}' in topics)`)].join(' && ') } : { topic }), data: clean, android: { priority: 'HIGH', ttl: `${ttl}s`, ...(key ? { collapse_key: key } : {}) } } }),
+      body: JSON.stringify({ message: { ...(not.length || any.length ? { condition: [any.length ? `(${[topic, ...any].map(one).join(' || ')})` : one(topic), ...not.map((t) => `!(${one(t)})`)].join(' && ') } : { topic }), data: clean, android: { priority: 'HIGH', ttl: `${ttl}s`, ...(key ? { collapse_key: key } : {}) } } }),
     });
     if (!r.ok) console.error('fcm send', r.status, (await r.text()).slice(0, 200));
     return r.ok;

@@ -37,10 +37,10 @@ document.addEventListener('click',e=>{if(e.target.closest('a.tile[href*="tools"]
 // The phone shows no notification while the app is in front, so a bar comes down with the message; a tap opens the chat. One small shared answer every 20 s
 // (edge cached 10 s), not on the chat screen itself (that one asks every 2.5-5 s). Never redraws the screen: somebody may be typing.
 const CW={shown:'',t:0,busy:false,wait:0};
-function cwBar(m){let b=document.getElementById('cwbar');if(!b){b=document.createElement('button');b.id='cwbar';b.setAttribute('role','status');b.onclick=()=>{cwHide();if(typeof pcClose==='function')try{pcClose()}catch(e){}go('rchat')};document.body.appendChild(b)}
- b.innerHTML=`${img('chat')}<span><b>${esc(m.n||'লাইভ চ্যাট')}</b><small>${esc(m.x)}</small></span><i>দেখুন</i>`;requestAnimationFrame(()=>b.classList.add('on'));buzz(20);clearTimeout(CW.t);CW.t=setTimeout(cwHide,7000)}
+function cwBar(m){let b=document.getElementById('cwbar');if(!b){b=document.createElement('button');b.id='cwbar';b.setAttribute('role','status');b.onclick=()=>{cwHide();if(typeof pcClose==='function')try{pcClose()}catch(e){}const p=CW.p;if(p){DM.to={id:p,n:dmWho(p).n};if(view==='dmw')render();go('dmw')}else go('rchat')};document.body.appendChild(b)}CW.p=m.p||'';
+ b.innerHTML=`${img(m.ic||'chat')}<span><b>${esc(m.n||'লাইভ চ্যাট')}</b><small>${esc(m.x)}</small></span><i>দেখুন</i>`;requestAnimationFrame(()=>b.classList.add('on'));buzz(20);clearTimeout(CW.t);CW.t=setTimeout(cwHide,7000)}
 function cwHide(){const b=document.getElementById('cwbar');if(b)b.classList.remove('on')}
-async function chatWatch(){if(document.hidden||window.fnAway||CW.busy||Date.now()<CW.wait||navigator.onLine===false||document.body.classList.contains('gated'))return;if(view==='rchat')return cwHide();CW.busy=true;
+async function chatWatch(){if(document.hidden||window.fnAway||CW.busy||Date.now()<CW.wait||navigator.onLine===false||document.body.classList.contains('gated'))return;if(view==='rchat'){if(!CW.p)cwHide();return}CW.busy=true;
  try{const j=await getJSON(SRC.chatmeta.u),n=NET.chatmeta;n.data=SRC.chatmeta.pick(j);n.state='ok';n.at=n.got=Date.now();n.fails=0;paintUnread();
   const l=obj(j.last),id=/^m-\d{13}-[a-f0-9]{6}$/.test(l.id||'')?l.id:'',seen=localStorage.getItem('fn_chat_seen')||'';
   if(id&&id>CW.shown){const first=!CW.shown;CW.shown=id;if(view!=='rchat'&&id>seen&&(l.w===''||l.w!==chatWho())&&!noteOff()&&Date.now()-Number(id.slice(2,15))<(first?60000:180000))cwBar({n:txt(l.n,30),x:txt(l.x,90)})}

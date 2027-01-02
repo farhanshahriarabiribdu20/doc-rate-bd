@@ -1,7 +1,7 @@
 // ---------- বার্তা: ডিলার/পাইকারকে অ্যাপের ভেতর থেকে মেসেজ (api/_dm.js, ?dm=1) ----------
 // No phone number is shown: a farmer writes from the directory, the dealer answers from "আমার বার্তা" (drawer). Needs the profile login
 // (id + auth in fn_pf). "আমার বার্তা" = one row per person, view dmw = the conversation with DM.to (Messenger-like, owner, 2 Jan 2027).
-// Polled only while one of the two is open and in front; otherwise read once after the app starts / comes back (at most every 3 minutes).
+// Polled while one of the two is open and in front; on every other screen of an app in front only the newer messages are asked for, once a minute (dmWatch).
 // Unread = messages to me after my mark for that person (kept on the server); fn_dm_seen = everything read before marks existed.
 const DM_URL='/api/rate-submissions?dm=1',DM_MID=/^\d{13}-[a-f0-9]{6}$/;
 const DM={to:null,items:[],sent:[],marks:{},peer:{},draft:{},wait:[],full:false,timer:0,hot:0,state:'idle',unread:0,sp:false,busy:false,at:0,enabled:true};
@@ -14,9 +14,17 @@ const dmCount=()=>DM.items.filter(x=>dmNew(x)&&dmShown(x,x.f)).length;
 const dmText=t=>String(t||'').slice(0,DM_MAX);
 const dmIn=l=>arr(l).filter(x=>x&&DM_MID.test(x.mid||'')&&DM_ID.test(x.f||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,60),text:dmText(x.text),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
 const dmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
-// Android: this profile's own Firebase topic, so a private message is announced at once; left again on logout
-function dmTopic(me){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{const old=localStorage.getItem('fn_dm_topic')||'';if(old&&old!==me)FNApp.setTopic('u-'+old,false);
- if(/^p-[a-f0-9]{16}$/.test(me||'')){FNApp.setTopic('u-'+me,!noteOff());localStorage.setItem('fn_dm_topic',me)}else localStorage.removeItem('fn_dm_topic')}catch(e){}}
+// Android: this profile's own Firebase topics (public id, and the secret one `nt` from the server that carries name and text); left again on logout
+const dmTopicSet=on=>{if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{const p=localStorage.getItem('fn_dm_topic')||'',n=localStorage.getItem('fn_dm_nt')||'';if(DM_ID.test(p))FNApp.setTopic('u-'+p,on);if(/^u-n[a-f0-9]{30}$/.test(n))FNApp.setTopic(n,on)}catch(e){}};
+function dmTopic(me,nt){try{const old=localStorage.getItem('fn_dm_topic')||'';if(old&&old!==me){dmTopicSet(false);localStorage.removeItem('fn_dm_nt')}
+ if(!DM_ID.test(me||'')){localStorage.removeItem('fn_dm_topic');DM.join=DM.tp='';DM.unread=0;DM.at=0;return dmBadge()}
+ localStorage.setItem('fn_dm_topic',me);if(/^u-n[a-f0-9]{30}$/.test(nt||''))localStorage.setItem('fn_dm_nt',nt);dmTopicSet(!noteOff())}catch(e){}}
+// right after the login and at every start: the phone joins at once (the public id is worked out here), then reads the box
+async function dmLogin(){const a=dmAuth();if(!a||DM.join===a.id)return;DM.join=a.id;
+ try{const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn-dir:'+a.id))).slice(0,8),b=>b.toString(16).padStart(2,'0')).join('');if(dmAuth()?.id===a.id)dmTopic('p-'+h)}catch(e){}
+ DM.at=0;dmWatch()}
+// unread number on the menu button of every screen
+function dmBadge(){const n=dmAuth()?DM.unread:0;document.querySelectorAll('[data-act="menuOpen"]').forEach(b=>{if(n)b.dataset.n=n>9?'৯+':bn(n);else delete b.dataset.n})}
 async function dmFetch(full){const a=dmAuth();if(!a)return false;const at=Date.now(),r=await postJSON(DM_URL,{action:'inbox',...a,...(full?{out:1}:{})},15000);
  if(!r.ok||dmAuth()?.id!==a.id)return false;if(r.enabled===false){DM.enabled=false;return true}
  if(DM.owner!==r.me){DM.owner=r.me;DM.sent=[];DM.wait=[];DM.peer={};DM.draft={}}
@@ -25,10 +33,21 @@ async function dmFetch(full){const a=dmAuth();if(!a)return false;const at=Date.n
  DM.marks=marks;DM.items=dmIn(r.items);
  if(full){const got=arr(r.sent).filter(x=>x&&DM_MID.test(x.mid||'')&&DM_ID.test(x.to||'')).map(x=>({mid:x.mid,to:x.to,tn:txt(x.tn,40),text:dmText(x.text),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0})),ids=new Set(got.map(x=>x.mid));
   DM.sent=[...got,...DM.sent.filter(x=>x.at>at&&!ids.has(x.mid))];DM.full=true}
- dmTopic(r.me);admSet(r.adm===1);DM.at=Date.now();DM.unread=dmCount();return true}
-async function dmCheck(){if(document.hidden||!dmAuth()||Date.now()-DM.at<180000||view==='dmw'||view==='inbox')return;const before=DM.unread;
- try{if(await dmFetch()&&DM.unread>before)toast('📩 নতুন বার্তা এসেছে')}catch(e){}}
-setTimeout(dmCheck,9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dmCheck,1500)});
+ if(DM.tp!==r.nt){DM.tp=r.nt;dmTopic(r.me,r.nt)}admSet(r.adm===1);DM.at=Date.now();DM.unread=dmCount();dmBadge();return true}
+// a new message while another screen is open: the bar of the live chat comes down with name and text, a tap opens that conversation
+function dmBar(l){const x=l.filter(y=>dmNew(y)&&dmShown(y,y.f)).sort((a,b)=>a.mid<b.mid?1:-1)[0];if(x&&!noteOff())cwBar({n:x.fn||'নতুন বার্তা',x:x.text.replace(/\s+/g,' ').slice(0,90),ic:'mail',p:x.f})}
+async function dmWatch(){if(document.hidden||window.fnAway||DM.look||!DM.enabled||navigator.onLine===false||!dmAuth()||view==='inbox'||view==='dmw'&&DM.to)return;DM.look=true;
+ try{const have=new Set(DM.items.map(x=>x.mid));let add=[];
+  if(Date.now()-DM.at>900000){if(await dmFetch())add=DM.items.filter(x=>!have.has(x.mid))}
+  else{const a=dmAuth(),r=await postJSON(DM_URL,{action:'new',...a,after:DM.items.reduce((m,x)=>x.mid>m?x.mid:m,'')},10000);
+   if(r.ok&&dmAuth()?.id===a.id){const now=new Set(DM.items.map(x=>x.mid));add=dmIn(r.items).filter(x=>!now.has(x.mid));DM.items.push(...add);DM.unread=dmCount();dmBadge()}}
+  if(add.length&&view!=='inbox'&&view!=='dmw')dmBar(add)}catch(e){}DM.look=false}
+setTimeout(dmLogin,2500);setInterval(dmWatch,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dmWatch,1500)});
+if(location.hash==='#inbox')DM.auto=Date.now();
+// one button, only while this phone would stay silent
+const dmQuiet=()=>{try{return CNATIVE()?!!FNApp.notifState&&FNApp.notifState()!=='on':CPUSH_OK()&&cpush.ready&&!cpush.on}catch(e){return false}};
+const dmBellPaint=()=>{if($('#dmbell'))fill('#dmbell',dmAuth()&&dmQuiet()?`<button class="btn gold dmbell" data-act="dmBell">${IC_BELL} নোটিফিকেশন চালু করুন</button>`:'')};
+A.dmBell=()=>{if(CNATIVE())A.enableNotif();else A.notifBell();for(const t of [1500,5000,12000])setTimeout(dmBellPaint,t)};
 // everybody I talked with, newest first: {p, last, me (last one is mine), n unread}
 function dmTalks(){const by={};const add=(p,x,me)=>{if(!dmShown(x,p))return;const o=by[p]||(by[p]={p,last:null,me:false,n:0});if(!o.last||x.mid>o.last.mid){o.last=x;o.me=me}if(!me&&dmNew(x))o.n++};
  for(const x of DM.items)add(x.f,x,false);for(const x of DM.sent)add(x.to,x,true);
@@ -39,22 +58,24 @@ const DM_TAG={farmer:'খামারি',dealer:'ডিলার',paikar:'প�
 const dmTag=t=>t==='admin'?ADMB:DM_TAG[t]?`<span class="chip">${DM_TAG[t]}</span>`:'';
 
 // ---- the list of conversations ----
-V.inbox=()=>head('আমার বার্তা','mail','home')+'<main><div id="dmstat"></div><div id="dmlist"></div></main>';
-function dmPaint(){if(view!=='inbox')return;
+V.inbox=()=>head('আমার বার্তা','mail','home')+'<main><div id="dmbell"></div><div id="dmstat"></div><div id="dmlist"></div></main>';
+function dmPaint(){if(view!=='inbox')return;dmBellPaint();
  if(!DM.enabled)return fill('#dmlist','<div class="card">বার্তা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(!dmAuth())return fill('#dmlist',empty('mail','বার্তা দেখতে প্রোফাইলে লগইন করুন',`<button class="btn gold" data-act="pfOpen">প্রোফাইল</button>`));
  const l=DM.full?dmTalks():[];
  fill('#dmstat',DM.full?'':DM.state==='loading'?'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>':DM.state==='fail'?'<button class="rtdot" data-act="dmReload" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  fill('#dmlist',l.length?`<div class="card dmrows">${l.map(o=>{const w=dmWho(o.p);return `<button class="dmrow${o.n?' new':''}" data-act="dmOpen" data-id="${o.p}">${av(w.n,'cmav',o.p)}<span class="dmrm"><span class="dmrt"><b>${esc(w.n)}</b>${dmTag(w.ft)}</span><span class="dmrx">${o.me?'আপনি: ':''}${esc(o.last.text.replace(/\s+/g,' ').slice(0,90))}</span></span><span class="dmrs"><small>${chatDay(o.last.t)==='আজ'?chatClock(o.last.t):chatDay(o.last.t)}</small>${o.n?`<i>${bn(o.n)}</i>`:''}</span></button>`}).join('')}</div>`:DM.full?empty('mail','এখনো কোনো বার্তা নেই'):'')}
 PART.inbox=dmPaint;
-LOAD.inbox=async()=>{clearTimeout(DM.timer);if(!dmAuth()){dmPaint();return}DM.state='loading';dmPaint();
+LOAD.inbox=async()=>{clearTimeout(DM.timer);cwHide();if(!CNATIVE()&&!cpush.ready)cpushState().then(dmBellPaint);if(!dmAuth()){dmPaint();return}DM.state='loading';dmPaint();
  try{DM.state=await dmFetch(true)?'ok':'fail'}catch(e){DM.state='fail'}
  if(DM.state==='fail'&&DM.full&&view==='inbox')toast('নেট সমস্যা, নতুন বার্তা আনা যায়নি');
+ const un=DM.auto&&Date.now()-DM.auto<20000?dmTalks().filter(o=>o.n):[];DM.auto=0; // from a notification: one person wrote = straight into that conversation
+ if(view==='inbox'&&un.length===1)return A.dmOpen({dataset:{id:un[0].p}});
  dmPaint();dmTick()};
 
 // ---- one conversation ----
 V.dmw=()=>{if(!DM.to)return V.inbox();const p=DM.to.id,w=dmWho(p);return `<header class="head dmhead"><button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button>${av(w.n,'cmav',p)}<div><h1 id="dmnm">${esc(w.n)}</h1><small id="dmsub"></small></div><button class="back dmbin" data-act="dmClear" aria-label="কথোপকথন মুছুন">${IC_BIN}</button></header>
-<main class="chatmain"><div id="dmstat"></div><div id="dmlog" class="chat" aria-live="polite"></div><div id="cform"><div class="cbar"><div class="cin"><button class="cplus" data-act="dmPhone" aria-label="আমার নম্বর পাঠান">${PH_SVG}</button><div class="cpill"><textarea id="dmText" rows="1" class="plain chatin" data-input="dmt" maxlength="${DM_MAX}" placeholder="বার্তা লিখুন…" aria-label="বার্তা">${esc(DM.draft[p]||'')}</textarea></div><button class="csendbtn" data-act="dmSend" aria-label="পাঠান">${CI.send}</button></div></div></div></main>`};
+<main class="chatmain"><div id="dmbell"></div><div id="dmstat"></div><div id="dmlog" class="chat" aria-live="polite"></div><div id="cform"><div class="cbar"><div class="cin"><button class="cplus" data-act="dmPhone" aria-label="আমার নম্বর পাঠান">${PH_SVG}</button><div class="cpill"><textarea id="dmText" rows="1" class="plain chatin" data-input="dmt" maxlength="${DM_MAX}" placeholder="বার্তা লিখুন…" aria-label="বার্তা">${esc(DM.draft[p]||'')}</textarea></div><button class="csendbtn" data-act="dmSend" aria-label="পাঠান">${CI.send}</button></div></div></div></main>`};
 const dmGrow=()=>{const t=$('#dmText');if(!t)return;t.style.height='auto';const h=Math.max(150,Math.min(240,innerHeight*.4));t.style.height=Math.min(h,t.scrollHeight)+'px';t.style.overflowY=t.scrollHeight>h?'auto':'hidden'};
 function dmMsgs(p){return [...DM.items.filter(x=>x.f===p),...DM.sent.filter(x=>x.to===p).map(x=>({...x,me:1}))].filter(x=>dmShown(x,p)).sort((a,b)=>a.mid<b.mid?-1:1).concat(DM.wait.filter(x=>x.to===p).map(x=>({...x,me:1})))}
 function dmLine(x,prev,lastMine){const day=!prev||chatDayKey(prev.t)!==chatDayKey(x.t),cont=!day&&!!prev.me===!!x.me&&x.t-prev.t<300000;
@@ -67,18 +88,18 @@ function dmTalk(jump){if(view!=='dmw'||!DM.to)return;const p=DM.to.id,w=dmWho(p)
  fill('#dmstat',DM.full?'':DM.state==='fail'?'<button class="rtdot" data-act="dmReload" aria-label="আবার আনুন">↻ আবার আনুন</button>':'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>');
  const h=l.map((x,i)=>dmLine(x,l[i-1],last)).join('');if(h!==DM.html||!$('#dmlog').firstChild){DM.html=h;fill('#dmlog',h);if(low)scrollTo(0,document.documentElement.scrollHeight)}
  dmMark(p)}
-PART.dmw=()=>{if(DM.to){dmTalk();dmGrow()}else dmPaint()};
+PART.dmw=()=>{if(DM.to){dmBellPaint();dmTalk();dmGrow()}else dmPaint()};
 // "দেখেছেন": only what is really on the screen of an open app
 function dmMark(p){if(document.hidden||window.fnAway)return;const l=DM.items.filter(x=>x.f===p&&dmNew(x));if(!l.length)return;const mid=l.reduce((m,x)=>x.mid>m?x.mid:m,''),a=dmAuth(),old=DM.marks[p]||{s:'',c:''};if(!a)return;
  DM.marks[p]={...old,s:mid,at:Date.now()};DM.unread=dmCount();
  postJSON(DM_URL,{action:'seen',...a,with:p,mid},10000).then(r=>{if(!r.ok&&DM.marks[p]?.s===mid)DM.marks[p]={...DM.marks[p],s:old.s}}).catch(()=>{})}
-LOAD.dmw=async()=>{clearTimeout(DM.timer);if(!DM.to)return LOAD.inbox();if(!dmAuth())return;const p=DM.to.id;DM.hot=Date.now();DM.html='';DM.state='loading';dmTalk(true);
+LOAD.dmw=async()=>{clearTimeout(DM.timer);cwHide();if(!DM.to)return LOAD.inbox();if(!dmAuth())return;const p=DM.to.id;DM.hot=Date.now();DM.html='';DM.state='loading';if(!CNATIVE()&&!cpush.ready)cpushState().then(dmBellPaint);dmTalk(true);
  try{DM.state=await dmFetch(true)?'ok':'fail'}catch(e){DM.state='fail'}
  if(view!=='dmw'||DM.to?.id!==p)return;dmTalk(true);dmPoll()};
 async function dmPoll(){clearTimeout(DM.timer);if(view!=='dmw'||!DM.to)return;const a=dmAuth(),p=DM.to.id;
  if(a&&DM.full&&!document.hidden&&!window.fnAway&&!DM.busy){DM.busy=true;
   try{const after=DM.items.reduce((m,x)=>x.mid>m?x.mid:m,''),r=await postJSON(DM_URL,{action:'talk',...a,with:p,after},10000);
-   if(r.ok&&dmAuth()?.id===a.id){const have=new Set(DM.items.map(x=>x.mid)),l=dmIn(r.items).filter(x=>!have.has(x.mid));if(l.length)DM.hot=Date.now();DM.items.push(...l);if(DM_MID.test(r.seen||''))DM.peer[p]=r.seen;DM.unread=dmCount();
+   if(r.ok&&dmAuth()?.id===a.id){const have=new Set(DM.items.map(x=>x.mid)),l=dmIn(r.items).filter(x=>!have.has(x.mid));if(l.length)DM.hot=Date.now();DM.items.push(...l);if(DM_MID.test(r.seen||''))DM.peer[p]=r.seen;DM.unread=dmCount();const o=l.filter(x=>x.f!==p);if(o.length)dmBar(o);
     if(view==='dmw'&&DM.to?.id===p){const low=dmLow();dmTalk();if(!low&&l.some(x=>x.f===p))toast('নিচে নতুন বার্তা এসেছে')}}}catch(e){}DM.busy=false}
  else if(a&&!DM.full&&!document.hidden){try{if(await dmFetch(true)){DM.state='ok';dmTalk(true)}}catch(e){}}
  dmTick()}

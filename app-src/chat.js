@@ -67,7 +67,7 @@ async function chatOwnTopic(){let w=chatWho();if(!w)try{w=Array.from(new Uint8Ar
  if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,!noteOff())}catch(e){}}
 // bell off = off for everything. The Android side only leaves the chat, so the phone joins "u-mute-all" (api/_fcm.js leaves it out) and leaves its personal topics.
 const noteOff=()=>{try{return localStorage.getItem('fn_notif_pref')==='off'}catch(e){return false}};
-function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{if(typeof FNApp.setMute==='function')FNApp.setMute(noteOff());FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();const p=localStorage.getItem('fn_dm_topic');if(p)FNApp.setTopic('u-'+p,!noteOff())}catch(e){}}
+function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{if(typeof FNApp.setMute==='function')FNApp.setMute(noteOff());FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();dmTopicSet(!noteOff())}catch(e){}}
 setTimeout(noteMute,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};

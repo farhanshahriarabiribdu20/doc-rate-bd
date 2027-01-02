@@ -1301,6 +1301,9 @@ body[data-v=order] .chsel>:last-child:nth-child(3n+1){grid-column:1/-1}.orbox in
 #medbar{position:fixed;bottom:calc(78px + var(--sab));left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:0 14px;z-index:6}#medbar:empty{display:none}#medbar button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:54px;border:0;border-radius:16px;background:#0f5223;color:#fff;font-family:inherit;font-size:15px;padding:0 16px;box-shadow:0 8px 22px rgba(10,50,20,.35)}#medbar b{font-size:17px}#medbar em{font-style:normal;font-weight:700;color:#ffd75e;white-space:nowrap}#medmine:empty{display:none}#app>main.mdsm{padding-bottom:calc(170px + var(--sab))!important}
 .mdsd h2{margin:12px 0 2px;font-size:20px;line-height:1.35}.mdsd small{font-size:14px;color:#4f5f54}.mdsd p{font-size:15.5px;line-height:1.6;margin:10px 0 0}.mdsbig{display:flex;align-items:center;justify-content:center;height:min(68vw,300px)}.mdsbig img{max-width:100%;max-height:100%;height:100%;object-fit:contain}.mdsbig{border-radius:14px}.mdsbig svg{height:80%}.mdsbuy{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.mdsbuy strong{font-size:24px;color:#0f5223}#medstep{min-width:140px;display:grid}
 .mdsl>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px solid #e6eee8}.mdsl>div:first-child{border-top:0;padding-top:0}.mdsl>div:last-child{padding-bottom:0}.mdsl>div>span:first-child{flex:none;width:52px;height:52px;display:flex;align-items:center;justify-content:center}.mdsl img{max-width:100%;max-height:100%;object-fit:contain}.mdsl>div>span:first-child{border-radius:12px}.mdsl img[src^="data:"]{width:32px}.mdsl span svg{width:42px;height:42px}.mdsl p{flex:1;min-width:0;margin:0;line-height:1.35}.mdsl p b{display:block;font-size:15px;overflow-wrap:anywhere}.mdsl p small{display:block;font-size:13px;color:#4f5f54}.mdsl i{flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;padding-left:62px;font-style:normal}.mdsl strong{font-size:17px;color:#0f5223}.mdsl .mdsq{flex:none;width:122px}.mdsx{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#fdecec;color:#b42318}.mdsx svg{width:20px;height:20px}
+/* private messages: unread number on the menu button, switch-on button */
+[data-act="menuOpen"]{position:relative}[data-act="menuOpen"][data-n]:after{content:attr(data-n);position:absolute;top:-6px;right:-6px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#d3222a;color:#fff;border:2px solid #fff;font:700 12px/17px 'Noto Sans Bengali',sans-serif;box-sizing:border-box;text-align:center}
+#dmbell:empty{display:none}.dmbell{display:flex;align-items:center;justify-content:center;gap:8px}.dmbell svg{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -1453,7 +1456,7 @@ const ICON_MSG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a2 2
 const fabs=()=>`<div id="fabs"><div class="fab-menu"><a class="fab wa" href="${WA_GROUP}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপ গ্রুপে ঢুকুন">${ICON_WA}<span>WhatsApp গ্রুপ</span></a><a class="fab wa wadm" href="https://wa.me/88${HOTLINE}" target="_blank" rel="noopener" aria-label="হোয়াটসঅ্যাপে পার্সোনাল মেসেজ দিন"><svg viewBox="0 0 24 24" aria-hidden="true">${CSV.wa[1]}</svg><span>পার্সোনাল মেসেজ দিন</span></a><button class="fab fbk" data-act="askOpen" aria-label="মতামত দিন">${ICON_MSG}<span>মতামত দিন</span></button></div><button class="fab-main" data-act="fabToggle" aria-label="সাহায্য ও যোগাযোগ" aria-expanded="false">${ICON_MSG}</button></div>`;
 function render(){if(typeof lgRender==='function'&&lgRender())return;const on=PARENT[view]||(NAV.some(n=>n[0]===view)?view:'home');
 $('#app').innerHTML=(V[view]||V.home)()+`<nav aria-label="মূল মেনু">${NAV.map(n=>`<button class="${on===n[0]?'on':''}" ${n[0]==='tools'?'data-act="openTools"':'data-go="'+n[0]+'"'}>${svg(n[2])}${n[1]}</button>`).join('')}</nav>${fabs()}`;document.body.classList.toggle('inchat',view==='rchat'||view==='dmw'&&!!DM.to);document.body.dataset.v=view;
-if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew()}
+if(typeof PART==='object'&&PART[view])PART[view]();if(typeof paintUnread==='function')paintUnread();if(typeof paintNew==='function')paintNew();if(typeof dmBadge==='function')dmBadge()}
 function copyText(t){const fail=()=>{t.focus();t.select();toast('লেখাটা চেপে ধরে নিজে কপি করুন')};if(window.FNApp){FNApp.copy(t.value);return toast('কপি হয়েছে')}try{navigator.clipboard.writeText(t.value).then(()=>toast('কপি হয়েছে'),fail)}catch(e){fail()}}
 const A={
  openTools(){location.href='/app/tools.html'},
@@ -2967,11 +2970,11 @@ A.enableNotif=()=>{if(noteOff()){try{localStorage.setItem('fn_notif_pref','on')}
 A.testNotif=()=>{FNApp.testNotif()};
 // a tapped notification asks for a screen (the phone app keeps the wish until the page asks)
 // screens opened by a notification about something new (api/_activity.js); also as /app#comm, #wanted, #inbox, #dir
-function openNew(k){if(k==='admorder'||k==='admmed'){if(!admOn())return false;go('profile');A.admOpen(null,k==='admmed'?'med':'orders');return true}if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','tpost','inbox','dir','netw','board','chicks','myads','sell','ints','order','medo'].includes(k)){if(k==='sell')sell.tab='sell';go(k)}else return false;return true}
+function openNew(k){if(k==='inbox')DM.auto=Date.now();if(k==='admorder'||k==='admmed'){if(!admOn())return false;go('profile');A.admOpen(null,k==='admmed'?'med':'orders');return true}if(k==='wanted'){sell.tab='buy';go('sell')}else if(['comm','tpost','inbox','dir','netw','board','chicks','myads','sell','ints','order','medo'].includes(k)){if(k==='sell')sell.tab='sell';go(k)}else return false;return true}
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(/^rates-(doc|ready)$/.test(k)){history.replaceState(null,'',location.pathname);go('rates',k.slice(6))}else if(['comm','tpost','wanted','inbox','dir','netw','board','chicks','myads','sell','ints','order','medo'].includes(k)){history.replaceState(null,'',location.pathname);openNew(k)}});
 function openFromNote(){try{if(!window.FNApp||!FNApp.takeOpen)return;const k=FNApp.takeOpen();if(k==='doc'||k==='ready')go('rates',k);else if(k==='book')go('books');else if(k==='rchat')go('rchat');else if(k==='sell')go('sell');else if(k==='feed')go('feed');else openNew(k)}catch(e){console.error(e)}}
 setTimeout(openFromNote,500);
-window.fnNotifChanged=()=>{window.fnChatPaint&&fnChatPaint();openFromNote();syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
+window.fnNotifChanged=()=>{dmBellPaint();window.fnChatPaint&&fnChatPaint();openFromNote();syncReminders();if(view==='remind'&&!remForm)render()}; // never wipe a form being typed
 
 // ---------- রিপোর্ট ছবি ----------
 function reportCanvas(b){const a=analyse(b),s=a.s,p=s.income-s.cost;
@@ -5234,7 +5237,7 @@ async function chatOwnTopic(){let w=chatWho();if(!w)try{w=Array.from(new Uint8Ar
  if(window.FNApp&&typeof FNApp.setTopic==='function'&&/^[0-9a-f]{8}$/.test(w))try{FNApp.setTopic('u-'+w,!noteOff())}catch(e){}}
 // bell off = off for everything. The Android side only leaves the chat, so the phone joins "u-mute-all" (api/_fcm.js leaves it out) and leaves its personal topics.
 const noteOff=()=>{try{return localStorage.getItem('fn_notif_pref')==='off'}catch(e){return false}};
-function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{if(typeof FNApp.setMute==='function')FNApp.setMute(noteOff());FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();const p=localStorage.getItem('fn_dm_topic');if(p)FNApp.setTopic('u-'+p,!noteOff())}catch(e){}}
+function noteMute(){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{if(typeof FNApp.setMute==='function')FNApp.setMute(noteOff());FNApp.setTopic('u-mute-all',noteOff());chatOwnTopic();dmTopicSet(!noteOff())}catch(e){}}
 setTimeout(noteMute,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
@@ -6916,7 +6919,7 @@ function admBack(){if(!ADM.f||ADM.f.hidden)return false;let done=false;try{done=
 // ---------- বার্তা: ডিলার/পাইকারকে অ্যাপের ভেতর থেকে মেসেজ (api/_dm.js, ?dm=1) ----------
 // No phone number is shown: a farmer writes from the directory, the dealer answers from "আমার বার্তা" (drawer). Needs the profile login
 // (id + auth in fn_pf). "আমার বার্তা" = one row per person, view dmw = the conversation with DM.to (Messenger-like, owner, 2 Jan 2027).
-// Polled only while one of the two is open and in front; otherwise read once after the app starts / comes back (at most every 3 minutes).
+// Polled while one of the two is open and in front; on every other screen of an app in front only the newer messages are asked for, once a minute (dmWatch).
 // Unread = messages to me after my mark for that person (kept on the server); fn_dm_seen = everything read before marks existed.
 const DM_URL='/api/rate-submissions?dm=1',DM_MID=/^\d{13}-[a-f0-9]{6}$/;
 const DM={to:null,items:[],sent:[],marks:{},peer:{},draft:{},wait:[],full:false,timer:0,hot:0,state:'idle',unread:0,sp:false,busy:false,at:0,enabled:true};
@@ -6929,9 +6932,17 @@ const dmCount=()=>DM.items.filter(x=>dmNew(x)&&dmShown(x,x.f)).length;
 const dmText=t=>String(t||'').slice(0,DM_MAX);
 const dmIn=l=>arr(l).filter(x=>x&&DM_MID.test(x.mid||'')&&DM_ID.test(x.f||'')).map(x=>({mid:x.mid,f:x.f,fn:txt(x.fn,40),ft:x.ft,fd:txt(x.fd,60),text:dmText(x.text),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0}));
 const dmAgo=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'এইমাত্র':m<60?bn(m)+' মিনিট আগে':m<1440?bn(Math.round(m/60))+' ঘণ্টা আগে':bn(Math.round(m/1440))+' দিন আগে'};
-// Android: this profile's own Firebase topic, so a private message is announced at once; left again on logout
-function dmTopic(me){if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{const old=localStorage.getItem('fn_dm_topic')||'';if(old&&old!==me)FNApp.setTopic('u-'+old,false);
- if(/^p-[a-f0-9]{16}$/.test(me||'')){FNApp.setTopic('u-'+me,!noteOff());localStorage.setItem('fn_dm_topic',me)}else localStorage.removeItem('fn_dm_topic')}catch(e){}}
+// Android: this profile's own Firebase topics (public id, and the secret one `nt` from the server that carries name and text); left again on logout
+const dmTopicSet=on=>{if(!window.FNApp||typeof FNApp.setTopic!=='function')return;try{const p=localStorage.getItem('fn_dm_topic')||'',n=localStorage.getItem('fn_dm_nt')||'';if(DM_ID.test(p))FNApp.setTopic('u-'+p,on);if(/^u-n[a-f0-9]{30}$/.test(n))FNApp.setTopic(n,on)}catch(e){}};
+function dmTopic(me,nt){try{const old=localStorage.getItem('fn_dm_topic')||'';if(old&&old!==me){dmTopicSet(false);localStorage.removeItem('fn_dm_nt')}
+ if(!DM_ID.test(me||'')){localStorage.removeItem('fn_dm_topic');DM.join=DM.tp='';DM.unread=0;DM.at=0;return dmBadge()}
+ localStorage.setItem('fn_dm_topic',me);if(/^u-n[a-f0-9]{30}$/.test(nt||''))localStorage.setItem('fn_dm_nt',nt);dmTopicSet(!noteOff())}catch(e){}}
+// right after the login and at every start: the phone joins at once (the public id is worked out here), then reads the box
+async function dmLogin(){const a=dmAuth();if(!a||DM.join===a.id)return;DM.join=a.id;
+ try{const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fn-dir:'+a.id))).slice(0,8),b=>b.toString(16).padStart(2,'0')).join('');if(dmAuth()?.id===a.id)dmTopic('p-'+h)}catch(e){}
+ DM.at=0;dmWatch()}
+// unread number on the menu button of every screen
+function dmBadge(){const n=dmAuth()?DM.unread:0;document.querySelectorAll('[data-act="menuOpen"]').forEach(b=>{if(n)b.dataset.n=n>9?'৯+':bn(n);else delete b.dataset.n})}
 async function dmFetch(full){const a=dmAuth();if(!a)return false;const at=Date.now(),r=await postJSON(DM_URL,{action:'inbox',...a,...(full?{out:1}:{})},15000);
  if(!r.ok||dmAuth()?.id!==a.id)return false;if(r.enabled===false){DM.enabled=false;return true}
  if(DM.owner!==r.me){DM.owner=r.me;DM.sent=[];DM.wait=[];DM.peer={};DM.draft={}}
@@ -6940,10 +6951,21 @@ async function dmFetch(full){const a=dmAuth();if(!a)return false;const at=Date.n
  DM.marks=marks;DM.items=dmIn(r.items);
  if(full){const got=arr(r.sent).filter(x=>x&&DM_MID.test(x.mid||'')&&DM_ID.test(x.to||'')).map(x=>({mid:x.mid,to:x.to,tn:txt(x.tn,40),text:dmText(x.text),ph:PH_ANY.test(x.ph||'')?x.ph:'',t:Number(x.t)||0})),ids=new Set(got.map(x=>x.mid));
   DM.sent=[...got,...DM.sent.filter(x=>x.at>at&&!ids.has(x.mid))];DM.full=true}
- dmTopic(r.me);admSet(r.adm===1);DM.at=Date.now();DM.unread=dmCount();return true}
-async function dmCheck(){if(document.hidden||!dmAuth()||Date.now()-DM.at<180000||view==='dmw'||view==='inbox')return;const before=DM.unread;
- try{if(await dmFetch()&&DM.unread>before)toast('📩 নতুন বার্তা এসেছে')}catch(e){}}
-setTimeout(dmCheck,9000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dmCheck,1500)});
+ if(DM.tp!==r.nt){DM.tp=r.nt;dmTopic(r.me,r.nt)}admSet(r.adm===1);DM.at=Date.now();DM.unread=dmCount();dmBadge();return true}
+// a new message while another screen is open: the bar of the live chat comes down with name and text, a tap opens that conversation
+function dmBar(l){const x=l.filter(y=>dmNew(y)&&dmShown(y,y.f)).sort((a,b)=>a.mid<b.mid?1:-1)[0];if(x&&!noteOff())cwBar({n:x.fn||'নতুন বার্তা',x:x.text.replace(/\s+/g,' ').slice(0,90),ic:'mail',p:x.f})}
+async function dmWatch(){if(document.hidden||window.fnAway||DM.look||!DM.enabled||navigator.onLine===false||!dmAuth()||view==='inbox'||view==='dmw'&&DM.to)return;DM.look=true;
+ try{const have=new Set(DM.items.map(x=>x.mid));let add=[];
+  if(Date.now()-DM.at>900000){if(await dmFetch())add=DM.items.filter(x=>!have.has(x.mid))}
+  else{const a=dmAuth(),r=await postJSON(DM_URL,{action:'new',...a,after:DM.items.reduce((m,x)=>x.mid>m?x.mid:m,'')},10000);
+   if(r.ok&&dmAuth()?.id===a.id){const now=new Set(DM.items.map(x=>x.mid));add=dmIn(r.items).filter(x=>!now.has(x.mid));DM.items.push(...add);DM.unread=dmCount();dmBadge()}}
+  if(add.length&&view!=='inbox'&&view!=='dmw')dmBar(add)}catch(e){}DM.look=false}
+setTimeout(dmLogin,2500);setInterval(dmWatch,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(dmWatch,1500)});
+if(location.hash==='#inbox')DM.auto=Date.now();
+// one button, only while this phone would stay silent
+const dmQuiet=()=>{try{return CNATIVE()?!!FNApp.notifState&&FNApp.notifState()!=='on':CPUSH_OK()&&cpush.ready&&!cpush.on}catch(e){return false}};
+const dmBellPaint=()=>{if($('#dmbell'))fill('#dmbell',dmAuth()&&dmQuiet()?`<button class="btn gold dmbell" data-act="dmBell">${IC_BELL} নোটিফিকেশন চালু করুন</button>`:'')};
+A.dmBell=()=>{if(CNATIVE())A.enableNotif();else A.notifBell();for(const t of [1500,5000,12000])setTimeout(dmBellPaint,t)};
 // everybody I talked with, newest first: {p, last, me (last one is mine), n unread}
 function dmTalks(){const by={};const add=(p,x,me)=>{if(!dmShown(x,p))return;const o=by[p]||(by[p]={p,last:null,me:false,n:0});if(!o.last||x.mid>o.last.mid){o.last=x;o.me=me}if(!me&&dmNew(x))o.n++};
  for(const x of DM.items)add(x.f,x,false);for(const x of DM.sent)add(x.to,x,true);
@@ -6954,22 +6976,24 @@ const DM_TAG={farmer:'খামারি',dealer:'ডিলার',paikar:'প�
 const dmTag=t=>t==='admin'?ADMB:DM_TAG[t]?`<span class="chip">${DM_TAG[t]}</span>`:'';
 
 // ---- the list of conversations ----
-V.inbox=()=>head('আমার বার্তা','mail','home')+'<main><div id="dmstat"></div><div id="dmlist"></div></main>';
-function dmPaint(){if(view!=='inbox')return;
+V.inbox=()=>head('আমার বার্তা','mail','home')+'<main><div id="dmbell"></div><div id="dmstat"></div><div id="dmlist"></div></main>';
+function dmPaint(){if(view!=='inbox')return;dmBellPaint();
  if(!DM.enabled)return fill('#dmlist','<div class="card">বার্তা এখন চালু নেই। পরে আবার দেখুন।</div>');
  if(!dmAuth())return fill('#dmlist',empty('mail','বার্তা দেখতে প্রোফাইলে লগইন করুন',`<button class="btn gold" data-act="pfOpen">প্রোফাইল</button>`));
  const l=DM.full?dmTalks():[];
  fill('#dmstat',DM.full?'':DM.state==='loading'?'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>':DM.state==='fail'?'<button class="rtdot" data-act="dmReload" aria-label="আবার আনুন">↻ আবার আনুন</button>':'');
  fill('#dmlist',l.length?`<div class="card dmrows">${l.map(o=>{const w=dmWho(o.p);return `<button class="dmrow${o.n?' new':''}" data-act="dmOpen" data-id="${o.p}">${av(w.n,'cmav',o.p)}<span class="dmrm"><span class="dmrt"><b>${esc(w.n)}</b>${dmTag(w.ft)}</span><span class="dmrx">${o.me?'আপনি: ':''}${esc(o.last.text.replace(/\s+/g,' ').slice(0,90))}</span></span><span class="dmrs"><small>${chatDay(o.last.t)==='আজ'?chatClock(o.last.t):chatDay(o.last.t)}</small>${o.n?`<i>${bn(o.n)}</i>`:''}</span></button>`}).join('')}</div>`:DM.full?empty('mail','এখনো কোনো বার্তা নেই'):'')}
 PART.inbox=dmPaint;
-LOAD.inbox=async()=>{clearTimeout(DM.timer);if(!dmAuth()){dmPaint();return}DM.state='loading';dmPaint();
+LOAD.inbox=async()=>{clearTimeout(DM.timer);cwHide();if(!CNATIVE()&&!cpush.ready)cpushState().then(dmBellPaint);if(!dmAuth()){dmPaint();return}DM.state='loading';dmPaint();
  try{DM.state=await dmFetch(true)?'ok':'fail'}catch(e){DM.state='fail'}
  if(DM.state==='fail'&&DM.full&&view==='inbox')toast('নেট সমস্যা, নতুন বার্তা আনা যায়নি');
+ const un=DM.auto&&Date.now()-DM.auto<20000?dmTalks().filter(o=>o.n):[];DM.auto=0; // from a notification: one person wrote = straight into that conversation
+ if(view==='inbox'&&un.length===1)return A.dmOpen({dataset:{id:un[0].p}});
  dmPaint();dmTick()};
 
 // ---- one conversation ----
 V.dmw=()=>{if(!DM.to)return V.inbox();const p=DM.to.id,w=dmWho(p);return `<header class="head dmhead"><button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button>${av(w.n,'cmav',p)}<div><h1 id="dmnm">${esc(w.n)}</h1><small id="dmsub"></small></div><button class="back dmbin" data-act="dmClear" aria-label="কথোপকথন মুছুন">${IC_BIN}</button></header>
-<main class="chatmain"><div id="dmstat"></div><div id="dmlog" class="chat" aria-live="polite"></div><div id="cform"><div class="cbar"><div class="cin"><button class="cplus" data-act="dmPhone" aria-label="আমার নম্বর পাঠান">${PH_SVG}</button><div class="cpill"><textarea id="dmText" rows="1" class="plain chatin" data-input="dmt" maxlength="${DM_MAX}" placeholder="বার্তা লিখুন…" aria-label="বার্তা">${esc(DM.draft[p]||'')}</textarea></div><button class="csendbtn" data-act="dmSend" aria-label="পাঠান">${CI.send}</button></div></div></div></main>`};
+<main class="chatmain"><div id="dmbell"></div><div id="dmstat"></div><div id="dmlog" class="chat" aria-live="polite"></div><div id="cform"><div class="cbar"><div class="cin"><button class="cplus" data-act="dmPhone" aria-label="আমার নম্বর পাঠান">${PH_SVG}</button><div class="cpill"><textarea id="dmText" rows="1" class="plain chatin" data-input="dmt" maxlength="${DM_MAX}" placeholder="বার্তা লিখুন…" aria-label="বার্তা">${esc(DM.draft[p]||'')}</textarea></div><button class="csendbtn" data-act="dmSend" aria-label="পাঠান">${CI.send}</button></div></div></div></main>`};
 const dmGrow=()=>{const t=$('#dmText');if(!t)return;t.style.height='auto';const h=Math.max(150,Math.min(240,innerHeight*.4));t.style.height=Math.min(h,t.scrollHeight)+'px';t.style.overflowY=t.scrollHeight>h?'auto':'hidden'};
 function dmMsgs(p){return [...DM.items.filter(x=>x.f===p),...DM.sent.filter(x=>x.to===p).map(x=>({...x,me:1}))].filter(x=>dmShown(x,p)).sort((a,b)=>a.mid<b.mid?-1:1).concat(DM.wait.filter(x=>x.to===p).map(x=>({...x,me:1})))}
 function dmLine(x,prev,lastMine){const day=!prev||chatDayKey(prev.t)!==chatDayKey(x.t),cont=!day&&!!prev.me===!!x.me&&x.t-prev.t<300000;
@@ -6982,18 +7006,18 @@ function dmTalk(jump){if(view!=='dmw'||!DM.to)return;const p=DM.to.id,w=dmWho(p)
  fill('#dmstat',DM.full?'':DM.state==='fail'?'<button class="rtdot" data-act="dmReload" aria-label="আবার আনুন">↻ আবার আনুন</button>':'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>');
  const h=l.map((x,i)=>dmLine(x,l[i-1],last)).join('');if(h!==DM.html||!$('#dmlog').firstChild){DM.html=h;fill('#dmlog',h);if(low)scrollTo(0,document.documentElement.scrollHeight)}
  dmMark(p)}
-PART.dmw=()=>{if(DM.to){dmTalk();dmGrow()}else dmPaint()};
+PART.dmw=()=>{if(DM.to){dmBellPaint();dmTalk();dmGrow()}else dmPaint()};
 // "দেখেছেন": only what is really on the screen of an open app
 function dmMark(p){if(document.hidden||window.fnAway)return;const l=DM.items.filter(x=>x.f===p&&dmNew(x));if(!l.length)return;const mid=l.reduce((m,x)=>x.mid>m?x.mid:m,''),a=dmAuth(),old=DM.marks[p]||{s:'',c:''};if(!a)return;
  DM.marks[p]={...old,s:mid,at:Date.now()};DM.unread=dmCount();
  postJSON(DM_URL,{action:'seen',...a,with:p,mid},10000).then(r=>{if(!r.ok&&DM.marks[p]?.s===mid)DM.marks[p]={...DM.marks[p],s:old.s}}).catch(()=>{})}
-LOAD.dmw=async()=>{clearTimeout(DM.timer);if(!DM.to)return LOAD.inbox();if(!dmAuth())return;const p=DM.to.id;DM.hot=Date.now();DM.html='';DM.state='loading';dmTalk(true);
+LOAD.dmw=async()=>{clearTimeout(DM.timer);cwHide();if(!DM.to)return LOAD.inbox();if(!dmAuth())return;const p=DM.to.id;DM.hot=Date.now();DM.html='';DM.state='loading';if(!CNATIVE()&&!cpush.ready)cpushState().then(dmBellPaint);dmTalk(true);
  try{DM.state=await dmFetch(true)?'ok':'fail'}catch(e){DM.state='fail'}
  if(view!=='dmw'||DM.to?.id!==p)return;dmTalk(true);dmPoll()};
 async function dmPoll(){clearTimeout(DM.timer);if(view!=='dmw'||!DM.to)return;const a=dmAuth(),p=DM.to.id;
  if(a&&DM.full&&!document.hidden&&!window.fnAway&&!DM.busy){DM.busy=true;
   try{const after=DM.items.reduce((m,x)=>x.mid>m?x.mid:m,''),r=await postJSON(DM_URL,{action:'talk',...a,with:p,after},10000);
-   if(r.ok&&dmAuth()?.id===a.id){const have=new Set(DM.items.map(x=>x.mid)),l=dmIn(r.items).filter(x=>!have.has(x.mid));if(l.length)DM.hot=Date.now();DM.items.push(...l);if(DM_MID.test(r.seen||''))DM.peer[p]=r.seen;DM.unread=dmCount();
+   if(r.ok&&dmAuth()?.id===a.id){const have=new Set(DM.items.map(x=>x.mid)),l=dmIn(r.items).filter(x=>!have.has(x.mid));if(l.length)DM.hot=Date.now();DM.items.push(...l);if(DM_MID.test(r.seen||''))DM.peer[p]=r.seen;DM.unread=dmCount();const o=l.filter(x=>x.f!==p);if(o.length)dmBar(o);
     if(view==='dmw'&&DM.to?.id===p){const low=dmLow();dmTalk();if(!low&&l.some(x=>x.f===p))toast('নিচে নতুন বার্তা এসেছে')}}}catch(e){}DM.busy=false}
  else if(a&&!DM.full&&!document.hidden){try{if(await dmFetch(true)){DM.state='ok';dmTalk(true)}}catch(e){}}
  dmTick()}
@@ -7178,7 +7202,7 @@ async function pfUnwrap(s,key){const all=cbUn64(s);return new Uint8Array(await c
 const pfData=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 const pfRecNew=()=>{const r=crypto.getRandomValues(new Uint8Array(10));return Array.from(r,x=>CB_ALPHA[x%CB_ALPHA.length]).join('')};
 const pfRecFmt=c=>c.slice(0,5)+'-'+c.slice(5);
-const pfSave=l=>{PF.local=l;try{if(!l)for(const k of ['fn_gpic','fn_dir_t','fn_dir_tq'])localStorage.removeItem(k);if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}else if(l&&l.dt){localStorage.removeItem('fn_my_district');localStorage.removeItem('fn_report_district')}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}if(l)setTimeout(avSend,1500);else try{localStorage.removeItem('fn_av_off');localStorage.removeItem('fn_av_sent')}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
+const pfSave=l=>{PF.local=l;try{if(!l)for(const k of ['fn_gpic','fn_dir_t','fn_dir_tq'])localStorage.removeItem(k);if(l&&l.dt&&typeof DISTRICTS!=='undefined'&&DISTRICTS.includes(l.dt)){localStorage.setItem('fn_my_district',l.dt);localStorage.setItem('fn_report_district',l.dt)}else if(l&&l.dt){localStorage.removeItem('fn_my_district');localStorage.removeItem('fn_report_district')}if(l&&l.ph&&l.name)localStorage.setItem('fn_fb_contact',JSON.stringify({n:l.name,p:l.ph}))}catch(e){}if(l){setTimeout(avSend,1500);setTimeout(dmLogin,1200)}else try{localStorage.removeItem('fn_av_off');localStorage.removeItem('fn_av_sent')}catch(e){}try{if(l)localStorage.setItem('fn_pf',JSON.stringify(l));else{dmTopic('');admDrop();localStorage.removeItem('fn_adm');localStorage.removeItem('fn_pf');localStorage.removeItem('fn_pf_at');localStorage.removeItem('fn_pf_hash')}}catch(e){}};
 const pfErr=r=>r.status===403?(PF.g=null,PF.mode='menu','Google লগইনের সময় পেরিয়ে গেছে। আবার Google দিয়ে ঢুকুন।'):r.status===423?`অনেকবার ভুল হয়েছে। প্রায় ${bn(r.wait||15)} মিনিট পরে আবার চেষ্টা করুন।`:r.status===401?`ভুল পিন বা কোড।${r.left>0?' আর '+bn(r.left)+'বার ভুল করলে কিছুক্ষণ বন্ধ থাকবে।':''}`:r.status===404?'এই নম্বরে কোনো প্রোফাইল পাওয়া যায়নি।':r.status===429?'অনেকবার চেষ্টা হয়েছে, একটু পরে আবার করুন।':'এখন নেট বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।';
 const PFU='/api/rate-submissions?pf=1',GLU='/api/rate-submissions?gl=1';
 // Google sign-in (api/_google.js): the server answers the Google URL, this phone's browser opens it, then we poll for {id,name,ticket}.
@@ -7489,10 +7513,10 @@ document.addEventListener('click',e=>{if(e.target.closest('a.tile[href*="tools"]
 // The phone shows no notification while the app is in front, so a bar comes down with the message; a tap opens the chat. One small shared answer every 20 s
 // (edge cached 10 s), not on the chat screen itself (that one asks every 2.5-5 s). Never redraws the screen: somebody may be typing.
 const CW={shown:'',t:0,busy:false,wait:0};
-function cwBar(m){let b=document.getElementById('cwbar');if(!b){b=document.createElement('button');b.id='cwbar';b.setAttribute('role','status');b.onclick=()=>{cwHide();if(typeof pcClose==='function')try{pcClose()}catch(e){}go('rchat')};document.body.appendChild(b)}
- b.innerHTML=`${img('chat')}<span><b>${esc(m.n||'লাইভ চ্যাট')}</b><small>${esc(m.x)}</small></span><i>দেখুন</i>`;requestAnimationFrame(()=>b.classList.add('on'));buzz(20);clearTimeout(CW.t);CW.t=setTimeout(cwHide,7000)}
+function cwBar(m){let b=document.getElementById('cwbar');if(!b){b=document.createElement('button');b.id='cwbar';b.setAttribute('role','status');b.onclick=()=>{cwHide();if(typeof pcClose==='function')try{pcClose()}catch(e){}const p=CW.p;if(p){DM.to={id:p,n:dmWho(p).n};if(view==='dmw')render();go('dmw')}else go('rchat')};document.body.appendChild(b)}CW.p=m.p||'';
+ b.innerHTML=`${img(m.ic||'chat')}<span><b>${esc(m.n||'লাইভ চ্যাট')}</b><small>${esc(m.x)}</small></span><i>দেখুন</i>`;requestAnimationFrame(()=>b.classList.add('on'));buzz(20);clearTimeout(CW.t);CW.t=setTimeout(cwHide,7000)}
 function cwHide(){const b=document.getElementById('cwbar');if(b)b.classList.remove('on')}
-async function chatWatch(){if(document.hidden||window.fnAway||CW.busy||Date.now()<CW.wait||navigator.onLine===false||document.body.classList.contains('gated'))return;if(view==='rchat')return cwHide();CW.busy=true;
+async function chatWatch(){if(document.hidden||window.fnAway||CW.busy||Date.now()<CW.wait||navigator.onLine===false||document.body.classList.contains('gated'))return;if(view==='rchat'){if(!CW.p)cwHide();return}CW.busy=true;
  try{const j=await getJSON(SRC.chatmeta.u),n=NET.chatmeta;n.data=SRC.chatmeta.pick(j);n.state='ok';n.at=n.got=Date.now();n.fails=0;paintUnread();
   const l=obj(j.last),id=/^m-\d{13}-[a-f0-9]{6}$/.test(l.id||'')?l.id:'',seen=localStorage.getItem('fn_chat_seen')||'';
   if(id&&id>CW.shown){const first=!CW.shown;CW.shown=id;if(view!=='rchat'&&id>seen&&(l.w===''||l.w!==chatWho())&&!noteOff()&&Date.now()-Number(id.slice(2,15))<(first?60000:180000))cwBar({n:txt(l.n,30),x:txt(l.x,90)})}
