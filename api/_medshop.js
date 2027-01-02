@@ -21,17 +21,28 @@ const byNew = (a, b) => b.t - a.t;
 // birds a package is for; the farmer picks the bird first. = MEDB in app-src/medshop.js and BIRD in MedAdminPanel.jsx
 const BIRDS = { broiler: 'ব্রয়লার', layer: 'লেয়ার', color: 'কালার', sonali: 'সোনালী', cock: 'কক', desi: 'দেশি', fayoumi: 'ফাওমি' };
 const two = () => [{ c: 500, p: 0 }, { c: 1000, p: 0 }];
-// drafts until the admin saves his own list: no prices, so nothing of this is public
+// names and order are the owner's (2 Jan 2027). Drafts until the admin saves his own list: no prices, so nothing of this is public
 const DRAFT = [
-  { id: 'k-start', n: 'বাচ্চা আসার প্যাকেজ', w: '০ থেকে ৭ দিনের বাচ্চার জন্য', l: ['গ্লুকোজ', 'ইলেকট্রোলাইট', 'ভিটামিন সি', 'মাল্টিভিটামিন', 'জীবাণুনাশক'], s: two() },
-  { id: 'k-batch', n: 'পুরো ব্যাচের সাপোর্ট প্যাকেজ', w: 'বাচ্চা থেকে বিক্রি পর্যন্ত', l: ['মাল্টিভিটামিন', 'লিভার টনিক', 'প্রোবায়োটিক', 'পানি পরিষ্কারের উপকরণ'], s: two() },
-  { id: 'k-winter', n: 'শীতের প্যাকেজ', w: 'শীতের সময়ের জন্য', l: ['ভিটামিন এ, ডি৩, ই', 'ভিটামিন সি', 'জীবাণুনাশক'], s: two() },
-  { id: 'k-shed', n: 'শেড পরিষ্কারের প্যাকেজ', w: 'দুই ব্যাচের মাঝখানে', l: ['ডিটারজেন্ট', 'জীবাণুনাশক', 'ফুটবাথের জীবাণুনাশক', 'চুন'], s: two() },
+  { id: 'k-start', n: 'বাচ্চা আসার প্যাকেজ (১–৭ দিন)', w: '', l: ['গ্লুকোজ', 'ইলেকট্রোলাইট', 'ভিটামিন সি', 'মাল্টিভিটামিন', 'জীবাণুনাশক'], s: two() },
+  { id: 'k-batch', n: 'পুরো ব্যাচের প্যাকেজ (১–৩৫ দিন)', w: '', l: ['মাল্টিভিটামিন', 'লিভার টনিক', 'প্রোবায়োটিক', 'পানি পরিষ্কারের উপকরণ'], s: two() },
+  { id: 'k-fcr', n: 'ওজন বৃদ্ধি ও FCR প্যাকেজ (১৫–৩০ দিন)', w: '', l: ['অ্যামাইনো অ্যাসিড', 'এনজাইম', 'মাল্টিভিটামিন', 'মিনারেল'], s: two() },
+  { id: 'k-gut', n: 'হজম ও গাট কেয়ার প্যাকেজ', w: '', l: ['প্রোবায়োটিক', 'প্রিবায়োটিক', 'এনজাইম', 'অ্যাসিডিফায়ার'], s: two() },
+  { id: 'k-winter', n: 'শীতের ঠান্ডা সাপোর্ট প্যাকেজ', w: '', l: ['ভিটামিন এ, ডি৩, ই', 'ভিটামিন সি', 'জীবাণুনাশক'], s: two() },
+  { id: 'k-shed', n: 'শেড পরিষ্কার ও জীবাণুনাশক প্যাকেজ', w: '', l: ['ডিটারজেন্ট', 'জীবাণুনাশক', 'ফুটবাথের জীবাণুনাশক', 'চুন'], s: two() },
   { id: 'k-layer', n: 'লেয়ারের প্যাকেজ', w: 'ডিম পাড়া মুরগির জন্য', l: ['ক্যালসিয়াম', 'ভিটামিন ডি৩', 'মাল্টিভিটামিন'], s: two() },
 ];
+// a list saved before these names (no `v`): the first names become the new ones, the two new packages are added; whatever he typed himself (name, contents, prices) stays
+const OLD_N = { 'k-start': 'বাচ্চা আসার প্যাকেজ', 'k-batch': 'পুরো ব্যাচের সাপোর্ট প্যাকেজ', 'k-winter': 'শীতের প্যাকেজ', 'k-shed': 'শেড পরিষ্কারের প্যাকেজ' };
+const OLD_W = ['০ থেকে ৭ দিনের বাচ্চার জন্য', 'বাচ্চা থেকে বিক্রি পর্যন্ত', 'শীতের সময়ের জন্য', 'দুই ব্যাচের মাঝখানে'];
+const upgrade = (items) => {
+  const l = items.map((x) => (x.n === OLD_N[x.id] ? { ...x, n: DRAFT.find((d) => d.id === x.id).n, w: OLD_W.includes(x.w) ? '' : x.w } : x));
+  for (const d of DRAFT) if (['k-fcr', 'k-gut'].includes(d.id) && !l.some((x) => x.id === d.id) && l.length < 12) l.push(d);
+  const at = (x) => { const k = DRAFT.findIndex((d) => d.id === x.id); return k < 0 ? 99 : k; };
+  return l.sort((a, b) => at(a) - at(b));
+};
 // packages saved before the birds came (same day) are for all birds
 const withBirds = (x) => ({ ...x, b: Array.isArray(x.b) && x.b.length ? x.b : x.id === 'k-layer' ? ['layer'] : Object.keys(BIRDS) });
-const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: d.items.map(withBirds) } : { on: false, items: DRAFT.map(withBirds) }; };
+const readShop = async () => { const d = await getDoc(SHOP); return d && Array.isArray(d.items) ? { on: !!d.on, items: (d.v ? d.items : upgrade(d.items)).map(withBirds) } : { on: false, items: DRAFT.map(withBirds) }; };
 const priced = (items) => items.map((x) => ({ ...x, s: x.s.filter((y) => y.p > 0) })).filter((x) => x.s.length);
 
 const norm = (s) => String(s).normalize('NFC').toLowerCase();
@@ -123,7 +134,7 @@ export async function medHandler(req, res) {
     if (req.method === 'POST' && b.action === 'shop') {
       const r = readList(b.items); if (r.error) return res.status(400).json({ success: false, error: r.error });
       if (b.on && !priced(r.items).length) return res.status(400).json({ success: false, error: 'আগে অন্তত একটা প্যাকেজের দাম বসান' });
-      await putDoc(SHOP, { on: !!b.on, items: r.items, t: Date.now() });
+      await putDoc(SHOP, { v: 2, on: !!b.on, items: r.items, t: Date.now() });
     } else if (req.method === 'POST' && b.action === 'unban') {
       await putDoc(BAN, { list: (await readBans()).filter((x) => x.i !== b.b) });
     } else if (req.method === 'POST') {
