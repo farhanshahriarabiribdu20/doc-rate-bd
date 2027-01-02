@@ -68,13 +68,14 @@ const fdMyBird=()=>{const b=batch();return b&&GB_LAB[VAC_TYPE[b.bird]]&&b.bird!=
 const fdSetBird=k=>{gbK=k;try{localStorage.setItem('fn_guide_bird',k)}catch(e){}};
 // ---- what is built into the app: made once
 function fdStatic(){const o=[];
- for(const [ic,t,g,a,w,s] of FD_PAGES)if(g!=='medo'||medL().length)o.push(fdE('page',ic,t,s,w,()=>go(g,a)));
+ for(const [ic,t,g,a,w,s] of FD_PAGES)if(g!=='medo'||medAny())o.push(fdE('page',ic,t,s,w,()=>go(g,a)));
  o.push(fdE('page','user','আমার প্রোফাইল','','অ্যাকাউন্ট নাম মোবাইল নম্বর লগইন লগআউট',()=>A.pfOpen()));
  o.push(fdE('page','tool','খামার টুলস','','ক্যালকুলেটর হিসাব calculator',()=>A.openTools()));
  o.push(fdE('page','market','বিক্রির বিজ্ঞাপন দিন','','মুরগি ডিম বেচতে চাই পোস্ট',()=>{sell.tab='sell';go('sell');A.newAd({dataset:{id:'sell'}})}));
  o.push(fdE('page','cart','কিনতে চাই পোস্ট দিন','','মুরগি ডিম বাচ্চা কিনব',()=>{sell.tab='buy';go('sell')}));
  for(const p of PRODUCTS)if(p[0]!=='doc'&&p[0]!=='other')o.push(fdE('page',p[2],p[3]+': কেনা-বেচা','','বিক্রি কেনা বিজ্ঞাপন',()=>{sell.tab='sell';sell.filter=p[0];sell.district='';sell.q='';go('sell')},{w:-.6}));
  for(const [id,t,s] of FD_TOOLS)o.push(fdE('tool',(GB_TOOL[id]||['tool'])[0],t,'','টুলস',()=>{nmMark('tools');location.href='/app/tools.html?b='+fdMyBird()+'#'+id},{b:fdNorm(s)}));
+ for(const x of medM())if(x.p)o.push(fdE('page','pill',medName(x),`মেডিসিন · ৳${fmt(x.p)}`,[x.co,x.w,(MEDK.find(k=>k[0]===x.k)||[])[1],'ওষুধ মেডিসিন'].join(' '),()=>go('mdet',x.id)));
  for(const d of DIS.DISEASES)o.push(fdE('dis','steth',d.name,d.alt,d.alt+' রোগ',()=>go('one','r:'+d.id),{b:fdNorm([...Object.keys(d.sx).map(k=>DIS.SYMPTOM_LABEL[k]),d.what,d.types.map(k=>GB_LAB[k]||'').join(' '),(d.meds||[]).join(' ')].join(' '))}));
  for(const g of DIS.SYMPTOM_GROUPS)for(const [k,l] of g.items)o.push(fdE('dis','steth',l,'লক্ষণ মিলিয়ে দেখুন','লক্ষণ',()=>{health.sel=new Set([k]);health.ai=null;hqReset();health.aiSel=[];health.shown=false;health.open='';go('health')},{w:-.25}));
  for(const k of Object.keys(GB_LAB))for(const c of gbChapters(k)){const kw={line:'প্রতিদিন রুটিন বয়স দিন সপ্তাহ',feed:'দিনে কত খাবার বস্তা',weight:'বয়স অনুযায়ী গড় ওজন',brood:'তাপমাত্রা আলো আর্দ্রতা',vac:'টিকার তালিকা সূচি '+FARM.VACCINES[k].map(v=>v.name).join(' ')}[c[0]]||'';
