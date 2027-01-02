@@ -269,6 +269,7 @@ Orders are private rows `medord/<16>/o-<cid>.json`, price always from the doc (a
 
 ### Home card = the whole market; medicine by bird first (owner, 2 Jan 2027)
 The card is titled "ফসল নেক্সা বাজার". Its third tab "কেনা-বেচা" shows EVERY kind of ad (`trList()` / `trPosts()` in `chicks.js`): the newest 5 of all sale ads and "কিনতে চাই" posts (`NET.fwt`, read only when the tab is opened), a tap opens that ad (`one`), buttons "+ বিক্রি করব" / "+ কিনব", "সব দেখুন" = the কেনা-বেচা screen. The old card "সাম্প্রতিক বিজ্ঞাপন" lower on Home repeated it and is gone. The chick screen (`chicks`) stays in the side menu, search and DOC tab.
+Order of the tabs (owner, 2 Jan 2027): মেডিসিন, বাচ্চা অর্ডার, কেনা-বেচা; medicine is also the one that is open at the start (`hct()`), while it is switched off for everybody that is বাচ্চা অর্ডার.
 Medicine: the bird is chosen FIRST (Home dropdown `#hmedb`, form `#m-b`), only then its packages appear. Each package has `b` = the birds it is for (`BIRDS` in `api/_medshop.js` = `MEDB` in `medshop.js` = `BIRD` in the admin panel); another price or content for another bird = a package of its own. An order carries its bird `b`. Only birds with a package are offered. No new APK.
 
 ### Against fake orders (owner, 31 Dec 2026: "do it")
