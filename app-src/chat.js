@@ -72,8 +72,8 @@ setTimeout(noteMute,3000);
 const myVotes=()=>{try{return JSON.parse(localStorage.getItem('fn_chat_votes'))||{}}catch(e){return {}}};
 const chatDev=()=>{try{let id=localStorage.getItem('fn_app_uid');if(!/^[a-z0-9]{16,40}$/.test(id||'')){id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('fn_app_uid',id)}return id}catch(e){return ''}};
 const CHAT_URL='/api/rate-submissions?chat=1';
-V.rchat=()=>head('ফসল নেক্সা লাইভ চ্যাট','chat','rates','')+`<main class="chatmain">
-<div id="cpush"></div><div id="cact"></div><div id="cpin"></div><div id="ctabs" class="ctabs"></div><div id="cstat"></div><div id="clist" class="chat"></div><div id="cform"></div></main>`;
+V.rchat=()=>head('ফসল নেক্সা লাইভ চ্যাট','chat','rates','').replace('</header>',`<div id="cact">${presPill()}</div></header>`)+`<main class="chatmain">
+<div id="cpush"></div><div id="cpin"></div><div id="ctabs" class="ctabs"></div><div id="cstat"></div><div id="clist" class="chat"></div><div id="cform"></div></main>`;
 const chatClock=t=>{const d=new Date(t+6*3600e3),h=d.getUTCHours(),mn=d.getUTCMinutes(),p=h<4?'রাত':h<6?'ভোর':h<12?'সকাল':h<15?'দুপুর':h<18?'বিকাল':h<20?'সন্ধ্যা':'রাত';return `${p} ${bn((h%12)||12)}:${bn(String(mn).padStart(2,'0'))}`};
 const chatDayKey=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Dhaka'});
 const chatDay=t=>{const k=chatDayKey(t);return k===chatDayKey(Date.now())?'আজ':k===chatDayKey(Date.now()-864e5)?'গতকাল':new Date(t).toLocaleDateString('bn-BD',{timeZone:'Asia/Dhaka',day:'numeric',month:'long'})};
@@ -95,7 +95,10 @@ const PRES_ON=300;
 function presAge(w){const P=CHAT.pres;if(!P||!w)return -1;const a=P.m[w];return a==null?-1:a+(Date.now()-P.at)/1000}
 function presAgo(a){if(a<0)return 'কিছুদিন আগে';const m=Math.floor(a/60);if(m<1)return 'এইমাত্র';if(m<60)return bn(m)+' মিনিট আগে';const h=Math.floor(m/60);if(h<24)return bn(h)+' ঘণ্টা আগে';return bn(Math.floor(h/24))+' দিন আগে'}
 function presBadge(m){if(m.mod)return '<span class="pdot on" title="এখন অ্যাক্টিভ"></span>';const a=presAge(m.who),on=a>=0&&a<=PRES_ON;return `<span class="pdot ${on?'on':''}"></span><small class="pst ${on?'on':''}">${on?'এখন অ্যাক্টিভ':presAgo(a)+' অ্যাক্টিভ ছিলেন'}</small>`}
-function presPaint(){const P=CHAT.pres;if(!P)return fill('#cact','');const me=chatWho();const n=Object.entries(P.m).filter(([w,a])=>w!==me&&a+(Date.now()-P.at)/1000<=PRES_ON).length+1;fill('#cact',`<div class="pact"><span class="pdot on"></span>${bn(n)} জন অ্যাক্টিভ</div>`)}
+const presOn=()=>{const P=CHAT.pres;if(!P)return 0;const me=chatWho();return Object.entries(P.m).filter(([w,a])=>w!==me&&a+(Date.now()-P.at)/1000<=PRES_ON).length+1};
+// top right, beside the menu: active now + everybody; a tap opens the list (people.js)
+const presPill=()=>{const n=presOn(),t=NW.cnt&&NW.cnt.total;return n||t?`<button data-go="people" aria-label="কে কে অ্যাক্টিভ আছেন">${n?`<b><i></i>${bn(n)} অ্যাক্টিভ</b>`:''}${t?`<small>মোট ${bn(t)} জন</small>`:''}</button>`:''};
+function presPaint(){if(view==='rchat')fill('#cact',presPill())}
 async function presLoad(){try{const {r,j}=await request(CHAT_URL+'&presence=1',{},8000);if(!r.ok||!j||!j.success||!Array.isArray(j.list))return;const m={};for(const e of j.list)if(Array.isArray(e)&&typeof e[0]==='string'&&e[1]>=0)m[e[0].slice(0,8)]=e[1];CHAT.pres={m,at:Date.now()};presPaint();if(view==='rchat'&&$('#clist')&&CHAT.items.length)fill('#clist',chatList())}catch(e){}}
 const SV=(d,w=13)=>`<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PIN_SVG=SV('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',12),PH_SVG=SV('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',15);
@@ -202,7 +205,7 @@ async function chatLoad(bust){if(CHAT.busy||!CHAT.enabled)return;CHAT.busy=true;
  catch(e){CHAT.state='fail';if(view==='rchat')PART.rchat()}finally{CHAT.busy=false}}
 function chatTick(){clearTimeout(CHAT.timer);if(view!=='rchat')return;if(!document.hidden&&!window.fnAway){chatLoad();caLoad();if(!CHAT.presAt||Date.now()-CHAT.presAt>60000){CHAT.presAt=Date.now();presLoad()}if(CHAT.items.some(m=>m.who&&m.who===chatWho())&&(!CHAT.seenAt||Date.now()-CHAT.seenAt>20000)){CHAT.seenAt=Date.now();seenLoad()}}CHAT.timer=setTimeout(chatTick,Date.now()-(CHAT.hot||0)<60000?2500:5000)} // 2.5 s for a minute after any message (people are talking), else 5 s
 document.addEventListener('visibilitychange',()=>{if(view==='rchat'&&!document.hidden)chatTick()});
-LOAD.rchat=()=>{CHAT.presAt=0;CHAT.seenAt=0;CHAT.sentSeen='';CHAT.seen=null;cpushState();CHAT.thread='';CHAT.newN=0;CHAT.rcOpen=false;CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
+LOAD.rchat=()=>{nwCount();CHAT.presAt=0;CHAT.seenAt=0;CHAT.sentSeen='';CHAT.seen=null;cpushState();CHAT.thread='';CHAT.newN=0;CHAT.rcOpen=false;CHAT.pin=null;CHAT.items=[];CHAT.tally={};CHAT.cursor='';CHAT.state='idle';CHAT.enabled=true;CHAT.re='';chatTick();setTimeout(()=>{if(view==='rchat'&&$('#cform'))PART.rchat()},0)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='rchat')chatTick()});
 Object.assign(CHANGE,{async chatphoto(el){const f=el.files&&el.files[0];el.value='';if(!f)return;
  try{let u=await shrink(f,900,.7);if(u.length>560000)u=await shrink(f,700,.55);if(u.length>560000)return toast('ছবিটি অনেক বড়, অন্য ছবি দিন');CHAT.photo=u;cForm()}catch(e){toast('ছবিটি পড়া যায়নি, অন্য ছবি দিন')}}});

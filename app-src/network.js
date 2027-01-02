@@ -7,7 +7,7 @@ const NW_LAB={farmer:'খামারি',dealer:'ডিলার / ব্যব
 const nwHome=()=>`<button class="hmc hmcm chatTop nwbox" data-go="netw"><span class="hm2">${['farmer','dealer','paikar','vet'].map(k=>img('pt_'+k)).join('')}</span><b>ফসল নেক্সা নেটওয়ার্ক<i id="nwcnt">${nwCnt()}</i></b></button>`;
 const nwCnt=()=>NW.cnt&&NW.cnt.total?bn(NW.cnt.total)+' জন':'';
 async function nwCount(){if(NW.cnt&&Date.now()-NW.cat<18e5)return;if(Date.now()-NW.cat<60000)return;NW.cat=Date.now();
- try{const {r,j}=await request(NW_URL,{},12000);if(!r.ok||!j||!j.enabled)return;NW.cnt={total:Number(j.total)||0,counts:obj(j.counts)};const e=document.getElementById('nwcnt');if(e)e.textContent=nwCnt();if(view==='netw')nwTabs()}catch(e){}}
+ try{const {r,j}=await request(NW_URL,{},12000);if(!r.ok||!j||!j.enabled)return;NW.cnt={total:Number(j.total)||0,counts:obj(j.counts)};const e=document.getElementById('nwcnt');if(e)e.textContent=nwCnt();presPaint();if(view==='netw')nwTabs()}catch(e){}}
 const nwDay=t=>t>1.6e12?longDay(new Date(t+216e5).toISOString().slice(0,10)):'';
 const nwCard=x=>`<article class="card dircard nwc"><div class="dirh">${av(x.n,'cmav sm',avKey({pid:x.id}))}<b class="nm">${esc(x.n)}${x.me?' <small>(আপনি)</small>':''}</b>${x.v?'<em class="newb ok">✔ যাচাইকৃত</em>':''}</div>
  <div class="dirm"><span class="chip">${NW_LAB[x.t]}</span>${x.co?`<small>🏢 ${esc(x.co)}</small>`:''}${x.d?`<small>📍 ${esc(x.d)}</small>`:''}</div>${nwDay(x.j)?`<div class="dirm"><small>যুক্ত হয়েছেন ${nwDay(x.j)}</small></div>`:''}
