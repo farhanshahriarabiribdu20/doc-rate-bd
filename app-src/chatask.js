@@ -92,7 +92,7 @@ function chLink(x,k){const [t,v]=[x.slice(0,2),x.slice(3)],b=k||fdMyBird();
 function chHelp(m){if(m.pending||m.re||m.rc||m.mod||caRate(m))return '';const {l,k}=chLinks(m.text),r=l.map(x=>[x,chLink(x,k)]).filter(x=>x[1]);
  return r.length?`<div class="caBox chBox"><div class="caHd">অ্যাপেই দেখুন</div>${r.map(([x,y])=>`<button class="chRw" data-act="chOpen" data-x="${esc(x)}" data-k="${k}">${img(IMG[y[0]]?y[0]:'book')}<span><b>${esc(y[1])}</b>${y[2]?`<small>${esc(y[2])}</small>`:''}</span><i class="chev">›</i></button>`).join('')}</div>`:''}
 A.chOpen=e=>{const x=e.dataset.x,t=x.slice(0,2),v=x.slice(3),k=GB_LAB[e.dataset.k]?e.dataset.k:'',b=k||fdMyBird();
- if(t==='sx'){const i=k?HBIRDS.findIndex(y=>y[1]===k):-1;if(i>=0)health.bird=i;health.sel=new Set(v.split(','));health.ai=null;health.aiSel=[];health.shown=false;health.open='';return go('health')}
+ if(t==='sx'){const i=k?HBIRDS.findIndex(y=>y[1]===k):-1;if(i>=0)health.bird=i;health.sel=new Set(v.split(','));health.ai=null;hqReset();health.aiSel=[];health.shown=false;health.open='';return go('health')}
  if(t==='ds')return go('one','r:'+v);if(t==='pg')return go(v);
  if(t==='ag'){const a=fdAge(b,Number(v));return a&&a.f()}
  if(t==='bk')return A.readBook({dataset:{k:v,id:(((NET.books.data||[]).find(y=>bkKey(y.title)===v))||{}).id||''}});

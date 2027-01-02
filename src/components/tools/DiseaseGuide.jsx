@@ -1,10 +1,35 @@
 import React, { useMemo, useState } from 'react';
 import NumInput from '../NumInput';
 import { Field, Note, inputCls, useSaved } from './ui';
-import { SYMPTOM_GROUPS, SYMPTOM_LABEL, diagnose, isEmergency, DISCLAIMER, MED_NOTE } from '../../data/diseases';
+import { SYMPTOM_GROUPS, SYMPTOM_LABEL, diagnose, isEmergency, rxOf, DISCLAIMER, MED_NOTE } from '../../data/diseases';
 import { toBnDigits } from '../../utils/date';
 
 const bn = (v) => toBnDigits(String(v));
+
+function Medicines({ id, type }) {
+  const r = rxOf(id, type);
+  return (
+    <div className="space-y-2 text-xs leading-relaxed">
+      {r.virus && <p className="font-bold text-amber-800">এটা ভাইরাসের রোগ, অ্যান্টিবায়োটিকে সারে না।</p>}
+      {r.groups.map((g) => (
+        <div key={g.t}>
+          <p className="font-bold text-slate-700">{g.t}</p>
+          <ul className="list-disc pl-5 space-y-1">
+            {g.items.map((x) => (
+              <li key={x.n}>
+                <b>{x.n}</b>{x.ab && <span className="text-amber-800"> (অ্যান্টিবায়োটিক, ভেটের প্রেসক্রিপশনে)</span>}
+                {x.b.length > 0 && <span className="block text-slate-600">{x.b.join(' · ')}</span>}
+                {x.egg && <span className="block font-bold text-red-700">ডিম পাড়া মুরগিতে দেবেন না</span>}
+                {x.w && <span className="block font-bold text-red-700">{x.w}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {r.notes.length > 0 && <ul className="list-disc pl-5 space-y-1">{r.notes.map((t) => <li key={t}>{t}</li>)}</ul>}
+    </div>
+  );
+}
 
 export default function DiseaseGuide() {
   const [s, setS] = useSaved('fn_tools_disease', { type: 'broiler', age: '' });
@@ -91,7 +116,7 @@ export default function DiseaseGuide() {
                     </div>
                     <div>
                       <p className="font-black text-xs text-rose-800 mb-1">💊 ওষুধ (শুধু ডাক্তারের পরামর্শে)</p>
-                      <ul className="list-disc pl-5 space-y-1 text-xs leading-relaxed">{(d.meds || []).map((t) => <li key={t}>{t}</li>)}</ul>
+                      <Medicines id={d.id} type={s.type} />
                       <p className="text-[11px] text-slate-500 mt-1">{MED_NOTE}</p>
                     </div>
                     <div>
