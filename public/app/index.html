@@ -1415,6 +1415,9 @@ body .uish:has(+.uigrp>#pfNet:only-child:empty),body .uish:has(+.uigrp>#pfNet:on
 body .stack>.card.item:has(+.card.item){border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:calc(-1px - var(--uigap,12px))}body .stack>.card.item+.card.item{border-top-left-radius:0;border-top-right-radius:0}
 body .emptyst:not(:last-child){padding:22px 20px}
 body .stack{--uigap:10px}
+/* call button in a private conversation */
+#dmcall{flex:none;order:8;display:flex}#dmcall a,#dmcall button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}#dmcall a.on{background:#fff;color:var(--ui-g)}#dmcall svg{width:22px;height:22px}
+.dmgive{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:10px;background:var(--ui-g);color:#fff;font:700 14.5px 'Noto Sans Bengali',sans-serif;padding:0 14px}.dmgive svg{width:18px;height:18px;flex:none}
 </style>
 </head>
 <body>
@@ -7120,7 +7123,7 @@ async function dmLogin(){const a=dmAuth();if(!a||DM.join===a.id)return;DM.join=a
 function dmBadge(){const n=dmAuth()?DM.unread:0;document.querySelectorAll('[data-act="menuOpen"]').forEach(b=>{if(n)b.dataset.n=n>9?'৯+':bn(n);else delete b.dataset.n})}
 async function dmFetch(full){const a=dmAuth();if(!a)return false;const at=Date.now(),r=await postJSON(DM_URL,{action:'inbox',...a,...(full?{out:1}:{})},15000);
  if(!r.ok||dmAuth()?.id!==a.id)return false;if(r.enabled===false){DM.enabled=false;return true}
- if(DM.owner!==r.me){DM.owner=r.me;DM.sent=[];DM.wait=[];DM.peer={};DM.draft={}}
+ if(DM.owner!==r.me){DM.owner=r.me;DM.sent=[];DM.wait=[];DM.peer={};DM.draft={};DM.tel={}}
  const marks={};for(const [p,m] of Object.entries(r.marks||{}))if(DM_ID.test(p)&&m)marks[p]={s:DM_MID.test(m.s||'')?m.s:'',c:DM_MID.test(m.c||'')?m.c:''};
  for(const [p,m] of Object.entries(DM.marks))if(m.at>at-60000)marks[p]={s:[m.s,marks[p]?.s||''].sort()[1],c:[m.c,marks[p]?.c||''].sort()[1],at:m.at}; // a mark set while this answer was on its way
  DM.marks=marks;DM.items=dmIn(r.items);
@@ -7147,6 +7150,13 @@ function dmTalks(){const by={};const add=(p,x,me)=>{if(!dmShown(x,p))return;cons
  return Object.values(by).sort((a,b)=>a.last.mid<b.last.mid?1:-1)}
 // who it is: what he wrote himself (newest), else the name I saw when I wrote
 const dmWho=p=>{const x=DM.items.filter(y=>y.f===p).sort((a,b)=>a.mid<b.mid?1:-1)[0];return x?{n:x.fn||'ইউজার',ft:x.ft,fd:x.fd}:{n:(DM.to&&DM.to.id===p&&DM.to.n)||(DM.sent.find(y=>y.to===p&&y.tn)||{}).tn||'ইউজার',ft:'',fd:''}};
+// the number of the person I talk with: the one he sent in this conversation, else one he opened to everybody (or I am the admin): DM.tel[p], 'no' = he has not opened it
+const DM_ASK='আপনার মোবাইল নম্বরটি দেবেন? ফোনে কথা বলতে চাই।'; // = ASK_TEL in api/_dm.js; the receiver gets a button under it
+DM.tel={};
+const dmTel=p=>{const x=DM.items.filter(y=>y.f===p&&y.ph).sort((a,b)=>a.mid<b.mid?1:-1)[0];return x?x.ph:DM.tel[p]&&DM.tel[p]!=='no'?DM.tel[p]:''};
+async function dmTelLoad(p){const a=dmAuth();if(!a||dmTel(p)||DM.tel[p]==='no')return;const r=await postJSON(DIR_URL,{action:'tel',id:a.id,auth:a.auth,to:p},15000).catch(()=>({}));
+ if(dmAuth()?.id!==a.id)return;if(r.ok&&PH_ANY.test(r.p||''))DM.tel[p]=r.p;else if(r.status===404||r.status===429)DM.tel[p]='no'}
+function dmCallPaint(){if(view!=='dmw'||!DM.to)return;const p=DM.to.id,t=dmTel(p),h=t?`<a class="on" href="tel:${t}" aria-label="ফোন করুন">${PH_SVG}</a>`:`<button data-act="dmCall" aria-label="ফোন করুন">${PH_SVG}</button>`,e=$('#dmcall');if(e&&e._h!==h){e._h=h;e.innerHTML=h}}
 const DM_TAG={farmer:'খামারি',dealer:'ডিলার',paikar:'পাইকার',company:'কোম্পানি',vet:'চিকিৎসক',visitor:'ভিজিটর'};
 const dmTag=t=>t==='admin'?ADMB:DM_TAG[t]?`<span class="chip">${DM_TAG[t]}</span>`:'';
 
@@ -7167,16 +7177,16 @@ LOAD.inbox=async()=>{clearTimeout(DM.timer);cwHide();if(!CNATIVE()&&!cpush.ready
  dmPaint();dmTick()};
 
 // ---- one conversation ----
-V.dmw=()=>{if(!DM.to)return V.inbox();const p=DM.to.id,w=dmWho(p);return `<header class="head dmhead"><button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button>${av(w.n,'cmav',p)}<div><h1 id="dmnm">${esc(w.n)}</h1><small id="dmsub"></small></div><button class="back dmbin" data-act="dmClear" aria-label="কথোপকথন মুছুন">${IC_BIN}</button></header>
+V.dmw=()=>{if(!DM.to)return V.inbox();const p=DM.to.id,w=dmWho(p);return `<header class="head dmhead"><button class="back" data-act="goBack" aria-label="পেছনে যান">${svg('back')}</button>${av(w.n,'cmav',p)}<div><h1 id="dmnm">${esc(w.n)}</h1><small id="dmsub"></small></div><span id="dmcall"></span><button class="back dmbin" data-act="dmClear" aria-label="কথোপকথন মুছুন">${IC_BIN}</button></header>
 <main class="chatmain"><div id="dmbell"></div><div id="dmstat"></div><div id="dmlog" class="chat" aria-live="polite"></div><div id="cform"><div class="cbar"><div class="cin"><button class="cplus" data-act="dmPhone" aria-label="আমার নম্বর পাঠান">${PH_SVG}</button><div class="cpill"><textarea id="dmText" rows="1" class="plain chatin" data-input="dmt" maxlength="${DM_MAX}" placeholder="বার্তা লিখুন…" aria-label="বার্তা">${esc(DM.draft[p]||'')}</textarea></div><button class="csendbtn" data-act="dmSend" aria-label="পাঠান">${CI.send}</button></div></div></div></main>`};
 const dmGrow=()=>{const t=$('#dmText');if(!t)return;t.style.height='auto';const h=Math.max(150,Math.min(240,innerHeight*.4));t.style.height=Math.min(h,t.scrollHeight)+'px';t.style.overflowY=t.scrollHeight>h?'auto':'hidden'};
 function dmMsgs(p){return [...DM.items.filter(x=>x.f===p),...DM.sent.filter(x=>x.to===p).map(x=>({...x,me:1}))].filter(x=>dmShown(x,p)).sort((a,b)=>a.mid<b.mid?-1:1).concat(DM.wait.filter(x=>x.to===p).map(x=>({...x,me:1})))}
 function dmLine(x,prev,lastMine){const day=!prev||chatDayKey(prev.t)!==chatDayKey(x.t),cont=!day&&!!prev.me===!!x.me&&x.t-prev.t<300000;
  const st=!x.me?'':x.bad?`<button class="dmbad" data-act="dmAgain" data-id="${x.cid}">পাঠানো যায়নি, আবার পাঠান</button>`:x.cid&&!x.mid?'<span class="seenb">পাঠানো হচ্ছে…</span>':x.mid===lastMine?(DM.peer[x.to]>=x.mid?'<span class="seenb on">✓✓ দেখেছেন</span>':'<span class="seenb">✓ পাঠানো হয়েছে</span>'):'';
- return `${day?`<div class="dsep"><span>${chatDay(x.t)}</span></div>`:''}<div class="crow ${x.me?'me':''} ${cont?'cont':''}"><div class="msg ${x.me?'me':''}" data-mid="${x.mid||''}">${x.text?`<p>${chatText(x.text)}</p>`:''}${x.ph?`<a class="dmtel" href="tel:${x.ph}">${PH_SVG} ${bn(x.ph)}</a>`:''}<div class="mf2">${st}<small class="tm">${chatClock(x.t)}</small></div></div></div>`}
+ return `${day?`<div class="dsep"><span>${chatDay(x.t)}</span></div>`:''}<div class="crow ${x.me?'me':''} ${cont?'cont':''}"><div class="msg ${x.me?'me':''}" data-mid="${x.mid||''}">${x.text?`<p>${chatText(x.text)}</p>`:''}${x.ph?`<a class="dmtel" href="tel:${x.ph}">${PH_SVG} ${bn(x.ph)}</a>`:''}${!x.me&&x.text===DM_ASK&&!DM.sent.some(y=>y.to===x.f&&y.ph&&y.mid>x.mid)?`<button class="dmgive" data-act="dmPhone">${PH_SVG} আমার নম্বর দিন</button>`:''}<div class="mf2">${st}<small class="tm">${chatClock(x.t)}</small></div></div></div>`}
 const dmLow=()=>innerHeight+scrollY>document.documentElement.scrollHeight-180;
 function dmTalk(jump){if(view!=='dmw'||!DM.to)return;const p=DM.to.id,w=dmWho(p),l=dmMsgs(p),low=jump||dmLow();
- const nm=$('#dmnm');if(!nm)return;nm.textContent=w.n;const sub=[w.ft==='admin'?'অ্যাডমিন':DM_TAG[w.ft]||'',w.fd].filter(Boolean).join(' · ');$('#dmsub').textContent=sub;
+ const nm=$('#dmnm');if(!nm)return;nm.textContent=w.n;dmCallPaint();const sub=[dmTel(p),w.ft==='admin'?'অ্যাডমিন':DM_TAG[w.ft]||'',w.fd].filter(Boolean).join(' · ');$('#dmsub').textContent=sub;
  const mine=l.filter(x=>x.me&&x.mid),last=mine.length?mine[mine.length-1].mid:'';
  fill('#dmstat',DM.full?'':DM.state==='fail'?'<button class="rtdot" data-act="dmReload" aria-label="আবার আনুন">↻ আবার আনুন</button>':'<div class="skel" aria-busy="true"><i></i><i></i><i></i></div>');
  const h=l.map((x,i)=>dmLine(x,l[i-1],last)).join('');if(h!==DM.html||!$('#dmlog').firstChild){DM.html=h;fill('#dmlog',h);if(low)scrollTo(0,document.documentElement.scrollHeight)}
@@ -7188,7 +7198,7 @@ function dmMark(p){if(document.hidden||window.fnAway)return;const l=DM.items.fil
  postJSON(DM_URL,{action:'seen',...a,with:p,mid},10000).then(r=>{if(!r.ok&&DM.marks[p]?.s===mid)DM.marks[p]={...DM.marks[p],s:old.s}}).catch(()=>{})}
 LOAD.dmw=async()=>{clearTimeout(DM.timer);cwHide();if(!DM.to)return LOAD.inbox();if(!dmAuth())return;const p=DM.to.id;DM.hot=Date.now();DM.html='';DM.state='loading';if(!CNATIVE()&&!cpush.ready)cpushState().then(dmBellPaint);dmTalk(true);
  try{DM.state=await dmFetch(true)?'ok':'fail'}catch(e){DM.state='fail'}
- if(view!=='dmw'||DM.to?.id!==p)return;dmTalk(true);dmPoll()};
+ if(view!=='dmw'||DM.to?.id!==p)return;dmTalk(true);dmPoll();await dmTelLoad(p);if(view==='dmw'&&DM.to?.id===p)dmTalk()};
 async function dmPoll(){clearTimeout(DM.timer);if(view!=='dmw'||!DM.to)return;const a=dmAuth(),p=DM.to.id;
  if(a&&DM.full&&!document.hidden&&!window.fnAway&&!DM.busy){DM.busy=true;
   try{const after=DM.items.reduce((m,x)=>x.mid>m?x.mid:m,''),r=await postJSON(DM_URL,{action:'talk',...a,with:p,after},10000);
@@ -7225,6 +7235,12 @@ Object.assign(A,{
  dmSend(){const t=$('#dmText');if(!t||!DM.to)return;const text=t.value.trim();if(!text)return t.focus();if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');
   t.value='';DM.draft[DM.to.id]='';dmGrow();t.focus();dmAdd(text,false)},
  dmAgain(e){const w=DM.wait.find(x=>x.cid===e.dataset.id);if(w&&w.bad)dmPut(w,true)},
+ // no number yet: ask him for it in the conversation; his answer makes this button a direct call
+ async dmCall(){if(!DM.to)return;if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');const p=DM.to.id,n=dmWho(p).n;if(!dmTel(p)&&DM.tel[p]!=='no'){await dmTelLoad(p);if(DM.to?.id!==p||view!=='dmw')return;dmTalk()}
+  const t=dmTel(p);if(t){const l=document.createElement('a');l.href='tel:'+t;document.body.appendChild(l);l.click();l.remove();return}
+  if(DM.tel[p]!=='no')return toast('নেট সমস্যা, আবার চাপুন');
+  if(dmMsgs(p).some(x=>x.me&&!x.bad&&x.text===DM_ASK))return toast('নম্বর চাওয়া হয়েছে। উনি দিলে এখান থেকেই কল করতে পারবেন।');
+  askYesNo('dmask',{title:'নম্বর চাইবেন?',text:`${n} এখনো নম্বর দেখাননি। চাইলে উনি এক চাপে নম্বর দিতে পারবেন।`,yes:'হ্যাঁ, চাই',no:'না, থাক'},()=>{if(DM.to?.id===p)dmAdd(DM_ASK,false)})},
  dmPhone(){if(!DM.to)return;if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');askYesNo('dmph',{title:'আপনার নম্বর পাঠাবেন?',text:`${dmWho(DM.to.id).n} আপনাকে কল করতে পারবেন।`,yes:'হ্যাঁ, পাঠান',no:'না, থাক'},()=>dmAdd('আমার মোবাইল নম্বর',true))},
  dmCopy(e){const x=DM.to&&dmMsgs(DM.to.id).find(y=>y.mid===e.dataset.id);chatMenuClose();if(x)chatCopyStr(x.text)},
  dmDel(e){const mid=e.dataset.id,x=DM.to&&dmMsgs(DM.to.id).find(y=>y.mid===mid);chatMenuClose();if(!x)return;

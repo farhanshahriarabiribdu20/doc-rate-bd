@@ -54,6 +54,16 @@ export async function netTel(pub) {
   const k = d.k || (await everybody()).find((r) => pubId(idOf(r.path)) === pub)?.data.k;
   return TEL_TYPES.includes(k) ? phOf(d.p) : '';
 }
+/** The number in anybody's profile, ONLY for a checked admin (api/_dir.js): the operator calls his own members. */
+export async function profileTel(pub) {
+  for (let offset = 0; offset < 20000; offset += 1000) {
+    const r = await queryFields('pf/', ['ph'], { limit: 1000, offset });
+    const x = r.find((y) => pubId(idOf(y.path)) === pub);
+    if (x) return phOf(x.data.ph);
+    if (r.length < 1000) break;
+  }
+  return '';
+}
 /** Is this public id a visible member? (private messages, api/_dm.js) */
 export const netHas = async (pub) => (await everybody()).some((r) => pubId(idOf(r.path)) === pub);
 
