@@ -78,7 +78,7 @@ Object.assign(A,{
  wtCancel(){WT.re='';wtRepaint()},
  wtMenu(e){WT.menu=WT.menu===e.dataset.id?'':e.dataset.id;wtRepaint()},
  wtDrop(){WD.photo='';fill('#wpreview','')},
- wtDm(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');DM.to={id:e.dataset.pid,n:e.dataset.name||'ইউজার'};DM.re='';DM.reText='';go('dmw')},
+ wtDm(e){if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');DM.to={id:e.dataset.pid,n:e.dataset.name||'ইউজার'};go('dmw')},
  async wtPost(){if(posting)return;const d=WD,name=(wtName()||d.name||'').trim();
   if(name.length<2)throw 'আপনার নাম লিখুন';if(badName(name))throw 'নামে "এডমিন" বা "admin" চলবে না';
   const quantity=Number(en(d.quantity||''));if(!(quantity>=1))throw 'পরিমাণ লিখুন';

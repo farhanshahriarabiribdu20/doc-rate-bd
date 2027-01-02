@@ -263,7 +263,7 @@ Object.assign(A,{
  chatThreadX(){CHAT.thread='';CHAT.re='';CHAT.fresh=true;PART.rchat();cForm();scrollTo(0,document.body.scrollHeight)},
  chatMyd(){CHAT.myd=!CHAT.myd;CHAT.fresh=true;PART.rchat();scrollTo(0,document.body.scrollHeight)},
  chatFlt(e){CHAT.flt=FLTS.some(f=>f[0]===e.dataset.id)?e.dataset.id:'all';CHAT.thread='';CHAT.re='';CHAT.fresh=true;PART.rchat();cForm();scrollTo(0,document.body.scrollHeight)},
- chatDm(e){chatMenuClose();const m=chatOne(e.dataset.id);if(!m||!m.pid)return;if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');DM.to={id:m.pid,n:m.name};DM.re='';DM.reText='';go('dmw')},
+ chatDm(e){chatMenuClose();const m=chatOne(e.dataset.id);if(!m||!m.pid)return;if(!dmAuth())return toast('আগে প্রোফাইলে লগইন করুন');DM.to={id:m.pid,n:m.name};go('dmw')},
  chatJump(){CHAT.newN=0;paintJump();scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
 });
 
