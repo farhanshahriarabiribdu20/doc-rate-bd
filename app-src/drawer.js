@@ -18,6 +18,8 @@ const DR_ITEMS=[
  ['drumstick','#fdf0d9','রেডি মুরগির দর',{go:'rates',arg:'ready'},['farmer','paikar','visitor'],2],
  ['clip','#e4ecf5','বাকির খাতা',{go:'ledger'},['farmer','dealer','paikar'],1],
  ['steth','#fbe3e3','রোগ শনাক্তকরণ ও সমাধান',{go:'health'},['farmer','vet'],1],
+ ['parcel','#f7eadb','আমার অর্ডার',{go:'myord'},DR_ALL,2],
+ ['pill','#fde7ef','মেডিসিন',{go:'medo'},DR_ALL,2],
  ['chick','#fff3cf','বাচ্চা অর্ডার দিন',{go:'order'},DR_ALL,2],
  ['chick','#fff3cf','বাচ্চা বিক্রি',{go:'chicks'},DR_ALL,2],
  ['market','#dff1ec','কেনা-বেচা',{go:'sell'},['farmer','dealer','paikar','vet','visitor'],2],
@@ -32,7 +34,7 @@ const DR_SEC=['মূল','আমার খামার','বাজার','আ�
 const DRH_U='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></svg>';
 const DRH_V='<svg class="v" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.500 12.300l3.100 3.100 5.900-6.300"/></svg>';
 function drawerHtml(){const l=typeof PF==='object'?PF.local:null,t=drType(),nm=l?l.name:'',lab=l?(PF_LAB[t]||''):'',g=!!(l&&/^g-/.test(l.id||''));
- const vis=DR_ITEMS.filter(i=>!t||i[4].includes(t));
+ const vis=DR_ITEMS.filter(i=>(i[3].go!=='medo'||medAny())&&(!t||i[4].includes(t)));
  const it=i=>`<button class="dr-item${i[3].go&&i[3].go===view&&!i[3].arg?' on':''}" ${i[3].act?`data-act="${i[3].act}"`:`data-go="${i[3].go}"${i[3].arg?` data-arg="${i[3].arg}"`:''}`}><span class="dr-ic" style="background:${i[1]}">${img(i[0])}</span><span class="dr-tx">${i[2]}${i[3].go==='inbox'&&typeof DM==='object'&&DM.unread?` <b class="dmn">${bn(DM.unread)}</b>`:''}</span></button>`;
  const secs=DR_SEC.map((n,k)=>{const a=vis.filter(i=>i[5]===k);return a.length?`<div class="dr-sec">${n}</div><div class="dr-grp">${a.map(it).join('')}</div>`:''}).join('');
  const out=l?`<div class="dr-gout"><button class="dr-logout" data-act="menuLogout"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>লগআউট</span></button></div>`:'';

@@ -60,7 +60,7 @@ export default function OrdersAdminPanel({ adminKey, showToast, onItems }) {
       {data && !shown.length && <p className="text-sm text-slate-600">এখানে কোনো অর্ডার নেই।</p>}
       {shown.map((o) => (
         <div key={o.id} className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-          <div className="flex items-start justify-between gap-2"><b className="text-base text-slate-900 break-words min-w-0">{o.n}</b><span className={`px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap ${(ST[o.st] || ST.new)[1]}`}>{(ST[o.st] || ST.new)[0]}</span></div>
+          <div className="flex items-start justify-between gap-2"><b className="text-base text-slate-900 break-words min-w-0">{o.n} <span className="text-xs text-slate-500 font-semibold">#{String(o.id).slice(-6).toUpperCase()}</span></b><span className={`px-2.5 py-1 rounded-full text-xs font-black whitespace-nowrap ${(ST[o.st] || ST.new)[1]}`}>{(ST[o.st] || ST.new)[0]}</span></div>
           <ul className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-1.5">{o.items.map((x) => <li key={x.b} className="flex justify-between gap-3 py-1 text-sm font-bold text-slate-900"><span className="break-words min-w-0">{BREED[x.b] || x.b}{kind(x) && <span className="block text-xs text-slate-600">{kind(x)}</span>}</span><span className="whitespace-nowrap">{bn(x.q)} পিস</span></li>)}</ul>
           <p className="flex items-center gap-2 text-sm font-bold text-slate-800"><CalendarDays className="w-4 h-4 shrink-0 text-emerald-700" /> {day(o.day)}</p>
           <p className="flex items-start gap-2 text-sm text-slate-700"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-emerald-700" /> <span className="break-words min-w-0">{[o.ad, o.dt].filter(Boolean).join(', ')}</span></p>

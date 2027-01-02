@@ -43,3 +43,21 @@ body:has(input:focus:not([type=range]):not([type=checkbox]):not([type=radio])) #
 
 /* iPhone: Safari zooms the page when a box with letters under 16 px is tapped */
 :root.ios input, :root.ios select, :root.ios textarea { font-size: 16px !important; }
+
+/* the app's design system (owner, 2 Jan 2027), same look as app.tpl.html: flat dark header, hairline cards, calm bottom bar */
+body, .shell { background: #f4f6f5; }
+.apphead { background: #0b3d1b; border-radius: 0; min-height: 58px; padding: 8px 10px; gap: 6px; position: sticky; top: 0; z-index: 20; }
+.apphead h1 { font-size: 18px; }
+.apphead > img { display: none; }
+.apphead button { width: 42px; height: 42px; background: none; }
+.card { border: 1px solid #e3e9e5; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,32,22,.04); }
+.toolrow { min-height: 60px; }
+.toolrow b { font-size: 15px; } .toolrow small { font-size: 12.5px; color: #5b6a61; } .toolrow i { font-size: 22px; color: #9aa8a0; }
+.appnav { border-radius: 0; box-shadow: 0 -1px 0 #e3e9e5; padding: 4px 4px calc(5px + var(--sab)); }
+.appnav a { position: relative; min-height: 52px; font-weight: 600; font-size: 12px; color: #5b6a61; }
+.appnav svg { width: 23px; height: 23px; }
+.appnav a.on { background: none; color: #0f6a30; font-weight: 700; } .appnav a.on svg { color: #0f6a30; }
+.appnav a.on::before { content: ""; position: absolute; top: -4px; left: 50%; width: 34px; height: 3px; margin-left: -17px; border-radius: 0 0 3px 3px; background: #0f6a30; }
+#fabs { gap: 10px; }
+#fabs a { width: 44px; height: 44px; border-radius: 50%; font-size: 0; gap: 0; box-shadow: 0 3px 10px rgba(10,40,20,.28); }
+#fabs a.fbk { background: #0f6a30; color: #fff; }
