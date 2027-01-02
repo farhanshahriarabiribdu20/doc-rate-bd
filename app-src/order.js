@@ -8,6 +8,8 @@ const ORST={new:['অপেক্ষায়',''],ok:['নিশ্চিত','
 const orDay=(n)=>dhakaDay(Date.now()+n*864e5);
 const orBlank=()=>({cid:[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join(''),rows:[],day:'',ph:myContact().ph,dt:bdOnly(myContact().dt)||myDistrict()||'',ad:store('fn_order_ad',''),note:''});
 const orPick=(on)=>`<div class="chsel">${ORB.map(b=>`<button class="${on(b[0])?'on':''}" data-act="${on===orNo?'orHome':'orPick'}" data-id="${b[0]}" ${on===orNo?'':`aria-pressed="${on(b[0])}"`}>${img(b[2])}<b>${b[1]}</b></button>`).join('')}</div>`,orNo=()=>false;
+// how many orders so far (real ones, orderTotal() in api/_orders.js), for the trust of new customers; comes with the chick price, nothing at 0
+const orSum=()=>{const n=NET.chick.data&&NET.chick.data.on;return n?`<p class="orsum">${SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',16)}<span>এ পর্যন্ত মোট <b>${fmt(n)}</b>টি অর্ডার এসেছে</span></p>`:''};
 const orHome=()=>`${orPick(orNo)}<button class="btn gold" data-act="orHome">অর্ডার দিন</button>`; // the first tab of the Home card, chHome() in chicks.js
 const orRow=k=>OR.d.rows.find(r=>r.b===k&&!r.off);
 const orPrice=k=>{const c=NET.chick.data;return c&&!docOff()&&c.d===dhakaDay()&&c.r[k]?`<small>আজকের দর ৳${fmt(c.r[k])}</small>`:''};
